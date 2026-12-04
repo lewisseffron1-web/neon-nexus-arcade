@@ -1,0 +1,573 @@
+'use strict';
+
+/**
+ * NEON NEXUS / Grandmaster Arcade room server
+ * - Serves index.html from the same origin.
+ * - Creates private 5-character chess rooms.
+ * - Uses Server-Sent Events for server -> browser updates and JSON POSTs
+ *   for browser -> server actions. It needs no npm packages.
+ * - Validates every online chess move against a server-side legal move list.
+ *
+ * Run locally: node server.js
+ * Render: Runtime Node, Start command `node server.js`.
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = '0.0.0.0';
+const INDEX_FILE = path.join(__dirname, 'index.html');
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_LENGTH = 5;
+const BODY_LIMIT = 32 * 1024;
+const ROOM_IDLE_TTL_MS = 8 * 60 * 60 * 1000;
+const rooms = new Map();
+
+const json = (res, status, body) => {
+  const data = JSON.stringify(body);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(data),
+    'Cache-Control': 'no-store'
+  });
+  res.end(data);
+};
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', chunk => {
+      raw += chunk;
+      if (raw.length > BODY_LIMIT) {
+        reject(Object.assign(new Error('Request is too large.'), { status: 413 }));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try { resolve(raw ? JSON.parse(raw) : {}); }
+      catch { reject(Object.assign(new Error('Invalid JSON request.'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function cleanName(value) {
+  const name = String(value || 'Player').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  return name || 'Player';
+}
+
+function cleanChat(value) {
+  return String(value || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, 220);
+}
+
+function makeToken() {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+function makeRoomCode() {
+  let code = '';
+  for (let i = 0; i < ROOM_LENGTH; i++) code += ROOM_ALPHABET[crypto.randomInt(ROOM_ALPHABET.length)];
+  return code;
+}
+
+function createInitialGame() {
+  return {
+    board: [
+      ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+      ['bP','bP','bP','bP','bP','bP','bP','bP'],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['wP','wP','wP','wP','wP','wP','wP','wP'],
+      ['wR','wN','wB','wQ','wK','wB','wN','wR']
+    ],
+    turn: 'w',
+    rights: { wK: true, wQ: true, bK: true, bQ: true },
+    ep: null,
+    moves: [],
+    finished: false,
+    revision: 0
+  };
+}
+
+const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const cloneBoard = board => board.map(row => row.slice());
+const other = color => color === 'w' ? 'b' : 'w';
+
+function applyBoardMove(board, move) {
+  const next = cloneBoard(board);
+  const [fr, fc] = move.from;
+  const [tr, tc] = move.to;
+  const piece = next[fr][fc];
+  next[tr][tc] = piece;
+  next[fr][fc] = '';
+  if (move.enPassant) next[fr][tc] = '';
+  if (move.castle === 'K') {
+    next[tr][5] = next[tr][7];
+    next[tr][7] = '';
+  } else if (move.castle === 'Q') {
+    next[tr][3] = next[tr][0];
+    next[tr][0] = '';
+  }
+  // Match the current arcade chess engine: promotion is automatic to a Queen.
+  if (piece === 'wP' && tr === 0) next[tr][tc] = 'wQ';
+  if (piece === 'bP' && tr === 7) next[tr][tc] = 'bQ';
+  return next;
+}
+
+function isSquareAttacked(board, targetR, targetC, byColor) {
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (!piece || piece[0] !== byColor) continue;
+      const type = piece[1];
+      const dr = targetR - r;
+      const dc = targetC - c;
+
+      if (type === 'P') {
+        const dir = byColor === 'w' ? -1 : 1;
+        if (dr === dir && Math.abs(dc) === 1) return true;
+      } else if (type === 'N') {
+        if ((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2)) return true;
+      } else if (type === 'K') {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) === 1) return true;
+      } else {
+        const diagonal = Math.abs(dr) === Math.abs(dc) && dr !== 0;
+        const straight = (dr === 0) !== (dc === 0);
+        const canSlide = (type === 'Q' && (diagonal || straight)) || (type === 'B' && diagonal) || (type === 'R' && straight);
+        if (!canSlide) continue;
+        const stepR = Math.sign(dr);
+        const stepC = Math.sign(dc);
+        let rr = r + stepR;
+        let cc = c + stepC;
+        let blocked = false;
+        while (rr !== targetR || cc !== targetC) {
+          if (board[rr][cc]) { blocked = true; break; }
+          rr += stepR;
+          cc += stepC;
+        }
+        if (!blocked) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isKingInCheck(state, color) {
+  let king = null;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (state.board[r][c] === color + 'K') king = [r, c];
+    }
+  }
+  if (!king) return true;
+  return isSquareAttacked(state.board, king[0], king[1], other(color));
+}
+
+function pseudoMovesForPiece(state, r, c) {
+  const board = state.board;
+  const piece = board[r][c];
+  if (!piece) return [];
+  const color = piece[0];
+  const type = piece[1];
+  const enemy = other(color);
+  const moves = [];
+  const add = (tr, tc, extras = {}) => {
+    if (!inBounds(tr, tc)) return;
+    const target = board[tr][tc];
+    if (target && target[0] === color) return;
+    if (target && target[1] === 'K') return;
+    moves.push({ from: [r, c], to: [tr, tc], ...extras });
+  };
+
+  if (type === 'P') {
+    const dir = color === 'w' ? -1 : 1;
+    const startRow = color === 'w' ? 6 : 1;
+    const one = r + dir;
+    if (inBounds(one, c) && !board[one][c]) {
+      add(one, c);
+      const two = r + 2 * dir;
+      if (r === startRow && !board[two][c]) add(two, c, { doublePawn: true });
+    }
+    for (const dc of [-1, 1]) {
+      const tr = r + dir;
+      const tc = c + dc;
+      if (!inBounds(tr, tc)) continue;
+      if (board[tr][tc] && board[tr][tc][0] === enemy) add(tr, tc);
+      else if (state.ep && state.ep[0] === tr && state.ep[1] === tc && board[r][tc] === enemy + 'P') {
+        add(tr, tc, { enPassant: true });
+      }
+    }
+    return moves;
+  }
+
+  if (type === 'N') {
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
+    return moves;
+  }
+
+  if (type === 'K') {
+    for (const [dr, dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) add(r + dr, c + dc);
+    if (color === 'w' && r === 7 && c === 4) {
+      if (state.rights.wK && !board[7][5] && !board[7][6] && board[7][7] === 'wR') moves.push({ from: [7,4], to: [7,6], castle: 'K' });
+      if (state.rights.wQ && !board[7][3] && !board[7][2] && !board[7][1] && board[7][0] === 'wR') moves.push({ from: [7,4], to: [7,2], castle: 'Q' });
+    }
+    if (color === 'b' && r === 0 && c === 4) {
+      if (state.rights.bK && !board[0][5] && !board[0][6] && board[0][7] === 'bR') moves.push({ from: [0,4], to: [0,6], castle: 'K' });
+      if (state.rights.bQ && !board[0][3] && !board[0][2] && !board[0][1] && board[0][0] === 'bR') moves.push({ from: [0,4], to: [0,2], castle: 'Q' });
+    }
+    return moves;
+  }
+
+  const directions = [];
+  if (type === 'B' || type === 'Q') directions.push([-1,-1],[-1,1],[1,-1],[1,1]);
+  if (type === 'R' || type === 'Q') directions.push([-1,0],[1,0],[0,-1],[0,1]);
+  for (const [dr, dc] of directions) {
+    let tr = r + dr;
+    let tc = c + dc;
+    while (inBounds(tr, tc)) {
+      if (!board[tr][tc]) add(tr, tc);
+      else {
+        if (board[tr][tc][0] === enemy && board[tr][tc][1] !== 'K') add(tr, tc);
+        break;
+      }
+      tr += dr;
+      tc += dc;
+    }
+  }
+  return moves;
+}
+
+function legalMovesForPiece(state, r, c) {
+  const piece = state.board[r][c];
+  if (!piece) return [];
+  const color = piece[0];
+  const candidates = pseudoMovesForPiece(state, r, c);
+  return candidates.filter(move => {
+    if (move.castle) {
+      if (isKingInCheck(state, color)) return false;
+      const midCol = move.castle === 'K' ? 5 : 3;
+      const midBoard = cloneBoard(state.board);
+      midBoard[r][midCol] = midBoard[r][c];
+      midBoard[r][c] = '';
+      if (isKingInCheck({ ...state, board: midBoard }, color)) return false;
+    }
+    const nextBoard = applyBoardMove(state.board, move);
+    return !isKingInCheck({ ...state, board: nextBoard }, color);
+  });
+}
+
+function allLegalMoves(state, color = state.turn) {
+  const moves = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = state.board[r][c];
+      if (piece && piece[0] === color) moves.push(...legalMovesForPiece(state, r, c));
+    }
+  }
+  return moves;
+}
+
+function applyGameMove(state, move) {
+  const [fr, fc] = move.from;
+  const [tr, tc] = move.to;
+  const piece = state.board[fr][fc];
+  const captured = state.board[tr][tc];
+  const nextBoard = applyBoardMove(state.board, move);
+  const rights = { ...state.rights };
+  if (piece === 'wK') { rights.wK = false; rights.wQ = false; }
+  if (piece === 'bK') { rights.bK = false; rights.bQ = false; }
+  if (piece === 'wR' && fr === 7 && fc === 0) rights.wQ = false;
+  if (piece === 'wR' && fr === 7 && fc === 7) rights.wK = false;
+  if (piece === 'bR' && fr === 0 && fc === 0) rights.bQ = false;
+  if (piece === 'bR' && fr === 0 && fc === 7) rights.bK = false;
+  if (captured === 'wR' && tr === 7 && tc === 0) rights.wQ = false;
+  if (captured === 'wR' && tr === 7 && tc === 7) rights.wK = false;
+  if (captured === 'bR' && tr === 0 && tc === 0) rights.bQ = false;
+  if (captured === 'bR' && tr === 0 && tc === 7) rights.bK = false;
+
+  state.board = nextBoard;
+  state.rights = rights;
+  state.ep = piece[1] === 'P' && Math.abs(tr - fr) === 2 ? [(tr + fr) / 2, fc] : null;
+  state.turn = other(state.turn);
+  state.moves.push(move);
+  state.revision += 1;
+  if (allLegalMoves(state, state.turn).length === 0) state.finished = true;
+}
+
+function roomView(room) {
+  const whiteToken = room.players.w && room.players.w.token;
+  const blackToken = room.players.b && room.players.b.token;
+  return {
+    room: room.code,
+    players: {
+      w: room.players.w ? room.players.w.name : '',
+      b: room.players.b ? room.players.b.name : ''
+    },
+    online: {
+      w: !!(whiteToken && room.clients.has(whiteToken)),
+      b: !!(blackToken && room.clients.has(blackToken))
+    },
+    turn: room.game.turn,
+    moves: room.game.moves.slice(),
+    chat: room.chat.slice(-40),
+    revision: room.game.revision,
+    finished: room.game.finished
+  };
+}
+
+function sendEvent(res, eventName, payload) {
+  if (res.destroyed || res.writableEnded) return;
+  res.write('event: ' + eventName + '\n');
+  res.write('data: ' + JSON.stringify(payload) + '\n\n');
+}
+
+function broadcast(room, eventName, payload, exceptToken = null) {
+  for (const [token, res] of room.clients) {
+    if (token !== exceptToken) sendEvent(res, eventName, payload);
+  }
+}
+
+function cleanupRooms() {
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    if (room.clients.size === 0 && now - room.lastActive > ROOM_IDLE_TTL_MS) rooms.delete(code);
+  }
+}
+
+function createRoom(name) {
+  cleanupRooms();
+  let code;
+  do { code = makeRoomCode(); } while (rooms.has(code));
+  const token = makeToken();
+  const room = {
+    code,
+    players: { w: { name: cleanName(name), token }, b: null },
+    tokens: new Map([[token, 'w']]),
+    clients: new Map(),
+    chat: [],
+    game: createInitialGame(),
+    lastActive: Date.now()
+  };
+  rooms.set(code, room);
+  return { room, token };
+}
+
+function getAuthenticatedRoom(body) {
+  const code = String(body.room || '').trim().toUpperCase();
+  const token = String(body.token || '');
+  const room = rooms.get(code);
+  if (!room) throw Object.assign(new Error('Room not found. It may have expired or the server may have restarted.'), { status: 404 });
+  const color = room.tokens.get(token);
+  if (!color) throw Object.assign(new Error('This room session is no longer valid. Rejoin using the room code.'), { status: 401 });
+  room.lastActive = Date.now();
+  return { room, token, color };
+}
+
+async function handleApi(req, res, pathname) {
+  const body = await readJson(req);
+
+  if (pathname === '/api/rooms/create') {
+    const { room, token } = createRoom(body.name);
+    return json(res, 201, { ok: true, room: room.code, token, color: 'w', view: roomView(room) });
+  }
+
+  if (pathname === '/api/rooms/join') {
+    const code = String(body.room || '').trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json(res, 400, { ok: false, error: 'Enter a valid 5-character room code.' });
+    const room = rooms.get(code);
+    if (!room) return json(res, 404, { ok: false, error: 'Room not found. Check the code and try again.' });
+    if (room.players.b) return json(res, 409, { ok: false, error: 'That room already has two players.' });
+    const token = makeToken();
+    room.players.b = { name: cleanName(body.name), token };
+    room.tokens.set(token, 'b');
+    room.lastActive = Date.now();
+    broadcast(room, 'presence', roomView(room));
+    return json(res, 200, { ok: true, room: room.code, token, color: 'b', view: roomView(room) });
+  }
+
+  if (pathname === '/api/rooms/action') {
+    const { room, token, color } = getAuthenticatedRoom(body);
+    const action = body.action || {};
+
+    if (action.type === 'ping') {
+      room.lastActive = Date.now();
+      return json(res, 200, { ok: true, room: room.code, revision: room.game.revision });
+    }
+
+    if (action.type === 'move') {
+      if (room.game.finished) return json(res, 409, { ok: false, error: 'This game has ended. Start a new game.' });
+      if (color !== room.game.turn) return json(res, 409, { ok: false, error: 'It is not your turn.' });
+      const from = action.move && action.move.from;
+      const to = action.move && action.move.to;
+      if (!Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 || ![...from, ...to].every(Number.isInteger)) {
+        return json(res, 400, { ok: false, error: 'Invalid move format.' });
+      }
+      const [fr, fc] = from;
+      const [tr, tc] = to;
+      if (![fr, fc, tr, tc].every(n => n >= 0 && n <= 7) || (fr === tr && fc === tc)) {
+        return json(res, 400, { ok: false, error: 'Invalid board square.' });
+      }
+      const legal = legalMovesForPiece(room.game, fr, fc).find(move => move.to[0] === tr && move.to[1] === tc);
+      if (!legal || room.game.board[fr][fc][0] !== color) return json(res, 400, { ok: false, error: 'That is not a legal move for your colour.' });
+      applyGameMove(room.game, legal);
+      room.lastActive = Date.now();
+      const message = { move: legal, color, turn: room.game.turn, revision: room.game.revision, finished: room.game.finished };
+      broadcast(room, 'move', message, token);
+      return json(res, 200, { ok: true, turn: room.game.turn, revision: room.game.revision });
+    }
+
+    if (action.type === 'reset') {
+      const revision = room.game.revision + 1;
+      room.game = createInitialGame();
+      room.game.revision = revision;
+      room.lastActive = Date.now();
+      broadcast(room, 'reset', roomView(room));
+      return json(res, 200, { ok: true, revision });
+    }
+
+    if (action.type === 'chat') {
+      const message = cleanChat(action.text);
+      if (!message) return json(res, 400, { ok: false, error: 'Message cannot be empty.' });
+      const player = room.players[color];
+      const item = { fromColor: color, name: player ? player.name : 'Player', text: message, at: Date.now() };
+      room.chat.push(item);
+      if (room.chat.length > 80) room.chat.splice(0, room.chat.length - 80);
+      room.lastActive = Date.now();
+      broadcast(room, 'chat', item);
+      return json(res, 200, { ok: true });
+    }
+
+    if (action.type === 'leave') {
+      if (room.clients.has(token)) {
+        const activeResponse = room.clients.get(token);
+        room.clients.delete(token);
+        try { activeResponse.end(); } catch {}
+      }
+      room.tokens.delete(token);
+      if (color === 'w') {
+        broadcast(room, 'roomClosed', { reason: 'The host left the room.' });
+        for (const response of room.clients.values()) {
+          try { response.end(); } catch {}
+        }
+        rooms.delete(room.code);
+      } else {
+        room.players.b = null;
+        room.lastActive = Date.now();
+        broadcast(room, 'presence', roomView(room));
+      }
+      return json(res, 200, { ok: true });
+    }
+
+    return json(res, 400, { ok: false, error: 'Unknown room action.' });
+  }
+
+  return json(res, 404, { ok: false, error: 'API route not found.' });
+}
+
+function handleEvents(req, res, url) {
+  const code = String(url.searchParams.get('room') || '').trim().toUpperCase();
+  const token = String(url.searchParams.get('token') || '');
+  const room = rooms.get(code);
+  if (!room) return json(res, 404, { ok: false, error: 'Room not found.' });
+  const color = room.tokens.get(token);
+  if (!color) return json(res, 401, { ok: false, error: 'Invalid room session.' });
+
+  const oldResponse = room.clients.get(token);
+  if (oldResponse) {
+    try { oldResponse.end(); } catch {}
+  }
+
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no'
+  });
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+  res.write('retry: 2500\n: room connected\n\n');
+  room.clients.set(token, res);
+  room.lastActive = Date.now();
+  sendEvent(res, 'snapshot', roomView(room));
+  broadcast(room, 'presence', roomView(room), token);
+
+  const heartbeat = setInterval(() => {
+    if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
+  }, 20000);
+  if (heartbeat.unref) heartbeat.unref();
+
+  res.on('close', () => {
+    clearInterval(heartbeat);
+    if (room.clients.get(token) === res) {
+      room.clients.delete(token);
+      room.lastActive = Date.now();
+      if (rooms.has(room.code)) broadcast(room, 'presence', roomView(room), token);
+    }
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+    const pathname = decodeURIComponent(url.pathname);
+
+    if (req.method === 'GET' && pathname === '/healthz') {
+      return json(res, 200, { ok: true, service: 'neon-nexus-room-server', rooms: rooms.size });
+    }
+    if (req.method === 'GET' && pathname === '/events') return handleEvents(req, res, url);
+
+    if (req.method === 'POST' && pathname.startsWith('/api/')) {
+      return await handleApi(req, res, pathname);
+    }
+
+    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+      if (!fs.existsSync(INDEX_FILE)) return json(res, 500, { ok: false, error: 'index.html is missing beside server.js.' });
+      const stat = fs.statSync(INDEX_FILE);
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': stat.size,
+        'Cache-Control': 'no-cache'
+      });
+      fs.createReadStream(INDEX_FILE).pipe(res);
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/favicon.ico') {
+      res.writeHead(204);
+      return res.end();
+    }
+    return json(res, 404, { ok: false, error: 'Not found.' });
+  } catch (error) {
+    if (res.headersSent) {
+      try { res.end(); } catch {}
+    } else {
+      json(res, error.status || 500, { ok: false, error: error.message || 'Internal server error.' });
+    }
+    if (!error.status) console.error('Request error:', error);
+  }
+});
+
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+
+const cleanupTimer = setInterval(cleanupRooms, 30 * 60 * 1000);
+if (cleanupTimer.unref) cleanupTimer.unref();
+
+server.listen(PORT, HOST, () => {
+  console.log(`NEON NEXUS room server listening on http://${HOST}:${PORT}`);
+});
+
+process.on('SIGTERM', () => {
+  console.log('Shutting down room server…');
+  for (const room of rooms.values()) {
+    for (const response of room.clients.values()) {
+      try { response.end(); } catch {}
+    }
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+});
