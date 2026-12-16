@@ -1,0 +1,241 @@
+  <script>
+    'use strict';
+    /* =========================================================
+       0. SMALL HELPERS
+    ========================================================= */
+    const $ = id => document.getElementById(id);
+    const store = {
+      get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} },
+      json(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+      setJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function icon(name, cls = '') { return `<svg class="ico ${cls}"><use href="#i-${name}"/></svg>`; }
+    function fmtTime(s) {
+      if (!isFinite(s) || s < 0) s = 0;
+      s = Math.floor(s);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+    }
+    function timeAgo(ts) {
+      const d = Math.max(0, (Date.now() - ts) / 1000);
+      if (d < 60) return 'now';
+      if (d < 3600) return Math.floor(d / 60) + 'm';
+      if (d < 86400) return Math.floor(d / 3600) + 'h';
+      return Math.floor(d / 86400) + 'd';
+    }
+    function withTimeout(promise, ms, msg = 'Timed out') {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(msg)), ms);
+        promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+      });
+    }
+    async function fetchJson(url, ms = 8000, opts = {}) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const r = await fetch(url, { ...opts, signal: ctrl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(t); }
+    }
+    function loadScriptOnce(src) {
+      loadScriptOnce.cache = loadScriptOnce.cache || {};
+      if (loadScriptOnce.cache[src]) return loadScriptOnce.cache[src];
+      loadScriptOnce.cache[src] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src; s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => { delete loadScriptOnce.cache[src]; reject(new Error('Could not load ' + src)); };
+        document.head.appendChild(s);
+      });
+      return loadScriptOnce.cache[src];
+    }
+    const serverAvailable = location.protocol === 'http:' || location.protocol === 'https:';
+
+    /* =========================================================
+       1. SOUND SYNTHESIZER (Web Audio, no files)
+    ========================================================= */
+    let audioCtx = null;
+    let isMuted = false;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playTone(freq, type = 'sine', duration = 0.1, vol = 0.12) {
+      if (isMuted) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+    function toggleMute() { setSoundEnabled(isMuted); }
+    function setSoundEnabled(enabled) {
+      isMuted = !enabled;
+      store.set('gm_muted', isMuted);
+      refreshMuteButton();
+      const t = $('setting-sound'); if (t) t.checked = !isMuted;
+      showToast(isMuted ? 'Sound effects off' : 'Sound effects on');
+    }
+    function refreshMuteButton() {
+      const b = $('mute-btn');
+      if (b) b.innerHTML = icon(isMuted ? 'volx' : 'vol') + (isMuted ? 'Muted' : 'Effects');
+    }
+
+    /* =========================================================
+       2. TOASTS, SETTINGS, THEMES, NAVIGATION
+    ========================================================= */
+    function showToast(msg, ms = 2800) {
+      const wrap = $('toast-wrap');
+      if (!wrap) return;
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      while (wrap.children.length > 3) wrap.firstChild.remove();
+      setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, ms);
+    }
+
+    function openSettings() {
+      $('theme-selector').value = store.get('gm_theme', 'aurora');
+      $('board-theme').value = store.get('gm_board_theme', 'theme');
+      $('setting-coordinates').checked = showBoardCoordinates;
+      $('setting-legal-hints').checked = showLegalMoveHints;
+      $('setting-premoves').checked = premovesEnabled;
+      $('setting-sound').checked = !isMuted;
+      $('setting-motion').checked = document.body.classList.contains('reduce-motion');
+      $('setting-autocorrect').value = autocorrectMode;
+      syncPanicSettings();
+      $('setting-fullsongs').checked = fullSongsOn;
+      $('settings-modal').classList.remove('hidden');
+    }
+    function closeSettings() { $('settings-modal').classList.add('hidden'); }
+
+    const THEMES = ['aurora', 'cyberpunk', 'midnight', 'emerald', 'sunset', 'slate'];
+    function changeTheme(theme) {
+      if (!THEMES.includes(theme)) theme = 'aurora';
+      THEMES.forEach(t => document.body.classList.remove('theme-' + t));
+      document.body.classList.add('theme-' + theme);
+      store.set('gm_theme', theme);
+      playTone(520, 'triangle', 0.08);
+      if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
+    }
+    function setReduceMotion(on) {
+      document.body.classList.toggle('reduce-motion', !!on);
+      store.set('gm_reduce_motion', !!on);
+      if (typeof applySeason === 'function') applySeason();
+    }
+    function setBoardTheme(v) {
+      const board = $('board');
+      ['classic', 'wood', 'ice', 'neon'].forEach(t => board.classList.remove('bt-' + t));
+      if (v && v !== 'theme') board.classList.add('bt-' + v);
+      store.set('gm_board_theme', v || 'theme');
+    }
+
+    function loadArcadeSettings() {
+      showBoardCoordinates = store.get('gm_board_coordinates') !== 'false';
+      showLegalMoveHints = store.get('gm_legal_hints') !== 'false';
+      premovesEnabled = store.get('gm_premoves') !== 'false';
+      isMuted = store.get('gm_muted') === 'true';
+      autocorrectMode = store.get('gm_autocorrect', 'harsh');
+      if (store.get('gm_reduce_motion') === 'true') document.body.classList.add('reduce-motion');
+      setBoardTheme(store.get('gm_board_theme', 'theme'));
+      refreshMuteButton();
+      updateAutocorrectLabel();
+    }
+
+    const TAB_META = {
+      home:   ['Home', 'Your arcade, radio and cinema in one place'],
+      chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
+      arcade: ['Arcade', 'Quick-fire reflex and skill games'],
+      games:  ['Games', 'Thousands of games that play right here'],
+      radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
+      world:  ['World Map Quiz', 'Name every country before the clock runs out'],
+      music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
+      video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
+      sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
+    };
+    let currentTab = 'home';
+    function switchMainTab(tab) {
+      if (!TAB_META[tab]) tab = 'home';
+      const changed = tab !== currentTab;
+      currentTab = tab;
+      Object.keys(TAB_META).forEach(t => {
+        const sec = $('section-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.rail-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      $('page-title').textContent = TAB_META[tab][0];
+      $('page-sub').textContent = TAB_META[tab][1];
+      if (changed) playTone(440, 'sine', 0.06);
+      if (tab === 'world') { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); }
+      if (tab === 'arcade') resizeArcadeCanvases();
+      if (tab === 'chess') sizeBoard();
+      if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
+      if (tab === 'home') renderHome();
+      if (tab === 'games') onGamesTab();
+      if (tab === 'radar') onRadarTab();
+      if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
+      if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
+      if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
+      updateDock();
+      try { history.replaceState(null, '', '#' + tab); } catch (e) {}
+      window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    }
+
+    function downloadStandaloneApp() {
+      try {
+        const clone = document.documentElement.cloneNode(true);
+        // Strip live, per-session state from the copy.
+        clone.querySelectorAll('#toast-wrap > *, #chess-board > *, #board-svg > *, #world-map-svg > *, #lib-body > *, #vqueue > *, #vhistory > *, #yt-frame, #np-yt, #gv-stage > *, #games-browse > *, #sfx-grid > *, iframe').forEach(n => n.remove());
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'neon-nexus.html';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        playTone(660, 'triangle', 0.15);
+        showToast('Downloaded neon-nexus.html');
+      } catch (err) {
+        showToast('Download failed. Try saving the page from your browser menu.');
+      }
+    }
+
+    function tickClock() {
+      const d = new Date();
+      const el = $('top-clock');
+      if (el) el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderHome() {
+      const h = new Date().getHours();
+      $('home-greeting').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (seasonGreeting() ? ' · ' + seasonGreeting() : '');
+      const box = $('home-stations');
+      if (box && typeof STATIONS !== 'undefined') {
+        const favs = getFavs();
+        const list = STATIONS.filter(s => favs.includes(s.id)).concat(STATIONS.filter(s => !favs.includes(s.id))).slice(0, 8);
+        box.innerHTML = list.map(s => `
+          <button class="st-row" style="background:rgba(0,0,0,.18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
+            <span class="logo">${stationLogoHtml(s)}</span>
+            <span class="grow"><span class="nm truncate" style="display:block">${escapeHtml(s.name)}</span><span class="sub truncate" style="display:block">${escapeHtml(s.tag)}</span></span>
+          </button>`).join('');
+      }
+      const snake = store.get('gm_snake_best', '0'), cps = store.get('gm_cps_best', '0'), rx = store.get('gm_rx_best', '');
+      $('home-arcade-line').textContent = `Snake best ${snake} · Orbit Pins level ${store.get('gm_orbit_level', '1')} · CPS ${Number(cps).toFixed(1)}${rx ? ' · Reaction ' + rx + 'ms' : ''}`;
+      const wb = store.get('gm_world_best', '');
+      $('home-world-line').textContent = wb ? `Your record: ${wb} countries` : 'Name every country on Earth';
+      $('home-chess-line').textContent = `Premoves, arrows, 6 bots · ${store.get('gm_puzzles_solved', '0')} puzzles solved`;
+    }
