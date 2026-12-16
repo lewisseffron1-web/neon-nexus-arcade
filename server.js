@@ -861,6 +861,15 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/music') return await handleMusic(req, res, url);
     if (req.method === 'GET' && pathname === '/api/music/video') return await handleMusicVideo(req, res, url);
     if (req.method === 'GET' && pathname === '/api/games') return await handleGames(req, res, url);
+    if (req.method === 'GET' && (pathname === '/sw.js' || pathname === '/manifest.webmanifest' || /^\/icons\/[a-z0-9-]+\.png$/.test(pathname))) {
+      const file = path.join(__dirname, pathname === '/sw.js' ? 'sw.js' : pathname === '/manifest.webmanifest' ? 'manifest.webmanifest' : path.join('icons', path.basename(pathname)));
+      const type = pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : pathname.endsWith('.png') ? 'image/png' : 'application/manifest+json';
+      return fs.readFile(file, (err, data) => {
+        if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': pathname === '/sw.js' ? 'no-cache' : 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
+        res.end(data);
+      });
+    }
     if (req.method === 'GET' && /^\/flags\/[a-z]{2}\.svg$/.test(pathname)) {
       const file = path.join(__dirname, 'flags', path.basename(pathname));
       return fs.readFile(file, (err, data) => {
