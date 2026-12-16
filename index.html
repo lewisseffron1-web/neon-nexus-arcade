@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#05070f">
-  <meta name="description" content="Neon Nexus: chess, arcade games, a world map quiz, live radio and a custom video player.">
+  <meta name="description" content="Neon Nexus: chess, arcade games, thousands of browser games, a world map quiz, live radio, songs, a soundboard and a custom video player.">
   <title>Neon Nexus · Arcade, Radio &amp; Cinema</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235eead4'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-size='34' text-anchor='middle' fill='%2304121a'%3EN%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -637,9 +637,128 @@
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
     }
     body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
-  </style>
 
     [data-lib] { white-space: nowrap; }
+    /* songs tab */
+    .np-yt-wrap { width: min(100%, 440px); aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden; margin-top: 6px; background: #000; box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 90px -20px var(--np-c1, var(--accent)); }
+    .np-yt-wrap iframe, .np-yt-wrap #np-yt { width: 100%; height: 100%; display: block; border: 0; }
+    .full-btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: var(--raise-2); border: 1px solid var(--line); color: var(--text); transition: .15s; }
+    .full-btn:hover, .full-btn.on { background: var(--accent-soft); border-color: var(--accent-line); }
+    .full-btn .ico { width: 12px; height: 12px; }
+    .exp { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; background: rgba(255,255,255,.18); font-size: 9px; font-weight: 800; vertical-align: 1px; margin-left: 4px; }
+    .songs-note { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .songs-note .ico { color: var(--accent); flex: none; }
+    .artist-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 6px 4px; }
+    .artist-pill { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; background: var(--raise); border: 1px solid var(--line); font-size: 12px; font-weight: 700; min-width: 0; transition: .15s; }
+    .artist-pill:hover { border-color: var(--accent-line); }
+    .artist-pill img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; background: var(--raise-2); }
+    .artist-pill span { max-width: 100%; }
+    /* arcade: orbit pins */
+    .game-picker { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .orbit-wrap { width: min(100%, 460px, calc((100vh - 300px) * 0.765)); min-width: 250px; aspect-ratio: 520 / 680; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .orbit-wrap canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+    /* games catalogue */
+    .games-top { margin-bottom: 18px; }
+    .games-top .search .field.lg { padding-left: 46px; }
+    .games-top .search > .ico { left: 16px; }
+    .games-row-head { margin: 6px 2px 12px; }
+    .games-row-head + .games-strip, .games-row-head + .games-grid { margin-bottom: 26px; }
+    .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
+    .games-grid.small { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .games-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(176px, 200px); gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+    .game-tile { display: flex; flex-direction: column; text-align: left; border-radius: 18px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); transition: transform .18s, border-color .18s, box-shadow .18s; min-width: 0; }
+    .game-tile:hover { transform: translateY(-3px); border-color: var(--accent-line); box-shadow: 0 16px 34px -18px rgba(0,0,0,.8), 0 0 0 3px var(--accent-soft); }
+    .gt-img { position: relative; display: block; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--raise-2), rgba(0,0,0,.3)); overflow: hidden; }
+    .gt-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
+    .game-tile:hover .gt-img img { transform: scale(1.06); }
+    .gt-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,7,15,.45); opacity: 0; transition: opacity .18s; }
+    .gt-play .ico { width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: var(--accent); color: #04121a; fill: currentColor; box-shadow: 0 8px 24px -6px var(--accent); }
+    .game-tile:hover .gt-play, .game-tile:focus-visible .gt-play { opacity: 1; }
+    .gt-fav { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.55); color: #fb7185; font-size: 13px; }
+    .gt-meta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; min-width: 0; }
+    .gt-title { font-weight: 700; font-size: 13.5px; }
+    .gt-cat { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .game-tile.skeleton .gt-img, .sk-line { background: linear-gradient(90deg, var(--raise) 0%, var(--raise-2) 50%, var(--raise) 100%); background-size: 200% 100%; animation: sk 1.2s infinite linear; }
+    .sk-line { display: block; height: 12px; width: 70%; border-radius: 6px; }
+    @keyframes sk { to { background-position: -200% 0; } }
+    .gv-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .gv-stage { position: relative; width: min(100%, calc((100vh - 230px) * var(--arn, 1.333))); min-width: min(100%, 320px); aspect-ratio: var(--ar, 4 / 3); margin: 0 auto; border-radius: 20px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: var(--shadow); }
+    .gv-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #000; }
+    .gv-stage:fullscreen { border-radius: 0; width: 100vw; height: 100vh; max-width: none; aspect-ratio: auto; }
+    .gv-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font-size: 13px; z-index: 0; }
+    .gv-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 18px; }
+    .gv-text { font-size: 13.5px; line-height: 1.6; margin-top: 6px; white-space: pre-line; }
+    #gv-fav.on { color: var(--bad); border-color: rgba(251,113,133,.4); }
+    #gv-fav.on .ico { fill: currentColor; }
+
+    /* soundboard */
+    .sfx-top { margin-bottom: 16px; }
+    .sfx-vol { display: flex; align-items: center; gap: 8px; width: 170px; height: 42px; padding: 0 12px; border-radius: var(--r-md); background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--muted); }
+    .sfx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+    .sfx-pad { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; aspect-ratio: 1 / .86; padding: 14px 10px 16px; border-radius: 20px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden;
+      background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 24%, transparent), color-mix(in srgb, var(--pc) 6%, transparent) 60%), var(--panel);
+      border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 24px -16px rgba(0,0,0,.9); transition: transform .08s, box-shadow .2s, border-color .2s; }
+    .sfx-pad:hover { border-color: color-mix(in srgb, var(--pc) 65%, transparent); }
+    .sfx-pad:active { transform: scale(.96); }
+    .sfx-pad:focus-visible { outline: 2px solid var(--pc); outline-offset: 2px; }
+    .sfx-pad.playing { border-color: var(--pc); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 3px color-mix(in srgb, var(--pc) 25%, transparent), 0 0 40px -6px var(--pc); }
+    .sfx-emoji { font-size: 34px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); transition: transform .15s; }
+    .sfx-pad.playing .sfx-emoji { animation: sfx-bump .35s ease; }
+    @keyframes sfx-bump { 40% { transform: scale(1.22) rotate(-4deg); } }
+    .sfx-name { font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.2; }
+    .sfx-pad kbd { position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 6px; background: rgba(0,0,0,.35); border: 1px solid var(--line); color: var(--muted); }
+    .sfx-star { position: absolute; top: 6px; left: 8px; width: 26px; height: 26px; border-radius: 8px; font-size: 15px; color: var(--faint); opacity: 0; transition: opacity .15s; }
+    .sfx-pad:hover .sfx-star, .sfx-star.on { opacity: 1; }
+    .sfx-star.on { color: #fbbf24; }
+    @media (hover: none) { .sfx-star { opacity: .7; } }
+    .sfx-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--pc); box-shadow: 0 0 10px var(--pc); }
+    .sfx-pad.playing .sfx-bar { animation: sfx-progress var(--dur, 1s) linear forwards; }
+    @keyframes sfx-progress { from { width: 0; } to { width: 100%; } }
+    .sfx-mine { display: flex; gap: 6px; }
+    .sfx-mine button { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.3); color: var(--muted); }
+    .sfx-mine button:hover { color: var(--text); }
+    .sfx-own { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    #sfx-rec.rec { background: var(--bad); border-color: var(--bad); color: #fff; }
+    .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: pulse 1s infinite; }
+    .sfx-tip { font-size: 12px; margin-top: 14px; text-align: center; }
+    .sfx-tip kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: var(--raise-2); border: 1px solid var(--line-2); }
+    .lib .tabs-line { overflow-x: auto; scrollbar-width: none; }
+    .lib .tabs-line::-webkit-scrollbar { display: none; }
+    .lib .tabs-line button { padding: 9px 9px; flex: none; }
+    .lib .chips-scroll { flex: none; }
+    @media (max-width: 860px) {
+      .game-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sfx-top .search { flex-basis: 100%; }
+      .sfx-top .sfx-vol { width: auto; flex: 1; order: 0; min-width: 120px; }
+      .gv-info { grid-template-columns: minmax(0, 1fr); }
+      .games-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+      .games-strip { grid-auto-columns: 150px; }
+      .gv-stage { width: 100%; }
+      .sfx-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
+      .sfx-emoji { font-size: 28px; }
+      .sfx-pad kbd { display: none; }
+      .rail-btn { font-size: 9.5px; }
+    }
+    /* panic button */
+    .set-group { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .set-group .t { font-weight: 600; font-size: 13.5px; }
+    .set-group .d { font-size: 12px; color: var(--muted); }
+    .set-sub { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+    .set-sub .field { height: 36px; font-size: 13px; }
+    .set-sub .btn { justify-self: start; min-width: 110px; font-family: var(--mono); }
+    .panic-btn { position: fixed; z-index: 2000; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #fb7185, #f43f5e); color: #fff; box-shadow: 0 10px 26px -8px rgba(244,63,94,.8), inset 0 1px 0 rgba(255,255,255,.3); touch-action: none; cursor: pointer; transition: transform .12s, opacity .2s; }
+    .panic-btn:active { transform: scale(.92); }
+    .panic-btn .ico { width: 46%; height: 46%; }
+    .panic-btn.ghost { box-shadow: none; }
+    .panic-btn.moving { opacity: 1 !important; cursor: grab; outline: 2px dashed #fff; outline-offset: 4px; animation: panic-pulse 1.2s infinite; }
+    @keyframes panic-pulse { 50% { box-shadow: 0 0 0 10px rgba(244,63,94,.25); } }
+    .panic-move-bar { position: fixed; z-index: 2001; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .panic-cover-screen { display: none; }
+    body.panic-cover .panic-cover-screen { display: block; position: fixed; inset: 0; z-index: 3000; background: #fff; }
+    body.panic-cover .panic-btn { display: none; }
+    @media (max-width: 520px) { .set-sub { grid-template-columns: 1fr; gap: 6px; } .panic-move-bar { white-space: normal; width: calc(100% - 24px); } }
+  </style>
 
 </head>
 <body class="theme-aurora">
@@ -686,6 +805,14 @@
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
     <symbol id="i-click" viewBox="0 0 24 24"><path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/></symbol>
     <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-pads" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><circle cx="15.5" cy="8.5" r="1.6"/><circle cx="8.5" cy="15.5" r="1.6"/><circle cx="15.5" cy="15.5" r="1.6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" x2="12" y1="18" y2="22"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" x2="12" y1="2" y2="8"/><line x1="20.7" x2="15.5" y1="17" y2="14"/><line x1="3.3" x2="8.5" y1="17" y2="14"/><circle cx="12" cy="2.5" r="1"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="16" r="1.2"/><circle cx="12" cy="12" r="1.2"/></symbol>
     <symbol id="i-snake" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
@@ -709,11 +836,13 @@
     <button class="rail-btn" data-tab="home" onclick="switchMainTab('home')"><svg class="ico"><use href="#i-home"/></svg>Home</button>
     <button class="rail-btn" data-tab="chess" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Chess</button>
     <button class="rail-btn" data-tab="arcade" onclick="switchMainTab('arcade')"><svg class="ico"><use href="#i-gamepad"/></svg>Arcade</button>
+    <button class="rail-btn" data-tab="games" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Games</button>
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
+    <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
     <div class="rail-spacer"></div>
-    <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Sounds</button>
+    <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
     <button class="rail-btn rail-extra" onclick="openSettings()" aria-haspopup="dialog"><svg class="ico"><use href="#i-sliders"/></svg>Settings</button>
   </nav>
 
@@ -737,9 +866,10 @@
         <div class="panel hero">
           <div class="eyebrow" id="home-greeting">Good evening</div>
           <h2 style="margin-top:10px">Play, listen &amp; watch in <em>one nexus</em>.</h2>
-          <p>Chess with premoves and online rooms, four arcade games, the world map quiz, live UK radio, full tracks and a custom video player.</p>
+          <p>Thousands of games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
+            <button class="btn lg" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Browse games</button>
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
         </div>
@@ -766,7 +896,7 @@
           <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('arcade')">
             <div class="tile-ico"><svg class="ico"><use href="#i-gamepad"/></svg></div>
             <div class="big">Arcade</div>
-            <div class="muted" id="home-arcade-line">Snake, Aim, CPS &amp; Reaction</div>
+            <div class="muted" id="home-arcade-line">Snake, Orbit Pins, Aim, CPS &amp; Reaction</div>
             <div class="glow" style="background:#f472b6"></div>
           </button>
           <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('world')">
@@ -774,6 +904,24 @@
             <div class="big">World Quiz</div>
             <div class="muted" id="home-world-line">Name every country</div>
             <div class="glow" style="background:#60a5fa"></div>
+          </button>
+          <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('games')">
+            <div class="tile-ico"><svg class="ico"><use href="#i-grid"/></svg></div>
+            <div class="big">Games</div>
+            <div class="muted">Thousands of games across puzzle, racing, sports, shooting and more, playing right on this page.</div>
+            <div class="glow" style="background:#34d399"></div>
+          </button>
+          <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('music'); setLibTab('songs')">
+            <div class="tile-ico"><svg class="ico"><use href="#i-music"/></svg></div>
+            <div class="big">Top songs</div>
+            <div class="muted">The charts and any artist you search, with full songs in the player.</div>
+            <div class="glow" style="background:#fbbf24"></div>
+          </button>
+          <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('sounds')">
+            <div class="tile-ico"><svg class="ico"><use href="#i-pads"/></svg></div>
+            <div class="big">Soundboard</div>
+            <div class="muted">50+ sound effect pads with keyboard keys, plus your own recordings.</div>
+            <div class="glow" style="background:#fb7185"></div>
           </button>
         </div>
       </section>
@@ -921,6 +1069,7 @@
           <button class="game-card" id="ag-btn-aim" onclick="switchArcadeGame('aim')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185"><svg class="ico lg"><use href="#i-target"/></svg></span><span><b>Aim Trainer</b><small>Best <span class="mono" id="stat-aim-best">0</span> hits</small></span></button>
           <button class="game-card" id="ag-btn-cps" onclick="switchArcadeGame('cps')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa"><svg class="ico lg"><use href="#i-click"/></svg></span><span><b>CPS Test</b><small>Best <span class="mono" id="stat-cps-best">0.00</span></small></span></button>
           <button class="game-card" id="ag-btn-reaction" onclick="switchArcadeGame('reaction')"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-zap"/></svg></span><span><b>Reaction</b><small>Best <span class="mono" id="stat-rx-best">--</span> ms</small></span></button>
+          <button class="game-card" id="ag-btn-orbit" onclick="switchArcadeGame('orbit')"><span class="gi" style="background:rgba(167,139,250,.16);color:#a78bfa"><svg class="ico lg"><use href="#i-orbit"/></svg></span><span><b>Orbit Pins</b><small>Level <span class="mono" id="stat-orbit-best">1</span></small></span></button>
         </div>
 
         <div id="arcade-snake" class="arcade-panel panel pad">
@@ -938,6 +1087,21 @@
           <div class="dpad" id="snake-dpad">
             <span></span><button class="btn" onclick="setSnakeDir(0,-1)">▲</button><span></span>
             <button class="btn" onclick="setSnakeDir(-1,0)">◀</button><button class="btn" onclick="setSnakeDir(0,1)">▼</button><button class="btn" onclick="setSnakeDir(1,0)">▶</button>
+          </div>
+        </div>
+
+        <div id="arcade-orbit" class="arcade-panel panel pad hidden">
+          <div class="row between wrap" style="margin-bottom:16px">
+            <div><div class="h2">Orbit Pins</div><div class="muted" style="font-size:12.5px">Tap, click or press Space to fire. Don't let two pins touch.</div></div>
+            <div class="row wrap"><span class="badge accent">Level <b class="mono" id="orbit-level">1</b></span><span class="badge">Pins <b class="mono" id="orbit-left">0</b></span><button class="btn sm" onclick="orbitPlayFrom(1)">From level 1</button></div>
+          </div>
+          <div class="arena orbit-wrap">
+            <canvas id="orbit-canvas"></canvas>
+            <div id="orbit-overlay" class="arena-overlay">
+              <div class="h2" id="orbit-title">Orbit Pins</div>
+              <div class="muted" id="orbit-sub" style="max-width:300px">Fire every pin into the spinning core. If a new pin touches another one, the level restarts.</div>
+              <button class="btn primary lg" id="orbit-btn" onclick="Orbit.start()">Play</button>
+            </div>
           </div>
         </div>
 
@@ -992,6 +1156,38 @@
             <span id="rx-sub" style="opacity:.85">Complete 5 rounds to record your average</span>
           </div>
           <div id="rx-history" class="row wrap" style="justify-content:center"></div>
+        </div>
+      </section>
+
+
+      <!-- =================== GAMES =================== -->
+      <section id="section-games" class="view hidden">
+        <div id="games-browse-wrap">
+          <div class="panel pad games-top">
+            <form class="search" id="games-search-form" autocomplete="off">
+              <svg class="ico"><use href="#i-search"/></svg>
+              <input id="games-search" class="field lg" type="search" placeholder="Search thousands of games…">
+            </form>
+            <div class="chips-scroll" id="games-chips" style="padding:12px 0 0"></div>
+          </div>
+          <div id="games-browse"></div>
+        </div>
+        <div id="game-view" class="hidden">
+          <div class="gv-bar">
+            <button class="btn" onclick="closeGame()"><svg class="ico"><use href="#i-back"/></svg>All games</button>
+            <div class="grow" style="min-width:0"><div class="h2 truncate" id="gv-title"></div><span class="chip" id="gv-cat" style="height:22px;margin-top:4px"></span></div>
+            <button class="btn icon" id="gv-fav" onclick="toggleGameFav()" title="Favourite"><svg class="ico"><use href="#i-heart"/></svg></button>
+            <button class="btn icon" onclick="reloadGame()" title="Restart"><svg class="ico"><use href="#i-refresh"/></svg></button>
+            <button class="btn" onclick="gameFullscreen()"><svg class="ico"><use href="#i-max"/></svg><span class="hide-xs">Fullscreen</span></button>
+          </div>
+          <div class="gv-stage" id="gv-stage"></div>
+          <div class="gv-info">
+            <div class="panel pad stack">
+              <div id="gv-how-wrap"><div class="eyebrow">How to play</div><p id="gv-how" class="gv-text"></p></div>
+              <div><div class="eyebrow">About</div><p id="gv-desc" class="gv-text muted"></p></div>
+            </div>
+            <div class="panel pad"><div class="eyebrow" style="margin-bottom:10px">More like this</div><div class="games-grid small" id="gv-more"></div></div>
+          </div>
         </div>
       </section>
 
@@ -1071,6 +1267,7 @@
               </div>
 
               <div class="np-art" id="np-art"></div>
+              <div class="np-yt-wrap hidden" id="np-yt-wrap"><div id="np-yt"></div></div>
 
               <div class="np-meta">
                 <div class="np-station" id="np-station">Neon Nexus Radio</div>
@@ -1108,7 +1305,8 @@
             <div class="lib-head">
               <div class="tabs-line" style="margin-bottom:12px">
                 <button class="active" data-lib="radio" onclick="setLibTab('radio')"><svg class="ico sm"><use href="#i-radio"/></svg>Radio</button>
-                <button data-lib="tracks" onclick="setLibTab('tracks')"><svg class="ico sm"><use href="#i-music"/></svg>Tracks</button>
+                <button data-lib="songs" onclick="setLibTab('songs')"><svg class="ico sm"><use href="#i-music"/></svg>Songs</button>
+                <button data-lib="tracks" onclick="setLibTab('tracks')"><svg class="ico sm"><use href="#i-spark"/></svg>Indie</button>
                 <button data-lib="files" onclick="setLibTab('files')"><svg class="ico sm"><use href="#i-upload"/></svg>Files</button>
                 <button data-lib="history" onclick="setLibTab('history')"><svg class="ico sm"><use href="#i-clock"/></svg>History</button>
               </div>
@@ -1199,6 +1397,31 @@
           </div>
         </div>
       </section>
+
+      <!-- =================== SOUNDBOARD =================== -->
+      <section id="section-sounds" class="view hidden">
+        <div class="panel pad sfx-top">
+          <div class="row wrap" style="gap:10px">
+            <div class="search grow" style="min-width:180px"><svg class="ico"><use href="#i-search"/></svg><input id="sfx-search" class="field" type="search" placeholder="Find a sound…" autocomplete="off"></div>
+            <div class="sfx-vol"><svg class="ico sm"><use href="#i-vol"/></svg><input type="range" class="slider" id="sfx-vol" min="0" max="100" value="80" aria-label="Soundboard volume"></div>
+            <button class="btn" id="sfx-overlap" onclick="sfxToggleOverlap()" title="Let sounds play over each other"><svg class="ico"><use href="#i-list"/></svg><span class="hide-xs">Overlap</span></button>
+            <button class="btn" onclick="sfxRandom()" title="Random sound"><svg class="ico"><use href="#i-dice"/></svg><span class="hide-xs">Random</span></button>
+            <button class="btn" onclick="sfxStopAll()" title="Stop everything (Esc)"><svg class="ico"><use href="#i-stop"/></svg><span class="hide-xs">Stop all</span></button>
+          </div>
+          <div class="chips-scroll" id="sfx-chips" style="padding:12px 0 0"></div>
+        </div>
+        <div class="sfx-grid" id="sfx-grid"></div>
+        <div class="panel pad sfx-own">
+          <div><div class="h2">Add your own</div><div class="muted" style="font-size:12.5px">Record up to 15 seconds from your mic, or add audio files (drag them onto this page). They're saved in this browser.</div></div>
+          <div class="row wrap">
+            <button class="btn primary" id="sfx-rec" onclick="sfxToggleRecord()"><svg class="ico"><use href="#i-mic"/></svg>Record</button>
+            <button class="btn" onclick="$('sfx-file').click()"><svg class="ico"><use href="#i-upload"/></svg>Add files</button>
+            <input type="file" id="sfx-file" accept="audio/*" multiple class="hidden">
+          </div>
+        </div>
+        <p class="muted sfx-tip">Keys <kbd>1</kbd>–<kbd>0</kbd> and <kbd>Q</kbd>–<kbd>M</kbd> play the pads in order. <kbd>Space</kbd> or <kbd>Esc</kbd> stops everything. Right-click a pad to stop just that one.</p>
+      </section>
+
     </main>
   </div>
 </div>
@@ -1242,6 +1465,16 @@
       </select></div>
     <label class="set-row" for="setting-sound"><div><div class="t">Sound effects</div><div class="d">Moves, games and menus</div></div><span class="switch"><input id="setting-sound" type="checkbox" checked onchange="setSoundEnabled(this.checked)"><span></span></span></label>
     <label class="set-row" for="setting-motion"><div><div class="t">Reduce motion</div><div class="d">Calmer animations and a still aurora</div></div><span class="switch"><input id="setting-motion" type="checkbox" onchange="setReduceMotion(this.checked)"><span></span></span></label>
+    <div class="set-group">
+      <div class="row between"><div><div class="t">Panic button</div><div class="d">One tap or key press leaves this page</div></div><span class="switch"><input id="panic-enabled" type="checkbox" checked onchange="setPanicOpt('enabled',this.checked)"><span></span></span></div>
+      <div class="set-sub"><span>Link</span><input id="panic-url" class="field" type="url" inputmode="url" placeholder="https://www.google.com" onchange="setPanicOpt('url',this.value.trim())" onkeydown="if(event.key==='Enter')this.blur()"></div>
+      <div class="set-sub"><span>When pressed</span><select id="panic-action" class="field" onchange="setPanicOpt('action',this.value)">
+        <option value="replace">Go to the link in this tab</option><option value="newtab">Tab out: open the link in a new tab</option><option value="newtab-hide">Tab out and blank this page</option></select></div>
+      <div class="set-sub"><span>Shortcut key</span><button class="btn sm" id="panic-key" onclick="capturePanicKey()">`</button></div>
+      <div class="set-sub"><span>Size</span><input type="range" class="slider" id="panic-size" min="24" max="110" oninput="setPanicOpt('size',+this.value)"></div>
+      <div class="set-sub"><span>Visibility <b id="panic-opacity-val" class="mono" style="font-weight:600;color:var(--muted)"></b></span><input type="range" class="slider" id="panic-opacity" min="0" max="100" oninput="setPanicOpt('opacity',this.value/100)"></div>
+      <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="startPanicMove()"><svg class="ico sm"><use href="#i-arrow"/></svg>Move the button</button><button class="btn sm ghost" onclick="panic={...PANIC_DEFAULTS};savePanic();applyPanicButton();syncPanicSettings()">Reset</button></div>
+    </div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
     <div class="row between" style="margin-top:14px">
       <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">LJS</b></span>
@@ -1251,6 +1484,9 @@
 </div>
 
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+<button id="panic-btn" class="panic-btn" aria-label="Panic button" title="Panic"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
+<div id="panic-move-bar" class="panic-move-bar hidden"><span>Drag the panic button anywhere on the screen</span><button class="btn primary sm" onclick="finishPanicMove()">Done</button></div>
+<div id="panic-cover" class="panic-cover-screen" title="Double-click or press Esc to come back"></div>
 
   <script>
     'use strict';
@@ -1345,7 +1581,7 @@
     }
     function refreshMuteButton() {
       const b = $('mute-btn');
-      if (b) b.innerHTML = icon(isMuted ? 'volx' : 'vol') + (isMuted ? 'Muted' : 'Sounds');
+      if (b) b.innerHTML = icon(isMuted ? 'volx' : 'vol') + (isMuted ? 'Muted' : 'Effects');
     }
 
     /* =========================================================
@@ -1371,6 +1607,7 @@
       $('setting-sound').checked = !isMuted;
       $('setting-motion').checked = document.body.classList.contains('reduce-motion');
       $('setting-autocorrect').value = autocorrectMode;
+      syncPanicSettings();
       $('settings-modal').classList.remove('hidden');
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
@@ -1411,9 +1648,11 @@
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
+      games:  ['Games', 'Thousands of games that play right here'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
-      music:  ['Music Centre', 'Live radio, worldwide stations, tracks and your own files'],
-      video:  ['Nexus Player', 'Paste a link and watch, without the clutter']
+      music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
+      video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
+      sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
     };
     let currentTab = 'home';
     function switchMainTab(tab) {
@@ -1433,6 +1672,9 @@
       if (tab === 'chess') sizeBoard();
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
       if (tab === 'home') renderHome();
+      if (tab === 'games') onGamesTab();
+      if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
+      if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
       updateDock();
       try { history.replaceState(null, '', '#' + tab); } catch (e) {}
@@ -1443,7 +1685,7 @@
       try {
         const clone = document.documentElement.cloneNode(true);
         // Strip live, per-session state from the copy.
-        clone.querySelectorAll('#toast-wrap > *, #chess-board > *, #board-svg > *, #world-map-svg > *, #lib-body > *, #vqueue > *, #vhistory > *, #yt-frame, iframe').forEach(n => n.remove());
+        clone.querySelectorAll('#toast-wrap > *, #chess-board > *, #board-svg > *, #world-map-svg > *, #lib-body > *, #vqueue > *, #vhistory > *, #yt-frame, #np-yt, #gv-stage > *, #games-browse > *, #sfx-grid > *, iframe').forEach(n => n.remove());
         const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1478,7 +1720,7 @@
           </button>`).join('');
       }
       const snake = store.get('gm_snake_best', '0'), cps = store.get('gm_cps_best', '0'), rx = store.get('gm_rx_best', '');
-      $('home-arcade-line').textContent = `Snake best ${snake} · CPS best ${Number(cps).toFixed(1)}${rx ? ' · Reaction ' + rx + 'ms' : ''}`;
+      $('home-arcade-line').textContent = `Snake best ${snake} · Orbit Pins level ${store.get('gm_orbit_level', '1')} · CPS ${Number(cps).toFixed(1)}${rx ? ' · Reaction ' + rx + 'ms' : ''}`;
       const wb = store.get('gm_world_best', '');
       $('home-world-line').textContent = wb ? `Your record: ${wb} countries` : 'Name every country on Earth';
       $('home-chess-line').textContent = `Premoves, arrows, 6 bots · ${store.get('gm_puzzles_solved', '0')} puzzles solved`;
@@ -2738,12 +2980,13 @@
     let currentArcadeGame = 'snake';
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
-      ['snake', 'aim', 'cps', 'reaction'].forEach(id => {
+      ['snake', 'aim', 'cps', 'reaction', 'orbit'].forEach(id => {
         $('arcade-' + id).classList.toggle('hidden', id !== gameId);
         $('ag-btn-' + id).classList.toggle('active', id === gameId);
       });
       if (gameId !== 'snake' && snakeRunning) pauseSnake();
       resizeArcadeCanvases();
+      if (gameId === 'orbit' && Orbit.state === 'play') Orbit.loop();
       playTone(460, 'sine', 0.06);
     }
     function resizeArcadeCanvases() {
@@ -2754,12 +2997,14 @@
         sc.height = Math.round(sc.clientHeight * dpr);
         drawSnakeFrame();
       }
+      if (typeof Orbit !== 'undefined') Orbit.resize();
     }
     function refreshArcadeBests() {
       $('stat-snake-best').textContent = store.get('gm_snake_best', '0');
       $('stat-aim-best').textContent = store.get('gm_aim_best', '0');
       $('stat-cps-best').textContent = Number(store.get('gm_cps_best', '0')).toFixed(2);
       $('stat-rx-best').textContent = store.get('gm_rx_best', '--');
+      $('stat-orbit-best').textContent = store.get('gm_orbit_level', '1');
     }
     function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 
@@ -3058,6 +3303,336 @@
         playTone(640, 'triangle', 0.1);
       }
     }
+
+    /* =========================================================
+       5b. ORBIT PINS (arcade): fire pins into a spinning core without touching another pin
+    ========================================================= */
+    const Orbit = {
+      W: 520, H: 680, cx: 260, cy: 250, coreR: 52, len: 128, headR: 10,
+      level: 1, pins: [], left: 0, flying: null, rot: 0, t: 0, state: 'ready', // ready | play | win | fail
+      raf: 0, last: 0, flash: 0, shake: 0, cfg: null, particles: [],
+      rng(seed) { let a = seed * 2654435761 >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; },
+      config(l) {
+        const r = this.rng(l * 7919 + 13);
+        const pre = Math.min(1 + Math.floor(l * 0.55), 14);
+        const shots = Math.min(6 + Math.floor(l / 3), 18);
+        const speed = Math.min(1.15 + l * 0.045, 3.1) * (r() < 0.5 ? 1 : -1);
+        const pattern = l < 5 ? 'steady' : l < 9 ? (r() < 0.5 ? 'reverse' : 'steady') : l < 14 ? ['reverse', 'wave'][Math.floor(r() * 2)] : ['reverse', 'wave', 'stutter'][Math.floor(r() * 3)];
+        const angles = [];
+        let tries = 0;
+        while (angles.length < pre && tries++ < 400) {
+          const a = r() * Math.PI * 2;
+          if (angles.every(b => this.gap(a, b) > 0.42)) angles.push(a);
+        }
+        return { pre: angles, shots, speed, pattern, period: 2.2 + r() * 2.5 };
+      },
+      gap(a, b) { let d = Math.abs(a - b) % (Math.PI * 2); return d > Math.PI ? Math.PI * 2 - d : d; },
+      start(level) {
+        this.level = Math.max(1, level || this.level);
+        this.cfg = this.config(this.level);
+        this.pins = this.cfg.pre.map(a => ({ a, n: 0 }));
+        this.left = this.cfg.shots; this.flying = null; this.rot = 0; this.t = 0; this.particles = [];
+        this.state = 'play'; this.flash = 0; this.shake = 0;
+        $('orbit-overlay').classList.add('hidden');
+        this.updateHud();
+        this.loop();
+      },
+      spinRate() {
+        const c = this.cfg, t = this.t;
+        if (c.pattern === 'reverse') return c.speed * (Math.floor(t / c.period) % 2 ? -1 : 1);
+        if (c.pattern === 'wave') return c.speed * (0.55 + 0.75 * Math.abs(Math.sin(t * Math.PI / c.period)));
+        if (c.pattern === 'stutter') return c.speed * ((t % c.period) < c.period * 0.7 ? 1.25 : 0.1);
+        return c.speed;
+      },
+      shoot() {
+        if (this.state === 'ready' || this.state === 'fail') { this.start(this.state === 'fail' ? this.level : this.level); return; }
+        if (this.state !== 'play' || this.flying || this.left <= 0) return;
+        this.flying = { y: this.H - 170, n: this.cfg.shots - this.left + 1 };
+        this.left--;
+        playTone(720, 'triangle', 0.05, 0.06);
+        this.updateHud();
+      },
+      update(dt) {
+        if (this.state === 'play' || this.state === 'win') { this.t += dt; this.rot += this.spinRate() * dt * (this.state === 'win' ? 2.2 : 1); }
+        if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 2.2);
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 3);
+        this.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.life -= dt; });
+        this.particles = this.particles.filter(p => p.life > 0);
+        const f = this.flying;
+        if (f && this.state === 'play') {
+          f.y -= 2300 * dt;
+          if (f.y <= this.cy + this.len) {
+            const local = Math.PI / 2 - this.rot;
+            const minGap = 2 * Math.asin(Math.min(1, (this.headR * 2 + 3) / (2 * this.len)));
+            const hit = this.pins.find(p => this.gap(p.a, local) < minGap);
+            this.flying = null;
+            if (hit) { this.pins.push({ a: local, n: f.n, bad: true }); hit.bad = true; this.fail(); return; }
+            this.pins.push({ a: local, n: f.n });
+            this.burst(this.cx, this.cy + this.coreR, 6, cssVar('--accent') || '#5eead4');
+            if (this.left === 0) this.win();
+          }
+        }
+      },
+      burst(x, y, n, color) { for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: (Math.random() - .5) * 320, vy: -Math.random() * 260, life: .5 + Math.random() * .4, color }); },
+      fail() {
+        this.state = 'fail'; this.flash = 1; this.shake = 1;
+        playTone(160, 'sawtooth', 0.35, 0.1);
+        setTimeout(() => { if (this.state !== 'fail') return; $('orbit-title').textContent = 'Level ' + this.level + ' failed'; $('orbit-sub').textContent = 'Two pins touched. Tap to try again.'; $('orbit-btn').textContent = 'Retry level ' + this.level; $('orbit-overlay').classList.remove('hidden'); }, 650);
+      },
+      win() {
+        this.state = 'win';
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12, 0.08), i * 80));
+        for (let i = 0; i < 4; i++) this.burst(this.cx + (Math.random() - .5) * 80, this.cy + (Math.random() - .5) * 80, 10, ['#34d399', '#fbbf24', '#a78bfa', '#5eead4'][i]);
+        const best = parseInt(store.get('gm_orbit_level', '1'), 10) || 1;
+        if (this.level + 1 > best) store.set('gm_orbit_level', this.level + 1);
+        refreshArcadeBests();
+        setTimeout(() => { if (this.state === 'win') this.start(this.level + 1); }, 1100);
+      },
+      updateHud() {
+        $('orbit-level').textContent = this.level;
+        $('orbit-left').textContent = this.left;
+      },
+      resize() {
+        const c = $('orbit-canvas');
+        if (!c || !c.clientWidth) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+        this.draw();
+      },
+      loop() {
+        cancelAnimationFrame(this.raf);
+        this.last = performance.now();
+        const step = now => {
+          const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+          this.update(dt); this.draw();
+          const visible = currentTab === 'arcade' && currentArcadeGame === 'orbit' && !document.hidden;
+          if (visible && (this.state === 'play' || this.state === 'win' || this.flash > 0 || this.particles.length)) this.raf = requestAnimationFrame(step);
+          else this.raf = 0;
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      draw() {
+        const c = $('orbit-canvas'); if (!c || !c.width) return;
+        const g = c.getContext('2d');
+        const s = c.width / this.W;
+        g.setTransform(s, 0, 0, s, 0, 0);
+        g.clearRect(0, 0, this.W, this.H);
+        const accent = cssVar('--accent') || '#5eead4', accent2 = cssVar('--accent-2') || '#a78bfa';
+        // background glow
+        const bg = g.createRadialGradient(this.cx, this.cy, 10, this.cx, this.cy, 360);
+        bg.addColorStop(0, this.flash ? `rgba(251,113,133,${0.35 * this.flash})` : 'rgba(94,234,212,0.10)');
+        bg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = bg; g.fillRect(0, 0, this.W, this.H);
+        const sx = this.shake ? (Math.random() - .5) * 14 * this.shake : 0;
+        g.save(); g.translate(sx, 0);
+        // pins
+        g.lineCap = 'round';
+        for (const p of this.pins) {
+          const a = p.a + this.rot;
+          const hx = this.cx + Math.cos(a) * this.len, hy = this.cy + Math.sin(a) * this.len;
+          g.strokeStyle = p.bad ? '#fb7185' : 'rgba(238,241,255,0.85)'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(this.cx + Math.cos(a) * (this.coreR - 4), this.cy + Math.sin(a) * (this.coreR - 4)); g.lineTo(hx, hy); g.stroke();
+          g.fillStyle = p.bad ? '#fb7185' : p.n ? accent : '#eef1ff';
+          g.shadowColor = p.bad ? '#fb7185' : accent; g.shadowBlur = p.n ? 12 : 0;
+          g.beginPath(); g.arc(hx, hy, this.headR, 0, Math.PI * 2); g.fill();
+          g.shadowBlur = 0;
+          if (p.n) { g.fillStyle = '#04121a'; g.font = '700 10px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.n, hx, hy + 0.5); }
+        }
+        // core
+        const cg = g.createLinearGradient(this.cx - this.coreR, this.cy - this.coreR, this.cx + this.coreR, this.cy + this.coreR);
+        const won = this.state === 'win';
+        cg.addColorStop(0, won ? '#34d399' : accent); cg.addColorStop(1, won ? '#5eead4' : accent2);
+        g.fillStyle = cg; g.shadowColor = won ? '#34d399' : accent; g.shadowBlur = 30;
+        g.beginPath(); g.arc(this.cx, this.cy, this.coreR, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+        g.fillStyle = '#04121a'; g.font = '800 34px "Space Grotesk", Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(this.level, this.cx, this.cy + 1);
+        // flying pin
+        const f = this.flying;
+        if (f) {
+          g.strokeStyle = 'rgba(238,241,255,0.85)'; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(this.cx, f.y); g.lineTo(this.cx, f.y + 34); g.stroke();
+          g.fillStyle = accent; g.beginPath(); g.arc(this.cx, f.y, this.headR, 0, Math.PI * 2); g.fill();
+        }
+        // queue of pins waiting to be fired
+        if (this.state === 'play' || this.state === 'ready') {
+          const total = this.cfg ? this.cfg.shots : 0;
+          const shown = Math.min(this.left, 6);
+          for (let i = 0; i < shown; i++) {
+            const y = this.H - 170 + i * 27;
+            const n = total - this.left + 1 + i;
+            g.globalAlpha = 1 - i * 0.13;
+            g.fillStyle = i === 0 ? accent : 'rgba(238,241,255,0.75)';
+            g.beginPath(); g.arc(this.cx, y, this.headR + (i === 0 ? 2 : 0), 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#04121a'; g.font = '700 10px Inter, sans-serif'; g.fillText(n, this.cx, y + 0.5);
+          }
+          g.globalAlpha = 1;
+        }
+        g.restore();
+        for (const p of this.particles) { g.globalAlpha = Math.max(0, p.life * 1.6); g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fill(); }
+        g.globalAlpha = 1;
+      }
+    };
+    function orbitPlayFrom(level) {
+      const best = parseInt(store.get('gm_orbit_level', '1'), 10) || 1;
+      Orbit.start(Math.min(level, best));
+    }
+    function initOrbit() {
+      const c = $('orbit-canvas');
+      c.addEventListener('pointerdown', e => { e.preventDefault(); Orbit.shoot(); });
+      Orbit.cfg = Orbit.config(1);
+      Orbit.level = Math.max(1, parseInt(store.get('gm_orbit_level', '1'), 10) || 1);
+      Orbit.cfg = Orbit.config(Orbit.level);
+      Orbit.pins = Orbit.cfg.pre.map(a => ({ a, n: 0 }));
+      Orbit.left = Orbit.cfg.shots;
+      Orbit.updateHud();
+    }
+
+    /* =========================================================
+       5c. GAMES CATALOGUE: thousands of HTML5 games licensed for embedding (GameMonetize publisher feed)
+    ========================================================= */
+    const GAME_CATS = ['All', 'Puzzle', 'Hypercasual', 'Arcade', 'Adventure', 'Racing', 'Shooting', 'Sports', 'Girls', 'Clicker', 'Action', 'Stickman', '3D', 'Multiplayer', 'Boys', 'Cooking', 'Soccer'];
+    const Games = { cat: 'All', q: '', page: 1, per: 48, total: 0, list: [], loading: false, error: '', current: null, local: null, reqId: 0 };
+    function gameRecent() { return store.json('nx_games_recent', []); }
+    function gameFavs() { return store.json('nx_games_favs', []); }
+    function gameIsFav(id) { return gameFavs().some(g => g.id === id); }
+
+    // Same shaping as the server, for when the page runs without it (the downloaded copy).
+    function slimFeedGame(g) {
+      const dec = s => { const t = document.createElement('textarea'); t.innerHTML = String(s || ''); return t.value.replace(/[#*_`]{1,6}\s?/g, '').replace(/\s+/g, ' ').trim(); };
+      if (!/^https:\/\/html5\.gamemonetize\.(co|com)\//.test(g.url || '')) return null;
+      return { id: String(g.id), title: dec(g.title), cat: dec(g.category) || 'Other', tags: dec(g.tags), desc: dec(g.description).slice(0, 400), how: dec(g.instructions).slice(0, 300), url: g.url, thumb: /^https:\/\//.test(g.thumb || '') ? g.thumb : '', w: parseInt(g.width, 10) || 800, h: parseInt(g.height, 10) || 600 };
+    }
+    async function gamesFetch(params) {
+      if (serverAvailable) {
+        try {
+          const d = await fetchJson('/api/games?' + new URLSearchParams(params), 25000);
+          if (d && d.ok) return d;
+        } catch (e) { /* fall back to the public feed */ }
+      }
+      if (!Games.local) {
+        const raw = await fetchJson('https://gamemonetize.com/feed.php?format=0&page=1', 30000);
+        Games.local = (raw || []).map(slimFeedGame).filter(Boolean);
+      }
+      let list = Games.local;
+      if (params.cat && params.cat !== 'All') list = list.filter(g => g.cat === params.cat);
+      if (params.q) { const words = params.q.toLowerCase().split(/\s+/); list = list.filter(g => { const h = (g.title + ' ' + g.tags + ' ' + g.cat).toLowerCase(); return words.every(w => h.includes(w)); }); }
+      const page = params.page || 1, per = params.per || 48;
+      return { ok: true, total: list.length, games: list.slice((page - 1) * per, page * per) };
+    }
+    async function loadGames(reset = true) {
+      const id = ++Games.reqId;
+      if (reset) { Games.page = 1; Games.list = []; }
+      Games.loading = true; Games.error = '';
+      renderGames();
+      try {
+        const d = await gamesFetch({ cat: Games.cat, q: Games.q, page: Games.page, per: Games.per });
+        if (id !== Games.reqId) return;
+        Games.total = d.total; Games.list = Games.list.concat(d.games || []);
+      } catch (e) {
+        if (id !== Games.reqId) return;
+        Games.error = e.message || 'unavailable';
+      }
+      Games.loading = false;
+      renderGames();
+    }
+    function gamesMore() { Games.page++; loadGames(false); }
+    function gameTileHtml(g, from) {
+      return `<button class="game-tile" onclick="openGame('${from}', '${escapeHtml(g.id)}')" title="${escapeHtml(g.title)}">
+        <span class="gt-img">${g.thumb ? `<img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
+        <span class="gt-meta"><span class="gt-title truncate">${escapeHtml(g.title)}</span><span class="gt-cat">${escapeHtml(g.cat)}</span></span>
+      </button>`;
+    }
+    const gameSources = {};
+    function renderGames() {
+      const box = $('games-browse'); if (!box) return;
+      $('games-chips').innerHTML = GAME_CATS.map(c => `<button class="chip ${Games.cat === c ? 'active' : ''}" onclick="setGameCat('${c}')">${c === 'All' ? 'All games' : c}</button>`).join('');
+      let html = '';
+      const browsingHome = Games.cat === 'All' && !Games.q;
+      if (browsingHome) {
+        const recent = gameRecent(), favs = gameFavs();
+        gameSources.recent = recent; gameSources.favs = favs;
+        if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
+        if (favs.length) html += `<div class="row between games-row-head"><div class="h2">Your favourites</div></div><div class="games-strip">${favs.slice(0, 24).map(g => gameTileHtml(g, 'favs')).join('')}</div>`;
+      }
+      gameSources.list = Games.list;
+      const heading = Games.q ? `Results for “${escapeHtml(Games.q)}”` : Games.cat === 'All' ? 'All games' : escapeHtml(Games.cat) + ' games';
+      html += `<div class="row between games-row-head"><div class="h2">${heading}</div><span class="muted mono" style="font-size:12px">${Games.total ? Games.total.toLocaleString() + ' games' : ''}</span></div>`;
+      if (Games.error && !Games.list.length) html += `<div class="empty">Couldn't load the game catalogue (${escapeHtml(Games.error)}).<br><button class="btn sm" style="margin-top:10px" onclick="loadGames()">Try again</button></div>`;
+      else if (!Games.list.length && Games.loading) html += `<div class="games-grid">${Array.from({ length: 12 }, () => '<div class="game-tile skeleton"><span class="gt-img"></span><span class="gt-meta"><span class="sk-line"></span></span></div>').join('')}</div>`;
+      else if (!Games.list.length) html += `<div class="empty">No games match that. Try another word.</div>`;
+      else {
+        html += `<div class="games-grid">${Games.list.map(g => gameTileHtml(g, 'list')).join('')}</div>`;
+        if (Games.list.length < Games.total) html += `<div class="row" style="justify-content:center;margin-top:18px"><button class="btn" onclick="gamesMore()" ${Games.loading ? 'disabled' : ''}>${Games.loading ? '<span class="spinner" style="width:14px;height:14px"></span>Loading…' : 'Load more games'}</button></div>`;
+      }
+      box.innerHTML = html;
+    }
+    function setGameCat(c) { Games.cat = c; loadGames(); }
+    function openGame(from, id) {
+      const g = (gameSources[from] || []).find(x => x.id === id);
+      if (g) playGame(g);
+    }
+    function playGame(g) {
+      Games.current = g;
+      const recent = gameRecent().filter(x => x.id !== g.id); recent.unshift(g); store.setJson('nx_games_recent', recent.slice(0, 24));
+      $('games-browse-wrap').classList.add('hidden');
+      $('game-view').classList.remove('hidden');
+      $('gv-title').textContent = g.title;
+      $('gv-cat').textContent = g.cat;
+      $('gv-desc').textContent = g.desc || 'No description.';
+      $('gv-how').textContent = g.how || 'Follow the instructions inside the game.';
+      $('gv-how-wrap').classList.toggle('hidden', !g.how);
+      updateGameFavBtn();
+      const stage = $('gv-stage');
+      stage.style.setProperty('--ar', (g.w || 800) + ' / ' + (g.h || 600));
+      stage.style.setProperty('--arn', ((g.w || 800) / (g.h || 600)).toFixed(4));
+      stage.innerHTML = `<div class="gv-loading"><span class="spinner"></span><span>Loading ${escapeHtml(g.title)}…</span></div>`;
+      const f = document.createElement('iframe');
+      f.src = g.url;
+      f.title = g.title;
+      f.allow = 'autoplay; fullscreen; gamepad; accelerometer; gyroscope';
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms');
+      f.setAttribute('referrerpolicy', 'origin');
+      f.onload = () => { stage.querySelector('.gv-loading')?.remove(); try { f.focus(); } catch (e) {} };
+      stage.appendChild(f);
+      // more like this
+      const more = Games.list.filter(x => x.cat === g.cat && x.id !== g.id).slice(0, 8);
+      gameSources.more = more;
+      $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the catalogue for more.</div>';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function closeGame() {
+      Games.current = null;
+      $('gv-stage').innerHTML = '';
+      $('game-view').classList.add('hidden');
+      $('games-browse-wrap').classList.remove('hidden');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      renderGames();
+    }
+    function reloadGame() { if (Games.current) playGame(Games.current); }
+    function gameFullscreen() {
+      const st = $('gv-stage');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (st.requestFullscreen) st.requestFullscreen().catch(() => showToast('Fullscreen is not available here'));
+      else if (st.webkitRequestFullscreen) st.webkitRequestFullscreen();
+    }
+    function toggleGameFav() {
+      const g = Games.current; if (!g) return;
+      let favs = gameFavs();
+      if (favs.some(x => x.id === g.id)) { favs = favs.filter(x => x.id !== g.id); showToast('Removed from favourites'); }
+      else { favs.unshift(g); showToast('Added to favourites'); }
+      store.setJson('nx_games_favs', favs.slice(0, 100));
+      updateGameFavBtn();
+    }
+    function updateGameFavBtn() { const b = $('gv-fav'); if (b && Games.current) b.classList.toggle('on', gameIsFav(Games.current.id)); }
+    function initGames() {
+      let t;
+      $('games-search').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { Games.q = e.target.value.trim(); loadGames(); }, 350); });
+      $('games-search-form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); Games.q = $('games-search').value.trim(); loadGames(); });
+    }
+    let gamesStarted = false;
+    function onGamesTab() { if (!gamesStarted) { gamesStarted = true; loadGames(); } else if (!Games.current) renderGames(); }
 
     /* =========================================================
        6. WORLD MAP QUIZ (with typo autocorrect)
@@ -3795,12 +4370,14 @@
       setVolume(v) {
         this.volume = Math.max(0, Math.min(1, v));
         [audioRaw, audioFx].forEach(a => { a.volume = this.volume; a.muted = this.muted; });
+        if (this.el === ytEl) ytEl.volume = this.volume;
         store.set('nx_volume', this.volume);
         const s = $('np-volume'); if (s) { s.value = Math.round(this.volume * 100); s.style.setProperty('--val', s.value + '%'); }
       },
       toggleMute() {
         this.muted = !this.muted;
         [audioRaw, audioFx].forEach(a => a.muted = this.muted);
+        if (this.el === ytEl) ytEl.muted = this.muted;
         $('np-mute').innerHTML = icon(this.muted ? 'volx' : 'vol', 'sm');
       },
       toggleShuffle() { this.shuffle = !this.shuffle; $('np-shuffle').classList.toggle('on', this.shuffle); showToast('Shuffle ' + (this.shuffle ? 'on' : 'off')); },
@@ -3811,6 +4388,7 @@
         clearInterval(this.npTimer); this.npTimer = null;
         if (this.hls) { try { this.hls.destroy(); } catch (e) {} this.hls = null; }
         [audioRaw, audioFx].forEach(a => { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} });
+        if (typeof ytEl !== 'undefined') ytEl.stop();
         this.el = null; this.streamUrl = ''; this.np = null;
       },
       stop() {
@@ -3913,7 +4491,8 @@
         applyPalette(); renderLib();
         if (t.artwork) extractPalette(t.artwork).then(p => { if (p && this.current === t) { this.palette = p; applyPalette(); } });
         else this.palette = [hashColor(t.title), hashColor(t.artist, 65, 40), hashColor(t.title + t.artist, 70, 60)], applyPalette();
-        const src = t.source === 'file' ? fileTrackUrl(t) : audiusStreamUrl(t);
+        if (t.source === 'youtube') return this.playYouTube(t, token);
+        const src = t.source === 'file' ? fileTrackUrl(t) : t.preview ? t.preview : audiusStreamUrl(t);
         // Prefer the analysed element; fall back to the plain one if the host blocks cross-origin audio.
         ensureAnalyser();
         const ok = await this.tryTrackOn(fxSourceConnected ? audioFx : audioRaw, src, token);
@@ -3926,6 +4505,40 @@
         this.setState('playing', '');
         pushHistory({ type: 'track', title: t.title, artist: t.artist, artwork: t.artwork, source: t.source });
         setMediaSession();
+      },
+      async playYouTube(t, token) {
+        this.setState('loading', 'Finding the full song…');
+        let ids;
+        try { ids = await findYouTubeVideo(t); }
+        catch (e) {
+          if (token !== this.token) return;
+          if (t.base) { showToast("Couldn't find the full song, playing the preview"); this.queue[this.qIndex] = t.base; return this.playTrack(t.base); }
+          this.setState('error', e.message); return;
+        }
+        if (token !== this.token) return;
+        this.ytIds = ids.slice(); this.ytTry = 0;
+        return this.tryNextYt(t, token);
+      },
+      async tryNextYt(t, token) {
+        const id = this.ytIds[this.ytTry++];
+        if (!id) {
+          if (t.base) { showToast("The full song wouldn't play here, playing the preview"); this.queue[this.qIndex] = t.base; return this.playTrack(t.base); }
+          this.setState('error', "The full song wouldn't play here."); return;
+        }
+        this.el = ytEl; this.usingFx = false;
+        let r;
+        try { r = await ytEl.load(id); } catch (e) { r = 'unavailable'; }
+        if (token !== this.token || r === 'cancel') return;
+        if (r === 'unavailable') { if (t.base) { showToast('YouTube is blocked on this network, playing the preview'); this.queue[this.qIndex] = t.base; return this.playTrack(t.base); } this.setState('error', 'YouTube is unavailable on this network.'); return; }
+        if (r === 'blocked') { this.setState('paused', 'Tap play to start the full song'); return; }
+        if (!r) return this.tryNextYt(t, token);
+        this.setState('playing', '');
+        pushHistory({ type: 'track', title: t.title, artist: t.artist, artwork: t.artwork, source: 'youtube' });
+        setMediaSession();
+      },
+      fullSongFailed() {
+        const t = this.current;
+        if (t && t.source === 'youtube') this.tryNextYt(t, this.token);
       },
       tryTrackOn(el, src, token) {
         return new Promise(resolve => {
@@ -4055,7 +4668,8 @@
         const np = Player.np;
         return { kind: 'station', title: np ? np.title : c.name, artist: np ? np.artist : c.tag, sub: c.name, artwork: np && np.artwork ? np.artwork : '', station: c };
       }
-      return { kind: 'track', title: c.title, artist: c.artist, sub: c.source === 'file' ? 'Your library' : 'Audius' + (c.genre ? ' · ' + c.genre : ''), artwork: c.artwork, track: c };
+      const sub = c.source === 'file' ? 'Your library' : c.source === 'youtube' ? 'Full song' + (c.album ? ' · ' + c.album : '') : (c.source === 'deezer' || c.source === 'itunes') ? 'Preview' + (c.album ? ' · ' + c.album : '') : 'Audius' + (c.genre ? ' · ' + c.genre : '');
+      return { kind: 'track', title: c.title, artist: c.artist, sub, artwork: c.artwork, track: c };
     }
     function artHtml(meta, big) {
       if (!meta) return `<div class="logo-tile" style="background:linear-gradient(135deg,var(--accent),var(--accent-2));font-size:${big ? '34px' : '9px'}"><span class="l1">♫</span></div>`;
@@ -4080,7 +4694,7 @@
       const src = $('np-src');
       if (!meta) src.innerHTML = '<span class="dot"></span>Pick a station';
       else if (meta.kind === 'station') src.innerHTML = `<span class="dot ${playing ? 'pulse' : ''}"></span>${Player.state === 'loading' ? 'Tuning' : 'Live radio'}`;
-      else src.innerHTML = `${icon('music', 'sm')}${meta.track.source === 'file' ? 'My files' : 'Audius'}`;
+      else src.innerHTML = `${icon('music', 'sm')}${({ file: 'My files', youtube: 'Full song', deezer: '30s preview', itunes: '30s preview' })[meta.track.source] || 'Audius'}`;
       $('np-station').textContent = meta ? meta.sub : 'Neon Nexus Radio';
       $('np-title').textContent = meta ? meta.title : 'Choose something to play';
       $('np-artist').textContent = meta ? meta.artist : 'Live UK radio, worldwide stations, Audius tracks or your own files';
@@ -4331,7 +4945,7 @@
     function setLibTab(t) {
       libTab = t;
       document.querySelectorAll('[data-lib]').forEach(b => b.classList.toggle('active', b.dataset.lib === t));
-      const ph = { radio: 'Search stations worldwide…', tracks: 'Search Audius for any song or artist…', files: 'Filter your files…', history: 'Filter history…' };
+      const ph = { radio: 'Search stations worldwide…', songs: 'Search any song or artist…', tracks: 'Search indie tracks on Audius…', files: 'Filter your files…', history: 'Filter history…' };
       $('lib-search').placeholder = ph[t];
       $('lib-search').value = '';
       searchActive = false;
@@ -4340,6 +4954,7 @@
     function renderChips() {
       const box = $('lib-chips');
       if (libTab === 'radio') box.innerHTML = STATION_FILTERS.map(([k, l]) => `<button class="chip ${stationFilter === k && !searchActive ? 'active' : ''}" onclick="stationFilter='${k}';searchActive=false;$('lib-search').value='';renderLib()">${l}</button>`).join('');
+      else if (libTab === 'songs') box.innerHTML = songChipsHtml();
       else if (libTab === 'tracks') box.innerHTML = TRACK_FILTERS.map(([k, l]) => `<button class="chip ${trackFilter === k && !searchActive ? 'active' : ''}" onclick="trackFilter='${k.replace(/'/g, "\\'")}';searchActive=false;$('lib-search').value='';tracksLoadedFor='';renderLib()">${l}</button>`).join('');
       else if (libTab === 'files') box.innerHTML = `<button class="chip" onclick="$('file-input').click()">${icon('upload', 'sm')}Add files</button>` + (fileTracks.length ? `<button class="chip" onclick="Player.playQueue(fileTracks,0)">${icon('play', 'sm')}Play all</button><button class="chip" onclick="Player.shuffle=true;$('np-shuffle').classList.add('on');Player.playQueue(fileTracks,Math.floor(Math.random()*fileTracks.length))">${icon('shuffle', 'sm')}Shuffle</button>` : '');
       else box.innerHTML = `<button class="chip" onclick="if(confirm('Clear your listening history?')){store.setJson('nx_music_history',[]);renderLib()}">${icon('trash', 'sm')}Clear history</button>`;
@@ -4415,6 +5030,8 @@
           if (recent.length) html += `<div class="group-label">Recently found</div>` + recent.map(stationRowHtml).join('');
         } else html = list.length ? list.map(stationRowHtml).join('') : `<div class="empty">${stationFilter === 'fav' ? 'Tap the ♥ on any station to save it here.' : 'No stations in this group.'}</div>`;
         body.innerHTML = html;
+      } else if (libTab === 'songs') {
+        renderSongs();
       } else if (libTab === 'tracks') {
         const key = searchActive ? 'q:' + $('lib-search').value.trim() : 'f:' + trackFilter;
         if (tracksLoadedFor !== key) { loadTracks(); return; }
@@ -4436,6 +5053,7 @@
     async function runLibSearch() {
       const q = $('lib-search').value.trim();
       if (libTab === 'files' || libTab === 'history') { renderLib(); return; }
+      if (libTab === 'songs') { if (q) { songMode = 'search'; songArtist = q; } else if (songMode === 'search') songMode = 'chart'; renderLib(); return; }
       if (!q) { searchActive = false; renderLib(); return; }
       searchActive = true;
       if (libTab === 'tracks') { tracksLoadedFor = ''; renderLib(); return; }
@@ -4487,6 +5105,227 @@
         window.removeEventListener('pointerdown', unlock, true);
       };
       window.addEventListener('pointerdown', unlock, true);
+    }
+
+    /* =========================================================
+       7b. SONGS: charts + artist search (30s previews), full songs via YouTube's embedded player
+    ========================================================= */
+    const SONG_ARTISTS = ['Travis Scott', 'Drake', 'Kendrick Lamar', 'Central Cee', 'Taylor Swift', 'The Weeknd', 'Playboi Carti', 'SZA', 'Sabrina Carpenter', 'Billie Eilish', 'Future', 'Dave', 'Lil Baby', 'Juice WRLD', 'Eminem', 'Dua Lipa'];
+    let songMode = 'chart', songArtist = '', songResults = [], songArtistsFound = [], songLoadedFor = '', songLoading = false, songError = '';
+
+    async function songApi(params) {
+      if (serverAvailable) {
+        try {
+          const d = await fetchJson('/api/music?' + new URLSearchParams(params), 12000);
+          if (d && d.ok) return d;
+        } catch (e) { /* fall through to iTunes */ }
+      }
+      // No server (downloaded copy) or server error: the iTunes Search API allows browser requests.
+      const term = params.q || params.name || 'top hits';
+      const attr = params.mode === 'artist' ? '&attribute=artistTerm' : '';
+      const d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=50' + attr + '&term=' + encodeURIComponent(term), 12000);
+      return { ok: true, tracks: (d.results || []).filter(r => r.previewUrl).map(r => ({
+        id: 'it-' + r.trackId, title: r.trackName, artist: r.artistName, album: r.collectionName || '',
+        cover: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'), preview: r.previewUrl,
+        duration: Math.round((r.trackTimeMillis || 0) / 1000), explicit: r.trackExplicitness === 'explicit'
+      })) };
+    }
+    function toSongTrack(s) {
+      return { kind: 'track', source: s.id.startsWith('it-') ? 'itunes' : 'deezer', id: s.id, title: s.title + (s.version ? ' ' + s.version : ''), artist: s.artist, album: s.album, artwork: s.cover, preview: s.preview, duration: 30, fullDuration: s.duration, explicit: s.explicit };
+    }
+    async function loadSongs() {
+      const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor === key || songLoading) return;
+      songLoading = true; songError = '';
+      $('lib-body').innerHTML = '<div class="empty"><span class="spinner"></span><div style="margin-top:8px">Loading songs…</div></div>';
+      try {
+        let tracks = [], artists = [];
+        if (songMode === 'chart') tracks = (await songApi({ mode: 'chart' })).tracks;
+        else if (songMode === 'artist') {
+          let id = null;
+          if (serverAvailable) {
+            try { const a = await fetchJson('/api/music?' + new URLSearchParams({ mode: 'artists', q: songArtist }), 10000); artists = (a && a.artists) || []; } catch (e) {}
+            const best = artists.find(a => a.name.toLowerCase() === songArtist.toLowerCase()) || artists[0];
+            if (best) id = best.id;
+          }
+          tracks = id ? (await songApi({ mode: 'artist', id, name: songArtist })).tracks : (await songApi({ mode: 'artist', q: songArtist })).tracks;
+          if (!id) tracks = tracks.filter(t => t.artist.toLowerCase().includes(songArtist.toLowerCase().split(' ')[0]));
+        } else {
+          const [res, a] = await Promise.all([
+            songApi({ mode: 'search', q: songArtist }),
+            serverAvailable ? fetchJson('/api/music?' + new URLSearchParams({ mode: 'artists', q: songArtist }), 10000).catch(() => null) : null
+          ]);
+          tracks = res.tracks; artists = (a && a.artists) || [];
+        }
+        songResults = (tracks || []).map(toSongTrack);
+        songArtistsFound = artists.slice(0, 6);
+        songLoadedFor = key;
+      } catch (e) {
+        songResults = []; songLoadedFor = ''; songError = e.message || 'unavailable';
+      }
+      songLoading = false;
+      if (libTab === 'songs') renderLib();
+    }
+    function songRowHtml(t, i) {
+      const active = Player.current && (Player.current.id === t.id || Player.current.id === 'yt:' + t.id);
+      const isFull = active && Player.current.source === 'youtube';
+      return `<div class="st-row ${active ? 'active' : ''}" role="button" tabindex="0" onclick="playSong(${i})" onkeydown="if(event.key==='Enter')playSong(${i})">
+        <span class="logo"><img src="${escapeHtml(t.artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+        <span class="grow" style="min-width:0"><span class="nm truncate" style="display:block">${escapeHtml(t.title)}${t.explicit ? ' <span class="exp">E</span>' : ''}</span><span class="sub truncate" style="display:block">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</span></span>
+        <span class="side">${active ? `<span class="eq ${Player.state === 'playing' ? '' : 'paused'}"><i></i><i></i><i></i></span>` : `<span class="mono faint" style="font-size:11px">${t.fullDuration ? fmtTime(t.fullDuration) : ''}</span>`}
+        <button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button></span></div>`;
+    }
+    function renderSongs() {
+      const body = $('lib-body');
+      const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor !== key) { if (songError && !songLoading) { body.innerHTML = `<div class="empty">Couldn't load songs (${escapeHtml(songError)}).<br><button class="btn sm" style="margin-top:10px" onclick="songError='';renderLib()">Try again</button></div>`; return; } loadSongs(); return; }
+      let html = '';
+      if (songMode === 'search' && songArtistsFound.length) {
+        html += `<div class="group-label">Artists</div><div class="artist-strip">` + songArtistsFound.map((a, i) => `<button class="artist-pill" onclick="openSongArtist(songArtistsFound[${i}].name)"><img src="${escapeHtml(a.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="truncate">${escapeHtml(a.name)}</span></button>`).join('') + `</div>`;
+      }
+      const label = songMode === 'chart' ? 'Top chart right now' : songMode === 'artist' ? songArtist + ' · top songs' : 'Songs';
+      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.</span></div>`;
+      html += songResults.length ? songResults.map(songRowHtml).join('') : '<div class="empty">No songs found.</div>';
+      body.innerHTML = html;
+    }
+    function openSongArtist(name) {
+      songMode = 'artist'; songArtist = name; $('lib-search').value = '';
+      renderLib();
+    }
+    function playSong(i) {
+      Player.playQueue(songResults, i);
+    }
+    function songChipsHtml() {
+      return `<button class="chip ${songMode === 'chart' ? 'active' : ''}" onclick="songMode='chart';$('lib-search').value='';renderLib()">${icon('trophy', 'sm')}Top chart</button>` +
+        SONG_ARTISTS.map(a => `<button class="chip ${songMode === 'artist' && songArtist === a ? 'active' : ''}" onclick="openSongArtist('${a}')">${escapeHtml(a)}</button>`).join('');
+    }
+
+    /* ---- full songs: find the official upload, then play it in YouTube's own embedded player ---- */
+    function ensureYtApi() {
+      if (window.YT && YT.Player) return Promise.resolve();
+      return withTimeout(new Promise((resolve, reject) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} resolve(); };
+        loadScriptOnce('https://www.youtube.com/iframe_api').catch(reject);
+      }), 12000, 'YouTube is unavailable on this network');
+    }
+    function scoreVideo(v, t) {
+      const title = (v.title || '').toLowerCase(), author = (v.author || '').toLowerCase();
+      const artist = t.artist.toLowerCase().split(/,|&| feat| x /)[0].trim();
+      const song = t.title.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').trim();
+      let s = 0;
+      if (author.includes(artist) || author.endsWith('- topic') || author.includes('vevo')) s += 4;
+      if (title.includes(song)) s += 4;
+      if (title.includes(artist)) s += 1;
+      if (/official (audio|video|music video)|audio/.test(title)) s += 1;
+      if (/live|cover|reaction|karaoke|instrumental|slowed|sped up|reverb|8d|lyrics?|nightcore|remix/.test(title) && !/(live|remix|instrumental)/.test(song)) s -= 4;
+      if (t.fullDuration && v.seconds) { const d = Math.abs(v.seconds - t.fullDuration); s += d < 8 ? 3 : d < 25 ? 1 : d > 90 ? -3 : 0; }
+      return s;
+    }
+    async function findYouTubeVideo(t) {
+      const cacheKey = (t.artist + '|' + t.title).toLowerCase();
+      const cache = store.json('nx_yt_ids', {});
+      if (cache[cacheKey]) return cache[cacheKey];
+      const q = `${t.artist} ${t.title} official audio`;
+      const attempts = [];
+      // Each lookup gets a no-op catch so one that fails early isn't reported as unhandled while we wait.
+      attempts.push = function (p) { p.catch(() => {}); return Array.prototype.push.call(this, p); };
+      if (serverAvailable) attempts.push(fetchJson('/api/music/video?' + new URLSearchParams({ q }), 9000).then(d => { if (!d || !d.ok || !d.videos?.length) throw new Error('none'); return d.videos; }));
+      try {
+        const inst = await withTimeout(getInstances(), 6000);
+        inst.inv.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`, 8000).then(list => {
+          const v = (list || []).filter(x => x.videoId).map(x => ({ id: x.videoId, title: x.title, author: x.author, seconds: x.lengthSeconds }));
+          if (!v.length) throw new Error('none'); return v;
+        })));
+        inst.piped.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/search?filter=videos&q=${encodeURIComponent(q)}`, 8000).then(d => {
+          const v = ((d && d.items) || []).filter(x => x.url && x.url.includes('v=')).map(x => ({ id: x.url.split('v=')[1].slice(0, 11), title: x.title, author: x.uploaderName, seconds: x.duration }));
+          if (!v.length) throw new Error('none'); return v;
+        })));
+      } catch (e) {}
+      if (!attempts.length) throw new Error('No video search available');
+      const videos = await Promise.any(attempts).catch(() => { throw new Error('Could not find the full song right now'); });
+      const ranked = videos.slice(0, 12).map(v => ({ v, s: scoreVideo(v, t) })).sort((a, b) => b.s - a.s);
+      const ids = ranked.filter(x => x.s > 0).map(x => x.v.id);
+      if (!ids.length) ids.push(videos[0].id);
+      cache[cacheKey] = ids.slice(0, 3);
+      const keys = Object.keys(cache); if (keys.length > 300) delete cache[keys[0]];
+      store.setJson('nx_yt_ids', cache);
+      return cache[cacheKey];
+    }
+
+    // A tiny wrapper so the YouTube player looks like an <audio> element to the Player.
+    const ytEl = {
+      p: null, ready: false, _paused: true, pending: null, timer: null,
+      get paused() { return this._paused; },
+      get currentTime() { try { return this.p && this.ready ? this.p.getCurrentTime() || 0 : 0; } catch (e) { return 0; } },
+      set currentTime(v) { try { this.p && this.p.seekTo(v, true); } catch (e) {} },
+      get duration() { try { const d = this.p && this.ready ? this.p.getDuration() : 0; return d > 0 ? d : NaN; } catch (e) { return NaN; } },
+      set volume(v) { try { this.p && this.ready && this.p.setVolume(Math.round(v * 100)); } catch (e) {} },
+      set muted(m) { try { if (this.p && this.ready) m ? this.p.mute() : this.p.unMute(); } catch (e) {} },
+      play() { try { this.p && this.p.playVideo(); } catch (e) {} return Promise.resolve(); },
+      pause() { try { this.p && this.p.pauseVideo(); } catch (e) {} this._paused = true; },
+      stop() {
+        clearInterval(this.timer); this.timer = null;
+        if (this.pending) { this.pending('cancel'); this.pending = null; }
+        try { this.p && this.ready && this.p.stopVideo(); } catch (e) {}
+        this._paused = true;
+        $('np-yt-wrap')?.classList.add('hidden');
+        $('np-art')?.classList.remove('hidden');
+      },
+      async load(videoId) {
+        await ensureYtApi();
+        $('np-art').classList.add('hidden');
+        $('np-yt-wrap').classList.remove('hidden');
+        return new Promise(resolve => {
+          this.pending = resolve;
+          const timeout = setTimeout(() => { if (this.pending === resolve) { this.pending = null; resolve(this.ready ? 'blocked' : false); } }, 12000);
+          const done = r => { clearTimeout(timeout); if (this.pending === resolve) { this.pending = null; resolve(r); } };
+          this._done = done;
+          const startVideo = () => {
+            this.p.setVolume(Math.round(Player.volume * 100));
+            Player.muted ? this.p.mute() : this.p.unMute();
+            this.p.loadVideoById(videoId);
+          };
+          if (this.p && this.ready) { startVideo(); return; }
+          if (this.p) return; // still initialising; onReady will start it
+          this.p = new YT.Player('np-yt', {
+            width: '100%', height: '100%', videoId,
+            playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin && location.origin !== 'null' ? location.origin : undefined },
+            events: {
+              onReady: () => { this.ready = true; this.p.setVolume(Math.round(Player.volume * 100)); Player.muted ? this.p.mute() : this.p.unMute(); this.p.playVideo(); },
+              onStateChange: e => this.onState(e.data),
+              onError: e => this.onError(e.data)
+            }
+          });
+        });
+      },
+      onState(s) {
+        if (s === 1) { // playing
+          this._paused = false;
+          if (this._done) { this._done(true); this._done = null; }
+          if (Player.el === this && Player.state !== 'playing') Player.setState('playing', '');
+          clearInterval(this.timer);
+          this.timer = setInterval(() => { if (Player.el === this) updateProgress(); }, 500);
+        } else if (s === 2) { // paused
+          this._paused = true;
+          if (Player.el === this && Player.state === 'playing') Player.setState('paused');
+        } else if (s === 0) { // ended
+          this._paused = true; clearInterval(this.timer);
+          if (Player.el === this) Player.onEnded();
+        }
+      },
+      onError() {
+        if (this._done) { this._done(false); this._done = null; return; }
+        if (Player.el === this) Player.fullSongFailed();
+      }
+    };
+
+    async function playFullSong(i) {
+      const s = songResults[i];
+      if (!s) return;
+      Player.queue = songResults.map(x => ({ ...x, source: 'youtube', id: 'yt:' + x.id, base: x }));
+      Player.qIndex = i;
+      await Player.playTrack(Player.queue[i]);
     }
 
     /* =========================================================
@@ -4926,6 +5765,442 @@
     }
 
     /* =========================================================
+       8b. SOUNDBOARD: pads of synthesised sound effects (no audio files), plus your own recordings
+    ========================================================= */
+    const SFX = { master: null, noiseBuf: null, playing: new Map(), volume: +store.get('nx_sfx_vol', '0.8'), overlap: store.get('nx_sfx_overlap', '1') === '1', cat: 'all', q: '', custom: [], buffers: new Map(), rec: null };
+    function sfxCtx() {
+      const c = getAudioCtx();
+      if (!SFX.master) { SFX.master = c.createGain(); SFX.master.gain.value = SFX.volume; SFX.master.connect(c.destination); }
+      return c;
+    }
+    function sfxNoise(c) {
+      if (SFX.noiseBuf) return SFX.noiseBuf;
+      const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return (SFX.noiseBuf = b);
+    }
+    // Building blocks. Every helper schedules on `bus` (one gain node per press) so a press can be stopped.
+    function sTone(c, bus, o) {
+      const t = c.currentTime + (o.t || 0) + 0.01, d = o.d || 0.2, v = o.v ?? 0.3;
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(o.f, t);
+      if (o.f2) (o.lin ? osc.frequency.linearRampToValueAtTime(o.f2, t + (o.glide || d)) : osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.f2), t + (o.glide || d)));
+      if (o.detune) osc.detune.value = o.detune;
+      if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + 0.05); }
+      const a = o.a ?? 0.005;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v, t + a);
+      if (o.hold) g.gain.setValueAtTime(v, t + a + o.hold);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      let node = osc;
+      if (o.lp || o.bp || o.hp) { const f = c.createBiquadFilter(); f.type = o.lp ? 'lowpass' : o.bp ? 'bandpass' : 'highpass'; f.frequency.value = o.lp || o.bp || o.hp; f.Q.value = o.q || 0.8; node.connect(f); node = f; }
+      node.connect(g); g.connect(bus);
+      osc.start(t); osc.stop(t + d + 0.05);
+    }
+    function sNoise(c, bus, o) {
+      const t = c.currentTime + (o.t || 0) + 0.01, d = o.d || 0.2, v = o.v ?? 0.3;
+      const src = c.createBufferSource(); src.buffer = sfxNoise(c); src.loop = true;
+      const f = c.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f || 2000, t); f.Q.value = o.q || 0.7;
+      if (o.f2) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + (o.glide || d));
+      const g = c.createGain();
+      const a = o.a ?? 0.003;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v, t + a);
+      if (o.hold) g.gain.setValueAtTime(v, t + a + o.hold);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(f); f.connect(g); g.connect(bus);
+      src.start(t, Math.random() * 1.5); src.stop(t + d + 0.05);
+    }
+    const seq = (c, bus, notes, base) => notes.forEach(([f, t, d, extra]) => sTone(c, bus, { ...base, f, t, d, ...(extra || {}) }));
+    const N = n => 440 * Math.pow(2, (n - 69) / 12); // midi note -> Hz
+
+    const SFX_CATS = [['all', 'All'], ['fav', '★ Favourites'], ['react', 'Reactions'], ['game', 'Game'], ['toon', 'Cartoon'], ['drum', 'Drums & music'], ['alert', 'Alerts & world'], ['mine', 'My sounds']];
+    const SFX_LIST = [
+      // --- reactions ---
+      { id: 'airhorn', name: 'Air horn', cat: 'react', e: '📯', c: '#f97316', d: 1.6, play: (c, b) => { [[0, .2], [.27, .2], [.54, .95]].forEach(([t, d]) => [0, 7, -6].forEach(det => sTone(c, b, { type: 'sawtooth', f: 415, f2: 440, glide: .06, t, d, v: .16, a: .01, hold: d - .1, lp: 2600, detune: det }))); } },
+      { id: 'rimshot', name: 'Ba-dum-tss', cat: 'react', e: '🥁', c: '#eab308', d: 1.6, play: (c, b) => { sTone(c, b, { f: 240, f2: 150, t: 0, d: .28, v: .5 }); sNoise(c, b, { type: 'bandpass', f: 1800, t: 0, d: .12, v: .25 }); sTone(c, b, { f: 160, f2: 90, t: .2, d: .34, v: .55 }); sNoise(c, b, { type: 'highpass', f: 5500, t: .44, d: 1.1, v: .28, a: .002 }); } },
+      { id: 'sadtrom', name: 'Sad trombone', cat: 'react', e: '😢', c: '#64748b', d: 2.4, play: (c, b) => seq(c, b, [[N(62), 0, .42], [N(61), .42, .42], [N(60), .84, .42], [N(59), 1.26, 1.1, { vib: [6, 7] }]], { type: 'sawtooth', v: .2, a: .04, hold: .25, lp: 1100 }) },
+      { id: 'applause', name: 'Applause', cat: 'react', e: '👏', c: '#22c55e', d: 3, play: (c, b) => { for (let i = 0; i < 170; i++) { const t = Math.random() * 2.7; const env = Math.min(1, t / .5) * Math.min(1, (2.9 - t) / .8); sNoise(c, b, { type: 'bandpass', f: 1200 + Math.random() * 2200, q: 1.4, t, d: .045, v: .32 * env }); } } },
+      { id: 'wrong', name: 'Wrong buzzer', cat: 'react', e: '❌', c: '#ef4444', d: .9, play: (c, b) => { sTone(c, b, { type: 'square', f: 110, t: 0, d: .8, v: .14, hold: .6 }); sTone(c, b, { type: 'sawtooth', f: 116, t: 0, d: .8, v: .1, hold: .6 }); } },
+      { id: 'correct', name: 'Correct!', cat: 'react', e: '✅', c: '#10b981', d: 1.2, play: (c, b) => { sTone(c, b, { f: N(83), t: 0, d: .5, v: .3 }); sTone(c, b, { f: N(88), t: .12, d: 1, v: .3 }); sTone(c, b, { f: N(100), t: .12, d: .6, v: .06 }); } },
+      { id: 'drumroll', name: 'Drum roll', cat: 'react', e: '🎖️', c: '#a855f7', d: 3, play: (c, b) => { let t = 0, gap = .085; while (t < 2.1) { sNoise(c, b, { type: 'bandpass', f: 2400, q: .6, t, d: .07, v: .12 + t * .08 }); sTone(c, b, { type: 'triangle', f: 190, t, d: .05, v: .1 }); t += gap; gap = Math.max(.045, gap * .985); } sTone(c, b, { f: 120, f2: 50, t: 2.15, d: .4, v: .6 }); sNoise(c, b, { type: 'highpass', f: 4500, t: 2.15, d: .85, v: .35 }); } },
+      { id: 'suspense', name: 'Dun dun dunn', cat: 'react', e: '😱', c: '#7c3aed', d: 2.6, play: (c, b) => seq(c, b, [[N(48), 0, .38], [N(47), .45, .38], [N(46), .9, 1.6, { vib: [5, 3] }]], { type: 'sawtooth', v: .2, a: .02, hold: .25, lp: 900 }) },
+      { id: 'tada', name: 'Ta-da!', cat: 'react', e: '🎉', c: '#ec4899', d: 1.8, play: (c, b) => { [N(60), N(64), N(67)].forEach(f => sTone(c, b, { type: 'sawtooth', f, t: 0, d: .2, v: .09, lp: 2200 })); [N(72), N(76), N(79), N(84)].forEach(f => sTone(c, b, { type: 'sawtooth', f, t: .2, d: 1.5, v: .08, a: .02, hold: .7, lp: 2600, vib: [5.5, 4] })); } },
+      { id: 'crickets', name: 'Awkward crickets', cat: 'react', e: '🦗', c: '#84cc16', d: 3, play: (c, b) => { [0, .9, 1.9].forEach(g => [0, .09, .18].forEach(o => sTone(c, b, { f: 4400, t: g + o, d: .06, v: .12, vib: [55, 400] }))); } },
+      { id: 'laughtrack', name: 'Ha-ha horn', cat: 'react', e: '😂', c: '#f59e0b', d: 1.5, play: (c, b) => [0, .22, .44, .66].forEach((t, i) => sTone(c, b, { type: 'square', f: N(70 - i), t, d: .18, v: .12, lp: 1800, a: .01 })) },
+      { id: 'record', name: 'Record scratch', cat: 'react', e: '💿', c: '#0ea5e9', d: .6, play: (c, b) => { sNoise(c, b, { type: 'bandpass', f: 3200, f2: 500, glide: .18, q: 3, t: 0, d: .2, v: .5 }); sNoise(c, b, { type: 'bandpass', f: 600, f2: 2600, glide: .2, q: 3, t: .2, d: .25, v: .45 }); } },
+
+      // --- game ---
+      { id: 'coin', name: 'Coin', cat: 'game', e: '🪙', c: '#facc15', d: .6, play: (c, b) => { sTone(c, b, { type: 'square', f: N(84), t: 0, d: .07, v: .12 }); sTone(c, b, { type: 'square', f: N(91), t: .07, d: .45, v: .12 }); } },
+      { id: 'jump', name: 'Jump', cat: 'game', e: '🦘', c: '#38bdf8', d: .3, play: (c, b) => sTone(c, b, { type: 'square', f: 180, f2: 760, glide: .16, t: 0, d: .22, v: .12 }) },
+      { id: 'powerup', name: 'Power up', cat: 'game', e: '⚡', c: '#a3e635', d: 1, play: (c, b) => { for (let i = 0; i < 12; i++) sTone(c, b, { type: 'square', f: N(60 + i * 2 + (i % 3)), t: i * .055, d: .09, v: .1 }); } },
+      { id: 'laser', name: 'Laser', cat: 'game', e: '🔫', c: '#f43f5e', d: .35, play: (c, b) => sTone(c, b, { type: 'sawtooth', f: 1900, f2: 110, glide: .26, t: 0, d: .3, v: .16, lp: 5000 }) },
+      { id: 'explode', name: 'Explosion', cat: 'game', e: '💥', c: '#ea580c', d: 2, play: (c, b) => { sNoise(c, b, { f: 1600, f2: 60, glide: 1.4, t: 0, d: 1.8, v: .8, a: .004 }); sTone(c, b, { f: 90, f2: 28, t: 0, d: 1, v: .7 }); } },
+      { id: 'levelup', name: 'Level up', cat: 'game', e: '🆙', c: '#22d3ee', d: 1.2, play: (c, b) => { seq(c, b, [[N(72), 0, .12], [N(76), .1, .12], [N(79), .2, .12], [N(84), .3, .7]], { type: 'triangle', v: .25 }); for (let i = 0; i < 6; i++) sTone(c, b, { f: N(96 + i), t: .35 + i * .06, d: .2, v: .05 }); } },
+      { id: 'gameover', name: 'Game over', cat: 'game', e: '💀', c: '#6b7280', d: 2, play: (c, b) => seq(c, b, [[N(67), 0, .3], [N(64), .32, .3], [N(60), .64, .3], [N(55), .96, 1, { vib: [5, 4] }]], { type: 'square', v: .11, lp: 2000 }) },
+      { id: 'extralife', name: 'Extra life', cat: 'game', e: '💚', c: '#4ade80', d: .9, play: (c, b) => seq(c, b, [[N(83), 0, .1], [N(86), .1, .1], [N(90), .2, .1], [N(93), .3, .1], [N(95), .4, .4]], { type: 'square', v: .1 }) },
+      { id: 'hurt', name: 'Ouch', cat: 'game', e: '🤕', c: '#fb7185', d: .35, play: (c, b) => { sTone(c, b, { type: 'square', f: 420, f2: 130, glide: .22, t: 0, d: .26, v: .12 }); sNoise(c, b, { f: 1800, t: 0, d: .1, v: .15 }); } },
+      { id: 'teleport', name: 'Teleport', cat: 'game', e: '🌀', c: '#8b5cf6', d: .9, play: (c, b) => sTone(c, b, { f: 180, f2: 2200, glide: .7, t: 0, d: .8, v: .2, vib: [24, 60] }) },
+      { id: 'select', name: 'Menu blip', cat: 'game', e: '🕹️', c: '#14b8a6', d: .2, play: (c, b) => { sTone(c, b, { type: 'square', f: N(79), t: 0, d: .05, v: .1 }); sTone(c, b, { type: 'square', f: N(86), t: .05, d: .1, v: .1 }); } },
+      { id: 'countdown', name: 'Race start', cat: 'game', e: '🏁', c: '#e11d48', d: 3.4, play: (c, b) => { [0, 1, 2].forEach(t => sTone(c, b, { type: 'square', f: N(69), t, d: .3, v: .12, hold: .2 })); sTone(c, b, { type: 'square', f: N(81), t: 3, d: .5, v: .12, hold: .35 }); } },
+
+      // --- cartoon ---
+      { id: 'slideup', name: 'Slide whistle up', cat: 'toon', e: '⬆️', c: '#06b6d4', d: .8, play: (c, b) => sTone(c, b, { f: 380, f2: 1700, glide: .65, t: 0, d: .75, v: .25, a: .03, hold: .5, vib: [7, 12] }) },
+      { id: 'slidedown', name: 'Slide whistle down', cat: 'toon', e: '⬇️', c: '#0891b2', d: .9, play: (c, b) => sTone(c, b, { f: 1700, f2: 320, glide: .75, t: 0, d: .85, v: .25, a: .03, hold: .6, vib: [7, 12] }) },
+      { id: 'boing', name: 'Boing', cat: 'toon', e: '🌀', c: '#f472b6', d: .9, play: (c, b) => sTone(c, b, { type: 'triangle', f: 160, f2: 420, glide: .12, t: 0, d: .8, v: .35, vib: [16, 70] }) },
+      { id: 'pop', name: 'Pop', cat: 'toon', e: '🫧', c: '#38bdf8', d: .15, play: (c, b) => { sTone(c, b, { f: 900, f2: 160, glide: .05, t: 0, d: .08, v: .5 }); sNoise(c, b, { type: 'highpass', f: 2000, t: 0, d: .02, v: .2 }); } },
+      { id: 'whoosh', name: 'Whoosh', cat: 'toon', e: '💨', c: '#94a3b8', d: .7, play: (c, b) => sNoise(c, b, { type: 'bandpass', f: 300, f2: 2800, glide: .3, q: 1.2, t: 0, d: .6, v: .6, a: .2 }) },
+      { id: 'bonk', name: 'Bonk', cat: 'toon', e: '🔨', c: '#d97706', d: .4, play: (c, b) => { sTone(c, b, { type: 'triangle', f: 330, f2: 140, glide: .15, t: 0, d: .3, v: .5 }); sNoise(c, b, { type: 'bandpass', f: 900, q: 4, t: 0, d: .08, v: .5 }); } },
+      { id: 'tiptoe', name: 'Tiptoe', cat: 'toon', e: '🐾', c: '#c084fc', d: 1.8, play: (c, b) => [64, 67, 64, 67, 65, 69, 65, 69].forEach((n, i) => sTone(c, b, { type: 'triangle', f: N(n), t: i * .2, d: .14, v: .3 })) },
+      { id: 'fall', name: 'Long fall', cat: 'toon', e: '🪂', c: '#0ea5e9', d: 2.3, play: (c, b) => { sTone(c, b, { f: 1900, f2: 260, glide: 1.7, t: 0, d: 1.75, v: .22, a: .05, hold: 1.4, vib: [6, 10] }); sTone(c, b, { f: 110, f2: 40, t: 1.85, d: .4, v: .8 }); sNoise(c, b, { f: 600, t: 1.85, d: .3, v: .5 }); } },
+      { id: 'honk', name: 'Bike horn', cat: 'toon', e: '📢', c: '#fbbf24', d: .8, play: (c, b) => [0, .36].forEach(t => { sTone(c, b, { type: 'square', f: 340, t, d: .26, v: .12, hold: .15, lp: 1400 }); sTone(c, b, { type: 'sawtooth', f: 343, t, d: .26, v: .08, hold: .15, lp: 1400 }); }) },
+      { id: 'zip', name: 'Zip', cat: 'toon', e: '🤐', c: '#a78bfa', d: .35, play: (c, b) => { for (let i = 0; i < 14; i++) sNoise(c, b, { type: 'bandpass', f: 2000 + i * 260, q: 5, t: i * .02, d: .02, v: .3 }); } },
+
+      // --- drums & music ---
+      { id: 'kick', name: 'Kick', cat: 'drum', e: '🦶', c: '#ef4444', d: .5, play: (c, b) => { sTone(c, b, { f: 160, f2: 42, glide: .12, t: 0, d: .45, v: .9 }); sNoise(c, b, { f: 3000, t: 0, d: .015, v: .2 }); } },
+      { id: 'snare', name: 'Snare', cat: 'drum', e: '🥁', c: '#f97316', d: .3, play: (c, b) => { sNoise(c, b, { type: 'highpass', f: 1200, t: 0, d: .22, v: .5 }); sTone(c, b, { type: 'triangle', f: 200, f2: 150, t: 0, d: .1, v: .4 }); } },
+      { id: 'hat', name: 'Hi-hat', cat: 'drum', e: '🎩', c: '#eab308', d: .1, play: (c, b) => sNoise(c, b, { type: 'highpass', f: 7500, t: 0, d: .06, v: .35 }) },
+      { id: 'clap', name: 'Clap', cat: 'drum', e: '🙌', c: '#84cc16', d: .35, play: (c, b) => { [0, .012, .025].forEach(t => sNoise(c, b, { type: 'bandpass', f: 1300, q: 1.2, t, d: .03, v: .5 })); sNoise(c, b, { type: 'bandpass', f: 1300, q: 1.2, t: .035, d: .25, v: .3 }); } },
+      { id: '808', name: '808 bass', cat: 'drum', e: '🔊', c: '#dc2626', d: 1.4, play: (c, b) => { sTone(c, b, { f: 110, f2: 49, glide: .08, t: 0, d: 1.3, v: .8, hold: .3 }); sTone(c, b, { type: 'triangle', f: 98, t: 0, d: 1.2, v: .15 }); } },
+      { id: 'cowbell', name: 'Cowbell', cat: 'drum', e: '🐄', c: '#a16207', d: .4, play: (c, b) => { sTone(c, b, { type: 'square', f: 545, t: 0, d: .35, v: .12, bp: 800, q: 2 }); sTone(c, b, { type: 'square', f: 815, t: 0, d: .35, v: .12, bp: 800, q: 2 }); } },
+      { id: 'gong', name: 'Gong', cat: 'drum', e: '🔔', c: '#ca8a04', d: 4, play: (c, b) => { [[90, .35], [143, .2], [211, .14], [302, .1], [417, .07], [588, .05]].forEach(([f, v]) => sTone(c, b, { f, t: 0, d: 3.8, v, a: .08, vib: [3 + Math.random(), 1.5] })); sNoise(c, b, { f: 500, t: 0, d: .2, v: .2 }); } },
+      { id: 'chime', name: 'Chimes', cat: 'drum', e: '🎐', c: '#67e8f9', d: 2.4, play: (c, b) => [88, 91, 95, 98, 100, 95].forEach((n, i) => sTone(c, b, { f: N(n), t: i * .09 + Math.random() * .03, d: 1.6, v: .07 })) },
+      { id: 'stab', name: 'Synth stab', cat: 'drum', e: '🎹', c: '#6366f1', d: .6, play: (c, b) => [N(60), N(63), N(67), N(70)].forEach(f => sTone(c, b, { type: 'sawtooth', f, t: 0, d: .5, v: .08, lp: 2400 })) },
+      { id: 'bassdrop', name: 'Bass drop', cat: 'drum', e: '📉', c: '#be123c', d: 2.2, play: (c, b) => { sNoise(c, b, { type: 'bandpass', f: 400, f2: 6000, glide: .9, q: 2, t: 0, d: 1, v: .3, a: .8 }); sTone(c, b, { type: 'sawtooth', f: 220, f2: 36, glide: 1.1, t: 1, d: 1.2, v: .35, lp: 500 }); } },
+
+      // --- alerts & world ---
+      { id: 'siren', name: 'Siren', cat: 'alert', e: '🚨', c: '#2563eb', d: 2.6, play: (c, b) => { const c0 = c.currentTime + .01; const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(650, c0); [1, 2, 3, 4].forEach(i => o.frequency.linearRampToValueAtTime(i % 2 ? 1350 : 650, c0 + i * .6)); g.gain.setValueAtTime(.0001, c0); g.gain.linearRampToValueAtTime(.25, c0 + .05); g.gain.setValueAtTime(.25, c0 + 2.3); g.gain.exponentialRampToValueAtTime(.0001, c0 + 2.5); o.connect(g); g.connect(b); o.start(c0); o.stop(c0 + 2.55); } },
+      { id: 'alarm', name: 'Alarm clock', cat: 'alert', e: '⏰', c: '#f59e0b', d: 2.2, play: (c, b) => { for (let gI = 0; gI < 4; gI++) for (let i = 0; i < 4; i++) sTone(c, b, { type: 'square', f: 2100, t: gI * .55 + i * .08, d: .05, v: .08 }); } },
+      { id: 'heartbeat', name: 'Heartbeat', cat: 'alert', e: '💓', c: '#e11d48', d: 2.4, play: (c, b) => [0, .8, 1.6].forEach(t => { sTone(c, b, { f: 70, f2: 40, t, d: .18, v: .8 }); sTone(c, b, { f: 60, f2: 35, t: t + .22, d: .2, v: .6 }); }) },
+      { id: 'thunder', name: 'Thunder', cat: 'alert', e: '⛈️', c: '#475569', d: 3.5, play: (c, b) => { sNoise(c, b, { type: 'highpass', f: 1500, t: 0, d: .25, v: .6 }); sNoise(c, b, { f: 900, f2: 90, glide: 2.5, t: .05, d: 3.3, v: .9, a: .05 }); for (let i = 0; i < 6; i++) sNoise(c, b, { f: 300, t: .4 + Math.random() * 1.8, d: .3, v: .4 }); } },
+      { id: 'rain', name: 'Rain', cat: 'alert', e: '🌧️', c: '#3b82f6', d: 4, play: (c, b) => { sNoise(c, b, { type: 'highpass', f: 900, t: 0, d: 3.9, v: .18, a: .5, hold: 2.8 }); for (let i = 0; i < 40; i++) sTone(c, b, { f: 2400 + Math.random() * 2600, f2: 900, t: Math.random() * 3.6, d: .04, v: .05 }); } },
+      { id: 'phone', name: 'Phone ring', cat: 'alert', e: '☎️', c: '#10b981', d: 2.6, play: (c, b) => [0, 1.4].forEach(t => [440, 480].forEach(f => sTone(c, b, { f, t, d: 1, v: .12, hold: .9, vib: [20, 6] }))) },
+      { id: 'doorbell', name: 'Doorbell', cat: 'alert', e: '🚪', c: '#f472b6', d: 2.2, play: (c, b) => { sTone(c, b, { f: N(76), t: 0, d: 1.4, v: .3 }); sTone(c, b, { f: N(76) * 2.01, t: 0, d: .6, v: .05 }); sTone(c, b, { f: N(72), t: .6, d: 1.6, v: .3 }); sTone(c, b, { f: N(72) * 2.01, t: .6, d: .7, v: .05 }); } },
+      { id: 'camera', name: 'Camera', cat: 'alert', e: '📸', c: '#71717a', d: .35, play: (c, b) => { sNoise(c, b, { type: 'bandpass', f: 3000, q: 1, t: 0, d: .04, v: .6 }); sNoise(c, b, { type: 'bandpass', f: 2000, q: 1, t: .09, d: .06, v: .5 }); } },
+      { id: 'kaching', name: 'Cash register', cat: 'alert', e: '💰', c: '#16a34a', d: 1.4, play: (c, b) => { sNoise(c, b, { type: 'bandpass', f: 2500, q: 2, t: 0, d: .05, v: .5 }); sNoise(c, b, { type: 'bandpass', f: 1800, q: 2, t: .08, d: .06, v: .4 }); [2093, 2637, 3136].forEach(f => sTone(c, b, { f, t: .16, d: 1.1, v: .1 })); } },
+      { id: 'notify', name: 'Notification', cat: 'alert', e: '🔔', c: '#0ea5e9', d: .6, play: (c, b) => { sTone(c, b, { f: N(81), t: 0, d: .3, v: .25 }); sTone(c, b, { f: N(88), t: .1, d: .45, v: .25 }); } },
+      { id: 'ticktock', name: 'Tick tock', cat: 'alert', e: '🕰️', c: '#a8a29e', d: 3.2, play: (c, b) => { for (let i = 0; i < 8; i++) sNoise(c, b, { type: 'bandpass', f: i % 2 ? 1500 : 2400, q: 6, t: i * .4, d: .03, v: .7 }); } },
+      { id: 'sonar', name: 'Sonar ping', cat: 'alert', e: '📡', c: '#0d9488', d: 2.4, play: (c, b) => { sTone(c, b, { f: 1180, t: 0, d: 2.2, v: .25, a: .005 }); sTone(c, b, { f: 1180, t: .35, d: 1.5, v: .06 }); } }
+    ];
+    const SFX_KEYS = '1234567890QWERTYUIOPASDFGHJKLZXCVBNM';
+    let sfxVisible = [];
+
+    function sfxFavs() { return store.json('nx_sfx_favs', []); }
+    function sfxAll() { return SFX_LIST.concat(SFX.custom); }
+    function sfxFind(id) { return sfxAll().find(s => s.id === id); }
+    function sfxStop(id) {
+      const p = SFX.playing.get(id);
+      if (!p) return;
+      try { p.bus.gain.cancelScheduledValues(0); p.bus.gain.setTargetAtTime(0, getAudioCtx().currentTime, .02); } catch (e) {}
+      const bus = p.bus; setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 120);
+      if (p.src) try { p.src.stop(); } catch (e) {}
+      clearTimeout(p.timer);
+      SFX.playing.delete(id);
+      const el = document.querySelector(`.sfx-pad[data-id="${CSS.escape(id)}"]`);
+      if (el) el.classList.remove('playing');
+    }
+    function sfxStopAll() { [...SFX.playing.keys()].forEach(sfxStop); }
+    async function sfxPlay(id) {
+      const s = sfxFind(id);
+      if (!s) return;
+      const c = sfxCtx();
+      if (c.state === 'suspended') await c.resume();
+      if (!SFX.overlap) sfxStopAll(); else sfxStop(id);
+      const bus = c.createGain(); bus.connect(SFX.master);
+      let dur = s.d, src = null;
+      if (s.custom) {
+        try {
+          let buf = SFX.buffers.get(s.id);
+          if (!buf) { buf = await c.decodeAudioData(await s.blob.arrayBuffer()); SFX.buffers.set(s.id, buf); }
+          src = c.createBufferSource(); src.buffer = buf; src.connect(bus); src.start(); dur = buf.duration;
+        } catch (e) { showToast("That sound couldn't be played"); return; }
+      } else s.play(c, bus);
+      const el = document.querySelector(`.sfx-pad[data-id="${CSS.escape(id)}"]`);
+      if (el) { el.classList.remove('playing'); void el.offsetWidth; el.style.setProperty('--dur', dur + 's'); el.classList.add('playing'); }
+      const timer = setTimeout(() => { if (SFX.playing.get(id)?.bus === bus) { SFX.playing.delete(id); el && el.classList.remove('playing'); try { bus.disconnect(); } catch (e) {} } }, dur * 1000 + 200);
+      SFX.playing.set(id, { bus, src, timer });
+      store.set('nx_sfx_last', id);
+    }
+    function sfxToggleFav(id, ev) {
+      ev && ev.stopPropagation();
+      const f = sfxFavs(); const i = f.indexOf(id);
+      i >= 0 ? f.splice(i, 1) : f.unshift(id);
+      store.setJson('nx_sfx_favs', f);
+      renderSfx();
+    }
+    function sfxSetCat(cat) { SFX.cat = cat; renderSfx(); }
+    function sfxSetVolume(v) {
+      SFX.volume = v; store.set('nx_sfx_vol', v);
+      if (SFX.master) SFX.master.gain.value = v;
+      const s = $('sfx-vol'); if (s) s.style.setProperty('--val', (v * 100) + '%');
+    }
+    function sfxToggleOverlap() {
+      SFX.overlap = !SFX.overlap; store.set('nx_sfx_overlap', SFX.overlap ? '1' : '0');
+      $('sfx-overlap').classList.toggle('on', SFX.overlap);
+      showToast(SFX.overlap ? 'Sounds can play over each other' : 'A new sound stops the others');
+    }
+    function sfxRandom() { const list = sfxVisible.length ? sfxVisible : SFX_LIST; sfxPlay(list[Math.floor(Math.random() * list.length)].id); }
+    function renderSfx() {
+      const grid = $('sfx-grid'); if (!grid) return;
+      $('sfx-chips').innerHTML = SFX_CATS.map(([k, l]) => `<button class="chip ${SFX.cat === k ? 'active' : ''}" onclick="sfxSetCat('${k}')">${l}</button>`).join('');
+      const favs = sfxFavs(), q = SFX.q.toLowerCase();
+      let list = sfxAll();
+      if (SFX.cat === 'fav') list = favs.map(sfxFind).filter(Boolean);
+      else if (SFX.cat === 'mine') list = SFX.custom;
+      else if (SFX.cat !== 'all') list = list.filter(s => s.cat === SFX.cat);
+      if (q) list = list.filter(s => s.name.toLowerCase().includes(q));
+      sfxVisible = list;
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${SFX.cat === 'fav' ? 'Tap the ☆ on any pad to keep it here.' : SFX.cat === 'mine' ? 'Record a sound or add an audio file and it will show up here.' : 'No sounds match that.'}</div>`;
+        return;
+      }
+      grid.innerHTML = list.map((s, i) => {
+        const key = SFX_KEYS[i] || '';
+        const fav = favs.includes(s.id);
+        return `<div class="sfx-pad ${SFX.playing.has(s.id) ? 'playing' : ''}" data-id="${escapeHtml(s.id)}" style="--pc:${s.c}" role="button" tabindex="0" aria-label="${escapeHtml(s.name)}">
+          <button class="sfx-star ${fav ? 'on' : ''}" data-star="${escapeHtml(s.id)}" aria-label="Favourite">${fav ? '★' : '☆'}</button>
+          ${key ? `<kbd>${key}</kbd>` : ''}
+          <span class="sfx-emoji">${s.e}</span>
+          <span class="sfx-name">${escapeHtml(s.name)}</span>
+          ${s.custom ? `<span class="sfx-mine"><button data-rename="${escapeHtml(s.id)}">Rename</button><button data-del="${escapeHtml(s.id)}">Delete</button></span>` : ''}
+          <span class="sfx-bar"></span>
+        </div>`;
+      }).join('');
+    }
+
+    /* ---- your own sounds (IndexedDB) ---- */
+    const SfxDB = {
+      db: null,
+      open() {
+        if (this.db) return Promise.resolve(this.db);
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) return rej(new Error('Storage unavailable'));
+          const r = indexedDB.open('neon-nexus-sfx', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('sounds', { keyPath: 'id' });
+          r.onsuccess = () => { this.db = r.result; res(this.db); };
+          r.onerror = () => rej(r.error);
+        });
+      },
+      async all() { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('sounds').objectStore('sounds').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); },
+      async put(rec) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('sounds', 'readwrite'); tx.objectStore('sounds').put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+      async del(id) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('sounds', 'readwrite'); tx.objectStore('sounds').delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+    };
+    const MINE_COLORS = ['#5eead4', '#a78bfa', '#f472b6', '#fbbf24', '#60a5fa', '#34d399', '#fb7185'];
+    function recToSound(r, i) { return { id: r.id, name: r.name, cat: 'mine', e: r.emoji || '🎙️', c: MINE_COLORS[i % MINE_COLORS.length], d: r.duration || 3, custom: true, blob: r.blob, rec: r }; }
+    async function sfxLoadCustom() {
+      try { SFX.custom = (await SfxDB.all()).sort((a, b) => a.added - b.added).map(recToSound); } catch (e) { SFX.custom = SFX.custom || []; }
+    }
+    async function sfxAddBlob(blob, name, emoji) {
+      const rec = { id: 'mine-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: (name || 'My sound').slice(0, 40), emoji, blob, added: Date.now() };
+      try { const c = sfxCtx(); const buf = await c.decodeAudioData(await blob.arrayBuffer()); rec.duration = buf.duration; SFX.buffers.set(rec.id, buf); }
+      catch (e) { showToast("That file isn't audio this browser can play"); return; }
+      if (rec.duration > 30) { showToast('Sounds can be up to 30 seconds long'); return; }
+      try { await SfxDB.put(rec); } catch (e) { SFX.custom.push(recToSound(rec, SFX.custom.length)); }
+      await sfxLoadCustom();
+      if (!SFX.custom.some(s => s.id === rec.id)) SFX.custom.push(recToSound(rec, SFX.custom.length));
+      SFX.cat = 'mine'; renderSfx();
+      showToast('Added "' + rec.name + '"');
+    }
+    async function sfxAddFiles(files) {
+      for (const f of [...files].slice(0, 20)) {
+        if (f.size > 8 * 1024 * 1024) { showToast(f.name + ' is too big (8 MB max)'); continue; }
+        await sfxAddBlob(f, f.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_-]+/g, ' '), '🎵');
+      }
+    }
+    async function sfxRename(id) {
+      const s = sfxFind(id); if (!s || !s.custom) return;
+      const name = prompt('Name this sound', s.name);
+      if (!name) return;
+      s.rec.name = name.trim().slice(0, 40);
+      try { await SfxDB.put(s.rec); } catch (e) {}
+      await sfxLoadCustom(); renderSfx();
+    }
+    async function sfxDelete(id) {
+      const s = sfxFind(id); if (!s || !s.custom) return;
+      if (!confirm('Delete "' + s.name + '"?')) return;
+      sfxStop(id);
+      try { await SfxDB.del(id); } catch (e) {}
+      SFX.buffers.delete(id);
+      SFX.custom = SFX.custom.filter(x => x.id !== id);
+      renderSfx();
+    }
+    async function sfxToggleRecord() {
+      const btn = $('sfx-rec');
+      if (SFX.rec) { SFX.rec.stop(); return; }
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { showToast("This browser can't record audio"); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { showToast('Microphone access was blocked'); return; }
+      const chunks = [];
+      const mr = new MediaRecorder(stream);
+      SFX.rec = mr;
+      const started = Date.now();
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(SFX.recTimer); clearTimeout(SFX.recLimit);
+        SFX.rec = null; btn.classList.remove('rec'); btn.innerHTML = icon('mic') + 'Record';
+        if (Date.now() - started < 300 || !chunks.length) return;
+        const name = prompt('Name your sound', 'Recording ' + (SFX.custom.length + 1));
+        if (name === null) return;
+        await sfxAddBlob(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), name || 'Recording', '🎙️');
+      };
+      mr.start();
+      btn.classList.add('rec');
+      const tick = () => { btn.innerHTML = '<span class="rec-dot"></span>Stop ' + ((Date.now() - started) / 1000).toFixed(1) + 's'; };
+      tick(); SFX.recTimer = setInterval(tick, 100);
+      SFX.recLimit = setTimeout(() => { if (SFX.rec === mr) mr.stop(); }, 15000);
+    }
+    function sfxKey(e) {
+      if (e.key === 'Escape') { sfxStopAll(); return true; }
+      const k = e.key.length === 1 ? e.key.toUpperCase() : '';
+      const i = k ? SFX_KEYS.indexOf(k) : -1;
+      if (i >= 0 && sfxVisible[i]) { e.preventDefault(); if (!e.repeat) sfxPlay(sfxVisible[i].id); return true; }
+      if (e.key === ' ') { e.preventDefault(); sfxStopAll(); return true; }
+      return false;
+    }
+    async function initSfx() {
+      const grid = $('sfx-grid');
+      grid.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const star = e.target.closest('[data-star]'); if (star) { e.preventDefault(); sfxToggleFav(star.dataset.star, e); return; }
+        if (e.target.closest('[data-rename]')) { e.preventDefault(); sfxRename(e.target.closest('[data-rename]').dataset.rename); return; }
+        if (e.target.closest('[data-del]')) { e.preventDefault(); sfxDelete(e.target.closest('[data-del]').dataset.del); return; }
+        const pad = e.target.closest('.sfx-pad'); if (pad) { e.preventDefault(); sfxPlay(pad.dataset.id); }
+      });
+      grid.addEventListener('keydown', e => { const pad = e.target.closest('.sfx-pad'); if (pad && (e.key === 'Enter')) { e.preventDefault(); sfxPlay(pad.dataset.id); } });
+      grid.addEventListener('contextmenu', e => { const pad = e.target.closest('.sfx-pad'); if (pad) { e.preventDefault(); sfxStop(pad.dataset.id); } });
+      $('sfx-search').addEventListener('input', e => { SFX.q = e.target.value.trim(); renderSfx(); });
+      const vol = $('sfx-vol'); vol.value = Math.round(SFX.volume * 100); vol.style.setProperty('--val', vol.value + '%');
+      vol.addEventListener('input', () => sfxSetVolume(vol.value / 100));
+      $('sfx-overlap').classList.toggle('on', SFX.overlap);
+      const fi = $('sfx-file'); fi.onchange = () => { sfxAddFiles(fi.files); fi.value = ''; };
+      const panel = $('section-sounds');
+      panel.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+      panel.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); sfxAddFiles(e.dataTransfer.files); } });
+      await sfxLoadCustom();
+      renderSfx();
+    }
+
+    /* =========================================================
+       8c. PANIC BUTTON: one tap (or a key) leaves the page for a link you choose
+    ========================================================= */
+    const PANIC_DEFAULTS = { enabled: true, url: 'https://www.google.com', action: 'replace', key: '`', x: 0.965, y: 0.56, size: 42, opacity: 1 };
+    let panic = { ...PANIC_DEFAULTS, ...store.json('nx_panic', {}) };
+    let panicMoving = false, panicCapturing = false;
+    function savePanic() { store.setJson('nx_panic', panic); }
+    function panicUrl() {
+      let u = String(panic.url || '').trim();
+      if (!u) u = PANIC_DEFAULTS.url;
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      try { return new URL(u).href; } catch (e) { return PANIC_DEFAULTS.url; }
+    }
+    function panicSilence() {
+      try { if (Player.el && !Player.el.paused) { Player.el.pause(); Player.setState('paused'); } } catch (e) {}
+      try { const v = $('vid'); if (v && !v.paused) v.pause(); if (VideoPlayer.yt && VideoPlayer.yt.pauseVideo) VideoPlayer.yt.pauseVideo(); } catch (e) {}
+      try { sfxStopAll(); } catch (e) {}
+      try { if (Games.current) closeGame(); } catch (e) {}
+      try { if (snakeRunning) pauseSnake(); } catch (e) {}
+    }
+    function triggerPanic() {
+      if (panicMoving) return;
+      const url = panicUrl();
+      panicSilence();
+      if (panic.action === 'replace') { location.replace(url); return; }
+      const w = window.open(url, '_blank', 'noopener');
+      if (panic.action === 'newtab-hide' || !w) document.body.classList.add('panic-cover');
+      if (!w && panic.action !== 'newtab-hide') location.replace(url); // pop-up blocked: leave this tab instead
+    }
+    function uncoverPanic() { document.body.classList.remove('panic-cover'); }
+    function applyPanicButton() {
+      const b = $('panic-btn'); if (!b) return;
+      b.classList.toggle('hidden', !panic.enabled && !panicMoving);
+      b.classList.toggle('moving', panicMoving);
+      b.classList.toggle('ghost', panic.opacity <= 0.02);
+      const size = Math.max(24, Math.min(110, panic.size));
+      b.style.width = b.style.height = size + 'px';
+      b.style.opacity = panicMoving ? 1 : panic.opacity;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const left = Math.max(4, Math.min(vw - size - 4, panic.x * vw - size / 2));
+      const top = Math.max(4, Math.min(vh - size - 4, panic.y * vh - size / 2));
+      b.style.left = left + 'px'; b.style.top = top + 'px';
+    }
+    function setPanicOpt(k, v) {
+      panic[k] = v; savePanic(); applyPanicButton(); syncPanicSettings();
+    }
+    function syncPanicSettings() {
+      if (!$('panic-url')) return;
+      $('panic-enabled').checked = !!panic.enabled;
+      if (document.activeElement !== $('panic-url')) $('panic-url').value = panic.url;
+      $('panic-action').value = panic.action;
+      $('panic-key').textContent = panicCapturing ? 'Press a key…' : panic.key ? keyLabel(panic.key) : 'None';
+      $('panic-size').value = panic.size; $('panic-size').style.setProperty('--val', ((panic.size - 24) / (110 - 24) * 100) + '%');
+      $('panic-opacity').value = Math.round(panic.opacity * 100); $('panic-opacity').style.setProperty('--val', Math.round(panic.opacity * 100) + '%');
+      $('panic-opacity-val').textContent = panic.opacity <= 0.02 ? 'Invisible' : Math.round(panic.opacity * 100) + '%';
+    }
+    function keyLabel(k) { return ({ ' ': 'Space', '`': '` (backtick)', Escape: 'Esc' })[k] || (k.length === 1 ? k.toUpperCase() : k); }
+    function capturePanicKey() {
+      panicCapturing = true; syncPanicSettings();
+    }
+    function startPanicMove() {
+      panicMoving = true;
+      closeSettings();
+      applyPanicButton();
+      $('panic-move-bar').classList.remove('hidden');
+    }
+    function finishPanicMove() {
+      panicMoving = false;
+      $('panic-move-bar').classList.add('hidden');
+      applyPanicButton();
+      showToast(panic.opacity <= 0.02 ? 'Saved. The button is invisible but still works there.' : 'Panic button position saved');
+    }
+    function initPanic() {
+      const b = $('panic-btn');
+      let drag = null;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (!panicMoving) { triggerPanic(); return; }
+        const r = b.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        b.setPointerCapture(e.pointerId);
+      });
+      b.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const size = b.offsetWidth;
+        const left = Math.max(4, Math.min(window.innerWidth - size - 4, e.clientX - drag.dx));
+        const top = Math.max(4, Math.min(window.innerHeight - size - 4, e.clientY - drag.dy));
+        b.style.left = left + 'px'; b.style.top = top + 'px';
+        panic.x = (left + size / 2) / window.innerWidth; panic.y = (top + size / 2) / window.innerHeight;
+      });
+      const end = () => { if (drag) { drag = null; savePanic(); } };
+      b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+      b.addEventListener('click', e => e.preventDefault());
+      // the key works from any tab; it's ignored while typing in a text box unless it's a non-typing key
+      window.addEventListener('keydown', e => {
+        if (panicCapturing) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          panicCapturing = false;
+          if (e.key === 'Escape') { syncPanicSettings(); return; }
+          if (e.key === 'Backspace' || e.key === 'Delete') panic.key = '';
+          else panic.key = e.key;
+          savePanic(); syncPanicSettings();
+          return;
+        }
+        if (document.body.classList.contains('panic-cover')) { if (e.key === 'Escape') uncoverPanic(); return; }
+        if (!panic.enabled || !panic.key || e.key !== panic.key || e.repeat) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.key.length === 1) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        triggerPanic();
+      }, true);
+      $('panic-cover').addEventListener('dblclick', uncoverPanic);
+      window.addEventListener('resize', applyPanicButton);
+      applyPanicButton();
+      syncPanicSettings();
+    }
+
+    /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
@@ -4945,6 +6220,11 @@
         else if (k === ' ') { e.preventDefault(); snakeRunning ? pauseSnake() : (!$('snake-overlay').classList.contains('hidden') && $('snake-overlay').querySelector('button').click()); }
         return;
       }
+      if (currentTab === 'arcade' && currentArcadeGame === 'orbit') {
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) Orbit.shoot(); }
+        return;
+      }
+      if (currentTab === 'sounds') { sfxKey(e); return; }
       if (currentTab === 'video') {
         const k = e.key.toLowerCase();
         if (k === ' ' || k === 'k') { e.preventDefault(); VideoPlayer.toggle(); }
@@ -4984,6 +6264,10 @@
       initChessInput();
       initWorldInput();
       initMusic();
+      initOrbit();
+      initGames();
+      initSfx();
+      initPanic();
       initVideo();
       renderBotList();
       setChessMode('local');
