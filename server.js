@@ -696,6 +696,158 @@ async function handleNowPlaying(req, res, url) {
   }
 }
 
+
+// ---------- Music catalogue (Deezer: charts, search and 30-second previews) ----------
+const musicCache = new Map();
+const MUSIC_TTL_MS = 10 * 60 * 1000;
+function hitRate(req, limit) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const bucket = npRate.get(ip) || { count: 0, reset: now + 60000 };
+  if (now > bucket.reset) { bucket.count = 0; bucket.reset = now + 60000; }
+  bucket.count++;
+  npRate.set(ip, bucket);
+  if (npRate.size > 5000) npRate.clear();
+  return bucket.count > limit;
+}
+function slimDeezerTrack(t) {
+  if (!t || !t.preview) return null;
+  return {
+    id: 'dz-' + t.id, title: t.title_short || t.title || '', version: t.title_version || '',
+    artist: (t.artist && t.artist.name) || '', artistId: t.artist && t.artist.id,
+    album: (t.album && t.album.title) || '',
+    cover: (t.album && (t.album.cover_xl || t.album.cover_big || t.album.cover_medium)) || '',
+    preview: t.preview, duration: t.duration || 0, explicit: !!t.explicit_lyrics
+  };
+}
+async function handleMusic(req, res, url) {
+  if (hitRate(req, 120)) return json(res, 429, { ok: false, error: 'Too many requests' });
+  const mode = url.searchParams.get('mode') || 'chart';
+  const q = String(url.searchParams.get('q') || '').slice(0, 120).trim();
+  const id = String(url.searchParams.get('id') || '').replace(/\D/g, '').slice(0, 15);
+  let api;
+  if (mode === 'chart') api = 'https://api.deezer.com/chart/0/tracks?limit=60';
+  else if (mode === 'search' && q) api = 'https://api.deezer.com/search?limit=50&q=' + encodeURIComponent(q);
+  else if (mode === 'artist' && id) api = 'https://api.deezer.com/artist/' + id + '/top?limit=50';
+  else if (mode === 'artists' && q) api = 'https://api.deezer.com/search/artist?limit=8&q=' + encodeURIComponent(q);
+  else return json(res, 400, { ok: false, error: 'Bad request' });
+  const hit = musicCache.get(api);
+  if (hit && Date.now() - hit.at < MUSIC_TTL_MS) return json(res, 200, hit.data);
+  try {
+    const d = await fetchJsonFrom(api);
+    let data;
+    if (mode === 'artists') data = { ok: true, artists: (d.data || []).map(a => ({ id: a.id, name: a.name, picture: a.picture_xl || a.picture_big || a.picture_medium || '', fans: a.nb_fan || 0 })) };
+    else data = { ok: true, tracks: (d.data || []).map(slimDeezerTrack).filter(Boolean) };
+    if (musicCache.size > 500) musicCache.clear();
+    musicCache.set(api, { at: Date.now(), data });
+    return json(res, 200, data);
+  } catch (error) {
+    return json(res, 502, { ok: false, error: 'Music catalogue unavailable' });
+  }
+}
+
+// ---------- Game catalogue (GameMonetize publisher feed: games licensed for embedding) ----------
+const GAME_FEED = 'https://gamemonetize.com/feed.php?format=0&page=';
+const GAME_PAGES = 3;
+const GAME_TTL_MS = 6 * 60 * 60 * 1000;
+let gameCatalog = null, gameCatalogAt = 0, gameCatalogLoading = null;
+function fetchBig(url, cap = 8 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'NeonNexus/2.0', 'Accept': 'application/json' } }, res => {
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      const chunks = []; let size = 0;
+      res.on('data', c => { size += c.length; if (size > cap) req.destroy(new Error('too big')); else chunks.push(c); });
+      res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject);
+    req.setTimeout(20000, () => req.destroy(new Error('timeout')));
+  });
+}
+function decodeEntities(s) {
+  const named = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '-', mdash: '-', hellip: '...', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', uarr: 'Up', darr: 'Down', larr: 'Left', rarr: 'Right', copy: '(c)', reg: '(R)', trade: '(TM)' };
+  return String(s || '')
+    .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(+n); } catch { return ''; } })
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => { try { return String.fromCodePoint(parseInt(n, 16)); } catch { return ''; } })
+    .replace(/&([a-z]+);/gi, (m, n) => named[n.toLowerCase()] ?? ' ')
+    .replace(/[#*_`]{1,6}\s?/g, '').replace(/\s+/g, ' ').trim();
+}
+function slimGame(g) {
+  const gameUrl = String(g.url || '');
+  if (!/^https:\/\/html5\.gamemonetize\.(co|com)\//.test(gameUrl)) return null;
+  return {
+    id: String(g.id), title: decodeEntities(g.title), cat: decodeEntities(g.category) || 'Other',
+    tags: decodeEntities(g.tags), desc: decodeEntities(g.description).slice(0, 400),
+    how: decodeEntities(g.instructions).slice(0, 300), url: gameUrl,
+    thumb: /^https:\/\//.test(g.thumb || '') ? g.thumb : '',
+    w: parseInt(g.width, 10) || 800, h: parseInt(g.height, 10) || 600
+  };
+}
+async function loadGameCatalog() {
+  if (gameCatalog && Date.now() - gameCatalogAt < GAME_TTL_MS) return gameCatalog;
+  if (gameCatalogLoading) return gameCatalogLoading;
+  gameCatalogLoading = (async () => {
+    const pages = await Promise.allSettled(Array.from({ length: GAME_PAGES }, (_, i) => fetchBig(GAME_FEED + (i + 1))));
+    const seen = new Set(), list = [];
+    for (const p of pages) {
+      if (p.status !== 'fulfilled' || !Array.isArray(p.value)) continue;
+      for (const g of p.value) { const s = slimGame(g); if (s && !seen.has(s.id)) { seen.add(s.id); list.push(s); } }
+    }
+    if (!list.length) { if (gameCatalog) return gameCatalog; throw new Error('Game feed unavailable'); }
+    gameCatalog = list; gameCatalogAt = Date.now();
+    return list;
+  })().finally(() => { gameCatalogLoading = null; });
+  return gameCatalogLoading;
+}
+async function handleGames(req, res, url) {
+  if (hitRate(req, 120)) return json(res, 429, { ok: false, error: 'Too many requests' });
+  try {
+    const all = await loadGameCatalog();
+    const q = String(url.searchParams.get('q') || '').toLowerCase().slice(0, 80).trim();
+    const cat = String(url.searchParams.get('cat') || 'All');
+    const ids = String(url.searchParams.get('ids') || '').split(',').filter(Boolean).slice(0, 100);
+    const per = Math.min(96, Math.max(1, parseInt(url.searchParams.get('per'), 10) || 48));
+    const page = Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1);
+    let list = all;
+    if (ids.length) { const set = new Set(ids); list = all.filter(g => set.has(g.id)); }
+    if (cat !== 'All') list = list.filter(g => g.cat === cat);
+    if (q) {
+      const words = q.split(/\s+/);
+      list = list.map(g => {
+        const t = g.title.toLowerCase(), hay = t + ' ' + g.tags.toLowerCase() + ' ' + g.cat.toLowerCase();
+        if (!words.every(w => w.length <= 3 ? new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(hay) : hay.includes(w))) return null;
+        return { g, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2) };
+      }).filter(Boolean).sort((a, b) => a.score - b.score).map(x => x.g);
+    }
+    const cats = {};
+    for (const g of all) cats[g.cat] = (cats[g.cat] || 0) + 1;
+    return json(res, 200, { ok: true, total: list.length, page, per, games: list.slice((page - 1) * per, page * per), categories: cats });
+  } catch (error) {
+    return json(res, 502, { ok: false, error: error.message || 'Game catalogue unavailable' });
+  }
+}
+
+
+// Optional: with a free YouTube Data API key in YT_API_KEY, "Full song" finds videos reliably.
+const videoCache = new Map();
+async function handleMusicVideo(req, res, url) {
+  if (hitRate(req, 120)) return json(res, 429, { ok: false, error: 'Too many requests' });
+  const key = process.env.YT_API_KEY;
+  if (!key) return json(res, 200, { ok: false, error: 'No video search configured' });
+  const q = String(url.searchParams.get('q') || '').slice(0, 150).trim();
+  if (!q) return json(res, 400, { ok: false, error: 'Bad request' });
+  const hit = videoCache.get(q.toLowerCase());
+  if (hit) return json(res, 200, hit);
+  try {
+    const d = await fetchJsonFrom('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(key));
+    const data = { ok: true, videos: (d.items || []).filter(i => i.id && i.id.videoId).map(i => ({ id: i.id.videoId, title: decodeEntities(i.snippet.title), author: decodeEntities(i.snippet.channelTitle), seconds: 0 })) };
+    if (videoCache.size > 3000) videoCache.clear();
+    videoCache.set(q.toLowerCase(), data);
+    return json(res, 200, data);
+  } catch (error) {
+    return json(res, 502, { ok: false, error: 'Video search unavailable' });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -706,6 +858,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && pathname === '/events') return handleEvents(req, res, url);
     if (req.method === 'GET' && pathname === '/api/radio/nowplaying') return await handleNowPlaying(req, res, url);
+    if (req.method === 'GET' && pathname === '/api/music') return await handleMusic(req, res, url);
+    if (req.method === 'GET' && pathname === '/api/music/video') return await handleMusicVideo(req, res, url);
+    if (req.method === 'GET' && pathname === '/api/games') return await handleGames(req, res, url);
 
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
