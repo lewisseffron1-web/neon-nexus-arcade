@@ -758,6 +758,9 @@
     body.panic-cover .panic-cover-screen { display: block; position: fixed; inset: 0; z-index: 3000; background: #fff; }
     body.panic-cover .panic-btn { display: none; }
     @media (max-width: 520px) { .set-sub { grid-template-columns: 1fr; gap: 6px; } .panic-move-bar { white-space: normal; width: calc(100% - 24px); } }
+    .sfx-link { display: flex; gap: 10px; width: 100%; }
+    .sfx-link .field { flex: 1; }
+    @media (max-width: 520px) { .sfx-link { flex-direction: column; } }
   </style>
 
 </head>
@@ -1412,12 +1415,16 @@
         </div>
         <div class="sfx-grid" id="sfx-grid"></div>
         <div class="panel pad sfx-own">
-          <div><div class="h2">Add your own</div><div class="muted" style="font-size:12.5px">Record up to 15 seconds from your mic, or add audio files (drag them onto this page). They're saved in this browser.</div></div>
+          <div><div class="h2">Add your own</div><div class="muted" style="font-size:12.5px">Record up to 15 seconds from your mic, add audio files (or drag them onto this page), or paste a link to a sound file. They're saved in this browser.</div></div>
           <div class="row wrap">
             <button class="btn primary" id="sfx-rec" onclick="sfxToggleRecord()"><svg class="ico"><use href="#i-mic"/></svg>Record</button>
             <button class="btn" onclick="$('sfx-file').click()"><svg class="ico"><use href="#i-upload"/></svg>Add files</button>
             <input type="file" id="sfx-file" accept="audio/*" multiple class="hidden">
           </div>
+          <form class="sfx-link" onsubmit="event.preventDefault(); sfxAddLink()">
+            <input id="sfx-link-url" class="field" type="url" inputmode="url" placeholder="Paste a link to an MP3, WAV, OGG or M4A file" autocomplete="off">
+            <button class="btn" type="submit"><svg class="ico"><use href="#i-link"/></svg>Add from link</button>
+          </form>
         </div>
         <p class="muted sfx-tip">Keys <kbd>1</kbd>–<kbd>0</kbd> and <kbd>Q</kbd>–<kbd>M</kbd> play the pads in order. <kbd>Space</kbd> or <kbd>Esc</kbd> stops everything. Right-click a pad to stop just that one.</p>
       </section>
@@ -1463,6 +1470,7 @@
       <select id="setting-autocorrect" class="field" onchange="setAutocorrectMode(this.value)">
         <option value="harsh">Harsh</option><option value="lenient">Lenient</option><option value="off">Off (exact only)</option>
       </select></div>
+    <label class="set-row" for="setting-fullsongs"><div><div class="t">Full songs via YouTube</div><div class="d">Off: songs only play 30-second previews (no YouTube at all)</div></div><span class="switch"><input id="setting-fullsongs" type="checkbox" checked onchange="setFullSongs(this.checked)"><span></span></span></label>
     <label class="set-row" for="setting-sound"><div><div class="t">Sound effects</div><div class="d">Moves, games and menus</div></div><span class="switch"><input id="setting-sound" type="checkbox" checked onchange="setSoundEnabled(this.checked)"><span></span></span></label>
     <label class="set-row" for="setting-motion"><div><div class="t">Reduce motion</div><div class="d">Calmer animations and a still aurora</div></div><span class="switch"><input id="setting-motion" type="checkbox" onchange="setReduceMotion(this.checked)"><span></span></span></label>
     <div class="set-group">
@@ -1470,14 +1478,15 @@
       <div class="set-sub"><span>Link</span><input id="panic-url" class="field" type="url" inputmode="url" placeholder="https://www.google.com" onchange="setPanicOpt('url',this.value.trim())" onkeydown="if(event.key==='Enter')this.blur()"></div>
       <div class="set-sub"><span>When pressed</span><select id="panic-action" class="field" onchange="setPanicOpt('action',this.value)">
         <option value="replace">Go to the link in this tab</option><option value="newtab">Tab out: open the link in a new tab</option><option value="newtab-hide">Tab out and blank this page</option></select></div>
+      <label class="set-sub" for="panic-closegame"><span>Close the game</span><span class="row" style="gap:10px"><span class="switch"><input id="panic-closegame" type="checkbox" onchange="setPanicOpt('closeGame',this.checked)"><span></span></span><span style="font-size:12px">Off keeps your game open behind the new tab</span></span></label>
       <div class="set-sub"><span>Shortcut key</span><button class="btn sm" id="panic-key" onclick="capturePanicKey()">`</button></div>
-      <div class="set-sub"><span>Size</span><input type="range" class="slider" id="panic-size" min="24" max="110" oninput="setPanicOpt('size',+this.value)"></div>
+      <div class="set-sub"><span>Size</span><input type="range" class="slider" id="panic-size" min="24" max="220" oninput="setPanicOpt('size',+this.value)"></div>
       <div class="set-sub"><span>Visibility <b id="panic-opacity-val" class="mono" style="font-weight:600;color:var(--muted)"></b></span><input type="range" class="slider" id="panic-opacity" min="0" max="100" oninput="setPanicOpt('opacity',this.value/100)"></div>
       <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="startPanicMove()"><svg class="ico sm"><use href="#i-arrow"/></svg>Move the button</button><button class="btn sm ghost" onclick="panic={...PANIC_DEFAULTS};savePanic();applyPanicButton();syncPanicSettings()">Reset</button></div>
     </div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
     <div class="row between" style="margin-top:14px">
-      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">LJS</b></span>
+      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
     </div>
   </div>
@@ -1608,6 +1617,7 @@
       $('setting-motion').checked = document.body.classList.contains('reduce-motion');
       $('setting-autocorrect').value = autocorrectMode;
       syncPanicSettings();
+      $('setting-fullsongs').checked = fullSongsOn;
       $('settings-modal').classList.remove('hidden');
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
@@ -5111,6 +5121,12 @@
        7b. SONGS: charts + artist search (30s previews), full songs via YouTube's embedded player
     ========================================================= */
     const SONG_ARTISTS = ['Travis Scott', 'Drake', 'Kendrick Lamar', 'Central Cee', 'Taylor Swift', 'The Weeknd', 'Playboi Carti', 'SZA', 'Sabrina Carpenter', 'Billie Eilish', 'Future', 'Dave', 'Lil Baby', 'Juice WRLD', 'Eminem', 'Dua Lipa'];
+    let fullSongsOn = store.get('nx_full_songs', '1') === '1';
+    function setFullSongs(on) {
+      fullSongsOn = on; store.set('nx_full_songs', on ? '1' : '0');
+      if (!on && Player.current && Player.current.source === 'youtube') Player.stop();
+      if (libTab === 'songs') renderLib();
+    }
     let songMode = 'chart', songArtist = '', songResults = [], songArtistsFound = [], songLoadedFor = '', songLoading = false, songError = '';
 
     async function songApi(params) {
@@ -5173,7 +5189,7 @@
         <span class="logo"><img src="${escapeHtml(t.artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
         <span class="grow" style="min-width:0"><span class="nm truncate" style="display:block">${escapeHtml(t.title)}${t.explicit ? ' <span class="exp">E</span>' : ''}</span><span class="sub truncate" style="display:block">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</span></span>
         <span class="side">${active ? `<span class="eq ${Player.state === 'playing' ? '' : 'paused'}"><i></i><i></i><i></i></span>` : `<span class="mono faint" style="font-size:11px">${t.fullDuration ? fmtTime(t.fullDuration) : ''}</span>`}
-        <button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button></span></div>`;
+ ${fullSongsOn ? `<button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button>` : ''}</span></div>`;
     }
     function renderSongs() {
       const body = $('lib-body');
@@ -5184,7 +5200,7 @@
         html += `<div class="group-label">Artists</div><div class="artist-strip">` + songArtistsFound.map((a, i) => `<button class="artist-pill" onclick="openSongArtist(songArtistsFound[${i}].name)"><img src="${escapeHtml(a.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="truncate">${escapeHtml(a.name)}</span></button>`).join('') + `</div>`;
       }
       const label = songMode === 'chart' ? 'Top chart right now' : songMode === 'artist' ? songArtist + ' · top songs' : 'Songs';
-      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.</span></div>`;
+      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>${fullSongsOn ? 'Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.' : 'Tap a song to play a 30-second preview.'}</span></div>`;
       html += songResults.length ? songResults.map(songRowHtml).join('') : '<div class="empty">No songs found.</div>';
       body.innerHTML = html;
     }
@@ -5322,7 +5338,7 @@
 
     async function playFullSong(i) {
       const s = songResults[i];
-      if (!s) return;
+      if (!s || !fullSongsOn) return;
       Player.queue = songResults.map(x => ({ ...x, source: 'youtube', id: 'yt:' + x.id, base: x }));
       Player.qIndex = i;
       await Player.playTrack(Player.queue[i]);
@@ -5909,7 +5925,13 @@
       if (!SFX.overlap) sfxStopAll(); else sfxStop(id);
       const bus = c.createGain(); bus.connect(SFX.master);
       let dur = s.d, src = null;
-      if (s.custom) {
+      if (s.url) {
+        const a = new Audio(); a.preload = 'auto'; a.src = s.url; a.volume = SFX.volume;
+        try { await a.play(); } catch (e) { showToast("That link wouldn't play. It may be blocked or not a sound file."); return; }
+        dur = isFinite(a.duration) && a.duration > 0 ? a.duration : (s.d || 3);
+        src = { stop: () => { a.pause(); a.src = ''; } };
+        a.addEventListener('ended', () => { if (SFX.playing.get(id)?.src === src) sfxStop(id); });
+      } else if (s.custom) {
         try {
           let buf = SFX.buffers.get(s.id);
           if (!buf) { buf = await c.decodeAudioData(await s.blob.arrayBuffer()); SFX.buffers.set(s.id, buf); }
@@ -5987,7 +6009,7 @@
       async del(id) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('sounds', 'readwrite'); tx.objectStore('sounds').delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
     };
     const MINE_COLORS = ['#5eead4', '#a78bfa', '#f472b6', '#fbbf24', '#60a5fa', '#34d399', '#fb7185'];
-    function recToSound(r, i) { return { id: r.id, name: r.name, cat: 'mine', e: r.emoji || '🎙️', c: MINE_COLORS[i % MINE_COLORS.length], d: r.duration || 3, custom: true, blob: r.blob, rec: r }; }
+    function recToSound(r, i) { return { id: r.id, name: r.name, cat: 'mine', e: r.emoji || (r.url ? '🔗' : '🎙️'), c: MINE_COLORS[i % MINE_COLORS.length], d: r.duration || 3, custom: true, blob: r.blob, url: r.url, rec: r }; }
     async function sfxLoadCustom() {
       try { SFX.custom = (await SfxDB.all()).sort((a, b) => a.added - b.added).map(recToSound); } catch (e) { SFX.custom = SFX.custom || []; }
     }
@@ -6007,6 +6029,33 @@
         if (f.size > 8 * 1024 * 1024) { showToast(f.name + ' is too big (8 MB max)'); continue; }
         await sfxAddBlob(f, f.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_-]+/g, ' '), '🎵');
       }
+    }
+    async function sfxAddLink() {
+      const input = $('sfx-link-url');
+      let url = input.value.trim();
+      if (!url) { showToast('Paste a link to a sound file first'); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      let u; try { u = new URL(url); } catch (e) { showToast("That isn't a valid link"); return; }
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') { showToast("That isn't a valid link"); return; }
+      if (!/\.(mp3|wav|ogg|oga|m4a|aac|opus|webm|flac)(\?|#|$)/i.test(u.pathname + u.search)) {
+        showToast('Use the link to the sound file itself (ending in .mp3 or similar), not the page it is on');
+        return;
+      }
+      // Check it plays before saving it.
+      const a = new Audio(); a.preload = 'metadata'; a.src = u.href;
+      const ok = await new Promise(res => { const t = setTimeout(() => res(false), 10000); a.onloadedmetadata = () => { clearTimeout(t); res(true); }; a.onerror = () => { clearTimeout(t); res(false); }; });
+      if (!ok) { showToast("That link wouldn't load as a sound. It may be blocked on this network."); return; }
+      if (a.duration > 60) { showToast('Link sounds can be up to 60 seconds long'); return; }
+      const guess = decodeURIComponent(u.pathname.split('/').pop() || 'Sound').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_-]+/g, ' ').trim();
+      const name = prompt('Name this sound', guess.slice(0, 40) || 'Sound');
+      if (name === null) return;
+      const rec = { id: 'link-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: (name || guess || 'Sound').slice(0, 40), url: u.href, duration: a.duration, added: Date.now() };
+      try { await SfxDB.put(rec); } catch (e) {}
+      await sfxLoadCustom();
+      if (!SFX.custom.some(s => s.id === rec.id)) SFX.custom.push(recToSound(rec, SFX.custom.length));
+      input.value = '';
+      SFX.cat = 'mine'; renderSfx();
+      showToast('Added "' + rec.name + '"');
     }
     async function sfxRename(id) {
       const s = sfxFind(id); if (!s || !s.custom) return;
@@ -6086,7 +6135,7 @@
     /* =========================================================
        8c. PANIC BUTTON: one tap (or a key) leaves the page for a link you choose
     ========================================================= */
-    const PANIC_DEFAULTS = { enabled: true, url: 'https://www.google.com', action: 'replace', key: '`', x: 0.965, y: 0.56, size: 42, opacity: 1 };
+    const PANIC_DEFAULTS = { enabled: true, url: 'https://www.google.com', action: 'replace', key: '`', x: 0.965, y: 0.56, size: 56, opacity: 1, closeGame: false };
     let panic = { ...PANIC_DEFAULTS, ...store.json('nx_panic', {}) };
     let panicMoving = false, panicCapturing = false;
     function savePanic() { store.setJson('nx_panic', panic); }
@@ -6100,7 +6149,7 @@
       try { if (Player.el && !Player.el.paused) { Player.el.pause(); Player.setState('paused'); } } catch (e) {}
       try { const v = $('vid'); if (v && !v.paused) v.pause(); if (VideoPlayer.yt && VideoPlayer.yt.pauseVideo) VideoPlayer.yt.pauseVideo(); } catch (e) {}
       try { sfxStopAll(); } catch (e) {}
-      try { if (Games.current) closeGame(); } catch (e) {}
+      try { if (panic.closeGame && Games.current) closeGame(); } catch (e) {}
       try { if (snakeRunning) pauseSnake(); } catch (e) {}
     }
     function triggerPanic() {
@@ -6108,7 +6157,9 @@
       const url = panicUrl();
       panicSilence();
       if (panic.action === 'replace') { location.replace(url); return; }
-      const w = window.open(url, '_blank', 'noopener');
+      // ('noopener' would make window.open return null, so detach the opener by hand instead)
+      const w = window.open(url, '_blank');
+      if (w) try { w.opener = null; } catch (e) {}
       if (panic.action === 'newtab-hide' || !w) document.body.classList.add('panic-cover');
       if (!w && panic.action !== 'newtab-hide') location.replace(url); // pop-up blocked: leave this tab instead
     }
@@ -6118,7 +6169,7 @@
       b.classList.toggle('hidden', !panic.enabled && !panicMoving);
       b.classList.toggle('moving', panicMoving);
       b.classList.toggle('ghost', panic.opacity <= 0.02);
-      const size = Math.max(24, Math.min(110, panic.size));
+      const size = Math.max(24, Math.min(220, panic.size));
       b.style.width = b.style.height = size + 'px';
       b.style.opacity = panicMoving ? 1 : panic.opacity;
       const vw = window.innerWidth, vh = window.innerHeight;
@@ -6135,7 +6186,8 @@
       if (document.activeElement !== $('panic-url')) $('panic-url').value = panic.url;
       $('panic-action').value = panic.action;
       $('panic-key').textContent = panicCapturing ? 'Press a key…' : panic.key ? keyLabel(panic.key) : 'None';
-      $('panic-size').value = panic.size; $('panic-size').style.setProperty('--val', ((panic.size - 24) / (110 - 24) * 100) + '%');
+      $('panic-closegame').checked = !!panic.closeGame;
+      $('panic-size').value = panic.size; $('panic-size').style.setProperty('--val', ((panic.size - 24) / (220 - 24) * 100) + '%');
       $('panic-opacity').value = Math.round(panic.opacity * 100); $('panic-opacity').style.setProperty('--val', Math.round(panic.opacity * 100) + '%');
       $('panic-opacity-val').textContent = panic.opacity <= 0.02 ? 'Invisible' : Math.round(panic.opacity * 100) + '%';
     }
