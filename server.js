@@ -16,6 +16,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const https = require('node:https');
+const dns = require('node:dns');
+const net = require('node:net');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
@@ -510,6 +513,189 @@ function handleEvents(req, res, url) {
   });
 }
 
+
+/* ---------------------------------------------------------------
+   Radio "now playing": reads the song title from a stream's ICY
+   metadata (or the BBC's public API) and looks up artwork. Only
+   the parsed title is returned, never stream bytes, and private /
+   internal addresses are refused so this cannot be used as a proxy.
+--------------------------------------------------------------- */
+const npCache = new Map();
+const npInflight = new Map();
+const NP_TTL_MS = 15 * 1000;
+const artCache = new Map();
+const npRate = new Map();
+
+function isPrivateAddress(ip) {
+  if (net.isIPv6(ip)) {
+    const v = ip.toLowerCase();
+    if (v.startsWith('::ffff:')) return isPrivateAddress(v.slice(7));
+    return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb');
+  }
+  const p = ip.split('.').map(Number);
+  if (p.length !== 4 || p.some(n => !Number.isInteger(n))) return true;
+  return p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
+    (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+    (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+    (p[0] === 198 && (p[1] === 18 || p[1] === 19)) || (p[0] === 192 && p[1] === 0 && p[2] === 0);
+}
+
+function guardedLookup(hostname, options, callback) {
+  dns.lookup(hostname, { all: true }, (err, addresses) => {
+    if (err) return callback(err);
+    if (!addresses.length || addresses.some(a => isPrivateAddress(a.address))) {
+      return callback(Object.assign(new Error('Address not allowed'), { code: 'EBLOCKED' }));
+    }
+    if (options && options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
+  });
+}
+
+function checkPublicUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (u.username || u.password) return null;
+  const port = Number(u.port || (u.protocol === 'https:' ? 443 : 80));
+  if (!(port === 80 || port === 443 || (port >= 8000 && port <= 9999))) return null;
+  if (net.isIP(u.hostname) && isPrivateAddress(u.hostname)) return null;
+  if (/^(localhost|.*\.local|.*\.internal)$/i.test(u.hostname)) return null;
+  return u;
+}
+
+// Reads at most one ICY metadata block from a public stream.
+function readIcyTitle(rawUrl, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const u = checkPublicUrl(rawUrl);
+    if (!u) return reject(new Error('URL not allowed'));
+    const lib = u.protocol === 'https:' ? https : http;
+    let settled = false;
+    const done = (err, value) => { if (settled) return; settled = true; clearTimeout(timer); try { req.destroy(); } catch {} err ? reject(err) : resolve(value); };
+    const req = lib.get(u, {
+      lookup: guardedLookup,
+      headers: { 'Icy-MetaData': '1', 'User-Agent': 'NeonNexus/2.0 (now-playing)', 'Accept': '*/*' }
+    }, res => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects < 3) {
+        res.resume();
+        const next = new URL(res.headers.location, u).toString();
+        return readIcyTitle(next, redirects + 1).then(v => done(null, v), e => done(e));
+      }
+      if (res.statusCode !== 200) { res.resume(); return done(new Error('Stream returned ' + res.statusCode)); }
+      const metaint = parseInt(res.headers['icy-metaint'], 10);
+      if (!metaint || metaint > 256 * 1024) { res.resume(); return done(null, ''); }
+      let skip = metaint, metaLen = -1, meta = Buffer.alloc(0), total = 0;
+      res.on('data', chunk => {
+        total += chunk.length;
+        if (total > metaint + 8192) return done(null, '');
+        let off = 0;
+        while (off < chunk.length && !settled) {
+          if (skip > 0) { const n = Math.min(skip, chunk.length - off); skip -= n; off += n; continue; }
+          if (metaLen < 0) { metaLen = chunk[off] * 16; off++; if (metaLen === 0) return done(null, ''); continue; }
+          const need = metaLen - meta.length;
+          meta = Buffer.concat([meta, chunk.subarray(off, off + need)]);
+          off += need;
+          if (meta.length >= metaLen) {
+            const text = meta.toString('utf8').replace(/\0+$/, '');
+            const m = text.match(/StreamTitle='([\s\S]*?)';/);
+            return done(null, m ? m[1] : '');
+          }
+        }
+      });
+      res.on('error', e => done(e));
+    });
+    req.on('error', e => done(e));
+    const timer = setTimeout(() => done(new Error('Stream timed out')), 7000);
+  });
+}
+
+function fetchJsonFrom(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'NeonNexus/2.0', 'Accept': 'application/json' } }, res => {
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      let raw = '';
+      res.setEncoding('utf8');
+      res.on('data', c => { raw += c; if (raw.length > 512 * 1024) req.destroy(); });
+      res.on('end', () => { try { resolve(JSON.parse(raw)); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject);
+    req.setTimeout(7000, () => req.destroy(new Error('timeout')));
+  });
+}
+
+async function lookupArtwork(artist, title) {
+  const key = (artist + '|' + title).toLowerCase();
+  if (artCache.has(key)) return artCache.get(key);
+  let art = '';
+  try {
+    const term = encodeURIComponent((artist + ' ' + title).replace(/\(.*?\)|\[.*?\]|feat\..*$/gi, '').trim());
+    const d = await fetchJsonFrom(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=1`);
+    const r = d && d.results && d.results[0];
+    if (r && r.artworkUrl100) art = r.artworkUrl100.replace(/100x100bb/, '600x600bb');
+  } catch {}
+  if (!art) {
+    try {
+      const d = await fetchJsonFrom(`https://api.deezer.com/search?q=${encodeURIComponent(artist + ' ' + title)}&limit=1`);
+      const r = d && d.data && d.data[0];
+      if (r && r.album && r.album.cover_xl) art = r.album.cover_xl;
+    } catch {}
+  }
+  if (artCache.size > 500) artCache.clear();
+  artCache.set(key, art);
+  return art;
+}
+
+function splitStreamTitle(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!t || t.length < 3 || /^(-|unknown|advert|ad break|commercial)/i.test(t)) return null;
+  const parts = t.split(/\s+[-–—]\s+/);
+  if (parts.length >= 2) return { artist: parts[0].trim().slice(0, 120), title: parts.slice(1).join(' - ').trim().slice(0, 160) };
+  return { artist: '', title: t.slice(0, 160) };
+}
+
+async function resolveNowPlaying(params) {
+  const bbc = params.get('bbc');
+  if (bbc) {
+    if (!/^bbc_[a-z0-9_]{2,40}$/.test(bbc)) throw Object.assign(new Error('Unknown BBC service'), { status: 400 });
+    const d = await fetchJsonFrom(`https://rms.api.bbc.co.uk/v2/services/${bbc}/segments/latest?experience=domestic&offset=0&limit=1`);
+    const seg = d && d.data && d.data[0];
+    if (!seg || !seg.titles || (seg.offset && seg.offset.now_playing === false)) return { ok: true, title: '', artist: '' };
+    const artwork = seg.image_url ? seg.image_url.replace('{recipe}', '480x480') : '';
+    return { ok: true, artist: seg.titles.primary || '', title: seg.titles.secondary || seg.titles.primary || '', artwork };
+  }
+  const url = params.get('url');
+  if (!url || url.length > 600) throw Object.assign(new Error('Missing stream URL'), { status: 400 });
+  const raw = await readIcyTitle(url);
+  const parsed = splitStreamTitle(raw);
+  if (!parsed) return { ok: true, title: '', artist: '' };
+  const artwork = parsed.artist ? await lookupArtwork(parsed.artist, parsed.title) : '';
+  return { ok: true, ...parsed, artwork };
+}
+
+async function handleNowPlaying(req, res, url) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const bucket = npRate.get(ip) || { count: 0, reset: now + 60000 };
+  if (now > bucket.reset) { bucket.count = 0; bucket.reset = now + 60000; }
+  bucket.count++;
+  npRate.set(ip, bucket);
+  if (npRate.size > 5000) npRate.clear();
+  if (bucket.count > 90) return json(res, 429, { ok: false, error: 'Too many requests' });
+
+  const key = url.searchParams.get('bbc') ? 'bbc:' + url.searchParams.get('bbc') : 'url:' + url.searchParams.get('url');
+  const cached = npCache.get(key);
+  if (cached && now - cached.at < NP_TTL_MS) return json(res, 200, cached.data);
+  try {
+    let p = npInflight.get(key);
+    if (!p) { p = resolveNowPlaying(url.searchParams); npInflight.set(key, p); }
+    const data = await p.finally(() => npInflight.delete(key));
+    if (npCache.size > 1000) npCache.clear();
+    npCache.set(key, { at: Date.now(), data });
+    return json(res, 200, data);
+  } catch (error) {
+    return json(res, error.status || 200, { ok: false, error: error.message || 'No track info' });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -519,6 +705,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, service: 'neon-nexus-room-server', rooms: rooms.size });
     }
     if (req.method === 'GET' && pathname === '/events') return handleEvents(req, res, url);
+    if (req.method === 'GET' && pathname === '/api/radio/nowplaying') return await handleNowPlaying(req, res, url);
 
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
