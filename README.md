@@ -17,8 +17,10 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Soundboard**: 56 synthesised sound-effect pads (no audio files) with keyboard keys, favourites, overlap and stop-all, plus your own recordings or uploads saved in the browser.
 - **Panic button**: a draggable button (any size, down to invisible) and a shortcut key that leave the page for a link you choose, in this tab or a new one. Set it up under Settings.
 - **Music Centre**: live UK radio (Capital, Heart, BBC Radio 1/2/6 Music and more), a worldwide station search (radio-browser.info), full tracks from Audius, your own audio files (kept in the browser), favourites, history, a sleep timer, an aurora backdrop in the artwork's colours and a spectrum visualizer. `server.js` adds `/api/radio/nowplaying` for song titles and artwork.
-- **Chess Arena**: play against 6 bots, play as either colour, premoves (queue moves while your opponent thinks), right-click planning arrows (Shift = red, Alt = blue), puzzles, PGN copy and online rooms with chat.
-- **World Quiz**: name every country, with a strict autocorrect (Harsh / Lenient / Off).
+- **Chess Arena**: 6 bots from about 400 to 2300 (estimated) Elo, powered by an engine that runs in a Web Worker, so the board stays responsive while the bot thinks. You can play as either colour, make premoves, draw right-click planning arrows (Shift = red, Alt = blue), solve puzzles, copy the PGN and play in online rooms with chat.
+- **World Quiz**: name every country, with a strict autocorrect (Harsh / Lenient / Off). Modes are a 15-minute timer, a stopwatch (best times for 25, 50, 100, 150 and all 195 countries) and untimed.
+- **Flag game** (in the World tab): six squares hide a flag, and each wrong guess uncovers another. It has streaks and region filters. The flag images are served from `flags/` (from flag-icons, MIT licence).
+- **Off the Radar**: a daily set of 7 questions (plus unlimited play). Any correct answer scores, but the rarer the answer, the more points it's worth.
 - **Nexus Player**: paste a YouTube or direct video link to play it in a custom player, with a queue, history, cinema mode, picture-in-picture and keyboard shortcuts.
 - **Arcade**: Neon Snake, Orbit Pins (fire pins into a spinning core), Aim Trainer, CPS Test and Reaction Time, with saved bests.
 - Themes, sounds toggle and a **Download** button that saves a standalone copy.

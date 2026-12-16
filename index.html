@@ -448,6 +448,7 @@
     .music-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
     .np-card { position: relative; overflow: hidden; border-radius: 30px; min-height: 600px; isolation: isolate; background: #050811; border: 1px solid var(--line); box-shadow: var(--shadow); }
     .np-aurora { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+    .np-waves { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .np-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5,8,17,.1) 0%, rgba(5,8,17,.35) 55%, rgba(5,8,17,.88) 100%); }
     .np-blur-art { position: absolute; inset: -20%; z-index: -3; background-size: cover; background-position: center; filter: blur(70px) saturate(1.4); opacity: .35; transition: background-image .6s; }
     .np-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 22px clamp(18px, 3vw, 34px) 26px; min-height: 600px; }
@@ -761,6 +762,81 @@
     .sfx-link { display: flex; gap: 10px; width: 100%; }
     .sfx-link .field { flex: 1; }
     @media (max-width: 520px) { .sfx-link { flex-direction: column; } }
+    /* off the radar */
+    .radar-panel { padding: 18px 20px 26px; max-width: 860px; margin: 0 auto; }
+    .radar-head { margin-bottom: 8px; }
+    .radar-stage { min-height: 520px; display: flex; }
+    .radar-stage > * { flex: 1; }
+    .radar-intro, .radar-end { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 10px 0; }
+    .radar-scope { width: 150px; margin: 0 auto; }
+    .radar-scope.big { width: 210px; }
+    .radar-scope svg { width: 100%; display: block; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 25%, transparent)); }
+    .radar-scope .sweep { transform-origin: 100px 100px; animation: radar-spin 3.2s linear infinite; }
+    @keyframes radar-spin { to { transform: rotate(360deg); } }
+    .radar-scope .blip { transform-box: fill-box; transform-origin: center; animation: blip-in .5s cubic-bezier(.2,1.6,.4,1) both; filter: drop-shadow(0 0 5px currentColor); }
+    @keyframes blip-in { from { transform: scale(0); opacity: 0; } }
+    .radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; font-size: 12.5px; color: var(--muted); }
+    .radar-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+    .radar-legend b { color: var(--text); font-family: var(--mono); }
+    .radar-q { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
+    .radar-top { display: flex; justify-content: space-between; }
+    .radar-timer { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .radar-timer div { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; transition: width .1s linear; }
+    .radar-timer div.low { background: var(--bad); }
+    .radar-prompt { font-family: var(--display); font-size: clamp(26px, 4vw, 38px); font-weight: 700; letter-spacing: -.02em; text-align: center; padding: 18px 0 6px; line-height: 1.15; }
+    .radar-prompt.small { font-size: clamp(18px, 2.6vw, 24px); padding: 4px 0 0; color: var(--muted); }
+    .radar-form { display: flex; gap: 10px; }
+    .radar-form .field { flex: 1; }
+    .radar-feedback { text-align: center; font-size: 13px; color: var(--muted); min-height: 20px; }
+    .radar-result { text-align: center; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--tc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); animation: viewIn .3s; }
+    .radar-answer { font-family: var(--display); font-size: 30px; font-weight: 700; }
+    .radar-tier { font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--tc); margin-top: 4px; }
+    .radar-tier b { color: var(--text); margin-left: 6px; }
+    .radar-rare { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .radar-rare > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    #radar-next { align-self: center; }
+    .radar-total { font-family: var(--display); font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+    .radar-total span { font-size: 22px; color: var(--muted); }
+    .radar-share { font-size: 22px; letter-spacing: 2px; }
+    .radar-recap { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .radar-recap .rr { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); font-size: 13px; }
+    .radar-recap .q { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .radar-recap .a { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .radar-recap .t { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+    .radar-recap b { text-align: right; }
+    .radar-tile { min-height: 0 !important; }
+    @media (max-width: 860px) {
+      .rail { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+      .rail::-webkit-scrollbar { display: none; }
+      .rail-btn { flex: 0 0 auto; min-width: 54px; }
+      .radar-form { flex-direction: column; }
+      .radar-form .field { flex: none; }
+      .radar-recap .rr { grid-template-columns: minmax(0, 1fr) auto 32px; }
+      .radar-recap .q { grid-column: 1 / -1; }
+    }
+    .world-splits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .world-splits .eyebrow { margin-right: 6px; }
+    .world-splits .split { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--raise); border: 1px solid var(--line); font-size: 12.5px; }
+    .world-splits .split b { color: var(--muted); font-weight: 700; }
+    .world-splits .split.done { border-color: var(--accent-line); background: var(--accent-soft); }
+    .world-splits .split.done b { color: var(--text); }
+    /* world: mode switch + flag game */
+    .world-switch { display: flex; justify-content: center; margin-bottom: 14px; }
+    .flag-panel { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; }
+    .flag-stage { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .flag-wrap { position: relative; width: min(100%, 520px); aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #0b1020; box-shadow: 0 24px 60px -24px rgba(0,0,0,.9); border: 1px solid var(--line); }
+    .flag-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; transition: opacity .3s; }
+    .flag-wrap img.loading { opacity: 0; }
+    .flag-tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 3px; background: transparent; }
+    .ft { display: grid; place-items: center; background: linear-gradient(145deg, #1a2338, #0f1527); border: 1px solid rgba(255,255,255,.06); color: rgba(255,255,255,.18); font-family: var(--display); font-size: 28px; font-weight: 700; transition: opacity .45s, transform .45s; }
+    .ft.open { opacity: 0; transform: scale(.92); pointer-events: none; }
+    .flag-form { display: flex; gap: 10px; }
+    .flag-form .field { flex: 1; }
+    .flag-feedback { text-align: center; font-size: 14px; min-height: 22px; }
+    .flag-answer { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--bad); }
+    .flag-answer.ok { color: var(--ok); }
+    .bad-chip { color: #fda4af; border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.1); }
+    @media (max-width: 520px) { .flag-form { flex-direction: column; } .flag-form .field { flex: none; } }
   </style>
 
 </head>
@@ -813,6 +889,7 @@
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" x2="12" y1="18" y2="22"/></symbol>
     <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" x2="12" y1="2" y2="8"/><line x1="20.7" x2="15.5" y1="17" y2="14"/><line x1="3.3" x2="8.5" y1="17" y2="14"/><circle cx="12" cy="2.5" r="1"/></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 12 19 5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2"/><circle cx="16" cy="16" r="1.2"/><circle cx="12" cy="12" r="1.2"/></symbol>
@@ -840,6 +917,7 @@
     <button class="rail-btn" data-tab="chess" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Chess</button>
     <button class="rail-btn" data-tab="arcade" onclick="switchMainTab('arcade')"><svg class="ico"><use href="#i-gamepad"/></svg>Arcade</button>
     <button class="rail-btn" data-tab="games" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Games</button>
+    <button class="rail-btn" data-tab="radar" onclick="switchMainTab('radar')"><svg class="ico"><use href="#i-radar"/></svg>Radar</button>
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
@@ -907,6 +985,12 @@
             <div class="big">World Quiz</div>
             <div class="muted" id="home-world-line">Name every country</div>
             <div class="glow" style="background:#60a5fa"></div>
+          </button>
+          <button class="panel tile radar-tile" style="grid-column: span 12" onclick="switchMainTab('radar')">
+            <div class="tile-ico"><svg class="ico"><use href="#i-radar"/></svg></div>
+            <div class="big">Off the Radar · today’s scan</div>
+            <div class="muted">7 new questions every day. Any right answer counts, but the rarest answers score the most. Plus unlimited play.</div>
+            <div class="glow" style="background:#f472b6"></div>
           </button>
           <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('games')">
             <div class="tile-ico"><svg class="ico"><use href="#i-grid"/></svg></div>
@@ -1194,9 +1278,21 @@
         </div>
       </section>
 
+      <!-- =================== OFF THE RADAR =================== -->
+      <section id="section-radar" class="view hidden">
+        <div class="panel radar-panel">
+          <div class="row between wrap radar-head">
+            <div class="seg" id="radar-seg"><button data-mode="daily" class="active" onclick="Radar.setMode('daily')">Daily</button><button data-mode="unlimited" onclick="Radar.setMode('unlimited')">Unlimited</button></div>
+            <span class="muted" style="font-size:12.5px">The rarer your right answer, the more it scores</span>
+          </div>
+          <div id="radar-stage" class="radar-stage"></div>
+        </div>
+      </section>
+
       <!-- =================== WORLD =================== -->
       <section id="section-world" class="view hidden">
-        <div class="panel pad stack">
+        <div class="world-switch"><div class="seg" id="world-mode-seg"><button data-mode="map" class="active" onclick="setWorldMode('map')"><svg class="ico sm"><use href="#i-globe"/></svg>Map quiz</button><button data-mode="flags" onclick="setWorldMode('flags')">🏳️ Flag game</button></div></div>
+        <div class="panel pad stack" id="world-map-mode">
           <div class="quiz-top">
             <div>
               <div class="guess-box">
@@ -1216,6 +1312,7 @@
               <div class="stack-sm" style="align-items:flex-end">
                 <div class="seg">
                   <button id="wt-15min" class="active" onclick="setWorldTimerMode('15min')"><svg class="ico sm"><use href="#i-clock"/></svg>15 min</button>
+                  <button id="wt-stopwatch" onclick="setWorldTimerMode('stopwatch')">⏱ Stopwatch</button>
                   <button id="wt-unlimited" onclick="setWorldTimerMode('unlimited')">∞ Untimed</button>
                 </div>
                 <div class="row">
@@ -1227,6 +1324,7 @@
             </div>
           </div>
 
+          <div class="world-splits hidden" id="world-splits"></div>
           <div class="region-grid" id="region-grid"></div>
 
           <div class="map-box">
@@ -1245,6 +1343,30 @@
             <div id="guessed-countries-list" class="well found-list"><span class="muted" style="font-size:12.5px">Countries you name will appear here…</span></div>
           </div>
         </div>
+              <div class="panel pad flag-panel hidden" id="world-flag-mode">
+          <div class="row between wrap" style="gap:10px">
+            <div class="chips-scroll" id="flag-chips" style="padding:0"></div>
+            <div class="row wrap" id="flag-stats"></div>
+          </div>
+          <div class="flag-stage">
+            <div class="flag-wrap">
+              <img id="flag-img" alt="Mystery flag" draggable="false">
+              <div class="flag-tiles" id="flag-tiles"></div>
+            </div>
+            <div class="muted mono" id="flag-squares" style="font-size:12px;text-align:center"></div>
+          </div>
+          <form class="flag-form" onsubmit="event.preventDefault(); Flags.guess()" autocomplete="off">
+            <input id="flag-input" class="field lg" list="flag-names" placeholder="Which country is it?" autocomplete="off" spellcheck="false">
+            <datalist id="flag-names"></datalist>
+            <button class="btn primary lg" type="submit">Guess</button>
+          </form>
+          <div class="flag-feedback" id="flag-feedback"></div>
+          <div class="row wrap" id="flag-guesses" style="justify-content:center"></div>
+          <div class="row" style="justify-content:center">
+            <button class="btn" id="flag-skip" onclick="Flags.skip()">Give up on this one</button>
+            <button class="btn primary hidden" id="flag-next" onclick="Flags.next()">Next flag <svg class="ico"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
       </section>
 
       <!-- =================== MUSIC =================== -->
@@ -1253,6 +1375,7 @@
           <div class="np-card" id="np-card">
             <div class="np-blur-art" id="np-blur-art"></div>
             <canvas class="np-aurora" id="np-aurora"></canvas>
+            <canvas class="np-waves" id="np-waves"></canvas>
             <div class="np-inner">
               <div class="np-top">
                 <span class="src-pill" id="np-src"><span class="dot"></span>Pick a station</span>
@@ -1659,6 +1782,7 @@
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
       games:  ['Games', 'Thousands of games that play right here'],
+      radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
       video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
@@ -1677,12 +1801,13 @@
       $('page-title').textContent = TAB_META[tab][0];
       $('page-sub').textContent = TAB_META[tab][1];
       if (changed) playTone(440, 'sine', 0.06);
-      if (tab === 'world' && !worldMapInitialized) initWorldMap();
+      if (tab === 'world') { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); }
       if (tab === 'arcade') resizeArcadeCanvases();
       if (tab === 'chess') sizeBoard();
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
       if (tab === 'home') renderHome();
       if (tab === 'games') onGamesTab();
+      if (tab === 'radar') onRadarTab();
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
@@ -1737,6 +1862,573 @@
     }
 
     /* =========================================================
+       2b. NEXUS ENGINE: the chess bots' brain. Runs in a Web Worker so the board stays responsive.
+       0x88 board, iterative deepening, transposition table, PVS, null move, LMR, killers/history,
+       quiescence search, tapered evaluation with king safety, passed pawns and endgame mating help.
+    ========================================================= */
+    function NexusEngineFactory() {
+      const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+      const MG = [0, 100, 320, 335, 500, 960, 0], EG = [0, 125, 300, 320, 540, 990, 0];
+      const PHASE = [0, 0, 1, 1, 2, 4, 0];
+      const T = {
+        P: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+        PE: [0,0,0,0,0,0,0,0, 90,90,90,90,90,90,90,90, 55,55,55,55,55,55,55,55, 30,30,30,30,30,30,30,30, 15,15,15,15,15,15,15,15, 5,5,5,5,5,5,5,5, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0],
+        N: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+        B: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+        R: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+        Q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+        K: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+        KE: [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50]
+      };
+      // Precompute mg/eg piece-square values: PSQ[colorIndex][piece][sq64]
+      const PSQ_MG = [[], []], PSQ_EG = [[], []];
+      for (let ci = 0; ci < 2; ci++) for (let p = 1; p <= 6; p++) {
+        PSQ_MG[ci][p] = new Int16Array(64); PSQ_EG[ci][p] = new Int16Array(64);
+        for (let s = 0; s < 64; s++) {
+          const r = s >> 3, c = s & 7, idx = (ci === 0 ? r : 7 - r) * 8 + c;
+          const mg = p === P ? T.P[idx] : p === N ? T.N[idx] : p === B ? T.B[idx] : p === R ? T.R[idx] : p === Q ? T.Q[idx] : T.K[idx];
+          const eg = p === P ? T.PE[idx] : p === N ? (T.N[idx] >> 1) : p === B ? (T.B[idx] >> 1) : p === R ? 0 : p === Q ? T.Q[idx] : T.KE[idx];
+          PSQ_MG[ci][p][s] = MG[p] + mg; PSQ_EG[ci][p][s] = EG[p] + eg;
+        }
+      }
+      const N_OFF = [-33, -31, -18, -14, 14, 18, 31, 33], B_OFF = [-17, -15, 15, 17], R_OFF = [-16, -1, 1, 16], K_OFF = [-17, -16, -15, -1, 1, 15, 16, 17];
+      const sq64 = s => (s >> 4) * 8 + (s & 7);
+      // Zobrist keys (two 32-bit halves)
+      let seed = 0x9E3779B9;
+      const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed >>> 0; };
+      const ZL = [], ZH = [];
+      for (let i = 0; i < 13; i++) { ZL.push(new Uint32Array(128)); ZH.push(new Uint32Array(128)); for (let s = 0; s < 128; s++) { ZL[i][s] = rnd(); ZH[i][s] = rnd(); } }
+      const ZSL = rnd(), ZSH = rnd();
+      const ZCL = new Uint32Array(16), ZCH = new Uint32Array(16), ZEL = new Uint32Array(8), ZEH = new Uint32Array(8);
+      for (let i = 0; i < 16; i++) { ZCL[i] = rnd(); ZCH[i] = rnd(); }
+      for (let i = 0; i < 8; i++) { ZEL[i] = rnd(); ZEH[i] = rnd(); }
+      const CASTLE_MASK = new Uint8Array(128).fill(15);
+      CASTLE_MASK[0x74] = 15 & ~3; CASTLE_MASK[0x77] = 15 & ~1; CASTLE_MASK[0x70] = 15 & ~2;
+      CASTLE_MASK[0x04] = 15 & ~12; CASTLE_MASK[0x07] = 15 & ~4; CASTLE_MASK[0x00] = 15 & ~8;
+
+      const bd = new Int8Array(128);
+      let side = 1, castle = 0, ep = -1, hl = 0, hh = 0, ply0 = 0;
+      const kingSq = [0, 0]; // [white, black]
+      const hist = [];       // undo stack
+      const pathL = [], pathH = []; // hashes along the game + search path for repetition
+      let nodes = 0, deadline = 0, stop = false, styleAtk = 1, styleDef = 1, engineSide = 1;
+
+      function hashPiece(pc, s) { const i = pc + 6; hl ^= ZL[i][s]; hh ^= ZH[i][s]; }
+      function computeHash() {
+        hl = 0; hh = 0;
+        for (let s = 0; s < 128; s++) { if (s & 0x88) { s += 7; continue; } if (bd[s]) hashPiece(bd[s], s); }
+        if (side === -1) { hl ^= ZSL; hh ^= ZSH; }
+        hl ^= ZCL[castle]; hh ^= ZCH[castle];
+        if (ep >= 0) { hl ^= ZEL[ep & 7]; hh ^= ZEH[ep & 7]; }
+      }
+      function attacked(s, by) {
+        // pawns
+        if (by === 1) { if (!((s + 15) & 0x88) && bd[s + 15] === P) return true; if (!((s + 17) & 0x88) && bd[s + 17] === P) return true; }
+        else { if (!((s - 15) & 0x88) && bd[s - 15] === -P) return true; if (!((s - 17) & 0x88) && bd[s - 17] === -P) return true; }
+        for (let i = 0; i < 8; i++) { const t = s + N_OFF[i]; if (!(t & 0x88) && bd[t] === by * N) return true; }
+        for (let i = 0; i < 8; i++) { const t = s + K_OFF[i]; if (!(t & 0x88) && bd[t] === by * K) return true; }
+        for (let i = 0; i < 4; i++) {
+          const d = B_OFF[i]; let t = s + d;
+          while (!(t & 0x88)) { const pc = bd[t]; if (pc) { if (pc === by * B || pc === by * Q) return true; break; } t += d; }
+        }
+        for (let i = 0; i < 4; i++) {
+          const d = R_OFF[i]; let t = s + d;
+          while (!(t & 0x88)) { const pc = bd[t]; if (pc) { if (pc === by * R || pc === by * Q) return true; break; } t += d; }
+        }
+        return false;
+      }
+      const inCheck = () => attacked(kingSq[side === 1 ? 0 : 1], -side);
+      // move: from | to<<7 | promo<<14 | flags<<17 ; flags: 1 capture, 2 ep, 4 castle, 8 double
+      const mv = (f, t, pr, fl) => f | (t << 7) | (pr << 14) | (fl << 17);
+      const mFrom = m => m & 127, mTo = m => (m >> 7) & 127, mPromo = m => (m >> 14) & 7, mFlags = m => (m >> 17) & 15;
+      function gen(list, capsOnly) {
+        const us = side;
+        for (let s = 0; s < 128; s++) {
+          if (s & 0x88) { s += 7; continue; }
+          const pc = bd[s];
+          if (!pc || (pc > 0) !== (us > 0)) continue;
+          const t = pc * us;
+          if (t === P) {
+            const dir = us === 1 ? -16 : 16, startRow = us === 1 ? 6 : 1, promoRow = us === 1 ? 0 : 7;
+            const one = s + dir;
+            if (!capsOnly || (one >> 4) === promoRow) {
+              if (!(one & 0x88) && !bd[one]) {
+                if ((one >> 4) === promoRow) { list.push(mv(s, one, Q, 0)); if (!capsOnly) { list.push(mv(s, one, N, 0)); } }
+                else {
+                  list.push(mv(s, one, 0, 0));
+                  const two = one + dir;
+                  if ((s >> 4) === startRow && !bd[two]) list.push(mv(s, two, 0, 8));
+                }
+              }
+            }
+            for (const dc of [-1, 1]) {
+              const c = one + dc;
+              if (c & 0x88) continue;
+              if (bd[c] && (bd[c] > 0) !== (us > 0)) {
+                if ((c >> 4) === promoRow) { list.push(mv(s, c, Q, 1)); if (!capsOnly) list.push(mv(s, c, N, 1)); }
+                else list.push(mv(s, c, 0, 1));
+              } else if (c === ep) list.push(mv(s, c, 0, 3));
+            }
+          } else if (t === N || t === K) {
+            const offs = t === N ? N_OFF : K_OFF;
+            for (let i = 0; i < 8; i++) {
+              const to = s + offs[i];
+              if (to & 0x88) continue;
+              const q = bd[to];
+              if (!q) { if (!capsOnly) list.push(mv(s, to, 0, 0)); }
+              else if ((q > 0) !== (us > 0)) list.push(mv(s, to, 0, 1));
+            }
+            if (t === K && !capsOnly) {
+              if (us === 1 && s === 0x74) {
+                if ((castle & 1) && !bd[0x75] && !bd[0x76] && bd[0x77] === R && !attacked(0x74, -1) && !attacked(0x75, -1) && !attacked(0x76, -1)) list.push(mv(s, 0x76, 0, 4));
+                if ((castle & 2) && !bd[0x73] && !bd[0x72] && !bd[0x71] && bd[0x70] === R && !attacked(0x74, -1) && !attacked(0x73, -1) && !attacked(0x72, -1)) list.push(mv(s, 0x72, 0, 4));
+              } else if (us === -1 && s === 0x04) {
+                if ((castle & 4) && !bd[0x05] && !bd[0x06] && bd[0x07] === -R && !attacked(0x04, 1) && !attacked(0x05, 1) && !attacked(0x06, 1)) list.push(mv(s, 0x06, 0, 4));
+                if ((castle & 8) && !bd[0x03] && !bd[0x02] && !bd[0x01] && bd[0x00] === -R && !attacked(0x04, 1) && !attacked(0x03, 1) && !attacked(0x02, 1)) list.push(mv(s, 0x02, 0, 4));
+              }
+            }
+          } else {
+            const offs = t === B ? B_OFF : t === R ? R_OFF : K_OFF;
+            for (let i = 0; i < offs.length; i++) {
+              const d = offs[i]; let to = s + d;
+              while (!(to & 0x88)) {
+                const q = bd[to];
+                if (!q) { if (!capsOnly) list.push(mv(s, to, 0, 0)); }
+                else { if ((q > 0) !== (us > 0)) list.push(mv(s, to, 0, 1)); break; }
+                to += d;
+              }
+            }
+          }
+        }
+        return list;
+      }
+      function make(m) {
+        const f = mFrom(m), t = mTo(m), pr = mPromo(m), fl = mFlags(m);
+        const pc = bd[f], cap = bd[t];
+        hist.push(m, cap, castle, ep, hl, hh, hl === hl ? 0 : 0);
+        // remove old castle / ep from hash
+        hl ^= ZCL[castle]; hh ^= ZCH[castle];
+        if (ep >= 0) { hl ^= ZEL[ep & 7]; hh ^= ZEH[ep & 7]; }
+        hashPiece(pc, f);
+        if (cap) hashPiece(cap, t);
+        const placed = pr ? side * pr : pc;
+        bd[t] = placed; bd[f] = 0; hashPiece(placed, t);
+        if (fl & 2) { const cs = t + (side === 1 ? 16 : -16); hashPiece(bd[cs], cs); bd[cs] = 0; }
+        if (fl & 4) {
+          let rf, rt;
+          if (t === 0x76) { rf = 0x77; rt = 0x75; } else if (t === 0x72) { rf = 0x70; rt = 0x73; } else if (t === 0x06) { rf = 0x07; rt = 0x05; } else { rf = 0x00; rt = 0x03; }
+          hashPiece(bd[rf], rf); bd[rt] = bd[rf]; bd[rf] = 0; hashPiece(bd[rt], rt);
+        }
+        if (pc === K) kingSq[0] = t; else if (pc === -K) kingSq[1] = t;
+        castle &= CASTLE_MASK[f] & CASTLE_MASK[t];
+        ep = (fl & 8) ? f + (side === 1 ? -16 : 16) : -1;
+        hl ^= ZCL[castle]; hh ^= ZCH[castle];
+        if (ep >= 0) { hl ^= ZEL[ep & 7]; hh ^= ZEH[ep & 7]; }
+        side = -side; hl ^= ZSL; hh ^= ZSH;
+        pathL.push(hl); pathH.push(hh);
+      }
+      function unmake() {
+        pathL.pop(); pathH.pop();
+        hist.pop();
+        const ohh = hist.pop(), ohl = hist.pop(), oep = hist.pop(), oc = hist.pop(), cap = hist.pop(), m = hist.pop();
+        side = -side;
+        const f = mFrom(m), t = mTo(m), pr = mPromo(m), fl = mFlags(m);
+        const moved = pr ? side * P : bd[t];
+        bd[f] = moved; bd[t] = cap;
+        if (fl & 2) { const cs = t + (side === 1 ? 16 : -16); bd[cs] = -side * P; }
+        if (fl & 4) {
+          let rf, rt;
+          if (t === 0x76) { rf = 0x77; rt = 0x75; } else if (t === 0x72) { rf = 0x70; rt = 0x73; } else if (t === 0x06) { rf = 0x07; rt = 0x05; } else { rf = 0x00; rt = 0x03; }
+          bd[rf] = bd[rt]; bd[rt] = 0;
+        }
+        if (moved === K) kingSq[0] = f; else if (moved === -K) kingSq[1] = f;
+        castle = oc; ep = oep; hl = ohl; hh = ohh;
+      }
+      function makeNull() {
+        hist.push(0, 0, castle, ep, hl, hh, 0);
+        if (ep >= 0) { hl ^= ZEL[ep & 7]; hh ^= ZEH[ep & 7]; }
+        ep = -1; side = -side; hl ^= ZSL; hh ^= ZSH;
+        pathL.push(hl); pathH.push(hh);
+      }
+      function unmakeNull() {
+        pathL.pop(); pathH.pop();
+        hist.pop(); const ohh = hist.pop(), ohl = hist.pop(), oep = hist.pop(), oc = hist.pop(); hist.pop(); hist.pop();
+        side = -side; ep = oep; castle = oc; hl = ohl; hh = ohh;
+      }
+
+      /* ---------- evaluation (from the side to move) ---------- */
+      const pawnFiles = [new Int8Array(10), new Int8Array(10)];
+      const pawnMinRow = [new Int8Array(10), new Int8Array(10)], pawnMaxRow = [new Int8Array(10), new Int8Array(10)];
+      function evaluate() {
+        let mg = 0, eg = 0, phase = 0;
+        const pf = pawnFiles; pf[0].fill(0); pf[1].fill(0);
+        pawnMinRow[0].fill(9); pawnMinRow[1].fill(9); pawnMaxRow[0].fill(-1); pawnMaxRow[1].fill(-1);
+        const bishops = [0, 0], mat = [0, 0];
+        const pieces = [];
+        for (let s = 0; s < 128; s++) {
+          if (s & 0x88) { s += 7; continue; }
+          const pc = bd[s]; if (!pc) continue;
+          const ci = pc > 0 ? 0 : 1, t = pc > 0 ? pc : -pc, sg = pc > 0 ? 1 : -1, x = sq64(s);
+          mg += sg * PSQ_MG[ci][t][x]; eg += sg * PSQ_EG[ci][t][x];
+          phase += PHASE[t];
+          if (t !== K) mat[ci] += MG[t];
+          if (t === P) { const f = (s & 7) + 1, r = s >> 4; pf[ci][f]++; if (r < pawnMinRow[ci][f]) pawnMinRow[ci][f] = r; if (r > pawnMaxRow[ci][f]) pawnMaxRow[ci][f] = r; }
+          else if (t !== K) { pieces.push(s); if (t === B) bishops[ci]++; }
+        }
+        if (bishops[0] >= 2) { mg += 30; eg += 45; }
+        if (bishops[1] >= 2) { mg -= 30; eg -= 45; }
+        // pawn structure
+        for (let s = 0; s < 128; s++) {
+          if (s & 0x88) { s += 7; continue; }
+          const pc = bd[s]; if (pc !== P && pc !== -P) continue;
+          const ci = pc > 0 ? 0 : 1, oi = 1 - ci, sg = pc > 0 ? 1 : -1, f = (s & 7) + 1, r = s >> 4;
+          if (pf[ci][f] > 1) { mg -= sg * 10; eg -= sg * 18; }
+          if (!pf[ci][f - 1] && !pf[ci][f + 1]) { mg -= sg * 12; eg -= sg * 14; }
+          // passed: no enemy pawn ahead on this or adjacent files
+          let passed = true;
+          for (let df = -1; df <= 1 && passed; df++) {
+            const ff = f + df;
+            if (!pf[oi][ff]) continue;
+            if (ci === 0 ? pawnMinRow[oi][ff] < r : pawnMaxRow[oi][ff] > r) passed = false;
+          }
+          if (passed) {
+            const adv = ci === 0 ? 6 - r : r - 1; // 0..5
+            const bonusMg = [0, 5, 10, 18, 30, 50][adv] || 0, bonusEg = [0, 10, 20, 38, 65, 105][adv] || 0;
+            const front = s + (ci === 0 ? -16 : 16);
+            const blocked = !(front & 0x88) && bd[front] !== 0;
+            mg += sg * (blocked ? bonusMg >> 1 : bonusMg); eg += sg * (blocked ? bonusEg >> 1 : bonusEg);
+          }
+        }
+        // pieces: mobility, rooks on files, king tropism
+        const wk = kingSq[0], bk = kingSq[1];
+        let tropW = 0, tropB = 0; // pressure on black king by white pieces, and on white king by black pieces
+        for (const s of pieces) {
+          const pc = bd[s], ci = pc > 0 ? 0 : 1, t = pc > 0 ? pc : -pc, sg = pc > 0 ? 1 : -1;
+          let mob = 0;
+          if (t === N) { for (let i = 0; i < 8; i++) { const to = s + N_OFF[i]; if (!(to & 0x88) && (bd[to] * sg <= 0)) mob++; } mg += sg * (mob - 4) * 4; eg += sg * (mob - 4) * 4; }
+          else {
+            const offs = t === B ? B_OFF : t === R ? R_OFF : K_OFF;
+            for (let i = 0; i < offs.length; i++) { const d = offs[i]; let to = s + d; while (!(to & 0x88)) { if (bd[to]) { if (bd[to] * sg < 0) mob++; break; } mob++; to += d; } }
+            if (t === B) { mg += sg * (mob - 6) * 5; eg += sg * (mob - 6) * 5; }
+            else if (t === R) {
+              mg += sg * (mob - 7) * 2; eg += sg * (mob - 7) * 4;
+              const f = (s & 7) + 1;
+              if (!pf[ci][f]) { if (!pf[1 - ci][f]) { mg += sg * 22; eg += sg * 10; } else { mg += sg * 10; eg += sg * 5; } }
+              if ((ci === 0 && (s >> 4) === 1) || (ci === 1 && (s >> 4) === 6)) { mg += sg * 12; eg += sg * 20; }
+            } else { mg += sg * (mob - 14) * 1; eg += sg * (mob - 14) * 2; }
+          }
+          const ek = ci === 0 ? bk : wk;
+          const dist = Math.max(Math.abs((s >> 4) - (ek >> 4)), Math.abs((s & 7) - (ek & 7)));
+          const w = t === Q ? 5 : t === R ? 3 : t === N ? 3 : 2;
+          const tv = Math.max(0, 7 - dist) * w;
+          if (ci === 0) tropW += tv; else tropB += tv;
+        }
+        // king shelter (middlegame)
+        const shelter = (ks, ci) => {
+          const dir = ci === 0 ? -16 : 16, own = ci === 0 ? P : -P; let sc = 0;
+          for (const dc of [-1, 0, 1]) {
+            const a = ks + dir + dc, b2 = a + dir;
+            if (!(a & 0x88) && bd[a] === own) sc += 14; else if (!(b2 & 0x88) && bd[b2] === own) sc += 7; else sc -= 8;
+          }
+          return sc;
+        };
+        const engineIsWhite = engineSide === 1;
+        const wAtk = engineIsWhite ? styleAtk : styleDef, bAtk = engineIsWhite ? styleDef : styleAtk;
+        mg += shelter(wk, 0) - shelter(bk, 1);
+        mg += Math.round(tropW * wAtk) - Math.round(tropB * bAtk);
+        // mop-up: when one side is clearly winning in the endgame, drive the enemy king to the edge
+        let mop = 0;
+        const diff = mat[0] - mat[1];
+        if (phase <= 10 && Math.abs(diff) >= 300) {
+          const winK = diff > 0 ? wk : bk, loseK = diff > 0 ? bk : wk;
+          const lr = loseK >> 4, lc = loseK & 7;
+          const centre = Math.max(3 - lr, lr - 4) + Math.max(3 - lc, lc - 4);
+          const kd = Math.abs((winK >> 4) - lr) + Math.abs((winK & 7) - lc);
+          mop = (centre * 12 + (14 - kd) * 5) * (diff > 0 ? 1 : -1);
+        }
+        const ph = Math.min(24, phase);
+        let score = Math.round((mg * ph + eg * (24 - ph)) / 24) + mop;
+        // drawish: no pawns and only a minor piece up
+        if (!pf[0].some(x => x) && !pf[1].some(x => x) && Math.abs(diff) < 400) score = score >> 2;
+        return (score + 10 * side) * side; // tempo, then flip to side to move
+      }
+
+      /* ---------- search ---------- */
+      const TT_BITS = 19, TT_SIZE = 1 << TT_BITS, TT_MASK = TT_SIZE - 1;
+      const ttKey = new Int32Array(TT_SIZE), ttLock = new Int32Array(TT_SIZE), ttMove = new Int32Array(TT_SIZE), ttScore = new Int32Array(TT_SIZE);
+      const ttDepth = new Int8Array(TT_SIZE), ttFlag = new Int8Array(TT_SIZE);
+      const MATE = 30000, INF = 32000;
+      const killers = Array.from({ length: 128 }, () => [0, 0]);
+      const histTab = new Int32Array(2 * 128 * 128);
+      let rootBonus = null, gameKeys = new Set();
+      function ttProbe() { const i = hl & TT_MASK; return (ttKey[i] === (hl | 0) && ttLock[i] === (hh | 0)) ? i : -1; }
+      function ttStore(depth, flag, score, move, ply) {
+        const i = hl & TT_MASK;
+        if (ttKey[i] === (hl | 0) && ttDepth[i] > depth && flag !== 0) return;
+        if (score > MATE - 200) score += ply; else if (score < -MATE + 200) score -= ply;
+        ttKey[i] = hl | 0; ttLock[i] = hh | 0; ttDepth[i] = depth; ttFlag[i] = flag; ttScore[i] = score; ttMove[i] = move;
+      }
+      const VICTIM = [0, 100, 300, 320, 500, 900, 2000];
+      function orderMoves(list, ttm, ply) {
+        const sc = new Int32Array(list.length);
+        const k = killers[ply] || [0, 0], hi = side === 1 ? 0 : 1;
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          if (m === ttm) { sc[i] = 1 << 30; continue; }
+          const fl = mFlags(m);
+          if (fl & 1) { const v = (fl & 2) ? P : Math.abs(bd[mTo(m)]); sc[i] = 1e7 + VICTIM[v] * 10 - Math.abs(bd[mFrom(m)]); }
+          else if (mPromo(m)) sc[i] = 9e6 + mPromo(m);
+          else if (m === k[0]) sc[i] = 8e6;
+          else if (m === k[1]) sc[i] = 7e6;
+          else sc[i] = histTab[hi * 16384 + mFrom(m) * 128 + mTo(m)];
+        }
+        // insertion sort by score, descending
+        for (let i = 1; i < list.length; i++) {
+          const m = list[i], s = sc[i]; let j = i - 1;
+          while (j >= 0 && sc[j] < s) { list[j + 1] = list[j]; sc[j + 1] = sc[j]; j--; }
+          list[j + 1] = m; sc[j + 1] = s;
+        }
+        return list;
+      }
+      function isRepetition() {
+        const L = hl | 0, H = hh | 0;
+        const n = pathL.length;
+        for (let i = n - 3; i >= 0 && i >= n - 100; i -= 2) if ((pathL[i] | 0) === L && (pathH[i] | 0) === H) return true;
+        return gameKeys.has(L + ':' + H) && n > 0;
+      }
+      function hasNonPawn() { for (let s = 0; s < 128; s++) { if (s & 0x88) { s += 7; continue; } const p = bd[s] * side; if (p > 1 && p < 6) return true; } return false; }
+      function qsearch(alpha, beta, ply) {
+        if ((++nodes & 2047) === 0 && Date.now() > deadline) stop = true;
+        if (stop) return 0;
+        const stand = evaluate();
+        if (ply > 60) return stand;
+        if (stand >= beta) return stand;
+        if (stand + 1000 < alpha) return alpha; // hopeless even after winning a queen
+        if (stand > alpha) alpha = stand;
+        const list = orderMoves(gen([], true), 0, ply);
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          if (!mPromo(m)) { const v = (mFlags(m) & 2) ? 100 : VICTIM[Math.abs(bd[mTo(m)])]; if (stand + v + 180 < alpha) continue; }
+          make(m);
+          if (attacked(kingSq[side === 1 ? 1 : 0], side)) { unmake(); continue; }
+          const sc = -qsearch(-beta, -alpha, ply + 1);
+          unmake();
+          if (stop) return 0;
+          if (sc >= beta) return sc;
+          if (sc > alpha) alpha = sc;
+        }
+        return alpha;
+      }
+      function negamax(depth, alpha, beta, ply, allowNull) {
+        if ((++nodes & 2047) === 0 && Date.now() > deadline) stop = true;
+        if (stop) return 0;
+        if (ply > 0 && isRepetition()) return 0;
+        const check = inCheck();
+        if (check) depth++;
+        if (depth <= 0) return qsearch(alpha, beta, ply);
+        const pv = beta - alpha > 1;
+        let ttm = 0;
+        const ti = ttProbe();
+        if (ti >= 0) {
+          ttm = ttMove[ti];
+          if (ply > 0 && ttDepth[ti] >= depth && !pv) {
+            let s = ttScore[ti];
+            if (s > MATE - 200) s -= ply; else if (s < -MATE + 200) s += ply;
+            const f = ttFlag[ti];
+            if (f === 0 || (f === 1 && s >= beta) || (f === 2 && s <= alpha)) return s;
+          }
+        }
+        if (!check && !pv && allowNull && depth >= 3 && ply > 0 && hasNonPawn()) {
+          const se = evaluate();
+          if (se >= beta) {
+            makeNull();
+            const s = -negamax(depth - 1 - (depth > 6 ? 3 : 2), -beta, -beta + 1, ply + 1, false);
+            unmakeNull();
+            if (stop) return 0;
+            if (s >= beta) return beta;
+          }
+        }
+        // reverse futility at shallow depth
+        if (!check && !pv && depth <= 2 && ply > 0) { const se = evaluate(); if (se - 120 * depth >= beta) return se; }
+        const list = orderMoves(gen([], false), ttm, ply);
+        let legal = 0, best = -INF, bestMove = 0, flag = 2;
+        const hi = side === 1 ? 0 : 1;
+        for (let i = 0; i < list.length; i++) {
+          const m = list[i];
+          make(m);
+          if (attacked(kingSq[side === 1 ? 1 : 0], side)) { unmake(); continue; }
+          legal++;
+          const quiet = !(mFlags(m) & 1) && !mPromo(m);
+          const givesCheck = attacked(kingSq[side === 1 ? 0 : 1], -side);
+          // a small random bonus at the root gives the bots some variety; shift the window so scores stay exact
+          const bonus = ply === 0 && rootBonus ? (rootBonus.get(m) || 0) : 0;
+          const a = alpha - bonus, b = beta - bonus;
+          let sc;
+          if (legal === 1) sc = -negamax(depth - 1, -b, -a, ply + 1, true);
+          else {
+            let red = 0;
+            if (depth >= 3 && legal > 3 && quiet && !check && !givesCheck) red = legal > 10 ? 2 : 1;
+            sc = -negamax(depth - 1 - red, -a - 1, -a, ply + 1, true);
+            if (sc > a && red) sc = -negamax(depth - 1, -a - 1, -a, ply + 1, true);
+            if (sc > a && sc < b) sc = -negamax(depth - 1, -b, -a, ply + 1, true);
+          }
+          unmake();
+          if (stop) return 0;
+          sc += bonus;
+          if (sc > best) {
+            best = sc; bestMove = m;
+            if (sc > alpha) {
+              alpha = sc; flag = 0;
+              if (ply === 0) rootBest = m;
+              if (sc >= beta) {
+                flag = 1;
+                if (quiet) {
+                  const k = killers[ply]; if (k[0] !== m) { k[1] = k[0]; k[0] = m; }
+                  histTab[hi * 16384 + mFrom(m) * 128 + mTo(m)] += depth * depth;
+                }
+                break;
+              }
+            }
+          }
+        }
+        if (!legal) return check ? -MATE + ply : 0;
+        ttStore(depth, flag === 0 && best < beta ? 0 : flag, best, bestMove, ply);
+        return best;
+      }
+      let rootBest = 0;
+      function setup(state) {
+        bd.fill(0);
+        const map = { P, N, B, R, Q, K };
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = state.board[r][c]; if (!p) continue;
+          const v = (p[0] === 'w' ? 1 : -1) * map[p[1]];
+          const s = r * 16 + c; bd[s] = v;
+          if (v === K) kingSq[0] = s; else if (v === -K) kingSq[1] = s;
+        }
+        side = state.turn === 'w' ? 1 : -1;
+        const cr = state.castling || {};
+        castle = (cr.wK ? 1 : 0) | (cr.wQ ? 2 : 0) | (cr.bK ? 4 : 0) | (cr.bQ ? 8 : 0);
+        ep = state.ep ? state.ep[0] * 16 + state.ep[1] : -1;
+        hist.length = 0; pathL.length = 0; pathH.length = 0;
+        computeHash();
+        gameKeys = new Set(state.seen || []);
+      }
+      // hash key for a past position (used for repetition across the real game)
+      function keyOf(h) {
+        const save = { bd: bd.slice(), side, castle, ep, k0: kingSq[0], k1: kingSq[1] };
+        setup({ board: h.board, turn: h.turn, castling: h.castling || {}, ep: h.ep || null });
+        const k = (hl | 0) + ':' + (hh | 0);
+        bd.set(save.bd); side = save.side; castle = save.castle; ep = save.ep; kingSq[0] = save.k0; kingSq[1] = save.k1;
+        return k;
+      }
+      function legalRootMoves() {
+        const out = [];
+        for (const m of gen([], false)) { make(m); const ok = !attacked(kingSq[side === 1 ? 1 : 0], side); unmake(); if (ok) out.push(m); }
+        return out;
+      }
+      function toResult(m, extra) { return { from: [mFrom(m) >> 4, mFrom(m) & 7], to: [mTo(m) >> 4, mTo(m) & 7], promo: mPromo(m), ...extra }; }
+      function search(state, o) {
+        o = o || {};
+        // repetition keys from the real game (positions with the same side to move); castling/ep ignored
+        const seen = (state.history || []).map(keyOf);
+        setup({ ...state, seen: [] });
+        gameKeys = new Set(seen);
+        engineSide = side;
+        styleAtk = o.attack || 1; styleDef = o.defense || 1;
+        nodes = 0; stop = false;
+        const start = Date.now();
+        deadline = start + (o.time || 1000);
+        killers.forEach(k => { k[0] = 0; k[1] = 0; });
+        for (let i = 0; i < histTab.length; i++) histTab[i] >>= 2;
+        const moves = legalRootMoves();
+        if (!moves.length) return null;
+        if (moves.length === 1) return toResult(moves[0], { depth: 0, score: 0, nodes });
+        // weaker bots: score every move, then pick with human-like noise
+        if (o.multi) {
+          const scored = [];
+          const d = o.depth || 1;
+          deadline = start + (o.time || 800);
+          for (const m of moves) {
+            make(m);
+            const sc = -negamax(d - 1, -INF, INF, 1, true);
+            unmake();
+            if (stop) break;
+            scored.push({ m, sc });
+          }
+          if (!scored.length) return toResult(moves[Math.floor(Math.random() * moves.length)], { depth: 0 });
+          scored.sort((a, b) => b.sc - a.sc);
+          const bestSc = scored[0].sc;
+          // never walk into a mate it can see unless every move does
+          const sane = scored.filter(x => x.sc > -MATE + 200);
+          const pool = sane.length ? sane : scored;
+          if (bestSc > MATE - 200 && Math.random() > (o.missMate || 0)) return toResult(scored[0].m, { depth: d, score: bestSc, nodes });
+          if (Math.random() < (o.blunder || 0)) {
+            const cands = pool.slice(0, Math.max(2, Math.ceil(pool.length * (o.blunderRange || 0.5))));
+            return toResult(cands[Math.floor(Math.random() * cands.length)].m, { depth: d, score: bestSc, nodes, blunder: true });
+          }
+          let pick = pool[0], pickSc = -Infinity;
+          for (const x of pool) { const s = x.sc + (Math.random() * 2 - 1) * (o.noise || 0); if (s > pickSc) { pickSc = s; pick = x; } }
+          return toResult(pick.m, { depth: d, score: pick.sc, nodes });
+        }
+        // stronger bots: iterative deepening with a time budget
+        rootBonus = null;
+        if (o.rootNoise) { rootBonus = new Map(); for (const m of moves) rootBonus.set(m, Math.round(Math.random() * o.rootNoise)); }
+        let best = moves[0], bestScore = 0, depthDone = 0;
+        const maxDepth = o.maxDepth || 64;
+        for (let d = 1; d <= maxDepth; d++) {
+          rootBest = 0;
+          let sc;
+          if (d >= 4) {
+            let a = bestScore - 40, b = bestScore + 40;
+            sc = negamax(d, a, b, 0, true);
+            if (!stop && (sc <= a || sc >= b)) { rootBest = 0; sc = negamax(d, -INF, INF, 0, true); }
+          } else sc = negamax(d, -INF, INF, 0, true);
+          if (stop) { if (rootBest && d > 1) best = rootBest; break; }
+          if (rootBest) best = rootBest;
+          bestScore = sc; depthDone = d;
+          if (Math.abs(sc) > MATE - 200 && d >= 3) break;      // found a forced mate
+          if (Date.now() - start > (o.time || 1000) * 0.5) break; // the next depth would not finish
+        }
+        rootBonus = null;
+        return toResult(best, { depth: depthDone, score: bestScore, nodes, ms: Date.now() - start });
+      }
+      function legal(state) { setup({ ...state, seen: [] }); const ms = legalRootMoves(); const chk = inCheck(); return { moves: ms.map(m => toResult(m, {})), check: chk }; }
+      return { search, legal };
+    }
+
+    const BOT_SETTINGS = {
+      1: { multi: true, depth: 1, noise: 400, blunder: 0.45, blunderRange: 1, missMate: 0.6, time: 300 },
+      2: { multi: true, depth: 2, noise: 110, blunder: 0.14, blunderRange: 0.5, missMate: 0.25, time: 500 },
+      3: { multi: true, depth: 3, noise: 40, blunder: 0.05, blunderRange: 0.3, missMate: 0.05, time: 900 },
+      4: { time: 700, maxDepth: 6, attack: 1.8, rootNoise: 14 },
+      5: { time: 1300, maxDepth: 10, defense: 1.6, rootNoise: 6 },
+      6: { time: 2600, maxDepth: 64 }
+    };
+    let engineWorker = null, engineReq = 0, engineInline = null;
+    function getEngineWorker() {
+      if (engineWorker !== null) return engineWorker;
+      try {
+        const src = 'const E=(' + NexusEngineFactory.toString() + ')();onmessage=e=>{let r=null;try{r=E.search(e.data.state,e.data.opts)}catch(err){r={error:String(err)}}postMessage({id:e.data.id,r})};';
+        engineWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      } catch (e) { engineWorker = false; }
+      return engineWorker;
+    }
+    function engineThink(state, opts) {
+      return new Promise(resolve => {
+        const w = getEngineWorker();
+        if (!w) {
+          engineInline = engineInline || NexusEngineFactory();
+          setTimeout(() => resolve(engineInline.search(state, opts)), 0);
+          return;
+        }
+        const id = ++engineReq;
+        const onMsg = e => { if (e.data.id !== id) return; w.removeEventListener('message', onMsg); resolve(e.data.r); };
+        w.addEventListener('message', onMsg);
+        w.postMessage({ id, state, opts });
+      });
+    }
+
+    /* =========================================================
        3. CHESS ENGINE, BOTS, PUZZLES, PREMOVES & PLANNING ARROWS
     ========================================================= */
     const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
@@ -1768,12 +2460,12 @@
     let botTimer = null;
 
     const BOTS = [
-      { lvl: 1, name: 'Rookie Pawn', face: '🐣', desc: 'Casual, mostly random', elo: 400 },
-      { lvl: 2, name: 'Club Tactician', face: '🧢', desc: 'Grabs material', elo: 800 },
-      { lvl: 3, name: 'Positional Strategist', face: '🧠', desc: 'Balanced, looks 2 moves ahead', elo: 1200 },
-      { lvl: 4, name: 'Aggressive Gambit', face: '🔥', desc: 'Hunts your king', elo: 1300 },
-      { lvl: 5, name: 'Iron Defender', face: '🛡️', desc: 'Solid and patient', elo: 1350 },
-      { lvl: 6, name: 'Grandmaster Engine', face: '👑', desc: 'Deep search, no mercy', elo: 1700 }
+      { lvl: 1, name: 'Rookie Pawn', face: '🐣', desc: 'Just learning, often misses things', elo: 400 },
+      { lvl: 2, name: 'Club Tactician', face: '🧢', desc: 'Spots captures, still blunders', elo: 900 },
+      { lvl: 3, name: 'Positional Strategist', face: '🧠', desc: 'Sees 3 moves ahead, rarely slips', elo: 1300 },
+      { lvl: 4, name: 'Aggressive Gambit', face: '🔥', desc: 'Throws everything at your king', elo: 1700 },
+      { lvl: 5, name: 'Iron Defender', face: '🛡️', desc: 'Deep, careful and hard to break', elo: 2000 },
+      { lvl: 6, name: 'Grandmaster Engine', face: '👑', desc: 'Full-strength search, ruthless mates', elo: 2300 }
     ];
 
     const DAILY_PUZZLES = [
@@ -1996,7 +2688,7 @@
       enPassantTarget = null;
       gameOver = false; gameResultShown = false;
       premoves = []; annotations = { arrows: [], circles: [] };
-      botThinking = false; clearTimeout(botTimer);
+      botThinking = false; clearTimeout(botTimer); botRequest++;
       hideBoardBanner();
       if (chessMode === 'puzzle' && broadcast) { loadPuzzle(currentPuzzleIdx); return; }
       renderChessBoard();
@@ -2164,20 +2856,34 @@
     }
 
     /* ---------- bot ---------- */
+    let botRequest = 0;
     function scheduleBotMove() {
       clearTimeout(botTimer);
       botThinking = true;
       updateChessUI();
-      botTimer = setTimeout(() => {
-        const t0 = performance.now();
-        const mv = chooseBotMove();
+      const req = ++botRequest;
+      const level = parseInt($('bot-personality').value, 10) || 3;
+      const state = {
+        board: board.map(r => r.slice()), turn, castling: { ...castlingRights }, ep: enPassantTarget,
+        history: moveHistory.slice(-60).map(h => ({ board: h.board, turn: h.turn, castling: h.castlingRights, ep: h.enPassantTarget }))
+      };
+      const t0 = performance.now();
+      engineThink(state, BOT_SETTINGS[level] || BOT_SETTINGS[3]).then(res => {
+        if (req !== botRequest) return; // the game changed while it was thinking
+        let mv = null;
+        if (res && !res.error) {
+          const legal = getAllLegalMoves(board, botColor, castlingRights, enPassantTarget);
+          mv = legal.find(m => m.from[0] === res.from[0] && m.from[1] === res.from[1] && m.to[0] === res.to[0] && m.to[1] === res.to[1]) || null;
+        }
+        if (!mv) mv = chooseBotMove(); // fallback: the old in-page search
         const wait = Math.max(0, 380 - (performance.now() - t0));
         botTimer = setTimeout(() => {
+          if (req !== botRequest) return;
           botThinking = false;
           if (mv && chessMode === 'bot' && turn === botColor && !gameOver) executeMove(mv);
           else updateChessUI();
         }, wait);
-      }, 40);
+      });
     }
     function makeBotMove() { if (chessMode === 'bot' && turn === botColor) scheduleBotMove(); }
 
@@ -2447,7 +3153,7 @@
     function undoChessMove(silent = false) {
       if (chessMode === 'lan' && lanSession) { showToast('Undo is off in online matches so both boards stay in sync.'); return; }
       if (!moveHistory.length) return;
-      clearTimeout(botTimer); botThinking = false;
+      clearTimeout(botTimer); botRequest++; botThinking = false;
       let steps = 1;
       if (chessMode === 'bot') steps = turn === botColor ? 1 : 2;
       for (let i = 0; i < steps && moveHistory.length; i++) {
@@ -3645,6 +4351,490 @@
     function onGamesTab() { if (!gamesStarted) { gamesStarted = true; loadGames(); } else if (!Games.current) renderGames(); }
 
     /* =========================================================
+       5d. OFF THE RADAR: question bank. Each question lists every accepted answer in five
+       tiers, from the answers most people give (tier 0) to the ones almost nobody thinks of (tier 4).
+       "a/b" means b is accepted as another way of writing a.
+    ========================================================= */
+    const RADAR_BANK = [
+      { q: 'Name a country in Africa', t: [
+        'Egypt|Nigeria|South Africa|Kenya|Morocco',
+        'Ethiopia|Ghana|Algeria|Tanzania|Uganda|Zimbabwe|Somalia|Libya|Tunisia|Sudan|Senegal|Cameroon|Madagascar',
+        'Rwanda|Zambia|Angola|Mozambique|Namibia|Botswana|Democratic Republic of the Congo/DRC/DR Congo/Congo Kinshasa|Ivory Coast/Cote d\'Ivoire|Mali|Sierra Leone|Liberia|Malawi|South Sudan|Niger|Chad|Gambia/The Gambia',
+        'Burkina Faso|Benin|Togo|Guinea|Mauritania|Eritrea|Gabon|Republic of the Congo/Congo/Congo Brazzaville|Central African Republic/CAR|Lesotho|Eswatini/Swaziland|Burundi|Djibouti|Mauritius|Cape Verde/Cabo Verde|Seychelles',
+        'Comoros|Equatorial Guinea|Guinea-Bissau/Guinea Bissau|Sao Tome and Principe/Sao Tome' ] },
+      { q: 'Name a country in Europe', t: [
+        'France|Germany|Spain|Italy|United Kingdom/UK/Britain/Great Britain|England',
+        'Portugal|Netherlands/Holland|Belgium|Switzerland|Sweden|Norway|Poland|Greece|Ireland/Republic of Ireland|Austria|Denmark|Russia|Ukraine|Scotland|Wales',
+        'Finland|Iceland|Czech Republic/Czechia|Hungary|Romania|Croatia|Turkey/Turkiye|Bulgaria|Serbia|Slovakia|Belarus|Northern Ireland',
+        'Slovenia|Estonia|Latvia|Lithuania|Albania|Bosnia and Herzegovina/Bosnia|Montenegro|North Macedonia/Macedonia|Moldova|Luxembourg|Malta|Cyprus|Kosovo|Monaco',
+        'Andorra|Liechtenstein|San Marino|Vatican City/Vatican/Holy See' ] },
+      { q: 'Name a country in Asia', t: [
+        'China|Japan|India|South Korea/Korea',
+        'Thailand|Vietnam|Indonesia|Philippines|Pakistan|North Korea|Iran|Iraq|Saudi Arabia|Israel|Afghanistan|Malaysia|Singapore',
+        'Bangladesh|Sri Lanka|Nepal|Cambodia|Myanmar/Burma|Mongolia|Taiwan|Syria|Jordan|Lebanon|Qatar|United Arab Emirates/UAE|Kazakhstan|Uzbekistan|Yemen|Kuwait|Laos',
+        'Bhutan|Maldives|Oman|Kyrgyzstan|Tajikistan|Azerbaijan|Armenia|Georgia|Palestine',
+        'Timor-Leste/East Timor|Turkmenistan|Brunei|Bahrain' ] },
+      { q: 'Name a country in South America', t: [
+        'Brazil|Argentina', 'Chile|Peru|Colombia', 'Venezuela|Ecuador|Bolivia|Uruguay', 'Paraguay', 'Guyana|Suriname|French Guiana' ] },
+      { q: 'Name a US state', t: [
+        'California|Texas|Florida|New York',
+        'Washington|Ohio|Hawaii|Alaska|Arizona|Nevada|Georgia|Illinois|Colorado|Michigan|New Jersey|Massachusetts|Pennsylvania|Oregon|Virginia',
+        'North Carolina|South Carolina|Tennessee|Louisiana|Alabama|Kentucky|Utah|Minnesota|Wisconsin|Missouri|Oklahoma|Kansas|Indiana|Maryland|Connecticut|Mississippi|Arkansas|Iowa|Maine',
+        'Nebraska|New Mexico|Idaho|Montana|South Dakota|Vermont|New Hampshire|West Virginia',
+        'Delaware|Wyoming|North Dakota|Rhode Island' ] },
+      { q: 'Name a chemical element', t: [
+        'Oxygen|Hydrogen|Carbon|Gold|Iron|Helium|Nitrogen',
+        'Silver|Copper|Sodium|Calcium|Lead|Uranium|Aluminium/Aluminum|Zinc|Neon|Chlorine|Potassium|Magnesium|Mercury|Platinum|Titanium',
+        'Sulfur/Sulphur|Lithium|Silicon|Tin|Nickel|Phosphorus|Plutonium|Argon|Fluorine|Iodine|Cobalt|Chromium|Tungsten|Radon|Radium|Krypton|Xenon|Boron|Bismuth|Arsenic|Caesium/Cesium|Manganese',
+        'Beryllium|Selenium|Bromine|Strontium|Barium|Cadmium|Antimony|Palladium|Rhodium|Osmium|Iridium|Vanadium|Gallium|Germanium|Tellurium|Thorium|Polonium|Francium|Rubidium|Zirconium|Molybdenum|Scandium|Yttrium|Lanthanum|Cerium|Neodymium|Europium|Americium|Einsteinium|Californium|Thallium|Indium|Hafnium|Tantalum|Rhenium|Ruthenium|Niobium|Technetium|Astatine|Actinium|Protactinium|Neptunium|Curium',
+        'Praseodymium|Promethium|Samarium|Gadolinium|Terbium|Dysprosium|Holmium|Erbium|Thulium|Ytterbium|Lutetium|Berkelium|Fermium|Mendelevium|Nobelium|Lawrencium|Rutherfordium|Dubnium|Seaborgium|Bohrium|Hassium|Meitnerium|Darmstadtium|Roentgenium|Copernicium|Nihonium|Flerovium|Moscovium|Livermorium|Tennessine|Oganesson' ] },
+      { q: 'Name a moon in our Solar System', t: [
+        'The Moon/Moon/Luna|Europa|Titan',
+        'Io|Ganymede|Callisto|Phobos|Deimos|Enceladus',
+        'Triton|Charon|Mimas|Titania|Oberon|Miranda|Iapetus|Rhea|Dione|Tethys',
+        'Hyperion|Phoebe|Ariel|Umbriel|Nereid|Amalthea|Pandora|Prometheus|Janus|Epimetheus|Proteus|Puck',
+        'Himalia|Thebe|Metis|Adrastea|Elara|Pasiphae|Sinope|Carme|Ananke|Leda|Pan|Atlas|Calypso|Telesto|Helene|Cordelia|Ophelia|Bianca|Cressida|Desdemona|Juliet|Portia|Rosalind|Belinda|Larissa|Galatea|Despina|Thalassa|Naiad|Halimede|Nix|Hydra|Kerberos|Styx|Dysnomia|Hiiaka|Namaka' ] },
+      { q: 'Name a fruit', t: [
+        'Apple|Banana|Orange|Strawberry|Grape',
+        'Mango|Pineapple|Watermelon|Pear|Peach|Cherry|Lemon|Blueberry|Kiwi/Kiwi fruit|Raspberry|Plum|Lime|Melon|Coconut',
+        'Apricot|Pomegranate|Grapefruit|Papaya|Fig|Blackberry|Nectarine|Cranberry|Avocado|Passion fruit|Tangerine|Clementine|Satsuma|Cantaloupe|Honeydew|Dragon fruit|Lychee|Date|Guava',
+        'Gooseberry|Redcurrant/Red currant|Blackcurrant/Black currant|Quince|Persimmon|Kumquat|Star fruit/Starfruit/Carambola|Rhubarb|Elderberry|Mulberry|Jackfruit|Durian|Rambutan|Mangosteen|Plantain|Boysenberry|Loganberry|Custard apple/Cherimoya|Tamarind|Feijoa|Physalis|Yuzu|Pomelo|Ugli fruit',
+        'Salak/Snake fruit|Longan|Loquat|Medlar|Soursop|Sapodilla|Ackee/Akee|Cloudberry|Lingonberry|Huckleberry|Damson|Greengage|Jabuticaba|Pawpaw|Marionberry|Miracle fruit|Breadfruit|Kiwano/Horned melon|Calamansi|Bilberry|Sloe|Yangmei|Santol|Langsat|Buddha\'s hand|Finger lime|Cupuacu|Acerola|Noni|Tayberry' ] },
+      { q: 'Name a vegetable', t: [
+        'Carrot|Potato|Broccoli|Onion|Lettuce',
+        'Cucumber|Tomato|Pepper/Bell pepper|Pea/Peas|Cabbage|Spinach|Sweetcorn/Corn|Cauliflower|Mushroom|Celery|Garlic|Sweet potato',
+        'Courgette/Zucchini|Aubergine/Eggplant|Asparagus|Brussels sprout/Brussels sprouts/Sprouts|Kale|Leek|Beetroot/Beet|Radish|Green bean/Green beans|Parsnip|Pumpkin|Squash|Butternut squash|Turnip|Swede/Rutabaga|Artichoke|Okra',
+        'Fennel|Celeriac|Kohlrabi|Chard/Swiss chard|Pak choi/Bok choy|Watercress|Rocket/Arugula|Endive|Chicory|Shallot|Spring onion/Scallion|Broad bean/Fava bean|Runner bean|Mangetout/Snow pea|Sugar snap pea|Edamame|Jerusalem artichoke/Sunchoke|Radicchio|Daikon|Yam|Cassava|Taro',
+        'Salsify|Romanesco|Samphire|Jicama|Celtuce|Chayote|Fiddlehead|Burdock|Lotus root|Water chestnut|Oca|Mashua|Yacon|Chinese broccoli/Kai lan|Mizuna|Tatsoi|Cardoon|Skirret|Sea kale|Wild garlic/Ramps|Purslane|Malanga|Bitter melon/Bitter gourd|Luffa|Nopales/Nopal' ] },
+      { q: 'Name a dog breed', t: [
+        'Labrador/Labrador Retriever/Lab|Golden Retriever|German Shepherd|Poodle|Bulldog|Pug|Chihuahua',
+        'Husky/Siberian Husky|Beagle|Dachshund/Sausage dog|French Bulldog/Frenchie|Rottweiler|Dalmatian|Boxer|Border Collie|Cocker Spaniel|Shih Tzu|Pomeranian|Yorkshire Terrier/Yorkie|Great Dane|Dobermann/Doberman|Corgi|Jack Russell/Jack Russell Terrier|Staffordshire Bull Terrier/Staffy|Pit bull/Pitbull',
+        'Greyhound|Whippet|Saint Bernard/St Bernard|Bernese Mountain Dog|Shiba Inu|Akita|Maltese|Bichon Frise|Cavalier King Charles Spaniel/Cavalier|Schnauzer|Basset Hound|Bloodhound|Samoyed|Chow Chow|Newfoundland|Labradoodle|Cockapoo|Springer Spaniel|West Highland Terrier/Westie|Bull Terrier|Weimaraner|Vizsla|Rough Collie/Collie|Shetland Sheepdog/Sheltie|Australian Shepherd|Alaskan Malamute/Malamute|Irish Setter|Pointer|Mastiff',
+        'Afghan Hound|Basenji|Borzoi|Saluki|Rhodesian Ridgeback|Shar Pei|Lhasa Apso|Pekingese|Papillon|Bedlington Terrier|Airedale Terrier/Airedale|Scottish Terrier/Scottie|Cairn Terrier|Norfolk Terrier|Border Terrier|Old English Sheepdog|Bearded Collie|Leonberger|Great Pyrenees/Pyrenean Mountain Dog|Irish Wolfhound|Scottish Deerhound/Deerhound|Keeshond|Dandie Dinmont Terrier|Chinese Crested|Xoloitzcuintli/Xolo|Kelpie|Cane Corso|Belgian Malinois/Malinois|Brittany|Havanese|Italian Greyhound|Boston Terrier',
+        'Lagotto Romagnolo|Komondor|Puli|Bergamasco|Otterhound|Azawakh|Mudi|Pumi|Norwegian Lundehund/Lundehund|Thai Ridgeback|Kooikerhondje|Sloughi|Cesky Terrier|Sealyham Terrier|Glen of Imaal Terrier|Skye Terrier|Plott Hound|Treeing Walker Coonhound|Bluetick Coonhound|Peruvian Inca Orchid|Swedish Vallhund|Finnish Spitz|Tibetan Mastiff|Kangal|Anatolian Shepherd|Dogo Argentino|Fila Brasileiro|Spinone/Italian Spinone|Bracco Italiano|Kuvasz|Briard|Beauceron' ] },
+      { q: 'Name a musical instrument', t: [
+        'Guitar|Piano|Drums/Drum|Violin',
+        'Trumpet|Flute|Saxophone/Sax|Cello|Bass guitar/Bass|Clarinet|Ukulele|Harp|Keyboard|Trombone|Recorder|Harmonica',
+        'Tuba|French horn/Horn|Oboe|Bassoon|Double bass|Viola|Xylophone|Banjo|Accordion|Organ|Tambourine|Triangle|Cymbals/Cymbal|Mandolin|Bagpipes|Synthesizer/Synth|Glockenspiel|Timpani|Piccolo|Harpsichord|Sitar',
+        'Cornet|Euphonium|Flugelhorn|Sousaphone|Marimba|Vibraphone|Celesta|Lute|Lyre|Zither|Dulcimer|Didgeridoo|Bongos|Congas|Djembe|Cajon|Castanets|Maracas|Kazoo|Ocarina|Pan pipes/Pan flute|Theremin|Steel drum/Steelpan|Melodica|Concertina|Tabla|Koto|Shamisen|Balalaika|Bodhran|Tin whistle/Penny whistle',
+        'Hurdy-gurdy/Hurdy gurdy|Sackbut|Crumhorn|Shawm|Serpent|Ophicleide|Handpan/Hang|Kalimba/Thumb piano|Mbira|Erhu|Guzheng|Pipa|Shakuhachi|Sarangi|Santoor|Oud|Bouzouki|Duduk|Glass harmonica|Waterphone|Clavichord|Nyckelharpa|Kora|Ondes Martenot|Contrabassoon|Cor anglais/English horn|Basset horn|Wagner tuba|Flexatone|Vibraslap|Guiro|Cabasa|Udu|Tanpura|Veena' ] },
+      { q: 'Name a constellation', t: [
+        'Orion|Ursa Major/Great Bear|Cassiopeia',
+        'Ursa Minor/Little Bear|Scorpius/Scorpio|Leo|Taurus|Gemini|Cancer|Virgo|Libra|Sagittarius|Capricornus/Capricorn|Aquarius|Pisces|Aries|Andromeda|Pegasus|Draco|Cygnus|Perseus',
+        'Lyra|Aquila|Hercules|Centaurus|Crux/Southern Cross|Canis Major|Canis Minor|Bootes|Corona Borealis|Hydra|Auriga|Cepheus|Ophiuchus|Lepus|Phoenix|Monoceros|Delphinus|Eridanus',
+        'Corvus|Crater|Sagitta|Vulpecula|Lacerta|Lynx|Camelopardalis|Coma Berenices|Corona Australis|Triangulum|Columba|Carina|Vela|Puppis|Pavo|Grus|Tucana|Dorado|Volans|Musca|Chamaeleon|Apus|Ara|Lupus|Norma|Serpens|Scutum|Equuleus|Piscis Austrinus|Cetus|Fornax|Sculptor|Pyxis|Antlia|Sextans|Leo Minor|Canes Venatici|Hydrus',
+        'Caelum|Horologium|Reticulum|Pictor|Mensa|Octans|Telescopium|Microscopium|Indus|Circinus|Triangulum Australe' ] },
+      { q: 'Name a word from the NATO phonetic alphabet', t: [
+        'Alpha|Bravo|Charlie|Delta', 'Echo|Foxtrot|Tango|Zulu|Victor|Romeo', 'Hotel|Golf|India|Kilo|Lima|Oscar|Sierra|X-ray/Xray', 'Juliett/Juliet|Mike|Papa|Whiskey/Whisky|Yankee', 'Quebec|Uniform|November' ] },
+      { q: 'Name a play by Shakespeare', t: [
+        'Romeo and Juliet|Hamlet|Macbeth',
+        'A Midsummer Night\'s Dream/Midsummer Night\'s Dream|Othello|King Lear|The Tempest|Julius Caesar|Twelfth Night|Much Ado About Nothing|The Merchant of Venice',
+        'The Taming of the Shrew|As You Like It|Richard III|Henry V|Antony and Cleopatra|The Winter\'s Tale|The Comedy of Errors|Richard II|Henry IV',
+        'Coriolanus|Titus Andronicus|Measure for Measure|All\'s Well That Ends Well|The Merry Wives of Windsor|Love\'s Labour\'s Lost|Troilus and Cressida|Cymbeline|Timon of Athens|Pericles|The Two Gentlemen of Verona|King John|Henry VIII|Henry VI',
+        'The Two Noble Kinsmen|Edward III' ] },
+      { q: 'Name a Greek god or goddess', t: [
+        'Zeus|Poseidon|Hades|Aphrodite|Athena',
+        'Apollo|Ares|Hermes|Hera|Artemis|Dionysus|Hephaestus|Demeter',
+        'Persephone|Eros|Hestia|Nike|Pan|Cronus/Kronos|Gaia|Helios|Selene|Hecate|Nemesis|Morpheus|Hypnos|Thanatos|Uranus|Atlas|Prometheus|Iris|Hebe',
+        'Eos|Nyx|Tyche|Asclepius|Rhea|Oceanus|Tethys|Hyperion|Themis|Mnemosyne|Erebus|Chaos|Tartarus|Pontus|Triton|Nereus|Proteus|Aeolus|Boreas|Zephyrus|Eris|Phobos|Deimos|Harmonia|Plutus',
+        'Achlys|Aether|Hemera|Ananke|Chronos|Phanes|Metis|Coeus|Crius|Iapetus|Phoebe|Theia|Styx|Hygieia|Panacea|Momus|Oizys|Geras|Apate|Dolos|Eileithyia|Enyo|Palaemon|Leucothea|Priapus' ] },
+      { q: 'Name a type of pasta', t: [
+        'Spaghetti|Penne|Macaroni|Lasagne/Lasagna',
+        'Fusilli|Linguine|Tagliatelle|Ravioli|Farfalle/Bow tie|Tortellini|Fettuccine|Rigatoni|Cannelloni',
+        'Orzo|Gnocchi|Conchiglie/Shells|Pappardelle|Orecchiette|Vermicelli|Capellini/Angel hair|Ziti|Bucatini|Gemelli|Rotini|Ditalini|Cavatappi',
+        'Tortiglioni|Paccheri|Casarecce|Campanelle|Radiatori|Trofie|Strozzapreti|Agnolotti|Cappelletti|Mafaldine|Garganelli|Lumache|Anelli|Stelline|Fregola|Malloreddus|Pici|Cavatelli|Mezzelune|Tortelloni',
+        'Corzetti|Lorighittas|Busiate|Fileja|Lagane|Scialatielli|Testaroli|Bigoli|Trenette|Calamarata|Creste di gallo|Fazzoletti|Maltagliati|Tagliolini' ] },
+      { q: 'Name a cheese', t: [
+        'Cheddar|Mozzarella|Brie|Parmesan/Parmigiano Reggiano',
+        'Feta|Gouda|Camembert|Stilton|Emmental/Swiss cheese|Edam|Halloumi|Ricotta|Mascarpone|Cream cheese|Blue cheese',
+        'Gruyere|Gorgonzola|Roquefort|Wensleydale|Red Leicester|Double Gloucester|Manchego|Pecorino|Monterey Jack|Colby|Provolone|Paneer|Cottage cheese|Burrata|Goat\'s cheese/Goat cheese|Lancashire|Cheshire|Havarti|Jarlsberg',
+        'Comte|Taleggio|Fontina|Raclette|Reblochon|Munster/Muenster|Port Salut|Asiago|Caerphilly|Leerdammer|Boursin|Stinking Bishop|Dolcelatte|Cambozola|Shropshire Blue|Danish Blue|Pont-l\'Eveque|Saint Agur|Queso fresco|Cotija|Labneh|Quark|Epoisses|Limburger',
+        'Casu marzu|Vacherin/Vacherin Mont d\'Or|Tete de Moine|Mimolette|Ossau-Iraty|Valencay|Langres|Cabrales|Idiazabal|Torta del Casar|Graviera|Kefalotyri|Oscypek|Brunost|Mahon|Caciocavallo|Stracchino|Robiola|Bitto|Sbrinz|Appenzeller|Tilsit|Cornish Yarg/Yarg|Bel Paese' ] },
+      { q: 'Name a car brand', t: [
+        'Ford|BMW|Toyota|Mercedes/Mercedes-Benz|Audi|Tesla',
+        'Honda|Volkswagen/VW|Ferrari|Lamborghini|Porsche|Nissan|Chevrolet/Chevy|Kia|Hyundai|Mazda|Jaguar|Land Rover/Range Rover|Mini|Fiat|Peugeot|Volvo|Vauxhall|Bentley|Rolls-Royce/Rolls Royce',
+        'Renault|Citroen|Skoda|SEAT|Subaru|Mitsubishi|Suzuki|Lexus|Jeep|Dodge|Cadillac|Aston Martin|Maserati|McLaren|Bugatti|Alfa Romeo|Dacia|Lotus|Chrysler|Buick|GMC|Infiniti|Acura|Lincoln|Polestar|Cupra|BYD',
+        'Pagani|Koenigsegg|Lancia|Saab|Smart|DS|Genesis|Rivian|Lucid|Abarth|MG|Opel|Alpine|Morgan|TVR|Ram|Hummer|Pontiac|Oldsmobile|Plymouth|Saturn|Proton|Perodua|Tata|Mahindra|Geely|Chery|Great Wall|NIO',
+        'Rimac|Spyker|Noble|Ariel|Caterham|Wiesmann|Zenvo|Hennessey|SSC|Lada|Trabant|Wartburg|Daewoo|SsangYong/KGM|Rover|Austin|Morris|Hillman|Talbot|Datsun|DeLorean|AMC|Studebaker|Packard|Isuzu|Daihatsu|Holden|Scion|Lynk & Co/Lynk and Co|Zeekr|Xpeng|Hongqi|Togg' ] },
+      { q: 'Name a bone in the human body', t: [
+        'Skull|Femur/Thigh bone|Rib/Ribs|Jawbone/Jaw/Mandible',
+        'Tibia/Shin bone|Fibula|Humerus|Pelvis|Clavicle/Collarbone|Patella/Kneecap|Radius|Ulna|Vertebra/Vertebrae|Sternum/Breastbone|Scapula/Shoulder blade|Coccyx/Tailbone',
+        'Phalanges/Phalanx|Metacarpals/Metacarpal|Metatarsals/Metatarsal|Tarsals|Carpals|Cranium|Maxilla|Hyoid|Sacrum|Stapes/Stirrup|Ilium|Ischium|Pubis',
+        'Incus/Anvil|Malleus/Hammer|Calcaneus/Heel bone|Talus|Scaphoid|Lunate|Zygomatic/Cheekbone|Temporal bone|Parietal bone|Occipital bone|Frontal bone|Sphenoid|Ethmoid|Vomer|Atlas|Axis|Navicular|Cuboid|Cuneiform',
+        'Trapezium|Trapezoid|Capitate|Hamate|Pisiform|Triquetrum|Lacrimal bone|Nasal bone|Palatine bone|Inferior nasal concha|Sesamoid|Fabella' ] },
+      { q: 'Name a bird', t: [
+        'Eagle|Robin|Pigeon|Parrot|Penguin|Owl|Crow',
+        'Sparrow|Seagull/Gull|Duck|Swan|Flamingo|Ostrich|Peacock|Hawk|Blue tit|Blackbird|Magpie|Woodpecker|Hummingbird|Pelican|Toucan|Chicken|Turkey|Falcon|Kiwi|Emu',
+        'Goose|Heron|Stork|Kingfisher|Puffin|Vulture|Starling|Wren|Finch|Goldfinch|Canary|Budgie/Budgerigar|Cockatoo|Macaw|Raven|Jay|Swallow|Swift|Pheasant|Albatross|Condor|Kookaburra|Cuckoo|Nightingale|Kestrel|Buzzard|Osprey|Dove|Crane|Lark',
+        'Jackdaw|Rook|Chaffinch|Bullfinch|Greenfinch|Nuthatch|Treecreeper|Dunnock|Yellowhammer|Lapwing|Curlew|Oystercatcher|Cormorant|Gannet|Kittiwake|Guillemot|Razorbill|Moorhen|Coot|Grebe|Egret|Ibis|Spoonbill|Bittern|Hoopoe|Roadrunner|Cassowary|Rhea|Kakapo|Kea|Lyrebird|Bowerbird|Hornbill|Shoebill|Secretary bird|Frigatebird|Booby|Plover|Sandpiper|Merlin|Harrier|Red kite/Kite',
+        'Hoatzin|Potoo|Frogmouth|Oilbird|Kagu|Sunbittern|Quetzal|Motmot|Jacana|Avocet|Phalarope|Dotterel|Whimbrel|Turnstone|Godwit|Dunlin|Twite|Brambling|Siskin|Redpoll|Linnet|Wheatear|Stonechat|Whinchat|Dipper|Wryneck|Shrike|Waxwing|Firecrest|Goldcrest|Chiffchaff|Hawfinch|Crossbill|Capercaillie|Ptarmigan|Corncrake|Nightjar|Shag|Fulmar|Petrel|Shearwater|Skua' ] },
+      { q: 'Name a type of tree', t: [
+        'Oak|Pine|Palm|Maple|Birch|Willow',
+        'Elm|Ash|Beech|Cherry|Redwood|Sequoia|Fir|Spruce|Cedar|Sycamore|Chestnut|Yew|Olive|Baobab|Eucalyptus',
+        'Holly|Hawthorn|Rowan|Poplar|Aspen|Larch|Hazel|Lime/Linden|Magnolia|Cypress|Juniper|Alder|Walnut|Mahogany|Teak|Acacia|Hornbeam|Monkey puzzle|Banyan|Jacaranda|Dogwood|Hickory',
+        'Ginkgo|Sweetgum|Tulip tree|Hemlock|Douglas fir|Blackthorn|Elder|Whitebeam|Wild service tree|Field maple|Sassafras|Catalpa|Ironwood|Ebony|Rosewood|Balsa|Kapok|Cork oak|London plane/Plane|Horse chestnut|Laburnum|Wych elm|Hackberry|Bristlecone pine',
+        'Dragon blood tree/Dragon\'s blood tree|Wollemi pine|Quiver tree|Boojum|Bunya pine|Kauri|Rimu|Totara|Huon pine|Jarrah|Karri|Ombu|Lacebark|Sourwood|Tupelo|Osage orange|Yellowwood|Kentucky coffeetree|Paulownia|Hop hornbeam|Dawn redwood' ] },
+      { q: 'Name an animal that lives in the sea', t: [
+        'Shark|Whale|Dolphin|Octopus|Jellyfish|Crab',
+        'Turtle/Sea turtle|Seal|Starfish/Sea star|Squid|Lobster|Stingray|Seahorse/Sea horse|Clownfish|Orca/Killer whale|Shrimp/Prawn|Walrus|Eel|Tuna|Manatee|Sea lion|Coral|Blue whale|Great white shark|Swordfish|Pufferfish/Puffer fish|Sea urchin|Narwhal|Hammerhead shark|Manta ray',
+        'Barracuda|Anglerfish|Cuttlefish|Sea cucumber|Sea anemone/Anemone|Krill|Plankton|Oyster|Clam|Mussel|Scallop|Beluga|Humpback whale|Sperm whale|Barnacle|Moray eel|Sardine|Mackerel|Cod|Herring|Halibut|Sailfish|Marlin|Lionfish|Dugong|Sea otter|Nautilus|Sea snake',
+        'Lamprey|Hagfish|Sunfish/Mola|Oarfish|Viperfish|Gulper eel|Blobfish|Frilled shark|Goblin shark|Megamouth shark|Whale shark|Basking shark|Thresher shark|Wobbegong|Sawfish|Parrotfish|Wrasse|Grouper|Flounder|Plaice|Sole|Skate|Remora|Triggerfish|Boxfish|Pipefish|Sea dragon/Leafy sea dragon|Nudibranch/Sea slug|Sea spider|Sea pen|Sea butterfly',
+        'Vampire squid|Dumbo octopus|Yeti crab|Barreleye|Fangtooth|Sea angel|Siphonophore|Salp|Comb jelly/Ctenophore|Pyrosome|Giant isopod|Cookiecutter shark|Coelacanth|Sea pig|Christmas tree worm|Bobbit worm|Mantis shrimp|Pistol shrimp|Horseshoe crab|Box jellyfish|Portuguese man o\' war/Portuguese man of war|Blue dragon|Stonefish|Sarcastic fringehead|Frogfish|Batfish|Hatchetfish|Lanternfish|Dragonfish|Tripod fish|Ribbon eel' ] },
+      { q: 'Name a programming language', t: [
+        'Python|JavaScript|Java|C++',
+        'C|C#/C Sharp|Swift|Ruby|PHP|SQL|Go/Golang|Rust|Kotlin|TypeScript|Scratch|R',
+        'Perl|Lua|Dart|Scala|Haskell|MATLAB|Assembly|Visual Basic/VB|Objective-C/Objective C|Fortran|COBOL|Bash|PowerShell|Julia|Groovy|Elixir|Erlang|Clojure|F#/F Sharp|Pascal|Delphi|Lisp|Prolog|BASIC',
+        'Zig|Nim|Crystal|OCaml|Elm|Racket|Scheme|Smalltalk|Ada|Solidity|Haxe|D|Vala|Tcl|AWK|Forth|APL|Logo|Simula|ALGOL|Modula-2|Eiffel|Hack|Apex|ABAP|Mojo|Odin',
+        'Malbolge|Whitespace|INTERCAL|Befunge|Piet|LOLCODE|Chef|Rockstar|Idris|Agda|Coq/Rocq|Lean|Koka|Pony|Unison|Rebol|Io|Factor|Ballerina|Chapel' ] },
+      { q: 'Name a Disney animated film (not Pixar)', t: [
+        'The Lion King/Lion King|Frozen|Aladdin|Beauty and the Beast|The Little Mermaid/Little Mermaid|Moana',
+        'Cinderella|Snow White and the Seven Dwarfs/Snow White|Tangled|Mulan|Bambi|Dumbo|Pinocchio|Peter Pan|The Jungle Book/Jungle Book|Zootopia/Zootropolis|Encanto|Lilo & Stitch/Lilo and Stitch|Frozen II/Frozen 2|Sleeping Beauty',
+        'Pocahontas|Hercules|Tarzan|The Princess and the Frog/Princess and the Frog|Wreck-It Ralph/Wreck It Ralph|Big Hero 6|Alice in Wonderland|Lady and the Tramp|101 Dalmatians/One Hundred and One Dalmatians|Robin Hood|The Aristocats/Aristocats|The Emperor\'s New Groove/Emperor\'s New Groove|Bolt|Raya and the Last Dragon|Moana 2|Fantasia|The Hunchback of Notre Dame/Hunchback of Notre Dame|Ralph Breaks the Internet|Zootopia 2/Zootropolis 2',
+        'The Sword in the Stone/Sword in the Stone|The Fox and the Hound/Fox and the Hound|The Rescuers/Rescuers|Atlantis: The Lost Empire/Atlantis|Treasure Planet|Brother Bear|Chicken Little|Meet the Robinsons|Home on the Range|Dinosaur|The Great Mouse Detective/Great Mouse Detective|Oliver & Company/Oliver and Company|The Rescuers Down Under/Rescuers Down Under|The Many Adventures of Winnie the Pooh|Winnie the Pooh|Strange World|Wish|Fantasia 2000',
+        'Saludos Amigos|The Three Caballeros/Three Caballeros|Make Mine Music|Fun and Fancy Free|Melody Time|The Adventures of Ichabod and Mr. Toad/Ichabod and Mr Toad|The Black Cauldron/Black Cauldron' ] },
+      { q: 'Name a capital city in Europe', t: [
+        'London|Paris|Berlin|Rome|Madrid',
+        'Dublin|Amsterdam|Brussels|Lisbon|Vienna|Athens|Moscow|Oslo|Stockholm|Copenhagen|Edinburgh|Cardiff|Warsaw|Prague|Budapest|Kyiv/Kiev|Helsinki|Bern|Reykjavik',
+        'Belfast|Bucharest|Sofia|Belgrade|Zagreb|Bratislava|Ljubljana|Tallinn|Riga|Vilnius|Minsk|Luxembourg|Monaco|Valletta|Nicosia|Ankara|Tirana|Sarajevo',
+        'Podgorica|Skopje|Chisinau|Pristina|Andorra la Vella|Vaduz',
+        'San Marino|Vatican City' ] },
+      { q: 'Name a sport at the Summer Olympics', t: [
+        'Swimming|Athletics/Track and field|Gymnastics|Football/Soccer|Basketball',
+        'Tennis|Boxing|Cycling|Diving|Rowing|Volleyball|Hockey/Field hockey|Judo|Fencing|Wrestling|Weightlifting|Archery|Sailing|Golf|Rugby/Rugby sevens|Table tennis|Badminton|Taekwondo|Skateboarding|Surfing',
+        'Beach volleyball|Water polo|Handball|Canoeing/Canoe/Kayaking|Equestrian|Triathlon|Shooting|Sport climbing/Climbing|Artistic swimming/Synchronised swimming|Trampoline|BMX|Mountain biking|Marathon',
+        'Modern pentathlon|Breaking/Breakdancing|Rhythmic gymnastics|Dressage|Show jumping|Eventing|Open water swimming/Marathon swimming|Keirin|Omnium|Canoe slalom|Race walking|Steeplechase|Decathlon|Heptathlon|Hammer throw|Discus|Javelin|Shot put|Pole vault|Triple jump|High jump|Long jump',
+        'Kite foiling/Kitefoiling|Windsurfing|Skeet|Trap shooting|BMX freestyle|Madison' ] },
+      { q: 'Name a colour', t: [
+        'Red|Blue|Green|Yellow|Black|White|Purple|Orange|Pink',
+        'Brown|Grey/Gray|Gold|Silver|Turquoise|Navy|Teal|Maroon|Violet|Indigo|Beige|Cyan|Magenta|Lilac|Lavender|Cream',
+        'Crimson|Scarlet|Burgundy|Coral|Peach|Mint|Olive|Khaki|Tan|Ivory|Aqua|Lime|Mustard|Salmon|Plum|Bronze|Charcoal|Emerald|Ruby|Sapphire|Amber|Jade|Fuchsia|Mauve|Cerise|Rose',
+        'Vermilion|Cerulean|Ochre|Sienna|Umber|Taupe|Chartreuse|Periwinkle|Puce|Ecru|Azure|Cobalt|Ultramarine|Saffron|Russet|Auburn|Mahogany|Sepia|Aquamarine|Burnt orange|Eggshell|Magnolia|Celadon|Viridian|Carmine|Cinnabar',
+        'Gamboge|Smaragdine|Glaucous|Falu red|Wenge|Zaffre|Xanadu|Coquelicot|Heliotrope|Isabelline|Feldgrau|Fulvous|Caput mortuum|Mikado yellow|Razzmatazz|Skobeloff|Gainsboro|Vantablack|Mountbatten pink' ] },
+      { q: 'Name a type of cloud', t: [
+        'Cumulus|Cirrus|Stratus|Nimbus|Cumulonimbus',
+        'Altostratus|Altocumulus|Cirrostratus|Cirrocumulus|Nimbostratus|Stratocumulus',
+        'Mammatus|Lenticular|Contrail|Shelf cloud|Wall cloud|Funnel cloud|Anvil',
+        'Noctilucent|Nacreous|Kelvin-Helmholtz|Asperitas|Pileus|Arcus|Fractus|Castellanus|Virga|Pyrocumulus|Roll cloud',
+        'Fluctus|Velum|Undulatus|Lacunosus|Floccus|Incus|Praecipitatio|Cauda|Murus|Flammagenitus|Homogenitus|Morning Glory cloud' ] },
+      { q: 'Name a shape', t: [
+        'Circle|Square|Triangle|Rectangle|Star|Heart',
+        'Oval|Pentagon|Hexagon|Octagon|Diamond|Rhombus|Sphere|Cube|Cylinder|Cone|Pyramid|Trapezium/Trapezoid|Parallelogram|Semicircle|Crescent|Ellipse|Cross',
+        'Heptagon|Nonagon|Decagon|Kite|Prism|Cuboid|Hemisphere|Torus|Arrow|Arc|Spiral|Polygon',
+        'Dodecagon|Hendecagon/Undecagon|Icosahedron|Dodecahedron|Octahedron|Tetrahedron|Rhomboid|Annulus|Sector|Lune|Trefoil|Quatrefoil|Deltoid|Frustum|Ellipsoid|Paraboloid|Hyperboloid',
+        'Reuleaux triangle|Squircle|Stadium|Vesica piscis|Arbelos|Salinon|Deltahedron|Rhombicosidodecahedron|Snub cube|Hexadecagon|Chiliagon|Myriagon|Apeirogon|Gyrobifastigium|Oloid|Sphericon|Mobius strip|Klein bottle' ] },
+      { q: 'Name a gemstone', t: [
+        'Diamond|Ruby|Emerald|Sapphire',
+        'Amethyst|Pearl|Opal|Topaz|Jade|Garnet|Aquamarine|Turquoise',
+        'Peridot|Onyx|Quartz|Citrine|Amber|Tanzanite|Moonstone|Lapis lazuli|Tourmaline|Jasper|Agate|Coral|Rose quartz|Obsidian|Malachite',
+        'Alexandrite|Spinel|Zircon|Morganite|Kunzite|Tiger\'s eye/Tigers eye|Bloodstone|Carnelian|Chalcedony|Labradorite|Sunstone|Iolite|Chrysoberyl|Beryl|Jet|Rhodochrosite|Sodalite|Fluorite|Hematite|Aventurine|Chrysoprase|Larimar|Apatite',
+        'Benitoite|Painite|Grandidierite|Taaffeite|Musgravite|Jeremejevite|Poudretteite|Red beryl/Bixbite|Serendibite|Tsavorite|Demantoid|Paraiba tourmaline/Paraiba|Padparadscha|Ammolite|Moldavite|Charoite|Sugilite|Seraphinite|Kyanite|Andalusite|Sphene/Titanite|Hiddenite|Euclase|Hauyne' ] },
+      { q: 'Name a herb or spice', t: [
+        'Basil|Black pepper/Pepper|Cinnamon|Mint|Oregano|Paprika|Chilli/Chili',
+        'Rosemary|Thyme|Parsley|Coriander/Cilantro|Ginger|Turmeric|Cumin|Nutmeg|Sage|Dill|Chives|Curry powder|Vanilla|Cloves/Clove|Saffron|Bay leaf/Bay leaves|Cayenne',
+        'Cardamom|Fennel seed/Fennel|Allspice|Star anise|Tarragon|Lemongrass|Mustard seed/Mustard|Garam masala|Chilli flakes/Chili flakes|Fenugreek|Caraway|Sesame|Marjoram|Lavender|Horseradish|Wasabi|Five spice/Chinese five spice|Smoked paprika|Za\'atar/Zaatar|Sumac',
+        'Asafoetida|Nigella/Black seed/Kalonji|Mace|Juniper|Galangal|Makrut lime leaves/Kaffir lime leaves|Curry leaves|Annatto|Ajwain|Sichuan pepper/Szechuan pepper|Pink peppercorn|Long pepper|Chervil|Lovage|Borage|Sorrel|Savory|Epazote|Shiso|Ras el hanout|Berbere|Baharat|Dukkah|Herbes de Provence|Mahlab|Grains of paradise',
+        'Amchur|Kokum|Anardana|Sansho|Culantro|Hyssop|Rue|Woodruff|Angelica|Costmary|Mugwort|Tonka bean|Wattleseed|Pepperberry|Lemon myrtle|Cubeb|Grains of Selim|Fingerroot|Sweet cicely|Calamus|Orris root|File powder' ] },
+      { q: 'Name a dinosaur', t: [
+        'Tyrannosaurus/T. rex/T rex/Tyrannosaurus rex/Trex|Triceratops|Velociraptor/Raptor|Stegosaurus|Brachiosaurus',
+        'Diplodocus|Spinosaurus|Ankylosaurus|Allosaurus|Brontosaurus|Iguanodon|Parasaurolophus|Pachycephalosaurus|Dilophosaurus|Apatosaurus|Gallimimus|Carnotaurus|Giganotosaurus|Argentinosaurus|Compsognathus',
+        'Oviraptor|Deinonychus|Baryonyx|Therizinosaurus|Utahraptor|Megalosaurus|Edmontosaurus|Maiasaura|Protoceratops|Styracosaurus|Pachyrhinosaurus|Troodon|Microraptor|Archaeopteryx|Ceratosaurus|Corythosaurus|Hadrosaurus|Kentrosaurus|Plateosaurus|Coelophysis|Herrerasaurus|Eoraptor|Sauropelta|Dreadnoughtus|Mamenchisaurus|Camarasaurus',
+        'Amargasaurus|Nigersaurus|Ouranosaurus|Suchomimus|Irritator|Carcharodontosaurus|Mapusaurus|Tarbosaurus|Albertosaurus|Daspletosaurus|Gorgosaurus|Yutyrannus|Guanlong|Dilong|Sinosauropteryx|Psittacosaurus|Leaellynasaura|Muttaburrasaurus|Minmi|Euoplocephalus|Nodosaurus|Scelidosaurus|Lambeosaurus|Saurolophus|Shantungosaurus|Sauroposeidon|Supersaurus|Patagotitan|Titanosaurus|Saltasaurus|Majungasaurus|Abelisaurus|Cryolophosaurus|Monolophosaurus|Sinraptor|Zuniceratops|Torosaurus|Centrosaurus|Chasmosaurus|Einiosaurus|Kosmoceratops',
+        'Mononykus|Halszkaraptor|Yi qi|Ambopteryx|Borealopelta|Stygimoloch|Dracorex|Gigantoraptor|Deinocheirus|Nothronychus|Epidexipteryx|Anchiornis|Xiaotingia|Austroraptor|Balaur|Pegomastax|Heterodontosaurus|Fruitadens|Tianyulong|Kulindadromeus|Qianzhousaurus|Bajadasaurus|Brachytrachelopan|Spinophorosaurus|Chilesaurus|Masiakasaurus|Rajasaurus|Concavenator|Eotyrannus|Nanuqsaurus' ] },
+      { q: 'Name a Roman emperor', t: [
+        'Augustus|Nero|Caligula|Marcus Aurelius|Constantine/Constantine the Great',
+        'Hadrian|Claudius|Tiberius|Commodus|Trajan|Vespasian|Titus|Domitian',
+        'Diocletian|Septimius Severus|Caracalla|Antoninus Pius|Galba|Otho|Vitellius|Nerva|Elagabalus|Severus Alexander|Theodosius|Justinian|Romulus Augustulus|Julian/Julian the Apostate|Aurelian',
+        'Lucius Verus|Pertinax|Didius Julianus|Geta|Macrinus|Maximinus Thrax|Gordian I|Gordian II|Gordian III|Philip the Arab|Decius|Valerian|Gallienus|Claudius Gothicus|Probus|Carus|Maximian|Galerius|Constantius Chlorus|Licinius|Constantius II|Valentinian I|Valens|Gratian|Honorius|Arcadius',
+        'Pupienus|Balbinus|Trebonianus Gallus|Aemilian|Quintillus|Tacitus|Florian|Numerian|Carinus|Severus II|Maxentius|Maximinus Daza|Jovian|Valentinian II|Valentinian III|Petronius Maximus|Avitus|Majorian|Libius Severus|Anthemius|Olybrius|Glycerius|Julius Nepos|Hostilian|Volusianus' ] },
+      { q: 'Name a currency (past or present)', t: [
+        'Dollar|Euro|Pound/Pound sterling',
+        'Yen|Rupee|Yuan/Renminbi|Peso|Franc/Swiss franc|Ruble/Rouble|Won|Krona|Krone|Rand|Real|Lira',
+        'Dirham|Riyal|Shekel|Baht|Ringgit|Rupiah|Dinar|Zloty|Forint|Koruna|Leu|Lev|Hryvnia|Naira|Shilling|Dong|Rial',
+        'Kwacha|Cedi|Birr|Taka|Kyat|Kip|Riel|Tugrik|Tenge|Som|Somoni|Manat|Lari|Dram|Denar|Convertible mark|Lempira|Quetzal|Colon|Cordoba|Balboa|Bolivar|Sol|Guarani|Boliviano|Gourde|Pula|Loti|Lilangeni|Kwanza|Metical|Ouguiya|Dalasi|Leone|Nakfa|Ariary|Ngultrum|Rufiyaa|Pa\'anga/Paanga|Tala|Vatu|Kina|Afghani',
+        'Drachma|Peseta|Deutsche Mark/Deutschmark|Guilder|Escudo|Schilling|Markka|Punt|Sestertius|Denarius|Ducat|Florin|Groat|Farthing|Guinea|Crown|Doubloon|Thaler|Piastre|Zaire' ] },
+      { q: 'Name a mammal that lives wild in Australia', t: [
+        'Kangaroo|Koala|Wombat|Platypus|Dingo',
+        'Wallaby|Tasmanian devil|Echidna|Possum|Quokka|Bandicoot|Bilby',
+        'Numbat|Sugar glider|Quoll|Wallaroo|Bettong|Potoroo|Dugong|Flying fox/Fruit bat|Pademelon|Tree kangaroo',
+        'Cuscus|Antechinus|Dunnart|Phascogale|Marsupial mole|Hopping mouse|Rakali/Water rat|Bush rat|Mulgara|Kowari|Ningaui|Planigale|Kultarr',
+        'Honey possum|Greater glider|Feathertail glider|Yellow-bellied glider|Mahogany glider|Scaly-tailed possum|Woylie|Burrowing bettong|Rufous hare-wallaby|Banded hare-wallaby|Nabarlek|Monjon|Leadbeater\'s possum|Mountain pygmy possum|Ghost bat|Smoky mouse' ] },
+      { q: 'Name a part of a car', t: [
+        'Wheel|Engine|Steering wheel|Tyre/Tire|Door',
+        'Brakes/Brake|Seat|Windscreen/Windshield|Mirror|Bonnet/Hood|Boot/Trunk|Headlight|Battery|Bumper|Exhaust|Gearbox|Gear stick/Gearstick/Gear lever|Seatbelt/Seat belt|Horn|Clutch|Accelerator/Gas pedal|Radio|Indicator',
+        'Radiator|Alternator|Spark plug|Axle|Suspension|Wing mirror/Side mirror|Windscreen wiper/Wiper|Dashboard|Speedometer|Handbrake|Airbag|Fuel tank|Silencer/Muffler|Catalytic converter|Transmission|Hubcap|Spoiler|Sunroof|Glovebox/Glove compartment|Number plate/Licence plate/License plate|Fan belt|Carburettor/Carburetor|Piston|Cylinder|Crankshaft|Camshaft|Starter motor|Shock absorber|Brake pads|Brake disc',
+        'Cambelt/Timing belt|Head gasket|Turbocharger/Turbo|Intercooler|Differential|Driveshaft|CV joint|Tie rod|Ball joint|Wishbone|Anti-roll bar|Strut|Leaf spring|Coil spring|Flywheel|Oil pump|Water pump|Thermostat|Fuel injector|Throttle body|Manifold|Sump|Dipstick|Tachometer/Rev counter|Odometer|Wheel arch|Mud flap|Sill|A-pillar|B-pillar|C-pillar',
+        'Rocker arm|Pushrod|Tappet|Big end|Gudgeon pin|Lambda sensor/O2 sensor|EGR valve|Harmonic balancer|Panhard rod|Watts linkage|De Dion tube|Synchromesh|Viscous coupling|Torque converter|Bellhousing|Swirl flaps|Plenum|Wastegate|Blow-off valve|Rocker cover|Crumple zone' ] },
+      { q: 'Name a country that starts with S', t: [
+        'Spain|Sweden|Switzerland|Scotland',
+        'South Africa|Saudi Arabia|Singapore|South Korea|Sri Lanka|Syria|Somalia|Serbia|Senegal|Sudan',
+        'Slovakia|Slovenia|Sierra Leone|South Sudan|Suriname|Samoa|Seychelles',
+        'San Marino|Sao Tome and Principe/Sao Tome|Solomon Islands|Saint Lucia/St Lucia',
+        'Saint Kitts and Nevis/St Kitts and Nevis|Saint Vincent and the Grenadines/St Vincent and the Grenadines' ] },
+      { q: 'Name a country that is made up of islands', t: [
+        'Japan|United Kingdom/UK|Ireland|Iceland|New Zealand|Madagascar|Australia',
+        'Jamaica|Cuba|Philippines|Indonesia|Sri Lanka|Malta|Cyprus|Fiji|Taiwan|Singapore|Bahamas/The Bahamas|Barbados',
+        'Maldives|Mauritius|Seychelles|Haiti|Dominican Republic|Trinidad and Tobago|Samoa|Tonga|Bahrain|Papua New Guinea|Timor-Leste/East Timor|Brunei',
+        'Cape Verde/Cabo Verde|Comoros|Sao Tome and Principe|Vanuatu|Solomon Islands|Grenada|Dominica|Saint Lucia/St Lucia|Antigua and Barbuda',
+        'Kiribati|Tuvalu|Nauru|Palau|Marshall Islands|Micronesia|Saint Kitts and Nevis/St Kitts and Nevis|Saint Vincent and the Grenadines/St Vincent and the Grenadines' ] },
+      { q: 'Name a landlocked country', t: [
+        'Switzerland|Austria|Hungary|Nepal|Mongolia',
+        'Czech Republic/Czechia|Slovakia|Bolivia|Paraguay|Afghanistan|Kazakhstan|Luxembourg|Serbia|Ethiopia|Uganda|Zimbabwe|Zambia|Botswana',
+        'Belarus|Moldova|North Macedonia/Macedonia|Kosovo|Laos|Bhutan|Armenia|Uzbekistan|Rwanda|Malawi|South Sudan|Chad|Niger|Mali',
+        'Liechtenstein|Andorra|San Marino|Vatican City|Azerbaijan|Kyrgyzstan|Tajikistan|Turkmenistan|Burundi|Burkina Faso',
+        'Central African Republic|Lesotho|Eswatini/Swaziland' ] },
+      { q: 'Name a breed of cat', t: [
+        'Persian|Siamese|Sphynx|Maine Coon|Bengal',
+        'Ragdoll|British Shorthair|Scottish Fold|Russian Blue|Abyssinian|Norwegian Forest Cat|Birman|Burmese',
+        'Devon Rex|Cornish Rex|Exotic Shorthair|Himalayan|Savannah|Manx|Oriental Shorthair/Oriental|Siberian|Tonkinese|Egyptian Mau|Turkish Van|Turkish Angora|American Shorthair|Ragamuffin',
+        'Balinese|Bombay|Chartreux|Havana Brown|Korat|LaPerm|Munchkin|Ocicat|Pixie-bob|Selkirk Rex|Singapura|Snowshoe|Somali|Toyger|Burmilla|Cymric|Japanese Bobtail|American Curl|Nebelung',
+        'Lykoi|Peterbald|Donskoy/Don Sphynx|Sokoke|Khao Manee|Kurilian Bobtail|Chausie|Serengeti|Minuet/Napoleon|Lambkin|Ojos Azules|Mekong Bobtail|Dragon Li|Highlander|Ukrainian Levkoy|Bambino|Cheetoh' ] },
+      { q: 'Name a type of bread', t: [
+        'Baguette|Sourdough|Bagel|Naan|Pitta/Pita',
+        'Brioche|Ciabatta|Focaccia|Rye bread/Rye|Wholemeal/Whole wheat|Tortilla|Bun|Roll|Crumpet|English muffin|Garlic bread|Banana bread|Cornbread|Pretzel|Flatbread|Chapati',
+        'Soda bread|Challah|Pumpernickel|Bloomer|Cob|Granary|Tiger bread|Paratha|Roti|Matzo/Matzah|Brown bread|Malt loaf|Teacake|Panettone|Stollen|Lavash|Pan dulce',
+        'Fougasse|Pain de mie|Pane carasau|Injera|Arepa|Pandesal/Pan de sal|Bao|Mantou|Simit|Khachapuri|Barmbrack|Bannock|Farl|Stottie|Bap|Barm cake/Barm|Oatcake|Pikelet|Puri|Kulcha|Bhakri|Appam|Sangak|Taftan|Pide',
+        'Damper|Pain d\'epi|Vinschgauer|Zopf|Kalach|Borodinsky|Lefse|Rieska|Knackebrod|Bazlama|Tsoureki|Pogaca|Proja|Tunnbrod|Pan de muerto|Bolillo|Telera|Pao de queijo|Bammy|Coco bread|Kulich|Paska' ] }
+    ];
+
+    /* =========================================================
+       5e. OFF THE RADAR: name something right that nobody else would think of
+    ========================================================= */
+    const RADAR_TIERS = [
+      { name: 'Common', pts: 10, color: '#94a3b8', emoji: '🟦' },
+      { name: 'Familiar', pts: 30, color: '#34d399', emoji: '🟩' },
+      { name: 'Rare', pts: 60, color: '#fbbf24', emoji: '🟨' },
+      { name: 'Obscure', pts: 85, color: '#fb923c', emoji: '🟧' },
+      { name: 'Off the radar', pts: 100, color: '#f472b6', emoji: '🟥' }
+    ];
+    const RADAR_ROUND = 7, RADAR_SECONDS = 30;
+    const radarNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/&/g, ' and ').replace(/^(the|a|an) /, '').replace(/[^a-z0-9+#]+/g, ' ').trim();
+    function radarIndex(p) {
+      if (p._idx) return p._idx;
+      const list = [];
+      p.t.forEach((tier, ti) => tier.split('|').forEach(item => {
+        const names = item.split('/');
+        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: ti }));
+      }));
+      return (p._idx = list);
+    }
+    function radarDist(a, b) { // optimal string alignment distance
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 9;
+      const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= n; j++) d[0][j] = j;
+      for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+      return d[m][n];
+    }
+    function radarMatch(p, raw) {
+      const key = radarNorm(raw);
+      if (!key) return { kind: 'empty' };
+      const idx = radarIndex(p);
+      const variants = [...new Set([key, key.replace(/ies$/, 'y'), key.replace(/s$/, ''), key.replace(/es$/, ''), key + 's'])];
+      for (const v of variants) { const hit = idx.find(e => e.key === v); if (hit) return { kind: 'ok', hit }; }
+      const allowed = key.length <= 4 ? 0 : key.length <= 8 ? 1 : 2;
+      if (!allowed) return { kind: 'miss' };
+      let best = 9, hits = [];
+      for (const e of idx) {
+        const d = Math.min(...variants.map(v => radarDist(v, e.key)));
+        if (d < best) { best = d; hits = [e]; } else if (d === best && !hits.some(h => h.name === e.name)) hits.push(e);
+      }
+      if (best > allowed) return { kind: 'miss' };
+      const names = [...new Set(hits.map(h => h.name))];
+      if (names.length > 1) return { kind: 'ambiguous', names };
+      return { kind: 'ok', hit: hits[0], corrected: true };
+    }
+    // Day number in the player's own time zone, so the daily set changes at their midnight.
+    function radarDay(d = new Date()) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1; }
+    function radarSeeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function radarDailySet(day) {
+      // Shuffle the bank once per block of days so a question doesn't repeat until most have been used.
+      const n = RADAR_BANK.length, perBlock = Math.floor(n / RADAR_ROUND);
+      const block = Math.floor((day - 1) / perBlock), slot = (day - 1) % perBlock;
+      const r = radarSeeded(9173 + block * 7919);
+      const order = [...Array(n).keys()];
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return order.slice(slot * RADAR_ROUND, slot * RADAR_ROUND + RADAR_ROUND);
+    }
+
+    const Radar = {
+      mode: 'daily', set: [], i: 0, results: [], timer: null, left: RADAR_SECONDS, locked: false, used: new Set(),
+      state() { return store.json('nx_radar_daily', null); },
+      save() {
+        if (this.mode !== 'daily') return;
+        store.setJson('nx_radar_daily', { day: radarDay(), set: this.set, i: this.i, results: this.results, done: this.i >= RADAR_ROUND });
+      },
+      setMode(m) {
+        this.stopTimer();
+        this.mode = m;
+        document.querySelectorAll('#radar-seg button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+        if (m === 'daily') this.loadDaily(); else this.newUnlimited();
+      },
+      loadDaily() {
+        const day = radarDay(), s = this.state();
+        if (s && s.day === day) { this.set = s.set; this.i = s.i; this.results = s.results || []; }
+        else { this.set = radarDailySet(day); this.i = 0; this.results = []; }
+        if (this.i >= RADAR_ROUND) this.showEnd();
+        else if (this.i === 0 && !this.results.length) this.showIntro();
+        else this.ask();
+      },
+      newUnlimited() {
+        const pool = [...Array(RADAR_BANK.length).keys()].filter(i => !this.used.has(i));
+        if (pool.length < RADAR_ROUND) this.used.clear();
+        const p2 = [...Array(RADAR_BANK.length).keys()].filter(i => !this.used.has(i));
+        for (let i = p2.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p2[i], p2[j]] = [p2[j], p2[i]]; }
+        this.set = p2.slice(0, RADAR_ROUND); this.set.forEach(i => this.used.add(i));
+        this.i = 0; this.results = [];
+        this.showIntro();
+      },
+      showIntro() {
+        const daily = this.mode === 'daily';
+        $('radar-stage').innerHTML = `<div class="radar-intro">
+          <div class="radar-scope big">${radarScopeSvg([])}</div>
+          <div class="h2" style="font-size:24px">${daily ? 'Today’s scan · #' + radarDay() : 'Unlimited scan'}</div>
+          <p class="muted" style="max-width:440px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the fewer people who'd think of it, the more points you get. Go for the answers nobody else says.</p>
+          <div class="radar-legend">${RADAR_TIERS.map(t => `<span><i style="background:${t.color}"></i>${t.name} <b>${t.pts}</b></span>`).join('')}</div>
+          <button class="btn primary lg" onclick="Radar.ask()">${icon('play')}Start${daily ? ' today’s scan' : ''}</button>
+        </div>`;
+      },
+      ask() {
+        this.stopTimer();
+        if (this.i >= RADAR_ROUND) { this.showEnd(); return; }
+        const p = RADAR_BANK[this.set[this.i]];
+        this.locked = false; this.left = RADAR_SECONDS;
+        $('radar-stage').innerHTML = `<div class="radar-q">
+          <div class="radar-top"><span class="badge">Question ${this.i + 1} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono" id="radar-score">${this.total()}</b></span></div>
+          <div class="radar-timer"><div id="radar-timer-bar"></div></div>
+          <div class="radar-prompt">${escapeHtml(p.q)}</div>
+          <form class="radar-form" onsubmit="event.preventDefault(); Radar.submit()">
+            <input id="radar-input" class="field lg" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type an answer nobody else would say…">
+            <button class="btn primary lg" type="submit">Lock in</button>
+          </form>
+          <div class="radar-feedback" id="radar-feedback"><span class="mono" id="radar-secs">${RADAR_SECONDS}s</span> · Wrong answers don't count against you. Keep trying until the time runs out.</div>
+          <div class="radar-scope">${radarScopeSvg(this.results)}</div>
+        </div>`;
+        setTimeout(() => $('radar-input')?.focus(), 50);
+        const start = performance.now();
+        this.timer = setInterval(() => {
+          this.left = Math.max(0, RADAR_SECONDS - (performance.now() - start) / 1000);
+          const bar = $('radar-timer-bar'); if (bar) { bar.style.width = (this.left / RADAR_SECONDS * 100) + '%'; bar.classList.toggle('low', this.left < 6); }
+          const s = $('radar-secs'); if (s) s.textContent = Math.ceil(this.left) + 's';
+          if (this.left <= 0) this.timeUp();
+        }, 100);
+      },
+      stopTimer() { clearInterval(this.timer); this.timer = null; },
+      submit() {
+        if (this.locked) return;
+        const input = $('radar-input'); if (!input) return;
+        const p = RADAR_BANK[this.set[this.i]];
+        const m = radarMatch(p, input.value);
+        const fb = $('radar-feedback');
+        if (m.kind === 'empty') return;
+        if (m.kind === 'miss' || m.kind === 'ambiguous') {
+          fb.innerHTML = m.kind === 'miss' ? `<b style="color:var(--bad)">“${escapeHtml(input.value.trim())}”</b> isn't on the list. Try another.` : `Did you mean ${m.names.map(n => '<b>' + escapeHtml(n) + '</b>').join(' or ')}? Type it more fully.`;
+          input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+          input.select();
+          playTone(180, 'square', 0.08, 0.04);
+          return;
+        }
+        this.lock({ answer: m.hit.name, tier: m.hit.tier, pts: RADAR_TIERS[m.hit.tier].pts, corrected: !!m.corrected });
+      },
+      timeUp() { if (!this.locked) this.lock({ answer: '', tier: -1, pts: 0 }); },
+      lock(res) {
+        this.locked = true; this.stopTimer();
+        res.q = this.set[this.i];
+        this.results.push(res);
+        this.i++;
+        this.save();
+        const p = RADAR_BANK[res.q];
+        const t = RADAR_TIERS[res.tier];
+        if (res.tier >= 0) [523, 659, 784, 988, 1175].slice(0, res.tier + 1).forEach((f, k) => setTimeout(() => playTone(f, 'sine', 0.1, 0.05), k * 70));
+        else playTone(150, 'sawtooth', 0.25, 0.05);
+        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer);
+        const pick = []; while (pick.length < 4 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
+        $('radar-stage').innerHTML = `<div class="radar-q">
+          <div class="radar-top"><span class="badge">Question ${this.i} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono">${this.total()}</b></span></div>
+          <div class="radar-prompt small">${escapeHtml(p.q)}</div>
+          <div class="radar-result" style="--tc:${t ? t.color : 'var(--bad)'}">
+            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
+          </div>
+          <div class="radar-scope">${radarScopeSvg(this.results, true)}</div>
+          <div class="radar-rare"><span class="eyebrow">Answers almost nobody gives</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
+          <button class="btn primary lg" id="radar-next" onclick="Radar.ask()">${this.i >= RADAR_ROUND ? 'See results' : 'Next question'} ${icon('arrow')}</button>
+        </div>`;
+        setTimeout(() => $('radar-next')?.focus(), 60);
+      },
+      total() { return this.results.reduce((a, r) => a + r.pts, 0); },
+      shareText() {
+        const head = this.mode === 'daily' ? `Off the Radar #${radarDay()}` : 'Off the Radar (unlimited)';
+        return `${head} · ${this.total()}/${RADAR_ROUND * 100}\n${this.results.map(r => r.tier >= 0 ? RADAR_TIERS[r.tier].emoji : '⬛').join('')}`;
+      },
+      showEnd() {
+        this.stopTimer();
+        const total = this.total();
+        const daily = this.mode === 'daily';
+        let stats = store.json('nx_radar_stats', { played: 0, best: 0, streak: 0, maxStreak: 0, lastDay: 0, bestUnlimited: 0 });
+        if (daily && stats.lastDay !== radarDay()) {
+          stats.played++;
+          stats.streak = stats.lastDay === radarDay() - 1 ? stats.streak + 1 : 1;
+          stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+          stats.best = Math.max(stats.best, total);
+          stats.lastDay = radarDay();
+          store.setJson('nx_radar_stats', stats);
+        }
+        if (!daily && total > (stats.bestUnlimited || 0)) { stats.bestUnlimited = total; store.setJson('nx_radar_stats', stats); }
+        const rank = total >= 600 ? 'Ghost signal' : total >= 450 ? 'Deep space' : total >= 300 ? 'Long range' : total >= 150 ? 'On the edge' : 'Right on the radar';
+        $('radar-stage').innerHTML = `<div class="radar-end">
+          <div class="radar-scope big">${radarScopeSvg(this.results, true)}</div>
+          <div class="eyebrow">${daily ? 'Today’s scan · #' + radarDay() : 'Unlimited scan'}</div>
+          <div class="radar-total">${total}<span>/${RADAR_ROUND * 100}</span></div>
+          <div class="h2">${rank}</div>
+          <div class="radar-share mono">${this.results.map(r => r.tier >= 0 ? RADAR_TIERS[r.tier].emoji : '⬛').join(' ')}</div>
+          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_BANK[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
+          <div class="row wrap" style="justify-content:center">
+            <button class="btn" onclick="copyText(Radar.shareText(), 'Result copied')">${icon('copy')}Copy result</button>
+            ${daily ? `<button class="btn primary" onclick="Radar.setMode('unlimited')">${icon('refresh')}Play unlimited</button>` : `<button class="btn primary" onclick="Radar.newUnlimited()">${icon('refresh')}New scan</button>`}
+          </div>
+          ${daily ? `<div class="muted" style="font-size:12.5px">New questions in <b class="mono" id="radar-next-in"></b> · Streak <b>${stats.streak}</b> · Best <b>${stats.best}</b></div>` : `<div class="muted" style="font-size:12.5px">Best unlimited score <b>${stats.bestUnlimited || total}</b></div>`}
+        </div>`;
+        this.tickCountdown();
+      },
+      tickCountdown() {
+        clearTimeout(this.cdTimer);
+        const el = $('radar-next-in'); if (!el) return;
+        const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        const s = Math.max(0, Math.floor((next - now) / 1000));
+        el.textContent = `${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m`;
+        if (s === 0 && this.mode === 'daily') { this.loadDaily(); return; }
+        this.cdTimer = setTimeout(() => this.tickCountdown(), 30000);
+      }
+    };
+    function radarScopeSvg(results, sweep = true) {
+      // Each answer becomes a blip: the rarer it is, the further out from the centre it lands.
+      const blips = results.map((r, k) => {
+        if (r.tier < 0) return '';
+        const ang = (k / RADAR_ROUND) * Math.PI * 2 - Math.PI / 2 + 0.3;
+        const rad = 14 + r.tier * 18 + (r.tier === 4 ? 6 : 0);
+        const x = 100 + Math.cos(ang) * rad, y = 100 + Math.sin(ang) * rad;
+        const c = RADAR_TIERS[r.tier].color;
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${c}" class="blip" style="animation-delay:${k * 0.08}s"><title>${escapeHtml(r.answer)}</title></circle>`;
+      }).join('');
+      return `<svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs><linearGradient id="sweepg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--accent)" stop-opacity="0"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".45"/></linearGradient></defs>
+        ${[1, 2, 3, 4].map(i => `<circle cx="100" cy="100" r="${i * 22}" fill="none" stroke="rgba(255,255,255,${0.05 + i * 0.02})" stroke-width="1"/>`).join('')}
+        <line x1="100" y1="10" x2="100" y2="190" stroke="rgba(255,255,255,.06)"/><line x1="10" y1="100" x2="190" y2="100" stroke="rgba(255,255,255,.06)"/>
+        ${sweep ? '<g class="sweep"><path d="M100 100 L100 12 A88 88 0 0 1 162 38 Z" fill="url(#sweepg)"/></g>' : ''}
+        <circle cx="100" cy="100" r="3" fill="var(--accent)"/>
+        ${blips}
+      </svg>`;
+    }
+    let radarStarted = false;
+    function onRadarTab() { if (!radarStarted) { radarStarted = true; Radar.setMode('daily'); } }
+
+    /* =========================================================
        6. WORLD MAP QUIZ (with typo autocorrect)
     ========================================================= */
     const REGION_COLORS = {
@@ -3967,14 +5157,62 @@
       if (html) guessFeedback.t = setTimeout(() => { box.innerHTML = ''; }, 3200);
     }
 
+    // Stopwatch mode: the clock starts on the first country and records your fastest times.
+    const WORLD_SPLITS = [25, 50, 100, 150];
+    let worldWatchStart = 0, worldWatchElapsed = 0;
+    function fmtClock(sec, tenths) {
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` + (tenths ? '.' + Math.floor((sec % 1) * 10) : '');
+    }
+    function worldWatchSeconds() { return worldWatchStart ? (performance.now() - worldWatchStart) / 1000 : worldWatchElapsed; }
+    function startWorldStopwatch() {
+      worldWatchStart = performance.now();
+      clearInterval(worldTimerInterval);
+      worldTimerInterval = setInterval(() => { if (!worldQuizEnded) $('world-timer-display').textContent = fmtClock(worldWatchSeconds(), true); }, 100);
+    }
+    function stopWorldStopwatch() {
+      if (!worldWatchStart) return;
+      worldWatchElapsed = worldWatchSeconds(); worldWatchStart = 0;
+      clearInterval(worldTimerInterval);
+      $('world-timer-display').textContent = fmtClock(worldWatchElapsed, true);
+    }
+    function checkWorldSplit() {
+      if (worldTimerMode !== 'stopwatch' || !worldWatchStart) return;
+      const n = guessedCountryIds.size;
+      if (!WORLD_SPLITS.includes(n)) return;
+      const t = worldWatchSeconds();
+      const splits = store.json('gm_world_splits', {});
+      const prev = splits[n];
+      if (!prev || t < prev) {
+        splits[n] = t; store.setJson('gm_world_splits', splits);
+        showToast(`${n} countries in ${fmtClock(t, true)}${prev ? ' · new best, ' + fmtClock(prev - t, true) + ' faster' : ' · first record set'}`, 3500);
+      } else showToast(`${n} countries in ${fmtClock(t, true)} · best is ${fmtClock(prev, true)}`, 3000);
+      renderWorldSplits();
+    }
+    function renderWorldSplits() {
+      const box = $('world-splits'); if (!box) return;
+      box.classList.toggle('hidden', worldTimerMode !== 'stopwatch');
+      const splits = store.json('gm_world_splits', {}), best = store.get('gm_world_besttime', '');
+      box.innerHTML = '<span class="eyebrow">Your best times</span>' + WORLD_SPLITS.concat([COUNTRY_DB.length]).map(n => {
+        const v = n === COUNTRY_DB.length ? (best ? +best : 0) : splits[n];
+        const done = guessedCountryIds.size >= n;
+        return `<span class="split ${done ? 'done' : ''}"><b>${n === COUNTRY_DB.length ? 'All ' + n : n}</b><span class="mono">${v ? fmtClock(v, true) : '--:--'}</span></span>`;
+      }).join('');
+    }
     function setWorldTimerMode(mode) {
       worldTimerMode = mode;
       $('wt-15min').classList.toggle('active', mode === '15min');
-      $('wt-unlimited').classList.toggle('active', mode !== '15min');
+      $('wt-stopwatch').classList.toggle('active', mode === 'stopwatch');
+      $('wt-unlimited').classList.toggle('active', mode === 'unlimited');
+      store.set('gm_world_mode', mode);
       resetWorldQuiz();
     }
     function startWorldTimer() {
       clearInterval(worldTimerInterval);
+      worldWatchStart = 0; worldWatchElapsed = 0;
+      $('world-timer-display').classList.remove('bad');
+      renderWorldSplits();
+      if (worldTimerMode === 'stopwatch') { $('world-timer-display').textContent = '00:00.0'; return; }
       if (worldTimerMode === 'unlimited') { $('world-timer-display').textContent = '∞'; return; }
       worldSecondsRemaining = 15 * 60;
       updateWorldTimerText();
@@ -4013,8 +5251,8 @@
         const bar = document.getElementById('reg-bar-' + reg.replace(' ', '-'));
         if (bar) bar.style.width = (found / all.length * 100) + '%';
       });
-      const best = store.get('gm_world_best', '');
-      $('world-best-line').textContent = best ? 'Record: ' + best + ' / ' + COUNTRY_DB.length : '';
+      const best = store.get('gm_world_best', ''), bt = store.get('gm_world_besttime', '');
+      $('world-best-line').textContent = (best ? 'Record: ' + best + ' / ' + COUNTRY_DB.length : '') + (bt ? ' · Fastest full run: ' + fmtClock(+bt, true) : '');
     }
     function initWorldMap() {
       worldMapInitialized = true;
@@ -4067,6 +5305,7 @@
       else svg.call(worldZoomBehavior.scaleBy, factor);
     }
     function acceptCountry(match, how) {
+      if (worldTimerMode === 'stopwatch' && !worldWatchStart && !guessedCountryIds.size) startWorldStopwatch();
       guessedCountryIds.add(match.id);
       if (how === 'fixed') autocorrectedIds.add(match.id);
       $('country-guess-input').value = '';
@@ -4075,10 +5314,21 @@
       playTone(how === 'fixed' ? 560 : 660, 'triangle', 0.12);
       if (how === 'fixed') guessFeedback(`✎ Autocorrected to <b>${escapeHtml(match.name)}</b>`, 'warn');
       else guessFeedback(`✓ ${escapeHtml(match.name)}`, 'ok');
+      checkWorldSplit();
       if (guessedCountryIds.size === COUNTRY_DB.length) finishWorldQuiz('Incredible! You named every country on Earth 🌍');
     }
     function finishWorldQuiz(msg) {
       worldQuizEnded = true;
+      if (worldTimerMode === 'stopwatch') {
+        stopWorldStopwatch();
+        if (guessedCountryIds.size === COUNTRY_DB.length) {
+          const prev = parseFloat(store.get('gm_world_besttime', '0')) || 0;
+          msg += ` Time: ${fmtClock(worldWatchElapsed, true)}.`;
+          if (!prev || worldWatchElapsed < prev) { store.set('gm_world_besttime', worldWatchElapsed.toFixed(1)); msg += ' New best time!'; }
+          else msg += ` Best: ${fmtClock(prev, true)}.`;
+        } else if (worldWatchElapsed) msg += ` Clock stopped at ${fmtClock(worldWatchElapsed, true)}.`;
+        renderWorldSplits();
+      }
       clearInterval(worldTimerInterval);
       const best = parseInt(store.get('gm_world_best', '0'), 10);
       if (guessedCountryIds.size > best) { store.set('gm_world_best', guessedCountryIds.size); msg += ' New record!'; }
@@ -4086,6 +5336,8 @@
       showToast(msg, 4500);
     }
     function initWorldInput() {
+      const savedMode = store.get('gm_world_mode', '');
+      if (savedMode) { worldTimerMode = savedMode; ['15min', 'stopwatch', 'unlimited'].forEach(m => $('wt-' + m).classList.toggle('active', m === savedMode)); }
       const input = $('country-guess-input');
       input.addEventListener('input', e => {
         if (worldQuizEnded || !NAME_INDEX) return;
@@ -4147,6 +5399,130 @@
       $('guessed-countries-list').innerHTML = '<span class="muted" style="font-size:12.5px">Countries you name will appear here…</span>';
       document.querySelectorAll('#world-map-svg .country').forEach(el => { el.setAttribute('fill', '#1c2742'); el.setAttribute('fill-opacity', '1'); delete el.dataset.name; });
       if (worldMapInitialized) { updateWorldCounters(); startWorldTimer(); }
+    }
+
+    /* =========================================================
+       6b. FLAG GAME: six tiles hide a flag; every wrong guess uncovers one more
+    ========================================================= */
+    const FLAG_CODES = {"8":"al","40":"at","112":"by","56":"be","70":"ba","100":"bg","191":"hr","196":"cy","203":"cz","208":"dk","233":"ee","246":"fi","250":"fr","276":"de","300":"gr","348":"hu","352":"is","372":"ie","380":"it","428":"lv","440":"lt","442":"lu","498":"md","499":"me","528":"nl","807":"mk","578":"no","616":"pl","620":"pt","642":"ro","643":"ru","688":"rs","703":"sk","705":"si","724":"es","752":"se","756":"ch","804":"ua","826":"gb","20":"ad","438":"li","470":"mt","492":"mc","674":"sm","336":"va","4":"af","51":"am","31":"az","50":"bd","64":"bt","96":"bn","116":"kh","156":"cn","268":"ge","356":"in","360":"id","364":"ir","368":"iq","376":"il","392":"jp","400":"jo","398":"kz","414":"kw","417":"kg","418":"la","422":"lb","458":"my","496":"mn","104":"mm","524":"np","408":"kp","512":"om","586":"pk","275":"ps","608":"ph","634":"qa","682":"sa","410":"kr","144":"lk","760":"sy","762":"tj","764":"th","626":"tl","792":"tr","795":"tm","784":"ae","860":"uz","704":"vn","887":"ye","48":"bh","462":"mv","702":"sg","12":"dz","24":"ao","204":"bj","72":"bw","854":"bf","108":"bi","120":"cm","140":"cf","148":"td","178":"cg","180":"cd","384":"ci","262":"dj","818":"eg","226":"gq","232":"er","748":"sz","231":"et","266":"ga","270":"gm","288":"gh","324":"gn","624":"gw","404":"ke","426":"ls","430":"lr","434":"ly","450":"mg","454":"mw","466":"ml","478":"mr","504":"ma","508":"mz","516":"na","562":"ne","566":"ng","646":"rw","686":"sn","694":"sl","706":"so","710":"za","728":"ss","729":"sd","834":"tz","768":"tg","788":"tn","800":"ug","894":"zm","716":"zw","132":"cv","174":"km","480":"mu","678":"st","690":"sc","84":"bz","124":"ca","188":"cr","192":"cu","214":"do","222":"sv","320":"gt","332":"ht","340":"hn","388":"jm","484":"mx","558":"ni","591":"pa","840":"us","28":"ag","44":"bs","52":"bb","212":"dm","308":"gd","659":"kn","662":"lc","670":"vc","780":"tt","32":"ar","68":"bo","76":"br","152":"cl","170":"co","218":"ec","328":"gy","600":"py","604":"pe","740":"sr","858":"uy","862":"ve","36":"au","242":"fj","554":"nz","598":"pg","90":"sb","548":"vu","296":"ki","584":"mh","583":"fm","520":"nr","585":"pw","882":"ws","776":"to","798":"tv"};
+    const FLAG_REGIONS = [['all', 'Whole world'], ['Europe', 'Europe'], ['Asia', 'Asia'], ['Africa', 'Africa'], ['Americas', 'Americas'], ['Oceania', 'Oceania']];
+    function flagUrl(code, fallback) {
+      if (!fallback && serverAvailable) return '/flags/' + code + '.svg';
+      return fallback === 2 ? 'https://flagcdn.com/w640/' + code + '.png' : 'https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.8.0/flags/4x3/' + code + '.svg';
+    }
+    const Flags = {
+      region: store.get('gm_flag_region', 'all'), current: null, order: [], revealed: 0, guesses: [], done: false, deck: [],
+      stats: store.json('gm_flag_stats', { played: 0, correct: 0, streak: 0, best: 0, points: 0 }),
+      regionOf(c) { return /America|Caribbean/.test(c.region) ? 'Americas' : c.region; },
+      pool() { return COUNTRY_DB.filter(c => this.region === 'all' || this.regionOf(c) === this.region); },
+      setRegion(r) { this.region = r; store.set('gm_flag_region', r); this.deck = []; this.renderChips(); this.next(); },
+      renderChips() { $('flag-chips').innerHTML = FLAG_REGIONS.map(([k, l]) => `<button class="chip ${this.region === k ? 'active' : ''}" onclick="Flags.setRegion('${k}')">${l}</button>`).join(''); },
+      next() {
+        if (!this.deck.length) { this.deck = this.pool().slice(); for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; } }
+        let c = this.deck.pop();
+        if (this.current && c && c.id === this.current.id && this.deck.length) c = this.deck.pop();
+        this.current = c; this.guesses = []; this.done = false;
+        this.order = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
+        this.revealed = 1;
+        const code = FLAG_CODES[c.id];
+        const img = $('flag-img');
+        img.classList.add('loading');
+        img.onload = () => img.classList.remove('loading');
+        img.onerror = () => { const n = (+img.dataset.fb || 0) + 1; if (n <= 2) { img.dataset.fb = n; img.src = flagUrl(code, n); } };
+        img.dataset.fb = 0;
+        img.src = flagUrl(code);
+        img.alt = 'Mystery flag';
+        $('flag-input').value = ''; $('flag-input').disabled = false;
+        $('flag-feedback').innerHTML = '<span class="muted">Which country is this? Each wrong guess uncovers another square.</span>';
+        $('flag-next').classList.add('hidden'); $('flag-skip').classList.remove('hidden');
+        this.renderTiles(); this.renderGuesses(); this.renderStats();
+        setTimeout(() => { if (currentTab === 'world' && worldMode === 'flags') $('flag-input').focus(); }, 50);
+      },
+      renderTiles() {
+        const open = new Set(this.done ? [0, 1, 2, 3, 4, 5] : this.order.slice(0, this.revealed));
+        $('flag-tiles').innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<div class="ft ${open.has(i) ? 'open' : ''}" style="transition-delay:${this.done ? (i * 40) : 0}ms"><span>${i + 1}</span></div>`).join('');
+        $('flag-squares').textContent = `${this.done ? 6 : this.revealed} / 6 squares`;
+      },
+      renderGuesses() {
+        $('flag-guesses').innerHTML = this.guesses.map(g => `<span class="chip bad-chip">✗ ${escapeHtml(g)}</span>`).join('');
+      },
+      renderStats() {
+        const s = this.stats;
+        $('flag-stats').innerHTML = `<span class="badge accent">Streak <b class="mono">${s.streak}</b></span><span class="badge">Best <b class="mono">${s.best}</b></span><span class="badge">Points <b class="mono">${s.points}</b></span><span class="badge">${s.played ? Math.round(s.correct / s.played * 100) : 0}% right</span>`;
+      },
+      match(raw) {
+        if (!NAME_INDEX) buildNameIndex();
+        const g = normalizeName(raw);
+        if (!g) return { kind: 'empty' };
+        const hit = NAME_INDEX.find(e => e.name === g);
+        if (hit) return { kind: 'ok', country: hit.country };
+        const limit = Math.max(1, allowedTypos(g.length));
+        const best = new Map();
+        for (const e of NAME_INDEX) {
+          const dist = editDistance(g, e.name, limit);
+          if (dist > limit) continue;
+          const cur = best.get(e.country.id);
+          if (!cur || dist < cur.dist) best.set(e.country.id, { dist, country: e.country });
+        }
+        const ranked = [...best.values()].sort((a, b) => a.dist - b.dist);
+        if (!ranked.length) return { kind: 'none' };
+        const tied = ranked.filter(x => x.dist === ranked[0].dist);
+        if (tied.length > 1) return { kind: 'ambiguous', names: tied.map(x => x.country.name) };
+        return { kind: 'ok', country: ranked[0].country, fixed: true };
+      },
+      guess() {
+        if (this.done) { this.next(); return; }
+        const input = $('flag-input');
+        const m = this.match(input.value);
+        if (m.kind === 'empty') return;
+        const shake = () => { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); input.select(); };
+        if (m.kind === 'none') { $('flag-feedback').innerHTML = `<span style="color:var(--bad)">That isn't a country I know.</span>`; shake(); return; }
+        if (m.kind === 'ambiguous') { $('flag-feedback').innerHTML = `Did you mean ${m.names.map(n => '<b>' + escapeHtml(n) + '</b>').join(' or ')}?`; shake(); return; }
+        if (this.guesses.includes(m.country.name)) { $('flag-feedback').innerHTML = `You already guessed <b>${escapeHtml(m.country.name)}</b>.`; shake(); return; }
+        if (m.country.id === this.current.id) { this.finish(true); return; }
+        this.guesses.push(m.country.name);
+        input.value = '';
+        playTone(200, 'square', 0.08, 0.05);
+        if (this.revealed >= 6) { this.finish(false); return; }
+        this.revealed++;
+        $('flag-feedback').innerHTML = `<span style="color:var(--bad)">Not ${escapeHtml(m.country.name)}.</span> Another square is uncovered.`;
+        this.renderTiles(); this.renderGuesses();
+      },
+      skip() { if (!this.done) this.finish(false, true); },
+      finish(won, skipped) {
+        this.done = true;
+        const s = this.stats;
+        s.played++;
+        const pts = won ? 7 - this.revealed : 0;
+        if (won) { s.correct++; s.streak++; s.points += pts; s.best = Math.max(s.best, s.streak); }
+        else s.streak = 0;
+        store.setJson('gm_flag_stats', s);
+        if (won) [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12, 0.06), i * 80)); else playTone(160, 'sawtooth', 0.25, 0.05);
+        const c = this.current;
+        $('flag-feedback').innerHTML = won
+          ? `<span class="flag-answer ok">✓ ${escapeHtml(c.name)}</span> <span class="muted">· ${this.revealed === 1 ? 'from just one square!' : 'with ' + this.revealed + ' squares'} · +${pts} points${s.streak > 1 ? ' · streak ' + s.streak : ''}</span>`
+          : `<span class="flag-answer">${skipped ? 'Skipped' : 'Out of squares'}: it was ${escapeHtml(c.name)}</span>`;
+        $('flag-img').alt = 'Flag of ' + c.name;
+        $('flag-input').value = '';
+        $('flag-next').classList.remove('hidden'); $('flag-skip').classList.add('hidden');
+        this.renderTiles(); this.renderStats();
+        setTimeout(() => $('flag-input').focus(), 30);
+      }
+    };
+    let worldMode = 'map';
+    function setWorldMode(mode) {
+      worldMode = mode;
+      document.querySelectorAll('#world-mode-seg button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      $('world-map-mode').classList.toggle('hidden', mode !== 'map');
+      $('world-flag-mode').classList.toggle('hidden', mode !== 'flags');
+      store.set('gm_world_view', mode);
+      if (mode === 'flags') { if (!Flags.current) { Flags.renderChips(); Flags.next(); } else setTimeout(() => $('flag-input').focus(), 30); }
+      else if (!worldMapInitialized) initWorldMap();
+    }
+    function initFlags() {
+      const dl = $('flag-names');
+      dl.innerHTML = COUNTRY_DB.map(c => c.name).sort().map(n => `<option value="${escapeHtml(n)}">`).join('');
+      $('flag-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); Flags.guess(); } });
     }
 
     /* =========================================================
@@ -4858,43 +6234,57 @@
     }
     let auroraColors = [[94, 234, 212], [167, 139, 250], [96, 165, 250]];
     let auroraDisplayed = auroraColors.map(c => c.slice());
-    let vizBars = new Float32Array(48);
+    let vizBars = new Float32Array(48), vizPeaks = new Float32Array(48), musicLevel = 0, lastMusicFrame = 0;
     function resizeMusicCanvases() {
-      const a = $('np-aurora'), v = $('np-viz');
-      if (a && a.clientWidth) { a.width = Math.max(60, Math.round(a.clientWidth / 5)); a.height = Math.max(60, Math.round(a.clientHeight / 5)); }
-      if (v && v.clientWidth) { const dpr = Math.min(2, window.devicePixelRatio || 1); v.width = Math.round(v.clientWidth * dpr); v.height = Math.round(v.clientHeight * dpr); }
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const a = $('np-aurora'), w = $('np-waves'), v = $('np-viz');
+      // The aurora is made only of soft gradients, so a lower resolution scales up smoothly and stays cheap.
+      if (a && a.clientWidth) { a.width = Math.max(120, Math.round(a.clientWidth * 0.3)); a.height = Math.max(120, Math.round(a.clientHeight * 0.3)); }
+      if (w && w.clientWidth) { w.width = Math.round(w.clientWidth * dpr); w.height = Math.round(w.clientHeight * dpr); }
+      if (v && v.clientWidth) { v.width = Math.round(v.clientWidth * dpr); v.height = Math.round(v.clientHeight * dpr); }
     }
-    function audioLevel(t) {
+    function audioLevel(t, dt) {
       const playing = Player.state === 'playing';
+      const k = 1 - Math.pow(0.001, dt);      // frame-rate independent easing
       if (playing && Player.usingFx && analyser) {
         analyser.getByteFrequencyData(analyserData);
         let sum = 0;
         for (let i = 0; i < 48; i++) {
           const v = analyserData[Math.min(analyserData.length - 1, Math.floor(Math.pow(i / 48, 1.6) * analyserData.length * 0.85))] / 255;
-          vizBars[i] += (v - vizBars[i]) * 0.5;
-          sum += v;
+          vizBars[i] += (v - vizBars[i]) * (v > vizBars[i] ? Math.min(1, k * 2.2) : k * 0.9);
+          sum += vizBars[i];
         }
         return sum / 48;
       }
-      // Live streams can't be analysed cross-origin, so animate a believable "breathing" spectrum.
-      const target = playing ? 1 : 0.06;
+      // Live streams can't be analysed cross-origin, so animate a smooth, music-like spectrum.
+      const target = playing ? 1 : 0.05;
+      const beat = playing ? 0.75 + 0.25 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 2.05)), 6) : 1;
       let sum = 0;
       for (let i = 0; i < 48; i++) {
         const x = i / 48;
-        const env = Math.pow(1 - x, 0.8) * 0.85 + 0.15;
-        const v = target * env * (0.42 + 0.25 * Math.sin(t * 2.3 + i * 0.55) + 0.18 * Math.sin(t * 5.1 + i * 1.7) + 0.12 * Math.sin(t * 9.3 + i * 0.3) * Math.random());
-        vizBars[i] += (Math.max(0.02, v) - vizBars[i]) * 0.22;
+        const env = Math.pow(1 - x, 0.85) * 0.8 + 0.2;
+        const wave = 0.46 + 0.22 * Math.sin(t * 2.1 + i * 0.42) + 0.16 * Math.sin(t * 3.7 - i * 0.77) + 0.1 * Math.sin(t * 6.3 + i * 1.31);
+        const v = Math.max(0.03, target * env * wave * beat);
+        vizBars[i] += (v - vizBars[i]) * (v > vizBars[i] ? Math.min(1, k * 1.6) : k * 0.7);
         sum += vizBars[i];
       }
       return sum / 48;
     }
+    const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const lighten = (c, n) => [Math.min(255, c[0] + n), Math.min(255, c[1] + n), Math.min(255, c[2] + n)];
     function drawMusicFrame(now) {
       requestAnimationFrame(drawMusicFrame);
-      if (currentTab !== 'music' || document.hidden) return;
+      if (currentTab !== 'music' || document.hidden) { lastMusicFrame = 0; return; }
+      const dt = lastMusicFrame ? Math.min(0.1, (now - lastMusicFrame) / 1000) : 1 / 60;
+      lastMusicFrame = now;
       const still = document.body.classList.contains('reduce-motion');
       const t = still ? 10 : now / 1000;
-      const level = audioLevel(t);
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) auroraDisplayed[i][k] += (auroraColors[i][k] - auroraDisplayed[i][k]) * 0.03;
+      const raw = audioLevel(t, dt);
+      musicLevel += (raw - musicLevel) * (1 - Math.pow(0.02, dt));   // smooth the overall energy
+      const level = musicLevel;
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) auroraDisplayed[i][k] += (auroraColors[i][k] - auroraDisplayed[i][k]) * Math.min(1, dt * 1.8);
+
+      // 1) aurora curtains: soft, wide bands that rise behind the player
       const a = $('np-aurora');
       if (a && a.width) {
         const ctx = a.getContext('2d'), w = a.width, h = a.height;
@@ -4903,47 +6293,83 @@
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 4; i++) {
           const col = auroraDisplayed[i % 3];
-          const base = h * (0.30 + i * 0.11), amp = h * (0.07 + level * 0.16 + i * 0.015);
-          ctx.beginPath();
-          for (let x = 0; x <= w; x += 2) {
-            const y = base + Math.sin(x / w * Math.PI * (1.4 + i * 0.5) + t * (0.25 + i * 0.07) + i * 1.3) * amp + Math.sin(x / w * Math.PI * 4.2 - t * 0.5 + i) * amp * 0.35;
-            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          const base = h * (0.34 + i * 0.1), amp = h * (0.06 + level * 0.12 + i * 0.012);
+          const height = h * (0.22 + level * 0.14);
+          const pts = [];
+          for (let x = -w * 0.05; x <= w * 1.05; x += w / 48) {
+            const y = base + Math.sin(x / w * Math.PI * (1.2 + i * 0.45) + t * (0.22 + i * 0.06) + i * 1.3) * amp + Math.sin(x / w * Math.PI * 3.6 - t * 0.4 + i) * amp * 0.3;
+            pts.push([x, y]);
           }
-          ctx.lineWidth = h * (0.16 + level * 0.12);
-          ctx.strokeStyle = `rgba(${col[0] | 0}, ${col[1] | 0}, ${col[2] | 0}, ${0.22 + level * 0.25})`;
-          ctx.stroke();
-          ctx.lineWidth = h * 0.035;
-          ctx.strokeStyle = `rgba(${Math.min(255, col[0] + 60) | 0}, ${Math.min(255, col[1] + 60) | 0}, ${Math.min(255, col[2] + 60) | 0}, ${0.25 + level * 0.3})`;
-          ctx.stroke();
-        }
-        // curtain rays
-        for (let i = 0; i < 14; i++) {
-          const x = ((i * 97.3 + t * 6 * (i % 2 ? 1 : -1)) % (w + 40)) - 20;
-          const col = auroraDisplayed[i % 3];
-          const g = ctx.createLinearGradient(0, h * 0.1, 0, h * 0.75);
-          const al = (0.05 + level * 0.1) * (0.5 + 0.5 * Math.sin(t * 1.3 + i));
-          g.addColorStop(0, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0)`);
-          g.addColorStop(0.5, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${al})`);
-          g.addColorStop(1, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0)`);
-          ctx.fillStyle = g;
-          ctx.fillRect(x, 0, 2 + (i % 3), h);
+          // curtain: a band that fades upward from the wave line
+          const g = ctx.createLinearGradient(0, base - height - amp, 0, base + amp);
+          g.addColorStop(0, rgba(col, 0));
+          g.addColorStop(0.75, rgba(col, 0.18 + level * 0.22));
+          g.addColorStop(1, rgba(lighten(col, 40), 0.32 + level * 0.3));
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1] - height);
+          for (const [x, y] of pts) ctx.lineTo(x, y - height * (0.7 + 0.3 * Math.sin(x / w * 7 + t * 0.6 + i)));
+          for (let j = pts.length - 1; j >= 0; j--) ctx.lineTo(pts[j][0], pts[j][1]);
+          ctx.closePath();
+          ctx.fillStyle = g; ctx.fill();
         }
       }
+
+      // 2) sound waves: thin, sharp lines that ripple with the music
+      const wv = $('np-waves');
+      if (wv && wv.width) {
+        const ctx = wv.getContext('2d'), w = wv.width, h = wv.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const lines = 5;
+        for (let i = 0; i < lines; i++) {
+          const col = auroraDisplayed[i % 3];
+          const mid = h * (0.62 + i * 0.045);
+          const amp = h * (0.012 + level * (0.05 + i * 0.012));
+          const freq = 1.6 + i * 0.55, speed = 0.55 + i * 0.18;
+          const step = Math.max(4, w / 160);
+          ctx.beginPath();
+          let px = 0, py = mid;
+          for (let x = 0; x <= w + step; x += step) {
+            const fade = Math.sin(Math.min(1, x / w) * Math.PI);   // calmer at the edges
+            const y = mid + fade * amp * (Math.sin(x / w * Math.PI * 2 * freq + t * speed + i * 0.9) + 0.35 * Math.sin(x / w * Math.PI * 2 * freq * 2.3 - t * speed * 1.7));
+            if (x === 0) ctx.moveTo(x, y); else ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+            px = x; py = y;
+          }
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, rgba(col, 0));
+          g.addColorStop(0.5, rgba(lighten(col, 50), 0.28 + level * 0.4 - i * 0.03));
+          g.addColorStop(1, rgba(col, 0));
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          ctx.strokeStyle = g;
+          ctx.globalAlpha = 0.18; ctx.lineWidth = 7 * dpr; ctx.stroke();   // soft glow
+          ctx.globalAlpha = 1; ctx.lineWidth = (1.2 + (i === 0 ? 0.8 : 0)) * dpr; ctx.stroke();
+        }
+      }
+
+      // 3) spectrum bars with falling peak caps
       const v = $('np-viz');
       if (v && v.width) {
         const ctx = v.getContext('2d'), w = v.width, h = v.height, n = 48;
         ctx.clearRect(0, 0, w, h);
-        const gap = w / n * 0.35, bw = w / n - gap;
+        const gap = w / n * 0.38, bw = w / n - gap;
         const c1 = auroraDisplayed[0], c2 = auroraDisplayed[1];
         for (let i = 0; i < n; i++) {
           const val = Math.min(1, vizBars[i] * 1.15);
-          const bh = Math.max(h * 0.05, val * h * 0.95);
+          vizPeaks[i] = Math.max(val, vizPeaks[i] - dt * 0.35);
+          const bh = Math.max(h * 0.05, val * h * 0.86);
           const k = i / n;
-          ctx.fillStyle = `rgba(${(c1[0] * (1 - k) + c2[0] * k) | 0}, ${(c1[1] * (1 - k) + c2[1] * k) | 0}, ${(c1[2] * (1 - k) + c2[2] * k) | 0}, ${0.35 + val * 0.6})`;
+          const col = [c1[0] * (1 - k) + c2[0] * k, c1[1] * (1 - k) + c2[1] * k, c1[2] * (1 - k) + c2[2] * k];
           const x = i * (bw + gap) + gap / 2, y = h - bh;
+          const g = ctx.createLinearGradient(0, y, 0, h);
+          g.addColorStop(0, rgba(lighten(col, 40), 0.55 + val * 0.45));
+          g.addColorStop(1, rgba(col, 0.15));
+          ctx.fillStyle = g;
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, Math.min(bw / 2, 4)); else ctx.rect(x, y, bw, bh);
+          if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, Math.min(bw / 2, 5)); else ctx.rect(x, y, bw, bh);
           ctx.fill();
+          const py = h - Math.max(h * 0.05, vizPeaks[i] * h * 0.86) - 4 * (window.devicePixelRatio || 1);
+          ctx.fillStyle = rgba(lighten(col, 70), 0.35 + vizPeaks[i] * 0.5);
+          ctx.fillRect(x, py, bw, Math.max(2, bw * 0.22));
         }
       }
     }
@@ -6320,6 +7746,7 @@
       initGames();
       initSfx();
       initPanic();
+      initFlags();
       initVideo();
       renderBotList();
       setChessMode('local');
