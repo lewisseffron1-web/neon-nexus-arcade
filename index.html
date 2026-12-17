@@ -1036,6 +1036,31 @@
     .admin-log { max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
     .announce-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 10px 12px 10px 16px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1a0f00; font-weight: 700; font-size: 13.5px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.7); }
     .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.15); flex: none; }
+    .announce-full { position: fixed; inset: 0; z-index: 2400; display: grid; place-items: center; padding: 16px; background: rgba(5,7,15,.55); backdrop-filter: blur(3px); animation: af-fade .25s ease-out; }
+    .af-card { width: min(880px, 92vw); min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 28px 34px; border-radius: 28px; background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box, linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa) border-box; border: 3px solid transparent; box-shadow: 0 30px 80px -20px rgba(0,0,0,.85), 0 0 60px -10px rgba(244,114,182,.45); animation: af-in .35s cubic-bezier(.2,1.4,.4,1); }
+    .af-eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #fbbf24; }
+    .af-text { font-size: clamp(24px, 3.8vw, 46px); line-height: 1.15; font-weight: 900; overflow-wrap: anywhere; color: #fff; }
+    .af-ok { font-size: 16px; padding: 12px 30px; border-radius: 14px; }
+    @keyframes af-fade { from { opacity: 0; } }
+    @keyframes af-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+    .rail-btn.site-off { display: none !important; }
+    .settings-card { width: min(100%, 980px); }
+    .set-cols { column-count: 2; column-gap: 34px; }
+    .set-cols > * { break-inside: avoid; }
+    @media (max-width: 760px) { .set-cols { column-count: 1; } }
+    .gate { position: fixed; inset: 0; z-index: 1900; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(4,6,14,.45); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px); animation: af-fade .3s ease-out; }
+    .gate-card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 26px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: 0 40px 100px -20px rgba(0,0,0,.85), 0 0 80px -30px var(--accent); animation: af-in .4s cubic-bezier(.2,1.3,.4,1); }
+    .gate-brand { display: flex; align-items: center; gap: 12px; }
+    .gate-logo { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-weight: 900; font-size: 22px; color: var(--accent-ink); background: linear-gradient(135deg, var(--accent), var(--accent-2)); flex: none; }
+    .gate-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+    .gate-look { width: 100%; justify-content: center; }
+    .showroom-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1800; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; background: rgba(15,20,40,.94); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-size: 13px; white-space: nowrap; max-width: 94vw; }
+    @media (max-width: 640px) { .showroom-bar { white-space: normal; border-radius: 16px; font-size: 12px; } }
+    body.showroom #section-admin, body.showroom .admin-only { display: none !important; }
+    .admin-switches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .admin-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .at-row.lb { grid-template-columns: 44px 1fr auto auto; }
     .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(5,7,15,.96); backdrop-filter: blur(8px); }
     .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
     .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgba(15,20,40,.92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
@@ -1155,7 +1180,7 @@
         <div class="panel hero">
           <div class="eyebrow" id="home-greeting">Good evening</div>
           <h2 style="margin-top:10px">Play, listen &amp; watch in <em>one nexus</em>.</h2>
-          <p>Thousands of games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
+          <p>Free open-source games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
             <button class="btn lg hidden" id="continue-btn" onclick="continueLast()"></button>
@@ -1206,7 +1231,7 @@
           <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('games')">
             <div class="tile-ico"><svg class="ico"><use href="#i-grid"/></svg></div>
             <div class="big">Games</div>
-            <div class="muted">Thousands of games across puzzle, racing, sports, shooting and more, playing right on this page.</div>
+            <div class="muted">Free, open-source puzzle, arcade and action games, hosted right here on Neon Nexus.</div>
             <div class="glow" style="background:#34d399"></div>
           </button>
           <button class="panel tile" style="grid-column: span 4" onclick="switchMainTab('music'); setLibTab('songs')">
@@ -1528,7 +1553,7 @@
           <div class="panel pad games-top">
             <form class="search" id="games-search-form" autocomplete="off">
               <svg class="ico"><use href="#i-search"/></svg>
-              <input id="games-search" class="field lg" type="search" placeholder="Search thousands of games…">
+              <input id="games-search" class="field lg" type="search" placeholder="Search games…">
             </form>
             <div class="chips-scroll" id="games-chips" style="padding:12px 0 0"></div>
           </div>
@@ -1867,11 +1892,12 @@
 
 <!-- Settings -->
 <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" onclick="if(event.target===this)closeSettings()">
-  <div class="modal-card">
+  <div class="modal-card settings-card">
     <div class="row between" style="margin-bottom:6px">
       <div><div class="h2" id="settings-title">Settings</div><div class="muted" style="font-size:12.5px">Make the nexus yours</div></div>
       <button class="btn icon" onclick="closeSettings()" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
+    <div class="set-cols">
     <div class="set-row"><div><div class="t">Colour theme</div><div class="d">Accent colours across the app</div></div>
       <select id="theme-selector" class="field" onchange="changeTheme(this.value)">
         <option value="aurora">Aurora</option><option value="cyberpunk">Cyberpunk</option><option value="midnight">Midnight</option>
@@ -1908,6 +1934,7 @@
     <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
     <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
+    </div>
     <div class="row between" style="margin-top:14px">
       <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b> · <button class="link-btn" onclick="openAdminLogin()">Admin</button></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
@@ -1951,7 +1978,7 @@
     </div>
   </div>
 </div>
-<div id="admin-login-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
+<div id="admin-login-modal" class="modal hidden" style="z-index:2600" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="width:min(100%,380px)">
     <div class="row between" style="margin-bottom:10px"><div class="h2">🛡️ Admin sign-in</div><button class="btn icon" onclick="$('admin-login-modal').classList.add('hidden')" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <form class="stack-sm" id="admin-login-form" autocomplete="off">
@@ -1969,6 +1996,19 @@
     <div class="muted" id="spec-status" style="font-size:12px;text-align:center;margin-top:10px"></div>
   </div>
 </div>
+<div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
+<div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <div class="gate-brand"><div class="gate-logo">N</div><div><div class="h2" id="gate-title">Welcome to Neon Nexus</div><div class="muted" style="font-size:12.5px">Log in or create an account to play</div></div></div>
+    <div id="gate-form"></div>
+    <div class="gate-or"><span>or</span></div>
+    <button class="btn gate-look" onclick="enterShowroom()">👀 Just look around (showroom)</button>
+    <div class="muted" style="font-size:11.5px;text-align:center">In the showroom you can see everything, but you can't play, listen or press anything.</div>
+    <div style="text-align:center"><button class="link-btn" style="font-size:11.5px" onclick="openAdminLogin()">Admin</button></div>
+  </div>
+</div>
+<div id="showroom-bar" class="showroom-bar hidden"><span>👀 <b>Showroom</b>: you can look around, but you can't play anything.</span><button class="btn primary sm" onclick="openGate()">Log in or sign up</button></div>
+<div id="admin-msg" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="admin-msg-text"><div class="af-card"><div class="af-eyebrow">💬 Message from the admin</div><div class="af-text" id="admin-msg-text"></div><button class="btn primary af-ok" id="admin-msg-ok" onclick="$('admin-msg').classList.add('hidden')">OK</button></div></div>
 <div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
 <div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
 <div id="watched-badge" class="watched-badge hidden" title="The site admin is watching this online game">👁 An admin is watching this game</div>
@@ -2144,7 +2184,7 @@
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
-      games:  ['Games', 'Thousands of games that play right here'],
+      games:  ['Games', 'Free open-source games, hosted on this site'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
       admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
@@ -2156,6 +2196,7 @@
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
+      if (typeof siteOff !== 'undefined' && siteOff[tab]) { showToast('That part of the site is switched off right now.'); tab = 'home'; }
       const changed = tab !== currentTab;
       currentTab = tab;
       Object.keys(TAB_META).forEach(t => {
@@ -5221,59 +5262,55 @@
       window.addEventListener('keyup', e => { Pong.keys[e.key.toLowerCase()] = false; });
       Pong.setMode('cpu');
     }
-
     /* =========================================================
-       5c. GAMES CATALOGUE: thousands of HTML5 games licensed for embedding (GameMonetize publisher feed)
+       5c. GAMES: free, open-source browser games hosted on this site (oss/<game>/).
+       Each runs in a sandboxed frame with no access to the site's logins or storage.
+       Their saves are kept here, per game, through postMessage.
     ========================================================= */
-    const GAME_CATS = ['All', 'Puzzle', 'Hypercasual', 'Arcade', 'Adventure', 'Racing', 'Shooting', 'Sports', 'Girls', 'Clicker', 'Action', 'Stickman', '3D', 'Multiplayer', 'Boys', 'Cooking', 'Soccer'];
-    const Games = { cat: 'All', q: '', page: 1, per: 48, total: 0, list: [], loading: false, error: '', current: null, local: null, reqId: 0 };
-    function gameRecent() { return store.json('nx_games_recent', []); }
-    function gameFavs() { return store.json('nx_games_favs', []); }
+    const OSS_GAMES = [
+      { id: '2048', title: '2048', cat: 'Puzzle', entry: 'index.html', by: 'Gabriele Cirulli', lic: 'MIT', src: 'https://github.com/gabrielecirulli/2048', desc: 'Slide the numbered tiles and join matching ones to reach the 2048 tile.', how: 'Arrow keys or swipe to slide every tile.' },
+      { id: 'hextris', title: 'Hextris', cat: 'Puzzle', entry: 'index.html', by: 'Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang', lic: 'GPL-3.0', src: 'https://github.com/Hextris/hextris', desc: 'Spin the hexagon to stack falling blocks into groups of the same colour.', how: 'Left and right arrows (or tap the sides) to rotate.' },
+      { id: 'clumsy-bird', title: 'Clumsy Bird', cat: 'Arcade', entry: 'index.html', by: 'Ellison Leão', lic: 'GPL-3.0', src: 'https://github.com/ellisonleao/clumsy-bird', desc: 'Flap through the gaps without hitting anything.', how: 'Click, tap or press Space to flap.' },
+      { id: 'avabranch', title: 'Avabranch', cat: 'Arcade', entry: 'index.html', by: 'Zolmeister', lic: 'MIT', src: 'https://github.com/Zolmeister/avabranch', desc: 'Steer your growing line between the falling blocks, and branch to survive.', how: 'Enter to start, left/right arrows to steer, Space to branch.' },
+      { id: 'pond', title: 'The Pond', cat: 'Arcade', entry: 'index.html', by: 'Zolmeister', lic: 'GPL-3.0', src: 'https://github.com/Zolmeister/pond', desc: 'A calm, relaxing game: swim around the pond, eat and grow.', how: 'Move with the mouse or your finger.' },
+      { id: 'zop', title: 'Zop', cat: 'Puzzle', entry: 'index.html', by: 'Zolmeister', lic: 'MIT', src: 'https://github.com/Zolmeister/zop', desc: 'Connect dots of the same colour to clear them. Make a loop to clear them all.', how: 'Drag across neighbouring dots of one colour.' },
+      { id: 'alien-invasion', title: 'Alien Invasion', cat: 'Arcade', entry: 'index.html', by: 'Pascal Rettig (Cykod)', lic: 'GPL / MIT', src: 'https://github.com/cykod/AlienInvasion', desc: 'Shoot down the waves of alien ships before they get you.', how: 'Arrow keys to move, Space to fire.' },
+      { id: 'particle-clicker', title: 'Particle Clicker', cat: 'Clicker', entry: 'index.html', by: 'Igor Babuschkin, Kevin Dungs, Tadej Novak and Gabor Biro', lic: 'MIT', src: 'https://github.com/particle-clicker/particle-clicker', desc: 'Click the detector to collect data, hire researchers and discover real particle physics.', how: 'Click the detector, then spend data on research and upgrades.' },
+      { id: 'astray', title: 'Astray', cat: '3D', entry: 'index.html', by: 'Rye Terrell', lic: 'Public domain (Unlicense)', src: 'https://github.com/wwwtyro/Astray', desc: 'Roll a ball out of a 3D maze. Each level gets bigger.', how: 'Arrow keys to roll. Hold I for help.' },
+      { id: 'the-house', title: 'The House', cat: 'Adventure', entry: '', by: 'Artur Kot', lic: 'MIT', src: 'https://github.com/arturkot/the-house-game', desc: 'A spooky point-and-click puzzle: you’re in a strange house. Can you find the way out?', how: 'Click around each room to explore and use things.' },
+      { id: 'coil', title: 'Coil', cat: 'Arcade', entry: 'index.html', by: 'Hakim El Hattab', lic: 'MIT', src: 'https://github.com/leereilly/Coil', desc: 'Wrap your trail around the enemies to destroy them before they hatch.', how: 'Move with the mouse. Circle enemies with your trail.' },
+      { id: 'shape', title: 'Shape Experiment', cat: 'Puzzle', entry: 'index.html', by: 'Max Irwin', lic: 'MIT', src: 'https://github.com/binarymax/shape', desc: 'A reflex test: identify each shape as fast as you can.', how: 'Click Begin, then pick the matching shape.' },
+      { id: 'save-the-forest', title: 'Save the Forest', cat: 'Arcade', entry: 'index.html', by: 'Varun Malhotra', lic: 'MIT', src: 'https://github.com/softvar/save-the-forest', desc: 'Fly your magical water tank over the forest and put out the fires.', how: 'The game shows its controls when it starts.' },
+      { id: 'beatrix', title: 'Beatrix', cat: 'Puzzle', entry: 'index.html', by: 'Cong Xu', lic: 'MIT', src: 'https://github.com/cxong/Beatrix', desc: 'A music puzzle: arrange the drums to catch the beats and play the right rhythm.', how: 'The game shows its controls when it starts.' },
+      { id: 'drunken-viking', title: 'Drunken Viking', cat: 'Puzzle', entry: 'index.html', by: 'Cong Xu', lic: 'MIT', src: 'https://github.com/cxong/DrunkenViking', desc: 'Retrace your viking’s drunken rampage in reverse time.', how: 'Arrow keys to move.' },
+      { id: 'swap', title: 'Swap', cat: 'Puzzle', entry: 'index.html', by: 'Noah Moroze', lic: 'CC BY-SA 4.0', src: 'https://github.com/nmoroze/swap', desc: 'A tile puzzle where you switch which character you control to reach the goal. 25 levels.', how: 'The game shows its controls when it starts.' },
+      { id: 'parity', title: 'Parity', cat: 'Puzzle', entry: 'index.html', by: 'Abe Fehr', lic: 'MIT', src: 'https://github.com/abejfehr/parity', desc: 'A numbers puzzle: make every number on the 3×3 board the same.', how: 'The game shows its controls when it starts.' },
+      { id: 'sudoku', title: 'Sudoku', cat: 'Puzzle', entry: 'sudoku.html', by: 'Thomas Baruchel', lic: 'MIT', src: 'https://github.com/baruchel/sudoku-js', desc: 'Clean, classic sudoku with new puzzles every game.', how: 'Pick a square and type a number from 1 to 9.' },
+      { id: 'orbium', title: 'Orbium', cat: 'Puzzle', entry: 'index.html', by: 'Björn Nilsson', lic: 'GPL-2.0', src: 'https://github.com/bni/orbium', desc: 'Spin the wheels to fill each one with marbles of a single colour.', how: 'The game shows its controls when it starts.' },
+      { id: 'matching-pairs', title: 'Matching Pairs', cat: 'Puzzle', entry: 'index.html', by: 'Sandeep Nambiar', lic: 'MIT', src: 'https://github.com/gamedolphin/matching-pairs', desc: 'Flip the cards and find all the matching pairs.', how: 'Click two cards to turn them over.' },
+      { id: 'follow-me', title: 'Follow Me!', cat: 'Puzzle', entry: 'index.html', by: 'gamedolphin', lic: 'MIT', src: 'https://github.com/gamedolphin/follow_me_JavaScript_simon_clone', desc: 'A memory game: watch the colour pattern, then repeat it.', how: 'Double-tap to start, then click the colours in order.' },
+      { id: 'onslaught-arena', title: 'Onslaught! Arena', cat: 'Action', entry: 'index.html', by: 'Lost Decade Games', lic: 'GPL', src: 'https://github.com/lostdecade/onslaught_arena', desc: 'Fight off hordes of classic medieval monsters in a fast arcade arena.', how: 'The game shows its controls when it starts.' },
+      { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
+    ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '' }));
+    const OSS_BY_ID = Object.fromEntries(OSS_GAMES.map(g => [g.id, g]));
+    const GAME_CATS = ['All', ...[...new Set(OSS_GAMES.map(g => g.cat))]];
+    const Games = { cat: 'All', q: '', total: 0, list: [], current: null };
+    // only keep games that still exist (older saves may list games from the old catalogue)
+    const keepOss = list => list.map(g => OSS_BY_ID[g && g.id]).filter(Boolean);
+    function gameRecent() { return keepOss(store.json('nx_games_recent', [])); }
+    function gameFavs() { return keepOss(store.json('nx_games_favs', [])); }
     function gameIsFav(id) { return gameFavs().some(g => g.id === id); }
 
-    // Same shaping as the server, for when the page runs without it (the downloaded copy).
-    function slimFeedGame(g) {
-      const dec = s => { const t = document.createElement('textarea'); t.innerHTML = String(s || ''); return t.value.replace(/[#*_`]{1,6}\s?/g, '').replace(/\s+/g, ' ').trim(); };
-      if (!/^https:\/\/html5\.gamemonetize\.(co|com)\//.test(g.url || '')) return null;
-      return { id: String(g.id), title: dec(g.title), cat: dec(g.category) || 'Other', tags: dec(g.tags), desc: dec(g.description).slice(0, 400), how: dec(g.instructions).slice(0, 300), url: g.url, thumb: /^https:\/\//.test(g.thumb || '') ? g.thumb : '', w: parseInt(g.width, 10) || 800, h: parseInt(g.height, 10) || 600 };
-    }
-    async function gamesFetch(params) {
-      if (serverAvailable) {
-        try {
-          const d = await fetchJson('/api/games?' + new URLSearchParams(params), 25000);
-          if (d && d.ok) return d;
-        } catch (e) { /* fall back to the public feed */ }
-      }
-      if (!Games.local) {
-        const raw = await fetchJson('https://gamemonetize.com/feed.php?format=0&page=1', 30000);
-        Games.local = (raw || []).map(slimFeedGame).filter(Boolean);
-      }
-      let list = Games.local;
-      if (params.cat && params.cat !== 'All') list = list.filter(g => g.cat === params.cat);
-      if (params.q) { const words = params.q.toLowerCase().split(/\s+/); list = list.filter(g => { const h = (g.title + ' ' + g.tags + ' ' + g.cat).toLowerCase(); return words.every(w => h.includes(w)); }); }
-      const page = params.page || 1, per = params.per || 48;
-      return { ok: true, total: list.length, games: list.slice((page - 1) * per, page * per) };
-    }
-    async function loadGames(reset = true) {
-      const id = ++Games.reqId;
-      if (reset) { Games.page = 1; Games.list = []; }
-      Games.loading = true; Games.error = '';
-      renderGames();
-      try {
-        const d = await gamesFetch({ cat: Games.cat, q: Games.q, page: Games.page, per: Games.per });
-        if (id !== Games.reqId) return;
-        Games.total = d.total; Games.list = Games.list.concat(d.games || []);
-      } catch (e) {
-        if (id !== Games.reqId) return;
-        Games.error = e.message || 'unavailable';
-      }
-      Games.loading = false;
+    function loadGames() {
+      let list = OSS_GAMES;
+      if (Games.cat !== 'All') list = list.filter(g => g.cat === Games.cat);
+      if (Games.q) { const words = Games.q.toLowerCase().split(/\s+/); list = list.filter(g => { const h = (g.title + ' ' + g.cat + ' ' + g.desc + ' ' + g.by).toLowerCase(); return words.every(w => h.includes(w)); }); }
+      Games.list = list; Games.total = list.length;
       renderGames();
     }
-    function gamesMore() { Games.page++; loadGames(false); }
     function gameTileHtml(g, from) {
       return `<button class="game-tile" onclick="openGame('${from}', '${escapeHtml(g.id)}')" title="${escapeHtml(g.title)}">
-        <span class="gt-img">${g.thumb ? `<img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
+        <span class="gt-img"><img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" onerror="this.remove()"><span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
         <span class="gt-meta"><span class="gt-title truncate">${escapeHtml(g.title)}</span><span class="gt-cat">${escapeHtml(g.cat)}</span></span>
       </button>`;
     }
@@ -5282,8 +5319,7 @@
       const box = $('games-browse'); if (!box) return;
       $('games-chips').innerHTML = GAME_CATS.map(c => `<button class="chip ${Games.cat === c ? 'active' : ''}" onclick="setGameCat('${c}')">${c === 'All' ? 'All games' : c}</button>`).join('');
       let html = '';
-      const browsingHome = Games.cat === 'All' && !Games.q;
-      if (browsingHome) {
+      if (Games.cat === 'All' && !Games.q) {
         const recent = gameRecent(), favs = gameFavs();
         gameSources.recent = recent; gameSources.favs = favs;
         if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
@@ -5291,49 +5327,54 @@
       }
       gameSources.list = Games.list;
       const heading = Games.q ? `Results for “${escapeHtml(Games.q)}”` : Games.cat === 'All' ? 'All games' : escapeHtml(Games.cat) + ' games';
-      html += `<div class="row between games-row-head"><div class="h2">${heading}</div><span class="muted mono" style="font-size:12px">${Games.total ? Games.total.toLocaleString() + ' games' : ''}</span></div>`;
-      if (Games.error && !Games.list.length) html += `<div class="empty">Couldn't load the game catalogue (${escapeHtml(Games.error)}).<br><button class="btn sm" style="margin-top:10px" onclick="loadGames()">Try again</button></div>`;
-      else if (!Games.list.length && Games.loading) html += `<div class="games-grid">${Array.from({ length: 12 }, () => '<div class="game-tile skeleton"><span class="gt-img"></span><span class="gt-meta"><span class="sk-line"></span></span></div>').join('')}</div>`;
-      else if (!Games.list.length) html += `<div class="empty">No games match that. Try another word.</div>`;
-      else {
-        html += `<div class="games-grid">${Games.list.map(g => gameTileHtml(g, 'list')).join('')}</div>`;
-        if (Games.list.length < Games.total) html += `<div class="row" style="justify-content:center;margin-top:18px"><button class="btn" onclick="gamesMore()" ${Games.loading ? 'disabled' : ''}>${Games.loading ? '<span class="spinner" style="width:14px;height:14px"></span>Loading…' : 'Load more games'}</button></div>`;
-      }
+      html += `<div class="row between games-row-head"><div class="h2">${heading}</div><span class="muted mono" style="font-size:12px">${Games.total} game${Games.total === 1 ? '' : 's'}</span></div>`;
+      html += Games.list.length ? `<div class="games-grid">${Games.list.map(g => gameTileHtml(g, 'list')).join('')}</div>` : `<div class="empty">No games match that. Try another word.</div>`;
+      html += `<div class="muted" style="font-size:12px;text-align:center;margin-top:18px">Every game here is free, open-source software, hosted on this site. Credits and licences are on each game’s page.</div>`;
       box.innerHTML = html;
     }
     function setGameCat(c) { Games.cat = c; loadGames(); }
     function openGame(from, id) {
-      const g = (gameSources[from] || []).find(x => x.id === id);
+      const g = (gameSources[from] || []).find(x => x.id === id) || OSS_BY_ID[id];
       if (g) playGame(g);
     }
+    // per-game saves, kept in this browser (and synced with the account like other settings)
+    const ossSaveKey = id => 'nx_oss_' + id;
+    function ossSaved(id) { try { return JSON.parse(localStorage.getItem(ossSaveKey(id)) || '{}') || {}; } catch (e) { return {}; } }
+    window.addEventListener('message', e => {
+      const g = Games.current, f = $('gv-stage') && $('gv-stage').querySelector('iframe');
+      if (!g || !f || e.source !== f.contentWindow || !e.data || e.data.nxOss !== g.id || typeof e.data.data !== 'object') return;
+      try { const s = JSON.stringify(e.data.data); if (s.length < 60000) localStorage.setItem(ossSaveKey(g.id), s); } catch (err) {}
+    });
     function playGame(g) {
+      g = OSS_BY_ID[g.id] || g;
       Games.current = g;
-      const recent = gameRecent().filter(x => x.id !== g.id); recent.unshift(g); store.setJson('nx_games_recent', recent.slice(0, 24));
+      const recent = gameRecent().filter(x => x.id !== g.id); recent.unshift(g); store.setJson('nx_games_recent', recent.slice(0, 24).map(x => ({ id: x.id })));
       $('games-browse-wrap').classList.add('hidden');
       $('game-view').classList.remove('hidden');
       $('gv-title').textContent = g.title;
       $('gv-cat').textContent = g.cat;
-      $('gv-desc').textContent = g.desc || 'No description.';
+      $('gv-desc').innerHTML = `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made by ${escapeHtml(g.by)} · ${escapeHtml(g.lic)} licence · <a href="${escapeHtml(g.src)}" target="_blank" rel="noopener noreferrer">source code</a></span>`;
       $('gv-how').textContent = g.how || 'Follow the instructions inside the game.';
       $('gv-how-wrap').classList.toggle('hidden', !g.how);
       updateGameFavBtn();
       const stage = $('gv-stage');
-      stage.style.setProperty('--ar', (g.w || 800) + ' / ' + (g.h || 600));
-      stage.style.setProperty('--arn', ((g.w || 800) / (g.h || 600)).toFixed(4));
+      stage.style.setProperty('--ar', g.w + ' / ' + g.h);
+      stage.style.setProperty('--arn', (g.w / g.h).toFixed(4));
       stage.innerHTML = `<div class="gv-loading"><span class="spinner"></span><span>Loading ${escapeHtml(g.title)}…</span></div>`;
       const f = document.createElement('iframe');
-      f.src = g.url;
+      const saved = ossSaved(g.id);
+      f.src = g.url + (Object.keys(saved).length ? '#nxs=' + encodeURIComponent(JSON.stringify(saved)) : '');
       f.title = g.title;
-      f.allow = 'autoplay; fullscreen; gamepad; accelerometer; gyroscope';
+      f.allow = 'autoplay; fullscreen; gamepad';
       f.setAttribute('allowfullscreen', '');
-      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms');
-      f.setAttribute('referrerpolicy', 'origin');
+      // no allow-same-origin: the game can't see this site's storage or logins
+      f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
+      f.setAttribute('referrerpolicy', 'no-referrer');
       f.onload = () => { stage.querySelector('.gv-loading')?.remove(); try { f.focus(); } catch (e) {} };
       stage.appendChild(f);
-      // more like this
-      const more = Games.list.filter(x => x.cat === g.cat && x.id !== g.id).slice(0, 8);
+      const more = OSS_GAMES.filter(x => x.cat === g.cat && x.id !== g.id).slice(0, 8);
       gameSources.more = more;
-      $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the catalogue for more.</div>';
+      $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the games for more.</div>';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function closeGame() {
@@ -5356,13 +5397,13 @@
       let favs = gameFavs();
       if (favs.some(x => x.id === g.id)) { favs = favs.filter(x => x.id !== g.id); showToast('Removed from favourites'); }
       else { favs.unshift(g); showToast('Added to favourites'); }
-      store.setJson('nx_games_favs', favs.slice(0, 100));
+      store.setJson('nx_games_favs', favs.slice(0, 100).map(x => ({ id: x.id })));
       updateGameFavBtn();
     }
     function updateGameFavBtn() { const b = $('gv-fav'); if (b && Games.current) b.classList.toggle('on', gameIsFav(Games.current.id)); }
     function initGames() {
       let t;
-      $('games-search').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { Games.q = e.target.value.trim(); loadGames(); }, 350); });
+      $('games-search').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { Games.q = e.target.value.trim(); loadGames(); }, 200); });
       $('games-search-form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); Games.q = $('games-search').value.trim(); loadGames(); });
     }
     let gamesStarted = false;
@@ -8957,7 +8998,7 @@
     ========================================================= */
     const Auth = {
       get() { return store.json('nx_auth', null); },
-      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} },
+      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} if (typeof onAuthChange === 'function') onAuthChange(); },
       device() { let d = store.get('nx_device', ''); if (!/^[a-f0-9]{16,32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('nx_device', d); } catch (e) {} } return d; }
     };
     async function api(path, opts = {}) {
@@ -9134,7 +9175,7 @@
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
         const su = authMode === 'signup';
-        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
+        const formHtml = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
           <form class="stack-sm" onsubmit="event.preventDefault(); doAuth()" autocomplete="on">
             <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
             <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
@@ -9145,6 +9186,9 @@
             <div class="muted" style="font-size:11.5px">No email needed. Don't use a password you use anywhere else. It's stored scrambled (hashed), and nobody can see it.</div>
             <div id="auth-msg" style="font-size:12.5px;color:var(--bad)"></div>
           </form>`;
+        const gate = $('gate'), inGate = gate && !gate.classList.contains('hidden');
+        if (inGate) { $('gate-form').innerHTML = formHtml; acc.innerHTML = '<div class="muted">Log in using the box in the middle of the screen.</div>'; }
+        else { $('gate-form').innerHTML = ''; acc.innerHTML = inShowroom() ? '<div class="muted">You\u2019re in the showroom. <button class="link-btn" onclick="openGate()">Log in or create an account</button> to play.</div>' : formHtml; }
         if (su) loadAuthChallenge();
       }
       $('profile-ach').innerHTML = ACHIEVEMENTS.map(x => { const ok = x.ok(s); return `<div class="ach ${ok ? 'on' : ''}" title="${escapeHtml(x.desc)}"><span class="ach-e">${ok ? x.e : '🔒'}</span><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.desc)}</small></div>`; }).join('');
@@ -9176,7 +9220,7 @@
     }
     async function signOut() {
       try { await api('/api/account/logout', { method: 'POST' }); } catch (e) {}
-      Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
+      authMode = 'login'; Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
     }
     function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
@@ -9518,7 +9562,7 @@
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
         const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
-        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); }
+        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); if (j.cmds) handleAdminCmds(j.cmds); }
       } catch (e) {}
     }
     async function toggleOnline() {
@@ -9546,7 +9590,7 @@
     ========================================================= */
     const AdminAuth = {
       get() { try { const a = JSON.parse(sessionStorage.getItem('nx_admin') || 'null'); return a && a.exp > Date.now() ? a.token : null; } catch (e) { return null; } },
-      set(token) { try { token ? sessionStorage.setItem('nx_admin', JSON.stringify({ token, exp: Date.now() + 12 * 3600 * 1000 })) : sessionStorage.removeItem('nx_admin'); } catch (e) {} applyAdminUi(); }
+      set(token) { try { token ? sessionStorage.setItem('nx_admin', JSON.stringify({ token, exp: Date.now() + 12 * 3600 * 1000 })) : sessionStorage.removeItem('nx_admin'); } catch (e) {} applyAdminUi(); if (typeof onAuthChange === 'function') onAuthChange(); }
     };
     async function adminApi(path, body) {
       const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': AdminAuth.get() || '' }, body: body ? JSON.stringify(body) : undefined });
@@ -9585,6 +9629,8 @@
     async function loadAdmin(quiet) {
       try { adminData = await adminApi('overview'); }
       catch (e) { if (!quiet) $('admin-body').innerHTML = `<div class="panel pad empty">${escapeHtml(e.message)}</div>`; return; }
+      const ae = document.activeElement;
+      if (quiet && ae && $('admin-body').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox') return;
       const d = adminData, s = d.server;
       const up = Math.floor(s.uptime / 1000);
       const maxV = Math.max(1, ...d.stats.map(x => x.visitors));
@@ -9604,8 +9650,9 @@
               <button class="btn" onclick="adminRestart()">🔄 Restart server</button>
               <button class="btn ${d.status.maintenance ? 'primary' : ''}" onclick="adminMaintenance(${!d.status.maintenance})">🚧 Maintenance ${d.status.maintenance ? 'ON (turn off)' : 'off'}</button>
             </div>
-            <div class="eyebrow" style="margin-top:6px">Announcement banner</div>
-            <div class="row wrap"><input id="admin-announce" class="field" maxlength="200" placeholder="Message shown at the top for everyone" value="${escapeHtml(d.status.announceUntil > Date.now() ? d.status.announce : '')}" style="flex:1;min-width:200px">
+            <div class="eyebrow" style="margin-top:6px">Announcement</div>
+            <div class="row wrap"><input id="admin-announce" class="field" maxlength="200" placeholder="Message for everyone on the site" value="${escapeHtml(d.status.announceUntil > Date.now() ? d.status.announce : '')}" style="flex:1;min-width:200px">
+              <select id="admin-announce-style" class="field" style="width:auto"><option value="full" selected>Full screen</option><option value="bar">Small banner</option></select>
               <select id="admin-announce-min" class="field" style="width:auto"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option></select>
               <button class="btn primary" onclick="adminAnnounce()">Send</button><button class="btn ghost" onclick="$('admin-announce').value='';adminAnnounce()">Clear</button></div>
           </div>
@@ -9617,15 +9664,16 @@
         </div>
         <div class="panel pad stack">
           <div class="h2">🟢 Online now <span class="muted" style="font-size:13px">(${d.people.length})</span></div>
-          <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
+          <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row wrap" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminMessage(${i})">💬 Message</button><button class="btn sm" onclick="adminSend(${i}, 'reload')" title="Reloads their page">🔄 Refresh</button><button class="btn sm" onclick="adminSend(${i}, 'home')" title="Takes them to the home page">🏠 Home</button><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
         </div>
         <div class="panel pad stack">
-          <div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>
+          <div class="row between"><div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>${d.rooms.length ? '<button class="btn sm" onclick="adminCloseAll()">Close all games</button>' : ''}</div>
           <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button><button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
         </div>
         <div class="admin-grid">
           <div class="panel pad stack">
             <div class="h2">👤 Accounts <span class="muted" style="font-size:13px">(${d.accounts})</span></div>
+            <div class="row wrap"><button class="btn sm ghost" onclick="adminDownloadAccounts()">⬇️ Download accounts list (CSV)</button></div>
             <form class="row" onsubmit="event.preventDefault(); adminLookup($('admin-find').value)"><input id="admin-find" class="field" placeholder="Find an account by username" style="flex:1"><button class="btn">Find</button></form>
             <div id="admin-user-card"></div>
             <div class="eyebrow">Newest</div>
@@ -9638,8 +9686,71 @@
             <div class="eyebrow" style="margin-top:6px">Admin activity</div>
             <div class="admin-log">${d.log.map(l => `<div><span class="muted mono">${new Date(l.at).toLocaleTimeString()}</span> ${escapeHtml(l.what)}</div>`).join('') || '<span class="muted">Nothing yet.</span>'}</div>
           </div>
+        </div>
+        <div class="admin-grid">
+          <div class="panel pad stack">
+            <div class="h2">🎛️ Site switches</div>
+            <div class="muted" style="font-size:12.5px">Turn parts of the site off for everyone except you. Changes reach people within 30 seconds.</div>
+            <div class="admin-switches">${ADMIN_TABS.map(([t, l]) => `<label class="admin-sw"><span class="switch"><input type="checkbox" data-sw="${t}" ${(d.status.off || {})[t] ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>${l}</label>`).join('')}</div>
+            <div class="admin-switches">
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-signups" ${d.status.signupsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New sign-ups</label>
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-online" ${d.status.onlineOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>Online play</label>
+            </div>
+            <div class="eyebrow" style="margin-top:6px">Blocked words in names</div>
+            <div class="muted" style="font-size:12.5px">New accounts can't use these, and people with them in their name show as "Guest" in the online list. One per line or comma-separated.</div>
+            <textarea id="admin-words" class="field" rows="3" style="height:auto;padding:10px;resize:vertical" placeholder="e.g. rude, words">${escapeHtml((d.status.words || []).join(', '))}</textarea>
+            <div class="row"><button class="btn" onclick="adminSaveWords()">Save blocked words</button></div>
+          </div>
+          <div class="panel pad stack">
+            <div class="h2">🏆 Leaderboards</div>
+            <div class="row wrap"><select id="admin-lb-view" class="field" style="width:auto;flex:1" onchange="adminShowBoard()">${d.boards.map(b => `<option value="${b.key}" ${b.key === adminBoard ? 'selected' : ''}>${escapeHtml(b.label)}${b.daily ? ' (today)' : ''}</option>`).join('')}</select><button class="btn" style="color:var(--bad)" onclick="adminResetBoard()">Reset this board</button></div>
+            <div id="admin-lb-list" class="admin-table"><div class="empty"><span class="spinner"></span></div></div>
+          </div>
         </div>`;
       if (lastLookup) adminLookup(lastLookup, true);
+      adminShowBoard();
+    }
+    const ADMIN_TABS = [['chess', '♟️ Chess'], ['arcade', '🕹️ Arcade'], ['games', '🎮 Games'], ['radar', '📡 Radar'], ['world', '🌍 World'], ['music', '🎵 Music'], ['video', '📺 Video'], ['sounds', '🔊 Sounds']];
+    let adminBoard = 'radar';
+    function adminMessage(i) {
+      const p = adminData.people[i]; if (!p) return;
+      const text = prompt(`Message to ${p.name}. It pops up big in the middle of their screen:`, '');
+      if (!text || !text.trim()) return;
+      adminDo('send', { device: p.device, type: 'msg', text }, `Sent. ${p.name} will see it within 30 seconds.`);
+    }
+    function adminSend(i, type) {
+      const p = adminData.people[i]; if (!p) return;
+      if (type === 'reload' && !confirm(`Refresh ${p.name}'s page?`)) return;
+      adminDo('send', { device: p.device, type }, type === 'reload' ? `${p.name}'s page will refresh within 30 seconds` : `${p.name} goes to the home page within 30 seconds`);
+    }
+    function adminCloseAll() { if (confirm('Close every online game that is running now?')) adminDo('close-all', {}, 'Closed all online games'); }
+    function adminSaveSwitches() {
+      const off = {}; document.querySelectorAll('[data-sw]').forEach(el => { if (!el.checked) off[el.dataset.sw] = true; });
+      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked }, 'Site switches saved');
+    }
+    async function adminSaveWords() { const j = await adminDo('words', { words: $('admin-words').value }); if (j) showToast(`Saved ${j.count} blocked word${j.count === 1 ? '' : 's'}`); }
+    async function adminSignOutUser(name) { const j = await adminDo('signout-user', { name }); if (j) showToast(`Signed ${name} out on ${j.count} device${j.count === 1 ? '' : 's'}`); }
+    async function adminShowBoard() {
+      const sel = $('admin-lb-view'), box = $('admin-lb-list'); if (!sel || !box) return;
+      adminBoard = sel.value;
+      try {
+        const j = await fetchJson('/api/leaderboard?board=' + encodeURIComponent(adminBoard) + '&day=' + radarDay(), 6000);
+        box.innerHTML = j.top.length ? j.top.map(r => `<div class="at-row lb"><span class="mono muted">#${r.rank}</span><b>${escapeHtml(r.name)}</b><span class="mono">${escapeHtml(String(r.value))}</span><span style="text-align:right"><button class="btn sm" data-n="${escapeHtml(r.name)}" onclick="adminLbRemoveFrom(this.dataset.n)">Remove</button></span></div>`).join('') : '<div class="empty">Nobody on this board yet.</div>';
+      } catch (e) { box.innerHTML = '<div class="empty">Couldn’t load this board.</div>'; }
+    }
+    function adminLbRemoveFrom(name) { if (confirm(`Remove ${name} from this leaderboard?`)) adminDo('lb-remove', { board: adminBoard, name, day: radarDay() }, `Removed ${name}`); }
+    function adminResetBoard() {
+      const label = $('admin-lb-view').selectedOptions[0].textContent;
+      if (confirm(`Wipe every score on ${label}? This can't be undone.`)) adminDo('lb-reset', { board: adminBoard, day: radarDay() }, `Reset ${label}`);
+    }
+    async function adminDownloadAccounts() {
+      try {
+        const r = await fetch('/api/admin/accounts.csv', { headers: { 'X-Admin-Token': AdminAuth.get() || '' } });
+        if (!r.ok) throw new Error('error ' + r.status);
+        const url = URL.createObjectURL(await r.blob());
+        const a = document.createElement('a'); a.href = url; a.download = 'nexus-accounts.csv'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) { showToast('Couldn’t download the list: ' + e.message); }
     }
     let lastLookup = '';
     async function adminLookup(name, quiet) {
@@ -9654,6 +9765,7 @@
           <div class="row wrap"><button class="btn sm" onclick="adminResetPw('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Reset password</button>
           ${u.banned ? `<button class="btn sm" onclick="adminUnban({kind:'user', value:'${escapeHtml(u.name.toLowerCase()).replace(/'/g, '&#39;')}'})">Unban</button>` : `<button class="btn sm" onclick="adminBanPrompt('user', '${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Ban</button>`}
           <select id="admin-lb-board" class="field" style="width:auto;height:32px;font-size:12.5px">${LB_BOARDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" onclick="adminLbRemove('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Remove from board</button>
+          <button class="btn sm" onclick="adminSignOutUser('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Sign out everywhere</button>
           <button class="btn sm" style="color:var(--bad)" onclick="adminDelete('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Delete account</button></div></div>`;
       } catch (e) { if (!quiet) card.innerHTML = `<div class="muted" style="font-size:12.5px">${escapeHtml(e.message)}</div>`; }
     }
@@ -9675,7 +9787,11 @@
     function adminDelete(name) { if (confirm(`Delete the account ${name} and all its saved progress? This can't be undone.`)) { lastLookup = ''; adminDo('delete-user', { name }, 'Deleted ' + name); } }
     function adminLbRemove(name) { const board = $('admin-lb-board').value; adminDo('lb-remove', { board, name, day: radarDay() }, `Removed ${name} from that leaderboard`); }
     function adminKick(r) { if (confirm(`Close ${r.game} room ${r.code}? The players will be disconnected.`)) adminDo('kick', { kind: r.kind, code: r.code }, 'Game closed'); }
-    function adminAnnounce() { const text = $('admin-announce').value.trim(); adminDo('announce', { text, minutes: +$('admin-announce-min').value }, text ? 'Announcement sent' : 'Announcement cleared'); }
+    function adminAnnounce() {
+      const text = $('admin-announce').value.trim();
+      adminDo('announce', { text, minutes: +$('admin-announce-min').value, style: $('admin-announce-style').value }, text ? 'Announcement sent: everyone sees it within 30 seconds' : 'Announcement cleared')
+        .then(() => fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}));
+    }
     function adminMaintenance(on) {
       let message = '';
       if (on) { message = prompt('Turn on maintenance mode? Everyone except you will see a "back soon" screen.\nMessage (optional):', 'Back soon! We’re making some updates.'); if (message === null) return; }
@@ -9743,21 +9859,85 @@
     /* ---------- for everyone: banner, maintenance, bans, "being watched" ---------- */
     const watchedBy = {};
     function setWatched(key, on) { watchedBy[key] = !!on; $('watched-badge').classList.toggle('hidden', !Object.values(watchedBy).some(Boolean)); }
+    var siteOff = {};
     function applySiteStatus(st, banned) {
       if (!st) return;
-      const bar = $('announce-bar');
-      const dismissed = sessionStorage.getItem('nx_announce_dismissed');
-      if (st.announce && dismissed !== st.announce) { $('announce-text').textContent = st.announce; bar.classList.remove('hidden'); } else bar.classList.add('hidden');
+      siteOff = AdminAuth.get() ? {} : (st.off || {});
+      document.querySelectorAll('.rail-btn[data-tab]').forEach(b => b.classList.toggle('site-off', !!siteOff[b.dataset.tab]));
+      if (siteOff[currentTab]) { switchMainTab('home'); showToast('That part of the site has been switched off for now.'); }
+      const bar = $('announce-bar'), full = $('announce-full');
+      const key = String(st.announceId || st.announce);
+      const show = st.announce && sessionStorage.getItem('nx_announce_dismissed') !== key;
+      const isFull = show && st.announceStyle !== 'bar';
+      if (show) { $('announce-text').textContent = st.announce; $('announce-full-text').textContent = st.announce; full.dataset.key = key; }
+      if (isFull && full.classList.contains('hidden')) { full.classList.remove('hidden'); setTimeout(() => $('announce-full-ok').focus(), 50); }
+      if (!isFull) full.classList.add('hidden');
+      bar.classList.toggle('hidden', !show || isFull);
       const m = $('maintenance-screen');
       if (st.maintenance && !AdminAuth.get()) { $('maintenance-msg').textContent = st.maintenanceMsg || 'Back soon! We’re making some updates.'; m.classList.remove('hidden'); }
       else m.classList.add('hidden');
       if (banned) { if (!sessionStorage.getItem('nx_ban_seen')) { showToast('This network or account has been banned from online features' + (typeof banned === 'string' ? ': ' + banned : '.'), 6000); try { sessionStorage.setItem('nx_ban_seen', '1'); } catch (e) {} } }
     }
-    function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-text').textContent); } catch (e) {} $('announce-bar').classList.add('hidden'); }
+    function handleAdminCmds(cmds) {
+      for (const c of cmds || []) {
+        if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
+        else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
+        else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
+      }
+    }
+    function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-full').dataset.key || ''); } catch (e) {} $('announce-bar').classList.add('hidden'); $('announce-full').classList.add('hidden'); }
     function initAdmin() {
       applyAdminUi();
       if (serverAvailable) { fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); setInterval(() => { if (!document.hidden) fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); }, 60000); }
       $('admin-login-form').addEventListener('submit', e => { e.preventDefault(); doAdminLogin(); });
+    }
+
+    /* =========================================================
+       8k. SIGN-IN GATE + SHOWROOM: on the online site you log in or create an account
+       before using anything. Guests can pick the showroom, where they can look at
+       every section but can't press, play or listen to anything.
+    ========================================================= */
+    let gateReady = false, srToastAt = 0;
+    const SHOWROOM_OK = '.rail-btn[data-tab], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
+    const inShowroom = () => document.body.classList.contains('showroom');
+    function gateNeeded() { return serverAvailable && !Auth.get() && !AdminAuth.get(); }
+    function setShowroom(on) {
+      document.body.classList.toggle('showroom', on);
+      $('showroom-bar').classList.toggle('hidden', !on);
+      try { on ? sessionStorage.setItem('nx_showroom', '1') : sessionStorage.removeItem('nx_showroom'); } catch (e) {}
+    }
+    function openGate() {
+      setShowroom(false);
+      $('gate').classList.remove('hidden');
+      renderProfile();
+      setTimeout(() => { const u = $('auth-user'); if (u) u.focus(); }, 80);
+    }
+    function enterShowroom() { $('gate').classList.add('hidden'); setShowroom(true); renderProfile(); stopEverythingForShowroom(); }
+    function leaveGate() { $('gate').classList.add('hidden'); setShowroom(false); }
+    function checkGate() {
+      if (!gateNeeded()) { const wasOpen = !$('gate').classList.contains('hidden'); leaveGate(); if (wasOpen) renderProfile(); return; }
+      if (sessionStorage.getItem('nx_showroom') === '1') enterShowroom(); else openGate();
+    }
+    function onAuthChange() { if (gateReady) checkGate(); }
+    // anything already playing stops when someone enters the showroom
+    function stopEverythingForShowroom() {
+      try { document.querySelectorAll('audio, video').forEach(m => m.pause()); } catch (e) {}
+    }
+    function showroomBlock(e) {
+      if (!inShowroom()) return;
+      const t = e.target;
+      if (t && t.closest && t.closest(SHOWROOM_OK)) return;
+      if (e.type.startsWith('key') && (e.key === 'Tab' || e.key === 'Escape' || (typeof panic !== 'undefined' && e.key === panic.key))) return;
+      e.stopPropagation(); e.stopImmediatePropagation();
+      if (e.cancelable && e.type !== 'touchstart' && e.type !== 'pointerdown') e.preventDefault();
+      if ((e.type === 'click' || e.type === 'keydown') && Date.now() - srToastAt > 2500) { srToastAt = Date.now(); showToast('👀 Showroom: log in or create an account to use this'); }
+    }
+    function initGate() {
+      ['click', 'dblclick', 'auxclick', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'contextmenu', 'keydown', 'keyup', 'keypress', 'submit', 'change', 'input', 'dragstart']
+        .forEach(type => window.addEventListener(type, showroomBlock, { capture: true, passive: false }));
+      window.addEventListener('focusin', e => { const t = e.target; if (inShowroom() && t && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(t.tagName) && !t.closest(SHOWROOM_OK)) t.blur(); }, true);
+      gateReady = true;
+      checkGate();
     }
 
     /* =========================================================
@@ -9835,6 +10015,7 @@
       initExtras();
       initNet();
       initAdmin();
+      initGate();
       applySeason();
       registerServiceWorker();
       initVideo();

@@ -12,7 +12,7 @@ Then open http://localhost:3000 (or the `PORT` you set).
 
 ## What's inside
 
-- **Games**: a catalogue of thousands of HTML5 games from GameMonetize's publisher feed (games licensed for other sites to embed). Search, categories, favourites and "continue playing"; games run inside the page. `server.js` serves the catalogue at `/api/games`.
+- **Games**: 23 free, open-source browser games (2048, Hextris, Clumsy Bird, Particle Clicker, Coil, Sudoku and more) hosted on this site in `oss/`. Each game folder keeps its licence, and the game's page credits its makers and links to its source code. Games run in a locked-down frame with no access to the site's logins or storage, and their saves are kept per game in the browser.
 - **Songs** (in the Music Centre): the charts and any artist's top songs via Deezer (`/api/music`), playing 30-second previews in the player. **Full** plays the whole song in YouTube's embedded player. Set `YT_API_KEY` (a free YouTube Data API key) on the server to make finding full songs reliable; without it the page tries public search mirrors and falls back to the preview.
 - **Soundboard**: 56 synthesised sound-effect pads (no audio files) with keyboard keys, favourites, overlap and stop-all, plus your own recordings or uploads saved in the browser.
 - **Panic button**: a draggable button (any size, down to invisible) and a shortcut key that leave the page for a link you choose, in this tab or a new one. Set it up under Settings.
@@ -58,11 +58,17 @@ The admin dashboard can:
 
 - see who's online and what they're doing, each with a network ID and a partly hidden IP (full IPs are never shown)
 - watch live online games (Pong, Four in a Row, duels and chess rooms); players see a "👁 An admin is watching" badge
-- close a game room
-- ban or unban a network or an account, permanently or for a set number of hours
-- look up an account, reset its password, remove it from a leaderboard, or delete it
-- send an announcement banner to everyone
-- turn maintenance mode on or off
+- send one person a message that pops up in the middle of their screen, refresh their page, or send them to the home page
+- close a game room, or close every online game at once
+- ban or unban a network or an account, permanently or for a set number of hours (banning an account also signs it out everywhere)
+- look up an account, reset its password, sign it out on every device, remove it from a leaderboard, or delete it
+- download the list of accounts as a CSV file
+- view any leaderboard, remove a player from it, or reset it
+- send an announcement to everyone, as a big box in the middle of the screen or a small banner
+- switch sections of the site (Chess, Arcade, Games, Radar, World, Music, Video, Sounds) off for everyone except the admin
+- pause new sign-ups or online play
+- block words from usernames
+- turn maintenance mode on or off (announcements, switches and blocked words are kept after a restart)
 - redeploy or restart the server
 - see visitors, sign-ups and online games for the last 7 days, and recent admin activity
 

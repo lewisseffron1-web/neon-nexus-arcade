@@ -1,0 +1,2 @@
+Follow me! by gamedolphin: https://github.com/gamedolphin/follow_me_JavaScript_simon_clone
+The project README says: "Provided under the MIT license."

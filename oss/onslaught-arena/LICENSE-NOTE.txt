@@ -1,0 +1,2 @@
+Onslaught! Arena by Lost Decade Games: https://github.com/lostdecade/onslaught_arena
+The project README says the code is under the GPL (General Public License).

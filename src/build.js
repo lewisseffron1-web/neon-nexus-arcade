@@ -21,6 +21,6 @@ const head = `<!DOCTYPE html>
 `;
 let world = r('js-world.js').replace('/*@@COUNTRY_DB@@*/', r('countrydb.js')).replace('/*@@ATLAS@@*/', r('atlas.js'));
 const out = head + r('vendor.html') + '\n' + r('styles.css') + '\n</head>\n' + r('body.html') + '\n' +
-  r('js-core.js') + r('js-engine.js') + r('js-chess.js') + r('js-review.js') + r('js-online.js') + r('js-arcade.js') + r('js-orbit.js') + r('js-words-data.js') + r('js-mini.js') + r('js-games.js') + r('js-radar-data.js') + r('js-radar.js') + world + r('js-flags.js') + r('js-music.js') + r('js-songs.js') + r('js-video.js') + r('js-sfx.js') + r('js-panic.js') + r('js-season.js') + r('js-daily.js') + r('js-profile.js') + r('js-duel.js') + r('js-extras.js') + r('js-net.js') + r('js-admin.js') + r('js-init.js');
+  r('js-core.js') + r('js-engine.js') + r('js-chess.js') + r('js-review.js') + r('js-online.js') + r('js-arcade.js') + r('js-orbit.js') + r('js-words-data.js') + r('js-mini.js') + r('js-games.js') + r('js-radar-data.js') + r('js-radar.js') + world + r('js-flags.js') + r('js-music.js') + r('js-songs.js') + r('js-video.js') + r('js-sfx.js') + r('js-panic.js') + r('js-season.js') + r('js-daily.js') + r('js-profile.js') + r('js-duel.js') + r('js-extras.js') + r('js-net.js') + r('js-admin.js') + r('js-gate.js') + r('js-init.js');
 fs.writeFileSync(process.argv[2] || path.join(d, 'index.html'), out);
 console.log('wrote', out.length, 'bytes');

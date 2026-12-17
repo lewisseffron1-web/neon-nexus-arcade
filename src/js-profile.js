@@ -4,7 +4,7 @@
     ========================================================= */
     const Auth = {
       get() { return store.json('nx_auth', null); },
-      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} },
+      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} if (typeof onAuthChange === 'function') onAuthChange(); },
       device() { let d = store.get('nx_device', ''); if (!/^[a-f0-9]{16,32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('nx_device', d); } catch (e) {} } return d; }
     };
     async function api(path, opts = {}) {
@@ -181,7 +181,7 @@
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
         const su = authMode === 'signup';
-        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
+        const formHtml = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
           <form class="stack-sm" onsubmit="event.preventDefault(); doAuth()" autocomplete="on">
             <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
             <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
@@ -192,6 +192,9 @@
             <div class="muted" style="font-size:11.5px">No email needed. Don't use a password you use anywhere else. It's stored scrambled (hashed), and nobody can see it.</div>
             <div id="auth-msg" style="font-size:12.5px;color:var(--bad)"></div>
           </form>`;
+        const gate = $('gate'), inGate = gate && !gate.classList.contains('hidden');
+        if (inGate) { $('gate-form').innerHTML = formHtml; acc.innerHTML = '<div class="muted">Log in using the box in the middle of the screen.</div>'; }
+        else { $('gate-form').innerHTML = ''; acc.innerHTML = inShowroom() ? '<div class="muted">You\u2019re in the showroom. <button class="link-btn" onclick="openGate()">Log in or create an account</button> to play.</div>' : formHtml; }
         if (su) loadAuthChallenge();
       }
       $('profile-ach').innerHTML = ACHIEVEMENTS.map(x => { const ok = x.ok(s); return `<div class="ach ${ok ? 'on' : ''}" title="${escapeHtml(x.desc)}"><span class="ach-e">${ok ? x.e : '🔒'}</span><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.desc)}</small></div>`; }).join('');
@@ -223,7 +226,7 @@
     }
     async function signOut() {
       try { await api('/api/account/logout', { method: 'POST' }); } catch (e) {}
-      Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
+      authMode = 'login'; Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
     }
     function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {

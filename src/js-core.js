@@ -165,7 +165,7 @@
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
-      games:  ['Games', 'Thousands of games that play right here'],
+      games:  ['Games', 'Free open-source games, hosted on this site'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
       admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
@@ -177,6 +177,7 @@
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
+      if (typeof siteOff !== 'undefined' && siteOff[tab]) { showToast('That part of the site is switched off right now.'); tab = 'home'; }
       const changed = tab !== currentTab;
       currentTab = tab;
       Object.keys(TAB_META).forEach(t => {
