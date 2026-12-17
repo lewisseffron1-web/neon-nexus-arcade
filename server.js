@@ -756,87 +756,6 @@ async function handleMusic(req, res, url) {
   }
 }
 
-// ---------- Game catalogue (GameMonetize publisher feed: games licensed for embedding) ----------
-const GAME_FEED = 'https://gamemonetize.com/feed.php?format=0&page=';
-const GAME_PAGES = 3;
-const GAME_TTL_MS = 6 * 60 * 60 * 1000;
-let gameCatalog = null, gameCatalogAt = 0, gameCatalogLoading = null;
-function fetchBig(url, cap = 8 * 1024 * 1024) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'NeonNexus/2.0', 'Accept': 'application/json' } }, res => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      const chunks = []; let size = 0;
-      res.on('data', c => { size += c.length; if (size > cap) req.destroy(new Error('too big')); else chunks.push(c); });
-      res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch (e) { reject(e); } });
-    });
-    req.on('error', reject);
-    req.setTimeout(20000, () => req.destroy(new Error('timeout')));
-  });
-}
-function decodeEntities(s) {
-  const named = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '-', mdash: '-', hellip: '...', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', uarr: 'Up', darr: 'Down', larr: 'Left', rarr: 'Right', copy: '(c)', reg: '(R)', trade: '(TM)' };
-  return String(s || '')
-    .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(+n); } catch { return ''; } })
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => { try { return String.fromCodePoint(parseInt(n, 16)); } catch { return ''; } })
-    .replace(/&([a-z]+);/gi, (m, n) => named[n.toLowerCase()] ?? ' ')
-    .replace(/[#*_`]{1,6}\s?/g, '').replace(/\s+/g, ' ').trim();
-}
-function slimGame(g) {
-  const gameUrl = String(g.url || '');
-  if (!/^https:\/\/html5\.gamemonetize\.(co|com)\//.test(gameUrl)) return null;
-  return {
-    id: String(g.id), title: decodeEntities(g.title), cat: decodeEntities(g.category) || 'Other',
-    tags: decodeEntities(g.tags), desc: decodeEntities(g.description).slice(0, 400),
-    how: decodeEntities(g.instructions).slice(0, 300), url: gameUrl,
-    thumb: /^https:\/\//.test(g.thumb || '') ? g.thumb : '',
-    w: parseInt(g.width, 10) || 800, h: parseInt(g.height, 10) || 600
-  };
-}
-async function loadGameCatalog() {
-  if (gameCatalog && Date.now() - gameCatalogAt < GAME_TTL_MS) return gameCatalog;
-  if (gameCatalogLoading) return gameCatalogLoading;
-  gameCatalogLoading = (async () => {
-    const pages = await Promise.allSettled(Array.from({ length: GAME_PAGES }, (_, i) => fetchBig(GAME_FEED + (i + 1))));
-    const seen = new Set(), list = [];
-    for (const p of pages) {
-      if (p.status !== 'fulfilled' || !Array.isArray(p.value)) continue;
-      for (const g of p.value) { const s = slimGame(g); if (s && !seen.has(s.id)) { seen.add(s.id); list.push(s); } }
-    }
-    if (!list.length) { if (gameCatalog) return gameCatalog; throw new Error('Game feed unavailable'); }
-    gameCatalog = list; gameCatalogAt = Date.now();
-    return list;
-  })().finally(() => { gameCatalogLoading = null; });
-  return gameCatalogLoading;
-}
-async function handleGames(req, res, url) {
-  if (hitRate(req, 120)) return json(res, 429, { ok: false, error: 'Too many requests' });
-  try {
-    const all = await loadGameCatalog();
-    const q = String(url.searchParams.get('q') || '').toLowerCase().slice(0, 80).trim();
-    const cat = String(url.searchParams.get('cat') || 'All');
-    const ids = String(url.searchParams.get('ids') || '').split(',').filter(Boolean).slice(0, 100);
-    const per = Math.min(96, Math.max(1, parseInt(url.searchParams.get('per'), 10) || 48));
-    const page = Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1);
-    let list = all;
-    if (ids.length) { const set = new Set(ids); list = all.filter(g => set.has(g.id)); }
-    if (cat !== 'All') list = list.filter(g => g.cat === cat);
-    if (q) {
-      const words = q.split(/\s+/);
-      list = list.map(g => {
-        const t = g.title.toLowerCase(), hay = t + ' ' + g.tags.toLowerCase() + ' ' + g.cat.toLowerCase();
-        if (!words.every(w => w.length <= 3 ? new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(hay) : hay.includes(w))) return null;
-        return { g, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2) };
-      }).filter(Boolean).sort((a, b) => a.score - b.score).map(x => x.g);
-    }
-    const cats = {};
-    for (const g of all) cats[g.cat] = (cats[g.cat] || 0) + 1;
-    return json(res, 200, { ok: true, total: list.length, page, per, games: list.slice((page - 1) * per, page * per), categories: cats });
-  } catch (error) {
-    return json(res, 502, { ok: false, error: error.message || 'Game catalogue unavailable' });
-  }
-}
-
-
 // Optional: with a free YouTube Data API key in YT_API_KEY, "Full song" finds videos reliably.
 const videoCache = new Map();
 async function handleMusicVideo(req, res, url) {
@@ -863,6 +782,37 @@ const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
 const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
 const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView, sendEvent, broadcast });
 
+// ----- self-hosted open-source games (oss/<game>/...) -----
+// They run in a sandboxed frame with no access to the site's storage or logins. A small script is
+// added to each game page so games that save scores still work: saves go to the parent page.
+const OSS_ROOT = path.join(__dirname, 'oss');
+const OSS_TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.bmp': 'image/bmp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.tmx': 'application/xml', '.fnt': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.glsl': 'text/plain; charset=utf-8', '.obj': 'text/plain; charset=utf-8', '.mtl': 'text/plain; charset=utf-8' };
+const OSS_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
+const OSS_SHIM = `<script>(function(){var slug=(location.pathname.split('/')[2]||'');var d={};try{var m=/[#&]nxs=([^&]*)/.exec(location.hash);if(m){d=JSON.parse(decodeURIComponent(m[1]))||{};history.replaceState(null,'',location.pathname+location.search);}}catch(e){}var t=null;function save(){clearTimeout(t);t=setTimeout(function(){try{parent.postMessage({nxOss:slug,data:d},'*')}catch(e){}},300)}function mk(o,persist){return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null},setItem:function(k,v){o[String(k)]=String(v);if(persist)save()},removeItem:function(k){delete o[String(k)];if(persist)save()},clear:function(){for(var k in o)delete o[k];if(persist)save()},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}var L=mk(d,true),S=mk({},false);try{Object.defineProperty(window,'localStorage',{value:L,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:S,configurable:true})}catch(e){}var ck='';try{Object.defineProperty(document,'cookie',{get:function(){return ck},set:function(v){var p=String(v).split(';')[0];var n=p.split('=')[0].trim();var rest=ck.split('; ').filter(function(x){return x&&x.split('=')[0]!==n});rest.push(p.trim());ck=rest.join('; ')},configurable:true})}catch(e){}try{var OI=window.Image;var NI=function(w,h){var i=arguments.length>1?new OI(w,h):arguments.length?new OI(w):new OI();i.crossOrigin='anonymous';return i};NI.prototype=OI.prototype;window.Image=NI;var ce=document.createElement;document.createElement=function(t){var e=ce.apply(document,arguments);if(/^(img|video)$/i.test(String(t)))e.crossOrigin='anonymous';return e}}catch(e){}})();</script>`;
+function serveOssGame(req, res, pathname) {
+  const notFound = () => { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); };
+  let file = path.normalize(path.join(OSS_ROOT, pathname.slice(5)));
+  if (!file.startsWith(OSS_ROOT + path.sep) || /[\\/]\./.test(file.slice(OSS_ROOT.length))) return notFound();
+  fs.stat(file, (err, st) => {
+    if (!err && st.isDirectory()) { file = path.join(file, 'index.html'); try { st = fs.statSync(file); err = null; } catch (e) { err = e; } }
+    if (err || !st.isFile()) return notFound();
+    const ext = path.extname(file).toLowerCase();
+    const type = OSS_TYPES[ext] || 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': OSS_CSP, 'Referrer-Policy': 'no-referrer', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400' };
+    if (ext === '.html' || ext === '.htm') {
+      return fs.readFile(file, 'utf8', (e2, html) => {
+        if (e2) return notFound();
+        const at = html.search(/<head[^>]*>/i);
+        const out = at >= 0 ? html.replace(/<head[^>]*>/i, m => m + OSS_SHIM) : OSS_SHIM + html;
+        res.writeHead(200, headers); res.end(out);
+      });
+    }
+    headers['Content-Length'] = st.size;
+    res.writeHead(200, headers);
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -876,7 +826,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/music') return await handleMusic(req, res, url);
     if (req.method === 'GET' && pathname === '/api/music/video') return await handleMusicVideo(req, res, url);
     if (req.method === 'GET' && pathname === '/api/music/caps') return json(res, 200, { ok: true, video: !!process.env.YT_API_KEY });
-    if (req.method === 'GET' && pathname === '/api/games') return await handleGames(req, res, url);
     if (req.method === 'GET' && (pathname === '/sw.js' || pathname === '/manifest.webmanifest' || /^\/icons\/[a-z0-9-]+\.png$/.test(pathname))) {
       const file = path.join(__dirname, pathname === '/sw.js' ? 'sw.js' : pathname === '/manifest.webmanifest' ? 'manifest.webmanifest' : path.join('icons', path.basename(pathname)));
       const type = pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : pathname.endsWith('.png') ? 'image/png' : 'application/manifest+json';
@@ -895,6 +844,11 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'OPTIONS' && pathname.startsWith('/oss/')) {
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': String(req.headers['access-control-request-headers'] || '').replace(/[^\w, -]/g, '').slice(0, 200), 'Access-Control-Max-Age': '86400' });
+      return res.end();
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname.startsWith('/oss/')) return serveOssGame(req, res, pathname);
     if (await admin(req, res, url, pathname)) return;
     if (await social(req, res, url, pathname)) return;
     if (await duel(req, res, url, pathname)) return;

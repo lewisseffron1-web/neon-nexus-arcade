@@ -12,7 +12,7 @@ Then open http://localhost:3000 (or the `PORT` you set).
 
 ## What's inside
 
-- **Games**: a catalogue of thousands of HTML5 games from GameMonetize's publisher feed (games licensed for other sites to embed). Search, categories, favourites and "continue playing"; games run inside the page. `server.js` serves the catalogue at `/api/games`.
+- **Games**: 23 free, open-source browser games (2048, Hextris, Clumsy Bird, Particle Clicker, Coil, Sudoku and more) hosted on this site in `oss/`. Each game folder keeps its licence, and the game's page credits its makers and links to its source code. Games run in a locked-down frame with no access to the site's logins or storage, and their saves are kept per game in the browser.
 - **Songs** (in the Music Centre): the charts and any artist's top songs via Deezer (`/api/music`), playing 30-second previews in the player. **Full** plays the whole song in YouTube's embedded player. Set `YT_API_KEY` (a free YouTube Data API key) on the server to make finding full songs reliable; without it the page tries public search mirrors and falls back to the preview.
 - **Soundboard**: 56 synthesised sound-effect pads (no audio files) with keyboard keys, favourites, overlap and stop-all, plus your own recordings or uploads saved in the browser.
 - **Panic button**: a draggable button (any size, down to invisible) and a shortcut key that leave the page for a link you choose, in this tab or a new one. Set it up under Settings.

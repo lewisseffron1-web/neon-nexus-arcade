@@ -165,7 +165,7 @@
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
-      games:  ['Games', 'Thousands of games that play right here'],
+      games:  ['Games', 'Free open-source games, hosted on this site'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
       admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],

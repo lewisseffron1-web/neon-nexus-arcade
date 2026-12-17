@@ -1,0 +1,2 @@
+Alien Invasion by Pascal Rettig (Cykod): https://github.com/cykod/AlienInvasion
+The project README says: "It is released under both the GPL and MIT license to do with what you will."
