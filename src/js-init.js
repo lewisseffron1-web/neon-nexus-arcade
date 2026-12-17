@@ -74,6 +74,7 @@
       initExtras();
       initNet();
       initAdmin();
+      initGate();
       applySeason();
       registerServiceWorker();
       initVideo();

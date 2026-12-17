@@ -1044,6 +1044,20 @@
     @keyframes af-fade { from { opacity: 0; } }
     @keyframes af-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
     .rail-btn.site-off { display: none !important; }
+    .settings-card { width: min(100%, 980px); }
+    .set-cols { column-count: 2; column-gap: 34px; }
+    .set-cols > * { break-inside: avoid; }
+    @media (max-width: 760px) { .set-cols { column-count: 1; } }
+    .gate { position: fixed; inset: 0; z-index: 1900; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(4,6,14,.45); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px); animation: af-fade .3s ease-out; }
+    .gate-card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 26px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: 0 40px 100px -20px rgba(0,0,0,.85), 0 0 80px -30px var(--accent); animation: af-in .4s cubic-bezier(.2,1.3,.4,1); }
+    .gate-brand { display: flex; align-items: center; gap: 12px; }
+    .gate-logo { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-weight: 900; font-size: 22px; color: var(--accent-ink); background: linear-gradient(135deg, var(--accent), var(--accent-2)); flex: none; }
+    .gate-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+    .gate-look { width: 100%; justify-content: center; }
+    .showroom-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1800; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; background: rgba(15,20,40,.94); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-size: 13px; white-space: nowrap; max-width: 94vw; }
+    @media (max-width: 640px) { .showroom-bar { white-space: normal; border-radius: 16px; font-size: 12px; } }
+    body.showroom #section-admin, body.showroom .admin-only { display: none !important; }
     .admin-switches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
     .admin-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
     .at-row.lb { grid-template-columns: 44px 1fr auto auto; }
@@ -1878,11 +1892,12 @@
 
 <!-- Settings -->
 <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" onclick="if(event.target===this)closeSettings()">
-  <div class="modal-card">
+  <div class="modal-card settings-card">
     <div class="row between" style="margin-bottom:6px">
       <div><div class="h2" id="settings-title">Settings</div><div class="muted" style="font-size:12.5px">Make the nexus yours</div></div>
       <button class="btn icon" onclick="closeSettings()" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
+    <div class="set-cols">
     <div class="set-row"><div><div class="t">Colour theme</div><div class="d">Accent colours across the app</div></div>
       <select id="theme-selector" class="field" onchange="changeTheme(this.value)">
         <option value="aurora">Aurora</option><option value="cyberpunk">Cyberpunk</option><option value="midnight">Midnight</option>
@@ -1919,6 +1934,7 @@
     <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
     <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
+    </div>
     <div class="row between" style="margin-top:14px">
       <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b> · <button class="link-btn" onclick="openAdminLogin()">Admin</button></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
@@ -1962,7 +1978,7 @@
     </div>
   </div>
 </div>
-<div id="admin-login-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
+<div id="admin-login-modal" class="modal hidden" style="z-index:2600" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="width:min(100%,380px)">
     <div class="row between" style="margin-bottom:10px"><div class="h2">🛡️ Admin sign-in</div><button class="btn icon" onclick="$('admin-login-modal').classList.add('hidden')" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <form class="stack-sm" id="admin-login-form" autocomplete="off">
@@ -1981,6 +1997,17 @@
   </div>
 </div>
 <div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
+<div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <div class="gate-brand"><div class="gate-logo">N</div><div><div class="h2" id="gate-title">Welcome to Neon Nexus</div><div class="muted" style="font-size:12.5px">Log in or create an account to play</div></div></div>
+    <div id="gate-form"></div>
+    <div class="gate-or"><span>or</span></div>
+    <button class="btn gate-look" onclick="enterShowroom()">👀 Just look around (showroom)</button>
+    <div class="muted" style="font-size:11.5px;text-align:center">In the showroom you can see everything, but you can't play, listen or press anything.</div>
+    <div style="text-align:center"><button class="link-btn" style="font-size:11.5px" onclick="openAdminLogin()">Admin</button></div>
+  </div>
+</div>
+<div id="showroom-bar" class="showroom-bar hidden"><span>👀 <b>Showroom</b>: you can look around, but you can't play anything.</span><button class="btn primary sm" onclick="openGate()">Log in or sign up</button></div>
 <div id="admin-msg" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="admin-msg-text"><div class="af-card"><div class="af-eyebrow">💬 Message from the admin</div><div class="af-text" id="admin-msg-text"></div><button class="btn primary af-ok" id="admin-msg-ok" onclick="$('admin-msg').classList.add('hidden')">OK</button></div></div>
 <div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
 <div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
@@ -8971,7 +8998,7 @@
     ========================================================= */
     const Auth = {
       get() { return store.json('nx_auth', null); },
-      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} },
+      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} if (typeof onAuthChange === 'function') onAuthChange(); },
       device() { let d = store.get('nx_device', ''); if (!/^[a-f0-9]{16,32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('nx_device', d); } catch (e) {} } return d; }
     };
     async function api(path, opts = {}) {
@@ -9148,7 +9175,7 @@
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
         const su = authMode === 'signup';
-        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
+        const formHtml = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
           <form class="stack-sm" onsubmit="event.preventDefault(); doAuth()" autocomplete="on">
             <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
             <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
@@ -9159,6 +9186,9 @@
             <div class="muted" style="font-size:11.5px">No email needed. Don't use a password you use anywhere else. It's stored scrambled (hashed), and nobody can see it.</div>
             <div id="auth-msg" style="font-size:12.5px;color:var(--bad)"></div>
           </form>`;
+        const gate = $('gate'), inGate = gate && !gate.classList.contains('hidden');
+        if (inGate) { $('gate-form').innerHTML = formHtml; acc.innerHTML = '<div class="muted">Log in using the box in the middle of the screen.</div>'; }
+        else { $('gate-form').innerHTML = ''; acc.innerHTML = inShowroom() ? '<div class="muted">You\u2019re in the showroom. <button class="link-btn" onclick="openGate()">Log in or create an account</button> to play.</div>' : formHtml; }
         if (su) loadAuthChallenge();
       }
       $('profile-ach').innerHTML = ACHIEVEMENTS.map(x => { const ok = x.ok(s); return `<div class="ach ${ok ? 'on' : ''}" title="${escapeHtml(x.desc)}"><span class="ach-e">${ok ? x.e : '🔒'}</span><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.desc)}</small></div>`; }).join('');
@@ -9190,7 +9220,7 @@
     }
     async function signOut() {
       try { await api('/api/account/logout', { method: 'POST' }); } catch (e) {}
-      Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
+      authMode = 'login'; Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
     }
     function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
@@ -9560,7 +9590,7 @@
     ========================================================= */
     const AdminAuth = {
       get() { try { const a = JSON.parse(sessionStorage.getItem('nx_admin') || 'null'); return a && a.exp > Date.now() ? a.token : null; } catch (e) { return null; } },
-      set(token) { try { token ? sessionStorage.setItem('nx_admin', JSON.stringify({ token, exp: Date.now() + 12 * 3600 * 1000 })) : sessionStorage.removeItem('nx_admin'); } catch (e) {} applyAdminUi(); }
+      set(token) { try { token ? sessionStorage.setItem('nx_admin', JSON.stringify({ token, exp: Date.now() + 12 * 3600 * 1000 })) : sessionStorage.removeItem('nx_admin'); } catch (e) {} applyAdminUi(); if (typeof onAuthChange === 'function') onAuthChange(); }
     };
     async function adminApi(path, body) {
       const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': AdminAuth.get() || '' }, body: body ? JSON.stringify(body) : undefined });
@@ -9863,6 +9893,54 @@
     }
 
     /* =========================================================
+       8k. SIGN-IN GATE + SHOWROOM: on the online site you log in or create an account
+       before using anything. Guests can pick the showroom, where they can look at
+       every section but can't press, play or listen to anything.
+    ========================================================= */
+    let gateReady = false, srToastAt = 0;
+    const SHOWROOM_OK = '.rail-btn[data-tab], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
+    const inShowroom = () => document.body.classList.contains('showroom');
+    function gateNeeded() { return serverAvailable && !Auth.get() && !AdminAuth.get(); }
+    function setShowroom(on) {
+      document.body.classList.toggle('showroom', on);
+      $('showroom-bar').classList.toggle('hidden', !on);
+      try { on ? sessionStorage.setItem('nx_showroom', '1') : sessionStorage.removeItem('nx_showroom'); } catch (e) {}
+    }
+    function openGate() {
+      setShowroom(false);
+      $('gate').classList.remove('hidden');
+      renderProfile();
+      setTimeout(() => { const u = $('auth-user'); if (u) u.focus(); }, 80);
+    }
+    function enterShowroom() { $('gate').classList.add('hidden'); setShowroom(true); renderProfile(); stopEverythingForShowroom(); }
+    function leaveGate() { $('gate').classList.add('hidden'); setShowroom(false); }
+    function checkGate() {
+      if (!gateNeeded()) { const wasOpen = !$('gate').classList.contains('hidden'); leaveGate(); if (wasOpen) renderProfile(); return; }
+      if (sessionStorage.getItem('nx_showroom') === '1') enterShowroom(); else openGate();
+    }
+    function onAuthChange() { if (gateReady) checkGate(); }
+    // anything already playing stops when someone enters the showroom
+    function stopEverythingForShowroom() {
+      try { document.querySelectorAll('audio, video').forEach(m => m.pause()); } catch (e) {}
+    }
+    function showroomBlock(e) {
+      if (!inShowroom()) return;
+      const t = e.target;
+      if (t && t.closest && t.closest(SHOWROOM_OK)) return;
+      if (e.type.startsWith('key') && (e.key === 'Tab' || e.key === 'Escape' || (typeof panic !== 'undefined' && e.key === panic.key))) return;
+      e.stopPropagation(); e.stopImmediatePropagation();
+      if (e.cancelable && e.type !== 'touchstart' && e.type !== 'pointerdown') e.preventDefault();
+      if ((e.type === 'click' || e.type === 'keydown') && Date.now() - srToastAt > 2500) { srToastAt = Date.now(); showToast('👀 Showroom: log in or create an account to use this'); }
+    }
+    function initGate() {
+      ['click', 'dblclick', 'auxclick', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'contextmenu', 'keydown', 'keyup', 'keypress', 'submit', 'change', 'input', 'dragstart']
+        .forEach(type => window.addEventListener(type, showroomBlock, { capture: true, passive: false }));
+      window.addEventListener('focusin', e => { const t = e.target; if (inShowroom() && t && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(t.tagName) && !t.closest(SHOWROOM_OK)) t.blur(); }, true);
+      gateReady = true;
+      checkGate();
+    }
+
+    /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
@@ -9937,6 +10015,7 @@
       initExtras();
       initNet();
       initAdmin();
+      initGate();
       applySeason();
       registerServiceWorker();
       initVideo();

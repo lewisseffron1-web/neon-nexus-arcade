@@ -822,11 +822,12 @@
 
 <!-- Settings -->
 <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" onclick="if(event.target===this)closeSettings()">
-  <div class="modal-card">
+  <div class="modal-card settings-card">
     <div class="row between" style="margin-bottom:6px">
       <div><div class="h2" id="settings-title">Settings</div><div class="muted" style="font-size:12.5px">Make the nexus yours</div></div>
       <button class="btn icon" onclick="closeSettings()" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
+    <div class="set-cols">
     <div class="set-row"><div><div class="t">Colour theme</div><div class="d">Accent colours across the app</div></div>
       <select id="theme-selector" class="field" onchange="changeTheme(this.value)">
         <option value="aurora">Aurora</option><option value="cyberpunk">Cyberpunk</option><option value="midnight">Midnight</option>
@@ -863,6 +864,7 @@
     <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
     <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
+    </div>
     <div class="row between" style="margin-top:14px">
       <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b> · <button class="link-btn" onclick="openAdminLogin()">Admin</button></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
@@ -906,7 +908,7 @@
     </div>
   </div>
 </div>
-<div id="admin-login-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
+<div id="admin-login-modal" class="modal hidden" style="z-index:2600" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="width:min(100%,380px)">
     <div class="row between" style="margin-bottom:10px"><div class="h2">🛡️ Admin sign-in</div><button class="btn icon" onclick="$('admin-login-modal').classList.add('hidden')" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <form class="stack-sm" id="admin-login-form" autocomplete="off">
@@ -925,6 +927,17 @@
   </div>
 </div>
 <div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
+<div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <div class="gate-brand"><div class="gate-logo">N</div><div><div class="h2" id="gate-title">Welcome to Neon Nexus</div><div class="muted" style="font-size:12.5px">Log in or create an account to play</div></div></div>
+    <div id="gate-form"></div>
+    <div class="gate-or"><span>or</span></div>
+    <button class="btn gate-look" onclick="enterShowroom()">👀 Just look around (showroom)</button>
+    <div class="muted" style="font-size:11.5px;text-align:center">In the showroom you can see everything, but you can't play, listen or press anything.</div>
+    <div style="text-align:center"><button class="link-btn" style="font-size:11.5px" onclick="openAdminLogin()">Admin</button></div>
+  </div>
+</div>
+<div id="showroom-bar" class="showroom-bar hidden"><span>👀 <b>Showroom</b>: you can look around, but you can't play anything.</span><button class="btn primary sm" onclick="openGate()">Log in or sign up</button></div>
 <div id="admin-msg" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="admin-msg-text"><div class="af-card"><div class="af-eyebrow">💬 Message from the admin</div><div class="af-text" id="admin-msg-text"></div><button class="btn primary af-ok" id="admin-msg-ok" onclick="$('admin-msg').classList.add('hidden')">OK</button></div></div>
 <div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
 <div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
