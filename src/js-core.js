@@ -68,6 +68,8 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
     }
+    function fxVolume() { const v = parseFloat(store.get('nx_fx_vol', '1')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; }
+    function setFxVolume(v) { try { localStorage.setItem('nx_fx_vol', String(v)); } catch (e) {} const s = $('setting-fxvol'); if (s) s.style.setProperty('--val', Math.round(v * 100) + '%'); }
     function playTone(freq, type = 'sine', duration = 0.1, vol = 0.12) {
       if (isMuted) return;
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -77,7 +79,7 @@
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.setValueAtTime(Math.max(0.0001, vol * fxVolume()), ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(); osc.stop(ctx.currentTime + duration);
@@ -121,6 +123,7 @@
       $('setting-autocorrect').value = autocorrectMode;
       syncPanicSettings();
       $('setting-fullsongs').checked = fullSongsOn;
+      { const s = $('setting-fxvol'); s.value = Math.round(fxVolume() * 100); s.style.setProperty('--val', s.value + '%'); }
       $('settings-modal').classList.remove('hidden');
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
@@ -183,11 +186,12 @@
       $('page-title').textContent = TAB_META[tab][0];
       $('page-sub').textContent = TAB_META[tab][1];
       if (changed) playTone(440, 'sine', 0.06);
+      if (typeof rememberSpot === 'function') setTimeout(rememberSpot, 0);
       if (tab === 'world') { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); }
       if (tab === 'arcade') resizeArcadeCanvases();
       if (tab === 'chess') sizeBoard();
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
-      if (tab === 'home') renderHome();
+      if (tab === 'home') { renderHome(); renderContinue(); }
       if (tab === 'games') onGamesTab();
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
@@ -231,7 +235,10 @@
       const box = $('home-stations');
       if (box && typeof STATIONS !== 'undefined') {
         const favs = getFavs();
-        const list = STATIONS.filter(s => favs.includes(s.id)).concat(STATIONS.filter(s => !favs.includes(s.id))).slice(0, 8);
+        const xmas = typeof seasonActive === 'function' && seasonActive();
+        const rest = STATIONS.filter(s => !favs.includes(s.id));
+        const ordered = xmas ? rest.filter(s => (s.genres || []).includes('xmas')).slice(0, 2).concat(rest.filter(s => !(s.genres || []).includes('xmas'))) : rest.filter(s => !(s.genres || []).includes('xmas'));
+        const list = STATIONS.filter(s => favs.includes(s.id)).concat(ordered).slice(0, 8);
         box.innerHTML = list.map(s => `
           <button class="st-row" style="background:rgba(0,0,0,.18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
             <span class="logo">${stationLogoHtml(s)}</span>

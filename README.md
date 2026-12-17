@@ -30,7 +30,8 @@ Then open http://localhost:3000 (or the `PORT` you set).
 ## Accounts, leaderboards and duels
 
 - **Profile tab**: sign up with a username and password (no email). Passwords are hashed with scrypt. Progress (scores, streaks, settings) syncs between devices. The tab also has leaderboards (today's Off the Radar, XP, Orbit Pins, Snake, flag streak, typing, fastest world run), XP levels and 24 achievements.
-- **Off the Radar real rarity**: the server counts the answers to each daily question. Once 10+ players have answered a question, points come from the share of players who gave the same answer.
+- **Off the Radar scoring**: points depend on how obscure an answer is, from Common (10) to Obscure (85). Each question has exactly one Off the radar answer worth 100.
+- **Sign-up protection**: new accounts need a password typed twice and the answer to a question the server checks. A hidden field catches bots, and each network can create 3 accounts a day (`SIGNUPS_PER_NETWORK_PER_DAY` in `lib/social.js`). Usernames can contain single spaces, for example `Lewis S`.
 - **Duels**: live 1v1 Flag or Off the Radar matches using a 5-letter code (Server-Sent Events).
 
 ### Keeping data between deploys (recommended)

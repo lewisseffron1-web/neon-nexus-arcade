@@ -993,6 +993,17 @@
     .duel-count { font-size: 72px; font-weight: 800; color: var(--accent); }
     .duel-play { display: flex; flex-direction: column; gap: 12px; }
     .duel-flag { width: min(100%, 420px); margin: 0 auto; }
+    .top-chip { border-color: rgba(244,114,182,.5); background: rgba(244,114,182,.12); color: #fbcfe8; font-weight: 700; }
+    .auth-q { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; font-size: 13px; font-weight: 600; }
+    .hp-field { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
+    .pt-row { display: grid; grid-template-columns: 130px 1fr 64px; gap: 10px; align-items: center; font-size: 12.5px; margin-top: 6px; }
+    .pt-row span:last-child { text-align: right; color: var(--muted); }
+    .pt-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+    .pt-bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .friend-chip { gap: 6px; }
+    .friend-chip button { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+    .friend-chip button:hover { background: var(--raise-2); color: var(--text); }
+    #friend-input { flex: 1; }
   </style>
 
 </head>
@@ -1109,6 +1120,8 @@
           <p>Thousands of games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
+            <button class="btn lg hidden" id="continue-btn" onclick="continueLast()"></button>
+            <button class="btn lg" onclick="randomGame()"><svg class="ico"><use href="#i-dice"/></svg>Random game</button>
             <button class="btn lg" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Browse games</button>
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
@@ -1313,6 +1326,7 @@
       <!-- =================== ARCADE =================== -->
       <section id="section-arcade" class="view hidden">
         <div class="game-picker">
+          <button class="game-card random-card" onclick="randomGame()"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-dice"/></svg></span><span><b>Random</b><small>Can't decide?</small></span></button>
           <button class="game-card" id="ag-btn-snake" onclick="switchArcadeGame('snake')"><span class="gi" style="background:rgba(52,211,153,.14);color:#34d399"><svg class="ico lg"><use href="#i-snake"/></svg></span><span><b>Neon Snake</b><small>Best <span class="mono" id="stat-snake-best">0</span></small></span></button>
           <button class="game-card" id="ag-btn-aim" onclick="switchArcadeGame('aim')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185"><svg class="ico lg"><use href="#i-target"/></svg></span><span><b>Aim Trainer</b><small>Best <span class="mono" id="stat-aim-best">0</span> hits</small></span></button>
           <button class="game-card" id="ag-btn-cps" onclick="switchArcadeGame('cps')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa"><svg class="ico lg"><use href="#i-click"/></svg></span><span><b>CPS Test</b><small>Best <span class="mono" id="stat-cps-best">0.00</span></small></span></button>
@@ -1753,6 +1767,10 @@
             <div class="panel pad" id="profile-level-card"><div class="row" id="profile-level"></div></div>
             <div class="panel pad" id="profile-account"></div>
             <div class="panel pad"><div class="h2" style="margin-bottom:10px">Your stats</div><div class="grid-2" id="profile-stats"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Time played</div><div id="profile-time"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Friends</div>
+              <form class="row" onsubmit="event.preventDefault(); addFriend()" style="margin-bottom:10px"><input id="friend-input" class="field" maxlength="16" placeholder="Friend's username" autocomplete="off"><button class="btn" type="submit">${''}Add</button></form>
+              <div class="row wrap" id="friends-list"></div></div>
           </div>
           <div class="stack">
             <div class="panel pad"><div class="row between" style="margin-bottom:10px"><div class="h2">Leaderboards</div><button class="btn ghost sm" onclick="loadLeaderboard()"><svg class="ico sm"><use href="#i-refresh"/></svg></button></div><div class="chips-scroll" id="lb-chips" style="padding:0 0 10px"></div><div id="lb-body"></div></div>
@@ -1834,6 +1852,7 @@
     <div class="set-row"><div><div class="t">Christmas theme</div><div class="d">Snow and festive touches (Auto: December to 6 January)</div></div>
       <select id="setting-season" class="field" onchange="setSeason(this.value)"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select></div>
     <label class="set-row" for="setting-sound"><div><div class="t">Sound effects</div><div class="d">Moves, games and menus</div></div><span class="switch"><input id="setting-sound" type="checkbox" checked onchange="setSoundEnabled(this.checked)"><span></span></span></label>
+    <div class="set-row"><div><div class="t">Effects volume</div><div class="d">How loud game and menu sounds are</div></div><input type="range" class="slider" id="setting-fxvol" min="0" max="100" value="100" style="width:150px" oninput="setFxVolume(this.value/100)" onchange="playTone(660,'sine',0.08)"></div>
     <label class="set-row" for="setting-motion"><div><div class="t">Reduce motion</div><div class="d">Calmer animations and a still aurora</div></div><span class="switch"><input id="setting-motion" type="checkbox" onchange="setReduceMotion(this.checked)"><span></span></span></label>
     <div class="set-group">
       <div class="row between"><div><div class="t">Panic button</div><div class="d">One tap or key press leaves this page</div></div><span class="switch"><input id="panic-enabled" type="checkbox" checked onchange="setPanicOpt('enabled',this.checked)"><span></span></span></div>
@@ -1966,6 +1985,8 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
     }
+    function fxVolume() { const v = parseFloat(store.get('nx_fx_vol', '1')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; }
+    function setFxVolume(v) { try { localStorage.setItem('nx_fx_vol', String(v)); } catch (e) {} const s = $('setting-fxvol'); if (s) s.style.setProperty('--val', Math.round(v * 100) + '%'); }
     function playTone(freq, type = 'sine', duration = 0.1, vol = 0.12) {
       if (isMuted) return;
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -1975,7 +1996,7 @@
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.setValueAtTime(Math.max(0.0001, vol * fxVolume()), ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(); osc.stop(ctx.currentTime + duration);
@@ -2019,6 +2040,7 @@
       $('setting-autocorrect').value = autocorrectMode;
       syncPanicSettings();
       $('setting-fullsongs').checked = fullSongsOn;
+      { const s = $('setting-fxvol'); s.value = Math.round(fxVolume() * 100); s.style.setProperty('--val', s.value + '%'); }
       $('settings-modal').classList.remove('hidden');
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
@@ -2081,11 +2103,12 @@
       $('page-title').textContent = TAB_META[tab][0];
       $('page-sub').textContent = TAB_META[tab][1];
       if (changed) playTone(440, 'sine', 0.06);
+      if (typeof rememberSpot === 'function') setTimeout(rememberSpot, 0);
       if (tab === 'world') { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); }
       if (tab === 'arcade') resizeArcadeCanvases();
       if (tab === 'chess') sizeBoard();
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
-      if (tab === 'home') renderHome();
+      if (tab === 'home') { renderHome(); renderContinue(); }
       if (tab === 'games') onGamesTab();
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
@@ -2129,7 +2152,10 @@
       const box = $('home-stations');
       if (box && typeof STATIONS !== 'undefined') {
         const favs = getFavs();
-        const list = STATIONS.filter(s => favs.includes(s.id)).concat(STATIONS.filter(s => !favs.includes(s.id))).slice(0, 8);
+        const xmas = typeof seasonActive === 'function' && seasonActive();
+        const rest = STATIONS.filter(s => !favs.includes(s.id));
+        const ordered = xmas ? rest.filter(s => (s.genres || []).includes('xmas')).slice(0, 2).concat(rest.filter(s => !(s.genres || []).includes('xmas'))) : rest.filter(s => !(s.genres || []).includes('xmas'));
+        const list = STATIONS.filter(s => favs.includes(s.id)).concat(ordered).slice(0, 8);
         box.innerHTML = list.map(s => `
           <button class="st-row" style="background:rgba(0,0,0,.18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
             <span class="logo">${stationLogoHtml(s)}</span>
@@ -4185,6 +4211,7 @@
       });
       if (gameId !== 'snake' && snakeRunning) pauseSnake();
       resizeArcadeCanvases();
+      if (typeof rememberSpot === 'function') rememberSpot();
       if (gameId === 'orbit' && Orbit.state === 'play') Orbit.loop();
       if (gameId !== 'pong' && typeof Pong !== 'undefined') Pong.pause();
       if (gameId === 'typing') setTimeout(() => $('type-input').focus(), 30);
@@ -5505,12 +5532,16 @@
     const RADAR_ROUND = 7, RADAR_SECONDS = 30;
     const radarNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/&/g, ' and ').replace(/^(the|a|an) /, '').replace(/[^a-z0-9+#]+/g, ' ').trim();
+    // Exactly one answer per question is "Off the radar" (100 points): the rarest one, listed last.
+    // Every other answer in the rarest group counts as Obscure.
+    function radarTop(p) { const items = p.t[4].split('|'); return items[items.length - 1].split('/')[0]; }
     function radarIndex(p) {
       if (p._idx) return p._idx;
-      const list = [];
+      const list = [], top = radarTop(p);
       p.t.forEach((tier, ti) => tier.split('|').forEach(item => {
         const names = item.split('/');
-        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: ti }));
+        const t = ti === 4 && names[0] !== top ? 3 : ti;
+        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: t }));
       }));
       return (p._idx = list);
     }
@@ -5573,26 +5604,6 @@
       return radarCycle(c)[slot];
     }
 
-    // Real rarity: what share of today's players gave the same answer (once enough people have played).
-    const RADAR_CROWD_MIN = 10;
-    let radarCrowd = {};
-    async function loadRadarCrowd(day, qs) {
-      if (!serverAvailable) return;
-      try { const j = await fetchJson('/api/radar/stats?day=' + day + '&qs=' + qs.join(','), 6000); if (j && j.ok) radarCrowd = j.stats || {}; } catch (e) {}
-    }
-    function crowdTier(q, name) {
-      const st = radarCrowd[q];
-      if (!st || st.total < RADAR_CROWD_MIN) return null;
-      const pct = ((st.counts[name] || 0) + 1) / (st.total + 1) * 100;
-      const tier = pct > 25 ? 0 : pct > 10 ? 1 : pct > 4 ? 2 : pct > 1 ? 3 : 4;
-      return { tier, pct, total: st.total };
-    }
-    function sendRadarAnswer(q, name) {
-      if (!serverAvailable) return;
-      fetch('/api/radar/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: radarDay(), q, answer: name, device: Auth.device() }) }).catch(() => {});
-    }
-    const pctText = p => p < 1 ? 'under 1%' : Math.round(p) + '%';
-
     const Radar = {
       mode: 'daily', set: [], i: 0, results: [], timer: null, left: RADAR_SECONDS, locked: false, used: new Set(),
       state() { return store.json('nx_radar_daily', null); },
@@ -5628,7 +5639,7 @@
         $('radar-stage').innerHTML = `<div class="radar-intro">
           <div class="radar-scope big">${radarScopeSvg([])}</div>
           <div class="h2" style="font-size:24px">${daily ? 'Today’s scan · #' + radarDay() : 'Unlimited scan'}</div>
-          <p class="muted" style="max-width:440px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the fewer people who'd think of it, the more points you get. Go for the answers nobody else says.</p>
+          <p class="muted" style="max-width:460px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the more obscure it is, the more points you get. Each question has exactly <b>one</b> Off the radar answer worth 100. Can you find it?</p>
           <div class="radar-legend">${RADAR_TIERS.map(t => `<span><i style="background:${t.color}"></i>${t.name} <b>${t.pts}</b></span>`).join('')}</div>
           <button class="btn primary lg" onclick="Radar.ask()">${icon('play')}Start${daily ? ' today’s scan' : ''}</button>
         </div>`;
@@ -5636,7 +5647,6 @@
       ask() {
         this.stopTimer();
         if (this.i >= RADAR_ROUND) { this.showEnd(); return; }
-        if (this.mode === 'daily') loadRadarCrowd(radarDay(), this.set);
         const p = RADAR_ALL[this.set[this.i]];
         this.locked = false; this.left = RADAR_SECONDS;
         $('radar-stage').innerHTML = `<div class="radar-q">
@@ -5674,10 +5684,7 @@
           playTone(180, 'square', 0.08, 0.04);
           return;
         }
-        const crowd = this.mode === 'daily' ? crowdTier(this.set[this.i], m.hit.name) : null;
-        const tier = crowd ? crowd.tier : m.hit.tier;
-        if (this.mode === 'daily') sendRadarAnswer(this.set[this.i], m.hit.name);
-        this.lock({ answer: m.hit.name, tier, pts: RADAR_TIERS[tier].pts, corrected: !!m.corrected, pct: crowd ? crowd.pct : null, players: crowd ? crowd.total : 0 });
+        this.lock({ answer: m.hit.name, tier: m.hit.tier, pts: RADAR_TIERS[m.hit.tier].pts, corrected: !!m.corrected });
       },
       timeUp() { if (!this.locked) this.lock({ answer: '', tier: -1, pts: 0 }); },
       lock(res) {
@@ -5690,16 +5697,17 @@
         const t = RADAR_TIERS[res.tier];
         if (res.tier >= 0) [523, 659, 784, 988, 1175].slice(0, res.tier + 1).forEach((f, k) => setTimeout(() => playTone(f, 'sine', 0.1, 0.05), k * 70));
         else playTone(150, 'sawtooth', 0.25, 0.05);
-        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer);
-        const pick = []; while (pick.length < 4 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
+        const top = radarTop(p);
+        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer && x !== top);
+        const pick = []; while (pick.length < 3 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
         $('radar-stage').innerHTML = `<div class="radar-q">
           <div class="radar-top"><span class="badge">Question ${this.i} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono">${this.total()}</b></span></div>
           <div class="radar-prompt small">${escapeHtml(p.q)}</div>
           <div class="radar-result" style="--tc:${t ? t.color : 'var(--bad)'}">
-            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.pct != null ? `<div class="radar-pct">${pctText(res.pct)} of ${res.players} players said this</div>` : this.mode === 'daily' ? '<div class="muted" style="font-size:12px">Not enough players yet today, so rarity is estimated</div>' : ''}${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
+            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.tier === 4 ? '<div class="radar-pct">🎯 You found the one Off the radar answer!</div>' : ''}${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
           </div>
           <div class="radar-scope">${radarScopeSvg(this.results, true)}</div>
-          <div class="radar-rare"><span class="eyebrow">Answers almost nobody gives</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
+          <div class="radar-rare"><span class="eyebrow">The Off the radar answer</span><div><span class="chip top-chip">🎯 ${escapeHtml(top)}</span></div><span class="eyebrow" style="margin-top:6px">Other obscure answers</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
           <button class="btn primary lg" id="radar-next" onclick="Radar.ask()">${this.i >= RADAR_ROUND ? 'See results' : 'Next question'} ${icon('arrow')}</button>
         </div>`;
         setTimeout(() => $('radar-next')?.focus(), 60);
@@ -5731,7 +5739,7 @@
           <div class="radar-total">${total}<span>/${RADAR_ROUND * 100}</span></div>
           <div class="h2">${rank}</div>
           <div class="radar-share mono">${this.results.map(r => r.tier >= 0 ? RADAR_TIERS[r.tier].emoji : '⬛').join(' ')}</div>
-          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_ALL[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}${r.pct != null ? ' · ' + pctText(r.pct) : ''}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
+          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_ALL[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
           <div class="row wrap" style="justify-content:center">
             <button class="btn" onclick="copyText(Radar.shareText(), 'Result copied')">${icon('copy')}Copy result</button>
             ${daily ? `<button class="btn" onclick="switchMainTab('profile');loadLeaderboard('radar')">${icon('trophy')}Today’s leaderboard</button><button class="btn primary" onclick="Radar.setMode('unlimited')">${icon('refresh')}Play unlimited</button>` : `<button class="btn primary" onclick="Radar.newUnlimited()">${icon('refresh')}New scan</button>`}
@@ -6479,6 +6487,7 @@
       $('world-map-mode').classList.toggle('hidden', mode !== 'map');
       $('world-flag-mode').classList.toggle('hidden', mode !== 'flags');
       store.set('gm_world_view', mode);
+      if (typeof rememberSpot === 'function') rememberSpot();
       if (mode === 'flags') { if (!Flags.current) { Flags.renderChips(); Flags.next(); } else setTimeout(() => $('flag-input').focus(), 30); }
       else if (!worldMapInitialized) initWorldMap();
     }
@@ -6522,10 +6531,17 @@
       { id: 'bbc-asian', name: 'BBC Asian Network', short: 'Asian', tag: 'New British Asian music', genres: ['urban', 'bbc'], colors: ['#ff6a00', '#8e0038'], streams: bbc('bbc_asian_network', 'pool_22108647'), bbc: 'bbc_asian_network', rb: 'BBC Asian Network', cc: 'GB' },
       { id: 'bbc-ws', name: 'BBC World Service', short: 'WS', tag: 'Global news, 24/7', genres: ['talk', 'bbc'], colors: ['#bb1919', '#3f0d0d'], streams: bbc('bbc_world_service', 'pool_87948813'), bbc: 'bbc_world_service', rb: 'BBC World Service', cc: 'GB' },
       { id: 'groove-salad', name: 'Groove Salad', short: 'Groove', tag: 'SomaFM · ambient downtempo', genres: ['chill'], colors: ['#34d399', '#0e7490'], streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3'], rb: 'Groove Salad' },
-      { id: 'radio-paradise', name: 'Radio Paradise', short: 'RP', tag: 'Eclectic, listener-supported', genres: ['chill', 'rock'], colors: ['#f59e0b', '#7c2d12'], streams: ['https://stream.radioparadise.com/aac-128', 'https://stream.radioparadise.com/mp3-128'], rb: 'Radio Paradise' }
+      { id: 'radio-paradise', name: 'Radio Paradise', short: 'RP', tag: 'Eclectic, listener-supported', genres: ['chill', 'rock'], colors: ['#f59e0b', '#7c2d12'], streams: ['https://stream.radioparadise.com/aac-128', 'https://stream.radioparadise.com/mp3-128'], rb: 'Radio Paradise' },
+      // Christmas stations (some only broadcast in November and December; a backup stream is looked up by name if needed)
+      { id: 'heart-xmas', name: 'Heart Xmas', short: 'Xmas', tag: 'Non-stop Christmas hits', genres: ['xmas'], colors: ['#ff1f5a', '#0f7a3d'], streams: [GLOBAL('HeartXmas'), GLOBAL('HeartXmasMP3')], rb: 'Heart Xmas', cc: 'GB' },
+      { id: 'capital-xmas', name: 'Capital Xmas', short: 'Xmas', tag: 'Christmas hits from Capital', genres: ['xmas'], colors: ['#e4002b', '#0f7a3d'], streams: [GLOBAL('CapitalXmas'), GLOBAL('CapitalXmasMP3')], rb: 'Capital Xmas', cc: 'GB' },
+      { id: 'smooth-xmas', name: 'Smooth Christmas', short: 'Xmas', tag: 'Relaxing Christmas classics', genres: ['xmas'], colors: ['#00a19a', '#b91c1c'], streams: [GLOBAL('SmoothChristmas'), GLOBAL('SmoothXmas')], rb: 'Smooth Christmas', cc: 'GB' },
+      { id: 'magic-xmas', name: 'Magic Christmas', short: 'Xmas', tag: 'Christmas songs all day', genres: ['xmas'], colors: ['#7c3aed', '#b91c1c'], streams: BAUER('magicchristmas'), rb: 'Magic Christmas', cc: 'GB' },
+      { id: 'soma-xmas', name: 'Christmas Lounge', short: 'Xmas', tag: 'SomaFM · chilled holiday music', genres: ['xmas', 'chill'], colors: ['#16a34a', '#991b1b'], streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3'], rb: 'SomaFM Christmas Lounge' },
+      { id: 'soma-xmasfrisko', name: 'Xmas in Frisko', short: 'Xmas', tag: 'SomaFM · quirky holiday mix', genres: ['xmas'], colors: ['#dc2626', '#15803d'], streams: ['https://ice1.somafm.com/xmasinfrisko-128-mp3', 'https://ice2.somafm.com/xmasinfrisko-128-mp3'], rb: 'Xmas in Frisko' }
     ].map(s => ({ ...s, kind: 'station' }));
     const STATION_FILTERS = [
-      ['all', 'All'], ['fav', '♥ Favourites'], ['hits', 'Hits'], ['dance', 'Dance'], ['urban', 'Hip-Hop & R&B'],
+      ['all', 'All'], ['fav', '♥ Favourites'], ['xmas', '🎄 Christmas'], ['hits', 'Hits'], ['dance', 'Dance'], ['urban', 'Hip-Hop & R&B'],
       ['rock', 'Rock & Indie'], ['gold', 'Throwbacks'], ['chill', 'Chill'], ['talk', 'Talk & Sport'], ['bbc', 'BBC']
     ];
     const TRACK_FILTERS = [['trending', 'Trending'], ['Electronic', 'Electronic'], ['Hip-Hop/Rap', 'Hip-Hop'], ['Pop', 'Pop'], ['Lo-Fi', 'Lo-Fi'], ['House', 'House'], ['R&B/Soul', 'R&B']];
@@ -7424,7 +7440,10 @@
         if (stationFilter === 'all') {
           const favList = favs.map(id => findStation(id)).filter(Boolean);
           if (favList.length) html += `<div class="group-label">Favourites</div>` + favList.map(stationRowHtml).join('');
-          html += `<div class="group-label">UK & featured</div>` + STATIONS.filter(s => !favs.includes(s.id)).map(stationRowHtml).join('');
+          const xmasFirst = typeof seasonActive === 'function' && seasonActive();
+          const isX = s => (s.genres || []).includes('xmas');
+          if (xmasFirst) html += `<div class="group-label">🎄 Christmas radio</div>` + STATIONS.filter(s => isX(s) && !favs.includes(s.id)).map(stationRowHtml).join('');
+          html += `<div class="group-label">UK & featured</div>` + STATIONS.filter(s => !favs.includes(s.id) && (!xmasFirst || !isX(s))).map(stationRowHtml).join('');
           const recent = store.json('nx_recent_custom', []).filter(s => !favs.includes(s.id));
           if (recent.length) html += `<div class="group-label">Recently found</div>` + recent.map(stationRowHtml).join('');
         } else html = list.length ? list.map(stationRowHtml).join('') : `<div class="empty">${stationFilter === 'fav' ? 'Tap the ♥ on any station to save it here.' : 'No stations in this group.'}</div>`;
@@ -8924,6 +8943,7 @@
     });
 
     /* ---------- leaderboards ---------- */
+    let lbFriends = false;
     const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run']];
     let lbBoard = 'radar';
     async function submitScores() {
@@ -8938,11 +8958,19 @@
     async function loadLeaderboard(board) {
       lbBoard = board || lbBoard;
       const box = $('lb-body'); if (!box) return;
-      $('lb-chips').innerHTML = LB_BOARDS.map(([k, l]) => `<button class="chip ${k === lbBoard ? 'active' : ''}" onclick="loadLeaderboard('${k}')">${l}</button>`).join('');
+      $('lb-chips').innerHTML = `<button class="chip ${lbFriends ? 'active' : ''}" onclick="lbFriends=!lbFriends;loadLeaderboard()">👥 Friends only</button>` + LB_BOARDS.map(([k, l]) => `<button class="chip ${k === lbBoard ? 'active' : ''}" onclick="loadLeaderboard('${k}')">${l}</button>`).join('');
       if (!serverAvailable) { box.innerHTML = '<div class="empty">Leaderboards need the online version of the site.</div>'; return; }
       box.innerHTML = '<div class="empty"><span class="spinner"></span></div>';
       try {
-        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : ''));
+        const fl = friends();
+        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        if (lbFriends) {
+          const me = Auth.get();
+          const rows = (j.friends || []).concat(j.me ? [j.me] : []).filter(r => r).sort((a, b) => a.rank - b.rank);
+          const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
+          box.innerHTML = rows.length ? rows.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank">#${r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('') : `<div class="empty">${fl.length ? 'None of your friends have a score here yet.' : 'Add friends below to compare scores.'}</div>`;
+          return;
+        }
         const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
         const me = Auth.get();
         const rows = j.top.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank ${r.rank <= 3 ? 'top' + r.rank : ''}">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('');
@@ -8967,35 +8995,52 @@
           <div class="row"><button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
-        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${authMode === 'login' ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${authMode === 'signup' ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
+        const su = authMode === 'signup';
+        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
           <form class="stack-sm" onsubmit="event.preventDefault(); doAuth()" autocomplete="on">
-            <input id="auth-user" class="field" placeholder="Username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
-            <input id="auth-pass" class="field" type="password" placeholder="Password (6+ characters)" autocomplete="${authMode === 'signup' ? 'new-password' : 'current-password'}" maxlength="72">
-            <button class="btn primary" type="submit">${authMode === 'signup' ? 'Create account' : 'Sign in'}</button>
+            <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
+            <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
+            ${su ? `<input id="auth-pass2" class="field" type="password" placeholder="Type the password again" autocomplete="new-password" maxlength="72">
+            <div class="auth-q"><span id="auth-q-text">Loading a question…</span><input id="auth-q-answer" class="field" inputmode="numeric" placeholder="Answer" maxlength="4" autocomplete="off"></div>
+            <input id="auth-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">` : ''}
+            <button class="btn primary" type="submit">${su ? 'Create account' : 'Sign in'}</button>
             <div class="muted" style="font-size:11.5px">No email needed. Don't use a password you use anywhere else. It's stored scrambled (hashed), and nobody can see it.</div>
             <div id="auth-msg" style="font-size:12.5px;color:var(--bad)"></div>
           </form>`;
+        if (su) loadAuthChallenge();
       }
       $('profile-ach').innerHTML = ACHIEVEMENTS.map(x => { const ok = x.ok(s); return `<div class="ach ${ok ? 'on' : ''}" title="${escapeHtml(x.desc)}"><span class="ach-e">${ok ? x.e : '🔒'}</span><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.desc)}</small></div>`; }).join('');
       $('profile-stats').innerHTML = [['Daily streak', s.streak + ' (best ' + s.streakBest + ')'], ['Off the Radar best', s.radarBest], ['Countries named', s.world + '/195'], ['Flag streak best', s.flagBest], ['Puzzles solved', s.puzzles], ['Bot wins', s.winsTotal], ['Orbit Pins level', s.orbit], ['Typing best', s.typing + ' WPM']].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:17px">${v}</div></div>`).join('');
     }
+    let authChallenge = null;
+    async function loadAuthChallenge() {
+      try { const j = await api('/api/account/challenge'); authChallenge = j.id; const el = $('auth-q-text'); if (el) el.textContent = j.question; }
+      catch (e) { const el = $('auth-q-text'); if (el) el.textContent = e.message; }
+    }
     async function doAuth() {
-      const u = $('auth-user').value.trim(), p = $('auth-pass').value;
+      const u = $('auth-user').value.trim().replace(/\s+/g, ' '), p = $('auth-pass').value;
       const msg = $('auth-msg'); msg.textContent = '';
+      const su = authMode === 'signup';
+      if (su) {
+        if (p !== $('auth-pass2').value) { msg.textContent = "The two passwords don't match."; return; }
+        if (!$('auth-q-answer').value.trim()) { msg.textContent = 'Answer the question first.'; return; }
+      }
       try {
-        const j = await api('/api/account/' + (authMode === 'signup' ? 'signup' : 'login'), { method: 'POST', body: { username: u, password: p } });
+        const body = { username: u, password: p };
+        if (su) Object.assign(body, { challenge: { id: authChallenge, answer: $('auth-q-answer').value.trim() }, website: $('auth-website').value });
+        const j = await api('/api/account/' + (su ? 'signup' : 'login'), { method: 'POST', body });
         Auth.set({ token: j.token, name: j.name });
         showToast(authMode === 'signup' ? `Welcome, ${j.name}! 🎉` : `Signed in as ${j.name}`);
         renderProfile();
         await syncNow(false);
         loadLeaderboard();
-      } catch (e) { msg.textContent = e.message; }
+      } catch (e) { msg.textContent = e.message; if (su) { $('auth-q-answer').value = ''; loadAuthChallenge(); } }
     }
     async function signOut() {
       try { await api('/api/account/logout', { method: 'POST' }); } catch (e) {}
       Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
     }
-    function onProfileTab() { renderProfile(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
+    function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
       checkAchievements(true);
       if (Auth.get() && serverAvailable) setTimeout(() => syncNow(false), 2500);
@@ -9167,6 +9212,109 @@
     };
 
     /* =========================================================
+       8h. EXTRAS: continue where you left off, random game, time played, friends
+    ========================================================= */
+    const SECTION_NAMES = { home: 'Home', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
+    const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test' };
+    function rawSet(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } // no sync trigger
+    function rememberSpot() {
+      if (currentTab === 'home' || currentTab === 'profile') return;
+      const spot = { tab: currentTab, at: Date.now() };
+      if (currentTab === 'arcade') spot.sub = currentArcadeGame;
+      if (currentTab === 'world') spot.sub = worldMode;
+      if (currentTab === 'chess') spot.sub = chessMode;
+      rawSet('nx_last_spot', spot);
+    }
+    function spotLabel(s) {
+      if (!s) return '';
+      if (s.tab === 'arcade') return ARCADE_NAMES[s.sub] || 'Arcade';
+      if (s.tab === 'world') return s.sub === 'flags' ? 'Flag game' : 'World map quiz';
+      if (s.tab === 'chess') return s.sub === 'puzzle' ? 'Chess puzzles' : s.sub === 'bot' ? 'Chess vs bot' : 'Chess';
+      return SECTION_NAMES[s.tab] || s.tab;
+    }
+    function continueLast() {
+      const s = store.json('nx_last_spot', null); if (!s) return;
+      switchMainTab(s.tab);
+      if (s.tab === 'arcade' && s.sub) switchArcadeGame(s.sub);
+      if (s.tab === 'world' && s.sub) setWorldMode(s.sub);
+      if (s.tab === 'chess' && s.sub && s.sub !== chessMode && s.sub !== 'lan') setChessMode(s.sub);
+    }
+    function renderContinue() {
+      const s = store.json('nx_last_spot', null), b = $('continue-btn');
+      if (!b) return;
+      b.classList.toggle('hidden', !s);
+      if (s) b.innerHTML = `${icon('play')}Continue: ${escapeHtml(spotLabel(s))}`;
+    }
+    function randomGame() {
+      const picks = [
+        () => { switchMainTab('arcade'); switchArcadeGame(['snake', 'orbit', 'typing', 'ladder', 'four', 'pong', 'aim', 'cps', 'reaction'][Math.floor(Math.random() * 9)]); },
+        () => { switchMainTab('world'); setWorldMode(Math.random() < 0.5 ? 'flags' : 'map'); },
+        () => { switchMainTab('radar'); },
+        () => { switchMainTab('chess'); setChessMode(Math.random() < 0.5 ? 'bot' : 'puzzle'); },
+        () => {
+          switchMainTab('games');
+          const tryPlay = (n = 0) => { if (Games.list.length) playGame(Games.list[Math.floor(Math.random() * Games.list.length)]); else if (n < 20) setTimeout(() => tryPlay(n + 1), 400); };
+          tryPlay();
+        }
+      ];
+      playTone(660, 'triangle', 0.08);
+      picks[Math.floor(Math.random() * picks.length)]();
+      showToast('🎲 Random pick!');
+    }
+    // time played per section (counted while the page is visible)
+    let ptLast = Date.now();
+    function tickPlaytime() {
+      const now = Date.now(), dt = Math.min(30, (now - ptLast) / 1000); ptLast = now;
+      if (document.hidden) return;
+      const pt = store.json('nx_playtime', {});
+      const key = currentTab === 'arcade' ? 'arcade:' + currentArcadeGame : currentTab === 'world' ? 'world:' + worldMode : currentTab;
+      pt[key] = Math.round((pt[key] || 0) + dt);
+      rawSet('nx_playtime', pt);
+    }
+    function playtimeLabel(k) {
+      const [tab, sub] = k.split(':');
+      if (tab === 'arcade') return ARCADE_NAMES[sub] || 'Arcade';
+      if (tab === 'world') return sub === 'flags' ? 'Flag game' : 'World map quiz';
+      return SECTION_NAMES[tab] || tab;
+    }
+    function fmtDuration(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.round(s)}s`; }
+    function renderPlaytime() {
+      const box = $('profile-time'); if (!box) return;
+      const pt = store.json('nx_playtime', {});
+      const rows = Object.entries(pt).filter(([k]) => k !== 'home' && k !== 'profile').sort((a, b) => b[1] - a[1]);
+      const total = Object.values(pt).reduce((a, b) => a + b, 0);
+      if (!rows.length) { box.innerHTML = '<div class="muted" style="font-size:12.5px">Play something and your time will show up here.</div>'; return; }
+      const max = rows[0][1];
+      box.innerHTML = `<div class="row between" style="margin-bottom:8px"><span class="muted" style="font-size:12.5px">Total time on Neon Nexus</span><b class="mono">${fmtDuration(total)}</b></div>` +
+        rows.slice(0, 6).map(([k, v], i) => `<div class="pt-row"><span>${i === 0 ? '⭐ ' : ''}${escapeHtml(playtimeLabel(k))}</span><div class="pt-bar"><div style="width:${Math.max(4, v / max * 100)}%"></div></div><span class="mono">${fmtDuration(v)}</span></div>`).join('');
+    }
+    /* friends: follow people by username and compare on the leaderboards */
+    function friends() { return store.json('nx_friends', []); }
+    async function addFriend() {
+      const inp = $('friend-input'); const name = inp.value.trim().replace(/\s+/g, ' ');
+      if (!name) return;
+      const me = Auth.get();
+      if (me && me.name.toLowerCase() === name.toLowerCase()) { showToast("That's you!"); return; }
+      if (friends().some(f => f.toLowerCase() === name.toLowerCase())) { showToast('Already on your list'); return; }
+      try {
+        const j = await api('/api/account/exists?name=' + encodeURIComponent(name));
+        store.setJson('nx_friends', [...friends(), j.name].slice(0, 50));
+        inp.value = ''; showToast(`Added ${j.name}`); renderFriends(); loadLeaderboard();
+      } catch (e) { showToast(e.message); }
+    }
+    function removeFriend(name) { store.setJson('nx_friends', friends().filter(f => f !== name)); renderFriends(); loadLeaderboard(); }
+    function renderFriends() {
+      const box = $('friends-list'); if (!box) return;
+      const fs = friends();
+      box.innerHTML = fs.length ? fs.map((f, i) => `<span class="chip friend-chip">👤 ${escapeHtml(f)}<button onclick="removeFriend(friends()[${i}])" aria-label="Remove">×</button></span>`).join('') : '<span class="muted" style="font-size:12.5px">Add friends by their username to see them on a Friends leaderboard.</span>';
+    }
+    function initExtras() {
+      setInterval(tickPlaytime, 10000);
+      document.addEventListener('visibilitychange', () => { ptLast = Date.now(); });
+      renderContinue();
+    }
+
+    /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
@@ -9238,6 +9386,7 @@
       initReview();
       initMiniGames();
       initProfile();
+      initExtras();
       applySeason();
       registerServiceWorker();
       initVideo();

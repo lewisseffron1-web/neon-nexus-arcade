@@ -71,6 +71,7 @@
       initReview();
       initMiniGames();
       initProfile();
+      initExtras();
       applySeason();
       registerServiceWorker();
       initVideo();

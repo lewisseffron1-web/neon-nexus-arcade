@@ -111,6 +111,8 @@
           <p>Thousands of games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
+            <button class="btn lg hidden" id="continue-btn" onclick="continueLast()"></button>
+            <button class="btn lg" onclick="randomGame()"><svg class="ico"><use href="#i-dice"/></svg>Random game</button>
             <button class="btn lg" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Browse games</button>
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
@@ -315,6 +317,7 @@
       <!-- =================== ARCADE =================== -->
       <section id="section-arcade" class="view hidden">
         <div class="game-picker">
+          <button class="game-card random-card" onclick="randomGame()"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-dice"/></svg></span><span><b>Random</b><small>Can't decide?</small></span></button>
           <button class="game-card" id="ag-btn-snake" onclick="switchArcadeGame('snake')"><span class="gi" style="background:rgba(52,211,153,.14);color:#34d399"><svg class="ico lg"><use href="#i-snake"/></svg></span><span><b>Neon Snake</b><small>Best <span class="mono" id="stat-snake-best">0</span></small></span></button>
           <button class="game-card" id="ag-btn-aim" onclick="switchArcadeGame('aim')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185"><svg class="ico lg"><use href="#i-target"/></svg></span><span><b>Aim Trainer</b><small>Best <span class="mono" id="stat-aim-best">0</span> hits</small></span></button>
           <button class="game-card" id="ag-btn-cps" onclick="switchArcadeGame('cps')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa"><svg class="ico lg"><use href="#i-click"/></svg></span><span><b>CPS Test</b><small>Best <span class="mono" id="stat-cps-best">0.00</span></small></span></button>
@@ -755,6 +758,10 @@
             <div class="panel pad" id="profile-level-card"><div class="row" id="profile-level"></div></div>
             <div class="panel pad" id="profile-account"></div>
             <div class="panel pad"><div class="h2" style="margin-bottom:10px">Your stats</div><div class="grid-2" id="profile-stats"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Time played</div><div id="profile-time"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Friends</div>
+              <form class="row" onsubmit="event.preventDefault(); addFriend()" style="margin-bottom:10px"><input id="friend-input" class="field" maxlength="16" placeholder="Friend's username" autocomplete="off"><button class="btn" type="submit">${''}Add</button></form>
+              <div class="row wrap" id="friends-list"></div></div>
           </div>
           <div class="stack">
             <div class="panel pad"><div class="row between" style="margin-bottom:10px"><div class="h2">Leaderboards</div><button class="btn ghost sm" onclick="loadLeaderboard()"><svg class="ico sm"><use href="#i-refresh"/></svg></button></div><div class="chips-scroll" id="lb-chips" style="padding:0 0 10px"></div><div id="lb-body"></div></div>
@@ -836,6 +843,7 @@
     <div class="set-row"><div><div class="t">Christmas theme</div><div class="d">Snow and festive touches (Auto: December to 6 January)</div></div>
       <select id="setting-season" class="field" onchange="setSeason(this.value)"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select></div>
     <label class="set-row" for="setting-sound"><div><div class="t">Sound effects</div><div class="d">Moves, games and menus</div></div><span class="switch"><input id="setting-sound" type="checkbox" checked onchange="setSoundEnabled(this.checked)"><span></span></span></label>
+    <div class="set-row"><div><div class="t">Effects volume</div><div class="d">How loud game and menu sounds are</div></div><input type="range" class="slider" id="setting-fxvol" min="0" max="100" value="100" style="width:150px" oninput="setFxVolume(this.value/100)" onchange="playTone(660,'sine',0.08)"></div>
     <label class="set-row" for="setting-motion"><div><div class="t">Reduce motion</div><div class="d">Calmer animations and a still aurora</div></div><span class="switch"><input id="setting-motion" type="checkbox" onchange="setReduceMotion(this.checked)"><span></span></span></label>
     <div class="set-group">
       <div class="row between"><div><div class="t">Panic button</div><div class="d">One tap or key press leaves this page</div></div><span class="switch"><input id="panic-enabled" type="checkbox" checked onchange="setPanicOpt('enabled',this.checked)"><span></span></span></div>

@@ -33,10 +33,17 @@
       { id: 'bbc-asian', name: 'BBC Asian Network', short: 'Asian', tag: 'New British Asian music', genres: ['urban', 'bbc'], colors: ['#ff6a00', '#8e0038'], streams: bbc('bbc_asian_network', 'pool_22108647'), bbc: 'bbc_asian_network', rb: 'BBC Asian Network', cc: 'GB' },
       { id: 'bbc-ws', name: 'BBC World Service', short: 'WS', tag: 'Global news, 24/7', genres: ['talk', 'bbc'], colors: ['#bb1919', '#3f0d0d'], streams: bbc('bbc_world_service', 'pool_87948813'), bbc: 'bbc_world_service', rb: 'BBC World Service', cc: 'GB' },
       { id: 'groove-salad', name: 'Groove Salad', short: 'Groove', tag: 'SomaFM · ambient downtempo', genres: ['chill'], colors: ['#34d399', '#0e7490'], streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3'], rb: 'Groove Salad' },
-      { id: 'radio-paradise', name: 'Radio Paradise', short: 'RP', tag: 'Eclectic, listener-supported', genres: ['chill', 'rock'], colors: ['#f59e0b', '#7c2d12'], streams: ['https://stream.radioparadise.com/aac-128', 'https://stream.radioparadise.com/mp3-128'], rb: 'Radio Paradise' }
+      { id: 'radio-paradise', name: 'Radio Paradise', short: 'RP', tag: 'Eclectic, listener-supported', genres: ['chill', 'rock'], colors: ['#f59e0b', '#7c2d12'], streams: ['https://stream.radioparadise.com/aac-128', 'https://stream.radioparadise.com/mp3-128'], rb: 'Radio Paradise' },
+      // Christmas stations (some only broadcast in November and December; a backup stream is looked up by name if needed)
+      { id: 'heart-xmas', name: 'Heart Xmas', short: 'Xmas', tag: 'Non-stop Christmas hits', genres: ['xmas'], colors: ['#ff1f5a', '#0f7a3d'], streams: [GLOBAL('HeartXmas'), GLOBAL('HeartXmasMP3')], rb: 'Heart Xmas', cc: 'GB' },
+      { id: 'capital-xmas', name: 'Capital Xmas', short: 'Xmas', tag: 'Christmas hits from Capital', genres: ['xmas'], colors: ['#e4002b', '#0f7a3d'], streams: [GLOBAL('CapitalXmas'), GLOBAL('CapitalXmasMP3')], rb: 'Capital Xmas', cc: 'GB' },
+      { id: 'smooth-xmas', name: 'Smooth Christmas', short: 'Xmas', tag: 'Relaxing Christmas classics', genres: ['xmas'], colors: ['#00a19a', '#b91c1c'], streams: [GLOBAL('SmoothChristmas'), GLOBAL('SmoothXmas')], rb: 'Smooth Christmas', cc: 'GB' },
+      { id: 'magic-xmas', name: 'Magic Christmas', short: 'Xmas', tag: 'Christmas songs all day', genres: ['xmas'], colors: ['#7c3aed', '#b91c1c'], streams: BAUER('magicchristmas'), rb: 'Magic Christmas', cc: 'GB' },
+      { id: 'soma-xmas', name: 'Christmas Lounge', short: 'Xmas', tag: 'SomaFM · chilled holiday music', genres: ['xmas', 'chill'], colors: ['#16a34a', '#991b1b'], streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3'], rb: 'SomaFM Christmas Lounge' },
+      { id: 'soma-xmasfrisko', name: 'Xmas in Frisko', short: 'Xmas', tag: 'SomaFM · quirky holiday mix', genres: ['xmas'], colors: ['#dc2626', '#15803d'], streams: ['https://ice1.somafm.com/xmasinfrisko-128-mp3', 'https://ice2.somafm.com/xmasinfrisko-128-mp3'], rb: 'Xmas in Frisko' }
     ].map(s => ({ ...s, kind: 'station' }));
     const STATION_FILTERS = [
-      ['all', 'All'], ['fav', '♥ Favourites'], ['hits', 'Hits'], ['dance', 'Dance'], ['urban', 'Hip-Hop & R&B'],
+      ['all', 'All'], ['fav', '♥ Favourites'], ['xmas', '🎄 Christmas'], ['hits', 'Hits'], ['dance', 'Dance'], ['urban', 'Hip-Hop & R&B'],
       ['rock', 'Rock & Indie'], ['gold', 'Throwbacks'], ['chill', 'Chill'], ['talk', 'Talk & Sport'], ['bbc', 'BBC']
     ];
     const TRACK_FILTERS = [['trending', 'Trending'], ['Electronic', 'Electronic'], ['Hip-Hop/Rap', 'Hip-Hop'], ['Pop', 'Pop'], ['Lo-Fi', 'Lo-Fi'], ['House', 'House'], ['R&B/Soul', 'R&B']];
@@ -935,7 +942,10 @@
         if (stationFilter === 'all') {
           const favList = favs.map(id => findStation(id)).filter(Boolean);
           if (favList.length) html += `<div class="group-label">Favourites</div>` + favList.map(stationRowHtml).join('');
-          html += `<div class="group-label">UK & featured</div>` + STATIONS.filter(s => !favs.includes(s.id)).map(stationRowHtml).join('');
+          const xmasFirst = typeof seasonActive === 'function' && seasonActive();
+          const isX = s => (s.genres || []).includes('xmas');
+          if (xmasFirst) html += `<div class="group-label">🎄 Christmas radio</div>` + STATIONS.filter(s => isX(s) && !favs.includes(s.id)).map(stationRowHtml).join('');
+          html += `<div class="group-label">UK & featured</div>` + STATIONS.filter(s => !favs.includes(s.id) && (!xmasFirst || !isX(s))).map(stationRowHtml).join('');
           const recent = store.json('nx_recent_custom', []).filter(s => !favs.includes(s.id));
           if (recent.length) html += `<div class="group-label">Recently found</div>` + recent.map(stationRowHtml).join('');
         } else html = list.length ? list.map(stationRowHtml).join('') : `<div class="empty">${stationFilter === 'fav' ? 'Tap the ♥ on any station to save it here.' : 'No stations in this group.'}</div>`;

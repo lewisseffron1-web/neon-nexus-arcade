@@ -11,6 +11,7 @@
       });
       if (gameId !== 'snake' && snakeRunning) pauseSnake();
       resizeArcadeCanvases();
+      if (typeof rememberSpot === 'function') rememberSpot();
       if (gameId === 'orbit' && Orbit.state === 'play') Orbit.loop();
       if (gameId !== 'pong' && typeof Pong !== 'undefined') Pong.pause();
       if (gameId === 'typing') setTimeout(() => $('type-input').focus(), 30);

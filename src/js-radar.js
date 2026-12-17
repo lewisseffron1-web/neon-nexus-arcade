@@ -12,12 +12,16 @@
     const RADAR_ROUND = 7, RADAR_SECONDS = 30;
     const radarNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/&/g, ' and ').replace(/^(the|a|an) /, '').replace(/[^a-z0-9+#]+/g, ' ').trim();
+    // Exactly one answer per question is "Off the radar" (100 points): the rarest one, listed last.
+    // Every other answer in the rarest group counts as Obscure.
+    function radarTop(p) { const items = p.t[4].split('|'); return items[items.length - 1].split('/')[0]; }
     function radarIndex(p) {
       if (p._idx) return p._idx;
-      const list = [];
+      const list = [], top = radarTop(p);
       p.t.forEach((tier, ti) => tier.split('|').forEach(item => {
         const names = item.split('/');
-        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: ti }));
+        const t = ti === 4 && names[0] !== top ? 3 : ti;
+        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: t }));
       }));
       return (p._idx = list);
     }
@@ -80,26 +84,6 @@
       return radarCycle(c)[slot];
     }
 
-    // Real rarity: what share of today's players gave the same answer (once enough people have played).
-    const RADAR_CROWD_MIN = 10;
-    let radarCrowd = {};
-    async function loadRadarCrowd(day, qs) {
-      if (!serverAvailable) return;
-      try { const j = await fetchJson('/api/radar/stats?day=' + day + '&qs=' + qs.join(','), 6000); if (j && j.ok) radarCrowd = j.stats || {}; } catch (e) {}
-    }
-    function crowdTier(q, name) {
-      const st = radarCrowd[q];
-      if (!st || st.total < RADAR_CROWD_MIN) return null;
-      const pct = ((st.counts[name] || 0) + 1) / (st.total + 1) * 100;
-      const tier = pct > 25 ? 0 : pct > 10 ? 1 : pct > 4 ? 2 : pct > 1 ? 3 : 4;
-      return { tier, pct, total: st.total };
-    }
-    function sendRadarAnswer(q, name) {
-      if (!serverAvailable) return;
-      fetch('/api/radar/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: radarDay(), q, answer: name, device: Auth.device() }) }).catch(() => {});
-    }
-    const pctText = p => p < 1 ? 'under 1%' : Math.round(p) + '%';
-
     const Radar = {
       mode: 'daily', set: [], i: 0, results: [], timer: null, left: RADAR_SECONDS, locked: false, used: new Set(),
       state() { return store.json('nx_radar_daily', null); },
@@ -135,7 +119,7 @@
         $('radar-stage').innerHTML = `<div class="radar-intro">
           <div class="radar-scope big">${radarScopeSvg([])}</div>
           <div class="h2" style="font-size:24px">${daily ? 'Today’s scan · #' + radarDay() : 'Unlimited scan'}</div>
-          <p class="muted" style="max-width:440px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the fewer people who'd think of it, the more points you get. Go for the answers nobody else says.</p>
+          <p class="muted" style="max-width:460px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the more obscure it is, the more points you get. Each question has exactly <b>one</b> Off the radar answer worth 100. Can you find it?</p>
           <div class="radar-legend">${RADAR_TIERS.map(t => `<span><i style="background:${t.color}"></i>${t.name} <b>${t.pts}</b></span>`).join('')}</div>
           <button class="btn primary lg" onclick="Radar.ask()">${icon('play')}Start${daily ? ' today’s scan' : ''}</button>
         </div>`;
@@ -143,7 +127,6 @@
       ask() {
         this.stopTimer();
         if (this.i >= RADAR_ROUND) { this.showEnd(); return; }
-        if (this.mode === 'daily') loadRadarCrowd(radarDay(), this.set);
         const p = RADAR_ALL[this.set[this.i]];
         this.locked = false; this.left = RADAR_SECONDS;
         $('radar-stage').innerHTML = `<div class="radar-q">
@@ -181,10 +164,7 @@
           playTone(180, 'square', 0.08, 0.04);
           return;
         }
-        const crowd = this.mode === 'daily' ? crowdTier(this.set[this.i], m.hit.name) : null;
-        const tier = crowd ? crowd.tier : m.hit.tier;
-        if (this.mode === 'daily') sendRadarAnswer(this.set[this.i], m.hit.name);
-        this.lock({ answer: m.hit.name, tier, pts: RADAR_TIERS[tier].pts, corrected: !!m.corrected, pct: crowd ? crowd.pct : null, players: crowd ? crowd.total : 0 });
+        this.lock({ answer: m.hit.name, tier: m.hit.tier, pts: RADAR_TIERS[m.hit.tier].pts, corrected: !!m.corrected });
       },
       timeUp() { if (!this.locked) this.lock({ answer: '', tier: -1, pts: 0 }); },
       lock(res) {
@@ -197,16 +177,17 @@
         const t = RADAR_TIERS[res.tier];
         if (res.tier >= 0) [523, 659, 784, 988, 1175].slice(0, res.tier + 1).forEach((f, k) => setTimeout(() => playTone(f, 'sine', 0.1, 0.05), k * 70));
         else playTone(150, 'sawtooth', 0.25, 0.05);
-        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer);
-        const pick = []; while (pick.length < 4 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
+        const top = radarTop(p);
+        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer && x !== top);
+        const pick = []; while (pick.length < 3 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
         $('radar-stage').innerHTML = `<div class="radar-q">
           <div class="radar-top"><span class="badge">Question ${this.i} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono">${this.total()}</b></span></div>
           <div class="radar-prompt small">${escapeHtml(p.q)}</div>
           <div class="radar-result" style="--tc:${t ? t.color : 'var(--bad)'}">
-            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.pct != null ? `<div class="radar-pct">${pctText(res.pct)} of ${res.players} players said this</div>` : this.mode === 'daily' ? '<div class="muted" style="font-size:12px">Not enough players yet today, so rarity is estimated</div>' : ''}${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
+            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.tier === 4 ? '<div class="radar-pct">🎯 You found the one Off the radar answer!</div>' : ''}${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
           </div>
           <div class="radar-scope">${radarScopeSvg(this.results, true)}</div>
-          <div class="radar-rare"><span class="eyebrow">Answers almost nobody gives</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
+          <div class="radar-rare"><span class="eyebrow">The Off the radar answer</span><div><span class="chip top-chip">🎯 ${escapeHtml(top)}</span></div><span class="eyebrow" style="margin-top:6px">Other obscure answers</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
           <button class="btn primary lg" id="radar-next" onclick="Radar.ask()">${this.i >= RADAR_ROUND ? 'See results' : 'Next question'} ${icon('arrow')}</button>
         </div>`;
         setTimeout(() => $('radar-next')?.focus(), 60);
@@ -238,7 +219,7 @@
           <div class="radar-total">${total}<span>/${RADAR_ROUND * 100}</span></div>
           <div class="h2">${rank}</div>
           <div class="radar-share mono">${this.results.map(r => r.tier >= 0 ? RADAR_TIERS[r.tier].emoji : '⬛').join(' ')}</div>
-          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_ALL[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}${r.pct != null ? ' · ' + pctText(r.pct) : ''}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
+          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_ALL[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
           <div class="row wrap" style="justify-content:center">
             <button class="btn" onclick="copyText(Radar.shareText(), 'Result copied')">${icon('copy')}Copy result</button>
             ${daily ? `<button class="btn" onclick="switchMainTab('profile');loadLeaderboard('radar')">${icon('trophy')}Today’s leaderboard</button><button class="btn primary" onclick="Radar.setMode('unlimited')">${icon('refresh')}Play unlimited</button>` : `<button class="btn primary" onclick="Radar.newUnlimited()">${icon('refresh')}New scan</button>`}

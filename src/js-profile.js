@@ -128,6 +128,7 @@
     });
 
     /* ---------- leaderboards ---------- */
+    let lbFriends = false;
     const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run']];
     let lbBoard = 'radar';
     async function submitScores() {
@@ -142,11 +143,19 @@
     async function loadLeaderboard(board) {
       lbBoard = board || lbBoard;
       const box = $('lb-body'); if (!box) return;
-      $('lb-chips').innerHTML = LB_BOARDS.map(([k, l]) => `<button class="chip ${k === lbBoard ? 'active' : ''}" onclick="loadLeaderboard('${k}')">${l}</button>`).join('');
+      $('lb-chips').innerHTML = `<button class="chip ${lbFriends ? 'active' : ''}" onclick="lbFriends=!lbFriends;loadLeaderboard()">👥 Friends only</button>` + LB_BOARDS.map(([k, l]) => `<button class="chip ${k === lbBoard ? 'active' : ''}" onclick="loadLeaderboard('${k}')">${l}</button>`).join('');
       if (!serverAvailable) { box.innerHTML = '<div class="empty">Leaderboards need the online version of the site.</div>'; return; }
       box.innerHTML = '<div class="empty"><span class="spinner"></span></div>';
       try {
-        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : ''));
+        const fl = friends();
+        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        if (lbFriends) {
+          const me = Auth.get();
+          const rows = (j.friends || []).concat(j.me ? [j.me] : []).filter(r => r).sort((a, b) => a.rank - b.rank);
+          const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
+          box.innerHTML = rows.length ? rows.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank">#${r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('') : `<div class="empty">${fl.length ? 'None of your friends have a score here yet.' : 'Add friends below to compare scores.'}</div>`;
+          return;
+        }
         const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
         const me = Auth.get();
         const rows = j.top.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank ${r.rank <= 3 ? 'top' + r.rank : ''}">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('');
@@ -171,35 +180,52 @@
           <div class="row"><button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
-        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${authMode === 'login' ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${authMode === 'signup' ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
+        const su = authMode === 'signup';
+        acc.innerHTML = `<div class="seg" style="margin-bottom:12px"><button class="${!su ? 'active' : ''}" onclick="authMode='login';renderProfile()">Sign in</button><button class="${su ? 'active' : ''}" onclick="authMode='signup';renderProfile()">Create account</button></div>
           <form class="stack-sm" onsubmit="event.preventDefault(); doAuth()" autocomplete="on">
-            <input id="auth-user" class="field" placeholder="Username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
-            <input id="auth-pass" class="field" type="password" placeholder="Password (6+ characters)" autocomplete="${authMode === 'signup' ? 'new-password' : 'current-password'}" maxlength="72">
-            <button class="btn primary" type="submit">${authMode === 'signup' ? 'Create account' : 'Sign in'}</button>
+            <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
+            <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
+            ${su ? `<input id="auth-pass2" class="field" type="password" placeholder="Type the password again" autocomplete="new-password" maxlength="72">
+            <div class="auth-q"><span id="auth-q-text">Loading a question…</span><input id="auth-q-answer" class="field" inputmode="numeric" placeholder="Answer" maxlength="4" autocomplete="off"></div>
+            <input id="auth-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">` : ''}
+            <button class="btn primary" type="submit">${su ? 'Create account' : 'Sign in'}</button>
             <div class="muted" style="font-size:11.5px">No email needed. Don't use a password you use anywhere else. It's stored scrambled (hashed), and nobody can see it.</div>
             <div id="auth-msg" style="font-size:12.5px;color:var(--bad)"></div>
           </form>`;
+        if (su) loadAuthChallenge();
       }
       $('profile-ach').innerHTML = ACHIEVEMENTS.map(x => { const ok = x.ok(s); return `<div class="ach ${ok ? 'on' : ''}" title="${escapeHtml(x.desc)}"><span class="ach-e">${ok ? x.e : '🔒'}</span><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.desc)}</small></div>`; }).join('');
       $('profile-stats').innerHTML = [['Daily streak', s.streak + ' (best ' + s.streakBest + ')'], ['Off the Radar best', s.radarBest], ['Countries named', s.world + '/195'], ['Flag streak best', s.flagBest], ['Puzzles solved', s.puzzles], ['Bot wins', s.winsTotal], ['Orbit Pins level', s.orbit], ['Typing best', s.typing + ' WPM']].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:17px">${v}</div></div>`).join('');
     }
+    let authChallenge = null;
+    async function loadAuthChallenge() {
+      try { const j = await api('/api/account/challenge'); authChallenge = j.id; const el = $('auth-q-text'); if (el) el.textContent = j.question; }
+      catch (e) { const el = $('auth-q-text'); if (el) el.textContent = e.message; }
+    }
     async function doAuth() {
-      const u = $('auth-user').value.trim(), p = $('auth-pass').value;
+      const u = $('auth-user').value.trim().replace(/\s+/g, ' '), p = $('auth-pass').value;
       const msg = $('auth-msg'); msg.textContent = '';
+      const su = authMode === 'signup';
+      if (su) {
+        if (p !== $('auth-pass2').value) { msg.textContent = "The two passwords don't match."; return; }
+        if (!$('auth-q-answer').value.trim()) { msg.textContent = 'Answer the question first.'; return; }
+      }
       try {
-        const j = await api('/api/account/' + (authMode === 'signup' ? 'signup' : 'login'), { method: 'POST', body: { username: u, password: p } });
+        const body = { username: u, password: p };
+        if (su) Object.assign(body, { challenge: { id: authChallenge, answer: $('auth-q-answer').value.trim() }, website: $('auth-website').value });
+        const j = await api('/api/account/' + (su ? 'signup' : 'login'), { method: 'POST', body });
         Auth.set({ token: j.token, name: j.name });
         showToast(authMode === 'signup' ? `Welcome, ${j.name}! 🎉` : `Signed in as ${j.name}`);
         renderProfile();
         await syncNow(false);
         loadLeaderboard();
-      } catch (e) { msg.textContent = e.message; }
+      } catch (e) { msg.textContent = e.message; if (su) { $('auth-q-answer').value = ''; loadAuthChallenge(); } }
     }
     async function signOut() {
       try { await api('/api/account/logout', { method: 'POST' }); } catch (e) {}
       Auth.set(null); showToast('Signed out. Your progress stays in this browser.'); renderProfile(); loadLeaderboard();
     }
-    function onProfileTab() { renderProfile(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
+    function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
       checkAchievements(true);
       if (Auth.get() && serverAvailable) setTimeout(() => syncNow(false), 2500);

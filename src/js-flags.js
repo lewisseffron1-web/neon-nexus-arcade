@@ -139,6 +139,7 @@
       $('world-map-mode').classList.toggle('hidden', mode !== 'map');
       $('world-flag-mode').classList.toggle('hidden', mode !== 'flags');
       store.set('gm_world_view', mode);
+      if (typeof rememberSpot === 'function') rememberSpot();
       if (mode === 'flags') { if (!Flags.current) { Flags.renderChips(); Flags.next(); } else setTimeout(() => $('flag-input').focus(), 30); }
       else if (!worldMapInitialized) initWorldMap();
     }
