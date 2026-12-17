@@ -1036,6 +1036,17 @@
     .admin-log { max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
     .announce-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 10px 12px 10px 16px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1a0f00; font-weight: 700; font-size: 13.5px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.7); }
     .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.15); flex: none; }
+    .announce-full { position: fixed; inset: 0; z-index: 2400; display: grid; place-items: center; padding: 16px; background: rgba(5,7,15,.55); backdrop-filter: blur(3px); animation: af-fade .25s ease-out; }
+    .af-card { width: min(880px, 92vw); min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 28px 34px; border-radius: 28px; background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box, linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa) border-box; border: 3px solid transparent; box-shadow: 0 30px 80px -20px rgba(0,0,0,.85), 0 0 60px -10px rgba(244,114,182,.45); animation: af-in .35s cubic-bezier(.2,1.4,.4,1); }
+    .af-eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #fbbf24; }
+    .af-text { font-size: clamp(24px, 3.8vw, 46px); line-height: 1.15; font-weight: 900; overflow-wrap: anywhere; color: #fff; }
+    .af-ok { font-size: 16px; padding: 12px 30px; border-radius: 14px; }
+    @keyframes af-fade { from { opacity: 0; } }
+    @keyframes af-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+    .rail-btn.site-off { display: none !important; }
+    .admin-switches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .admin-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .at-row.lb { grid-template-columns: 44px 1fr auto auto; }
     .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(5,7,15,.96); backdrop-filter: blur(8px); }
     .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
     .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgba(15,20,40,.92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
@@ -1969,6 +1980,8 @@
     <div class="muted" id="spec-status" style="font-size:12px;text-align:center;margin-top:10px"></div>
   </div>
 </div>
+<div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
+<div id="admin-msg" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="admin-msg-text"><div class="af-card"><div class="af-eyebrow">💬 Message from the admin</div><div class="af-text" id="admin-msg-text"></div><button class="btn primary af-ok" id="admin-msg-ok" onclick="$('admin-msg').classList.add('hidden')">OK</button></div></div>
 <div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
 <div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
 <div id="watched-badge" class="watched-badge hidden" title="The site admin is watching this online game">👁 An admin is watching this game</div>
@@ -2156,6 +2169,7 @@
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
+      if (typeof siteOff !== 'undefined' && siteOff[tab]) { showToast('That part of the site is switched off right now.'); tab = 'home'; }
       const changed = tab !== currentTab;
       currentTab = tab;
       Object.keys(TAB_META).forEach(t => {
@@ -9518,7 +9532,7 @@
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
         const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
-        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); }
+        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); if (j.cmds) handleAdminCmds(j.cmds); }
       } catch (e) {}
     }
     async function toggleOnline() {
@@ -9585,6 +9599,8 @@
     async function loadAdmin(quiet) {
       try { adminData = await adminApi('overview'); }
       catch (e) { if (!quiet) $('admin-body').innerHTML = `<div class="panel pad empty">${escapeHtml(e.message)}</div>`; return; }
+      const ae = document.activeElement;
+      if (quiet && ae && $('admin-body').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox') return;
       const d = adminData, s = d.server;
       const up = Math.floor(s.uptime / 1000);
       const maxV = Math.max(1, ...d.stats.map(x => x.visitors));
@@ -9604,8 +9620,9 @@
               <button class="btn" onclick="adminRestart()">🔄 Restart server</button>
               <button class="btn ${d.status.maintenance ? 'primary' : ''}" onclick="adminMaintenance(${!d.status.maintenance})">🚧 Maintenance ${d.status.maintenance ? 'ON (turn off)' : 'off'}</button>
             </div>
-            <div class="eyebrow" style="margin-top:6px">Announcement banner</div>
-            <div class="row wrap"><input id="admin-announce" class="field" maxlength="200" placeholder="Message shown at the top for everyone" value="${escapeHtml(d.status.announceUntil > Date.now() ? d.status.announce : '')}" style="flex:1;min-width:200px">
+            <div class="eyebrow" style="margin-top:6px">Announcement</div>
+            <div class="row wrap"><input id="admin-announce" class="field" maxlength="200" placeholder="Message for everyone on the site" value="${escapeHtml(d.status.announceUntil > Date.now() ? d.status.announce : '')}" style="flex:1;min-width:200px">
+              <select id="admin-announce-style" class="field" style="width:auto"><option value="full" selected>Full screen</option><option value="bar">Small banner</option></select>
               <select id="admin-announce-min" class="field" style="width:auto"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option></select>
               <button class="btn primary" onclick="adminAnnounce()">Send</button><button class="btn ghost" onclick="$('admin-announce').value='';adminAnnounce()">Clear</button></div>
           </div>
@@ -9617,15 +9634,16 @@
         </div>
         <div class="panel pad stack">
           <div class="h2">🟢 Online now <span class="muted" style="font-size:13px">(${d.people.length})</span></div>
-          <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
+          <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row wrap" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminMessage(${i})">💬 Message</button><button class="btn sm" onclick="adminSend(${i}, 'reload')" title="Reloads their page">🔄 Refresh</button><button class="btn sm" onclick="adminSend(${i}, 'home')" title="Takes them to the home page">🏠 Home</button><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
         </div>
         <div class="panel pad stack">
-          <div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>
+          <div class="row between"><div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>${d.rooms.length ? '<button class="btn sm" onclick="adminCloseAll()">Close all games</button>' : ''}</div>
           <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button><button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
         </div>
         <div class="admin-grid">
           <div class="panel pad stack">
             <div class="h2">👤 Accounts <span class="muted" style="font-size:13px">(${d.accounts})</span></div>
+            <div class="row wrap"><button class="btn sm ghost" onclick="adminDownloadAccounts()">⬇️ Download accounts list (CSV)</button></div>
             <form class="row" onsubmit="event.preventDefault(); adminLookup($('admin-find').value)"><input id="admin-find" class="field" placeholder="Find an account by username" style="flex:1"><button class="btn">Find</button></form>
             <div id="admin-user-card"></div>
             <div class="eyebrow">Newest</div>
@@ -9638,8 +9656,71 @@
             <div class="eyebrow" style="margin-top:6px">Admin activity</div>
             <div class="admin-log">${d.log.map(l => `<div><span class="muted mono">${new Date(l.at).toLocaleTimeString()}</span> ${escapeHtml(l.what)}</div>`).join('') || '<span class="muted">Nothing yet.</span>'}</div>
           </div>
+        </div>
+        <div class="admin-grid">
+          <div class="panel pad stack">
+            <div class="h2">🎛️ Site switches</div>
+            <div class="muted" style="font-size:12.5px">Turn parts of the site off for everyone except you. Changes reach people within 30 seconds.</div>
+            <div class="admin-switches">${ADMIN_TABS.map(([t, l]) => `<label class="admin-sw"><span class="switch"><input type="checkbox" data-sw="${t}" ${(d.status.off || {})[t] ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>${l}</label>`).join('')}</div>
+            <div class="admin-switches">
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-signups" ${d.status.signupsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New sign-ups</label>
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-online" ${d.status.onlineOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>Online play</label>
+            </div>
+            <div class="eyebrow" style="margin-top:6px">Blocked words in names</div>
+            <div class="muted" style="font-size:12.5px">New accounts can't use these, and people with them in their name show as "Guest" in the online list. One per line or comma-separated.</div>
+            <textarea id="admin-words" class="field" rows="3" style="height:auto;padding:10px;resize:vertical" placeholder="e.g. rude, words">${escapeHtml((d.status.words || []).join(', '))}</textarea>
+            <div class="row"><button class="btn" onclick="adminSaveWords()">Save blocked words</button></div>
+          </div>
+          <div class="panel pad stack">
+            <div class="h2">🏆 Leaderboards</div>
+            <div class="row wrap"><select id="admin-lb-view" class="field" style="width:auto;flex:1" onchange="adminShowBoard()">${d.boards.map(b => `<option value="${b.key}" ${b.key === adminBoard ? 'selected' : ''}>${escapeHtml(b.label)}${b.daily ? ' (today)' : ''}</option>`).join('')}</select><button class="btn" style="color:var(--bad)" onclick="adminResetBoard()">Reset this board</button></div>
+            <div id="admin-lb-list" class="admin-table"><div class="empty"><span class="spinner"></span></div></div>
+          </div>
         </div>`;
       if (lastLookup) adminLookup(lastLookup, true);
+      adminShowBoard();
+    }
+    const ADMIN_TABS = [['chess', '♟️ Chess'], ['arcade', '🕹️ Arcade'], ['games', '🎮 Games'], ['radar', '📡 Radar'], ['world', '🌍 World'], ['music', '🎵 Music'], ['video', '📺 Video'], ['sounds', '🔊 Sounds']];
+    let adminBoard = 'radar';
+    function adminMessage(i) {
+      const p = adminData.people[i]; if (!p) return;
+      const text = prompt(`Message to ${p.name}. It pops up big in the middle of their screen:`, '');
+      if (!text || !text.trim()) return;
+      adminDo('send', { device: p.device, type: 'msg', text }, `Sent. ${p.name} will see it within 30 seconds.`);
+    }
+    function adminSend(i, type) {
+      const p = adminData.people[i]; if (!p) return;
+      if (type === 'reload' && !confirm(`Refresh ${p.name}'s page?`)) return;
+      adminDo('send', { device: p.device, type }, type === 'reload' ? `${p.name}'s page will refresh within 30 seconds` : `${p.name} goes to the home page within 30 seconds`);
+    }
+    function adminCloseAll() { if (confirm('Close every online game that is running now?')) adminDo('close-all', {}, 'Closed all online games'); }
+    function adminSaveSwitches() {
+      const off = {}; document.querySelectorAll('[data-sw]').forEach(el => { if (!el.checked) off[el.dataset.sw] = true; });
+      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked }, 'Site switches saved');
+    }
+    async function adminSaveWords() { const j = await adminDo('words', { words: $('admin-words').value }); if (j) showToast(`Saved ${j.count} blocked word${j.count === 1 ? '' : 's'}`); }
+    async function adminSignOutUser(name) { const j = await adminDo('signout-user', { name }); if (j) showToast(`Signed ${name} out on ${j.count} device${j.count === 1 ? '' : 's'}`); }
+    async function adminShowBoard() {
+      const sel = $('admin-lb-view'), box = $('admin-lb-list'); if (!sel || !box) return;
+      adminBoard = sel.value;
+      try {
+        const j = await fetchJson('/api/leaderboard?board=' + encodeURIComponent(adminBoard) + '&day=' + radarDay(), 6000);
+        box.innerHTML = j.top.length ? j.top.map(r => `<div class="at-row lb"><span class="mono muted">#${r.rank}</span><b>${escapeHtml(r.name)}</b><span class="mono">${escapeHtml(String(r.value))}</span><span style="text-align:right"><button class="btn sm" data-n="${escapeHtml(r.name)}" onclick="adminLbRemoveFrom(this.dataset.n)">Remove</button></span></div>`).join('') : '<div class="empty">Nobody on this board yet.</div>';
+      } catch (e) { box.innerHTML = '<div class="empty">Couldn’t load this board.</div>'; }
+    }
+    function adminLbRemoveFrom(name) { if (confirm(`Remove ${name} from this leaderboard?`)) adminDo('lb-remove', { board: adminBoard, name, day: radarDay() }, `Removed ${name}`); }
+    function adminResetBoard() {
+      const label = $('admin-lb-view').selectedOptions[0].textContent;
+      if (confirm(`Wipe every score on ${label}? This can't be undone.`)) adminDo('lb-reset', { board: adminBoard, day: radarDay() }, `Reset ${label}`);
+    }
+    async function adminDownloadAccounts() {
+      try {
+        const r = await fetch('/api/admin/accounts.csv', { headers: { 'X-Admin-Token': AdminAuth.get() || '' } });
+        if (!r.ok) throw new Error('error ' + r.status);
+        const url = URL.createObjectURL(await r.blob());
+        const a = document.createElement('a'); a.href = url; a.download = 'nexus-accounts.csv'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) { showToast('Couldn’t download the list: ' + e.message); }
     }
     let lastLookup = '';
     async function adminLookup(name, quiet) {
@@ -9654,6 +9735,7 @@
           <div class="row wrap"><button class="btn sm" onclick="adminResetPw('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Reset password</button>
           ${u.banned ? `<button class="btn sm" onclick="adminUnban({kind:'user', value:'${escapeHtml(u.name.toLowerCase()).replace(/'/g, '&#39;')}'})">Unban</button>` : `<button class="btn sm" onclick="adminBanPrompt('user', '${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Ban</button>`}
           <select id="admin-lb-board" class="field" style="width:auto;height:32px;font-size:12.5px">${LB_BOARDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" onclick="adminLbRemove('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Remove from board</button>
+          <button class="btn sm" onclick="adminSignOutUser('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Sign out everywhere</button>
           <button class="btn sm" style="color:var(--bad)" onclick="adminDelete('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Delete account</button></div></div>`;
       } catch (e) { if (!quiet) card.innerHTML = `<div class="muted" style="font-size:12.5px">${escapeHtml(e.message)}</div>`; }
     }
@@ -9675,7 +9757,11 @@
     function adminDelete(name) { if (confirm(`Delete the account ${name} and all its saved progress? This can't be undone.`)) { lastLookup = ''; adminDo('delete-user', { name }, 'Deleted ' + name); } }
     function adminLbRemove(name) { const board = $('admin-lb-board').value; adminDo('lb-remove', { board, name, day: radarDay() }, `Removed ${name} from that leaderboard`); }
     function adminKick(r) { if (confirm(`Close ${r.game} room ${r.code}? The players will be disconnected.`)) adminDo('kick', { kind: r.kind, code: r.code }, 'Game closed'); }
-    function adminAnnounce() { const text = $('admin-announce').value.trim(); adminDo('announce', { text, minutes: +$('admin-announce-min').value }, text ? 'Announcement sent' : 'Announcement cleared'); }
+    function adminAnnounce() {
+      const text = $('admin-announce').value.trim();
+      adminDo('announce', { text, minutes: +$('admin-announce-min').value, style: $('admin-announce-style').value }, text ? 'Announcement sent: everyone sees it within 30 seconds' : 'Announcement cleared')
+        .then(() => fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}));
+    }
     function adminMaintenance(on) {
       let message = '';
       if (on) { message = prompt('Turn on maintenance mode? Everyone except you will see a "back soon" screen.\nMessage (optional):', 'Back soon! We’re making some updates.'); if (message === null) return; }
@@ -9743,17 +9829,33 @@
     /* ---------- for everyone: banner, maintenance, bans, "being watched" ---------- */
     const watchedBy = {};
     function setWatched(key, on) { watchedBy[key] = !!on; $('watched-badge').classList.toggle('hidden', !Object.values(watchedBy).some(Boolean)); }
+    var siteOff = {};
     function applySiteStatus(st, banned) {
       if (!st) return;
-      const bar = $('announce-bar');
-      const dismissed = sessionStorage.getItem('nx_announce_dismissed');
-      if (st.announce && dismissed !== st.announce) { $('announce-text').textContent = st.announce; bar.classList.remove('hidden'); } else bar.classList.add('hidden');
+      siteOff = AdminAuth.get() ? {} : (st.off || {});
+      document.querySelectorAll('.rail-btn[data-tab]').forEach(b => b.classList.toggle('site-off', !!siteOff[b.dataset.tab]));
+      if (siteOff[currentTab]) { switchMainTab('home'); showToast('That part of the site has been switched off for now.'); }
+      const bar = $('announce-bar'), full = $('announce-full');
+      const key = String(st.announceId || st.announce);
+      const show = st.announce && sessionStorage.getItem('nx_announce_dismissed') !== key;
+      const isFull = show && st.announceStyle !== 'bar';
+      if (show) { $('announce-text').textContent = st.announce; $('announce-full-text').textContent = st.announce; full.dataset.key = key; }
+      if (isFull && full.classList.contains('hidden')) { full.classList.remove('hidden'); setTimeout(() => $('announce-full-ok').focus(), 50); }
+      if (!isFull) full.classList.add('hidden');
+      bar.classList.toggle('hidden', !show || isFull);
       const m = $('maintenance-screen');
       if (st.maintenance && !AdminAuth.get()) { $('maintenance-msg').textContent = st.maintenanceMsg || 'Back soon! We’re making some updates.'; m.classList.remove('hidden'); }
       else m.classList.add('hidden');
       if (banned) { if (!sessionStorage.getItem('nx_ban_seen')) { showToast('This network or account has been banned from online features' + (typeof banned === 'string' ? ': ' + banned : '.'), 6000); try { sessionStorage.setItem('nx_ban_seen', '1'); } catch (e) {} } }
     }
-    function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-text').textContent); } catch (e) {} $('announce-bar').classList.add('hidden'); }
+    function handleAdminCmds(cmds) {
+      for (const c of cmds || []) {
+        if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
+        else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
+        else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
+      }
+    }
+    function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-full').dataset.key || ''); } catch (e) {} $('announce-bar').classList.add('hidden'); $('announce-full').classList.add('hidden'); }
     function initAdmin() {
       applyAdminUi();
       if (serverAvailable) { fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); setInterval(() => { if (!document.hidden) fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); }, 60000); }

@@ -924,6 +924,8 @@
     <div class="muted" id="spec-status" style="font-size:12px;text-align:center;margin-top:10px"></div>
   </div>
 </div>
+<div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
+<div id="admin-msg" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="admin-msg-text"><div class="af-card"><div class="af-eyebrow">💬 Message from the admin</div><div class="af-text" id="admin-msg-text"></div><button class="btn primary af-ok" id="admin-msg-ok" onclick="$('admin-msg').classList.add('hidden')">OK</button></div></div>
 <div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
 <div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
 <div id="watched-badge" class="watched-badge hidden" title="The site admin is watching this online game">👁 An admin is watching this game</div>

@@ -177,6 +177,7 @@
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
+      if (typeof siteOff !== 'undefined' && siteOff[tab]) { showToast('That part of the site is switched off right now.'); tab = 'home'; }
       const changed = tab !== currentTab;
       currentTab = tab;
       Object.keys(TAB_META).forEach(t => {

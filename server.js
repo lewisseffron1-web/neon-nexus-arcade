@@ -379,6 +379,7 @@ const { banFor } = require('./lib/net');
 async function handleApi(req, res, pathname) {
   const body = await readJson(req);
 
+  if ((pathname === '/api/rooms/create' || pathname === '/api/rooms/join') && require('./lib/play').status.onlineOff) return json(res, 403, { ok: false, error: require('./lib/play').ONLINE_OFF });
   if ((pathname === '/api/rooms/create' || pathname === '/api/rooms/join') && await banFor(req)) return json(res, 403, { ok: false, error: 'You have been banned from online play.' });
   if (pathname === '/api/rooms/create') {
     const { room, token } = createRoom(body.name);
