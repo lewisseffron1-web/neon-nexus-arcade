@@ -1,0 +1,324 @@
+
+    /* =========================================================
+       5f. MORE ARCADE: typing test, word ladder, Four in a Row, Pong
+    ========================================================= */
+    /* ---------- typing test ---------- */
+    const Typing = {
+      dur: +store.get('gm_type_dur', '30'), words: [], wi: 0, started: 0, timer: null, done: false,
+      correctChars: 0, keys: 0, goodKeys: 0, results: [],
+      setDur(d) { this.dur = d; store.set('gm_type_dur', d); document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('active', +b.dataset.d === d)); this.reset(); },
+      reset() {
+        clearInterval(this.timer); this.timer = null;
+        this.words = Array.from({ length: 220 }, () => TYPING_WORDS[Math.floor(Math.random() * Math.min(TYPING_WORDS.length, 900))]);
+        this.wi = 0; this.started = 0; this.done = false; this.correctChars = 0; this.keys = 0; this.goodKeys = 0; this.results = [];
+        $('type-input').value = ''; $('type-input').disabled = false;
+        $('type-time').textContent = this.dur + 's'; $('type-wpm').textContent = '0'; $('type-acc').textContent = '100%';
+        $('type-result').classList.add('hidden');
+        this.render();
+      },
+      render() {
+        const cur = $('type-input').value;
+        const html = this.words.slice(0, this.wi + 40).map((w, i) => {
+          if (i < this.wi) return `<span class="tw ${this.results[i] ? 'ok' : 'bad'}">${w}</span>`;
+          if (i === this.wi) {
+            let s = '';
+            for (let k = 0; k < Math.max(w.length, cur.length); k++) {
+              const ch = w[k], typed = cur[k];
+              if (typed === undefined) s += `<span class="${k === cur.length ? 'caret' : ''}">${ch}</span>`;
+              else if (ch === undefined) s += `<span class="x extra">${escapeHtml(typed)}</span>`;
+              else s += `<span class="${typed === ch ? 'g' : 'x'}">${ch}</span>`;
+            }
+            if (cur.length >= w.length) s += '<span class="caret"> </span>';
+            return `<span class="tw cur">${s}</span>`;
+          }
+          return `<span class="tw">${w}</span>`;
+        }).join(' ');
+        const box = $('type-words'); box.innerHTML = html;
+        const curEl = box.querySelector('.tw.cur');
+        if (curEl) box.scrollTop = Math.max(0, curEl.offsetTop - box.offsetTop - 44);
+      },
+      onInput(e) {
+        if (this.done) return;
+        const inp = $('type-input');
+        if (!this.started) { this.started = performance.now(); this.timer = setInterval(() => this.tick(), 100); }
+        let v = inp.value;
+        if (v.includes(' ')) {
+          const typed = v.trim(); inp.value = '';
+          if (typed.length) { const ok = typed === this.words[this.wi]; this.results[this.wi] = ok; if (ok) this.correctChars += typed.length + 1; this.wi++; }
+        }
+        this.render();
+      },
+      onKey(e) {
+        if (this.done || e.key.length !== 1 || e.key === ' ') return;
+        this.keys++;
+        const w = this.words[this.wi], pos = $('type-input').value.length;
+        if (w && w[pos] === e.key) this.goodKeys++;
+      },
+      tick() {
+        const el = (performance.now() - this.started) / 1000, left = Math.max(0, this.dur - el);
+        $('type-time').textContent = Math.ceil(left) + 's';
+        const wpm = Math.round(this.correctChars / 5 / Math.max(el, 4) * 60);
+        $('type-wpm').textContent = wpm;
+        $('type-acc').textContent = (this.keys ? Math.round(this.goodKeys / this.keys * 100) : 100) + '%';
+        if (left <= 0) this.finish();
+      },
+      finish() {
+        clearInterval(this.timer); this.done = true; $('type-input').disabled = true;
+        const wpm = Math.round(this.correctChars / 5 / this.dur * 60);
+        const acc = this.keys ? Math.round(this.goodKeys / this.keys * 100) : 100;
+        const key = 'gm_type_best_' + this.dur, best = +store.get(key, '0');
+        const isBest = wpm > best; if (isBest) store.set(key, wpm);
+        $('type-result').innerHTML = `<div class="h2">${wpm} WPM</div><div class="muted">${acc}% accuracy · ${this.results.filter(Boolean).length} correct words${isBest ? ' · <b style="color:var(--ok)">new best!</b>' : ' · best ' + best + ' WPM'}</div><button class="btn primary" onclick="Typing.reset();$('type-input').focus()">Try again</button>`;
+        $('type-result').classList.remove('hidden');
+        refreshArcadeBests();
+        playTone(isBest ? 880 : 520, 'sine', 0.2);
+      }
+    };
+
+    /* ---------- word ladder ---------- */
+    const Ladder = {
+      daily: true, start: '', end: '', par: 0, steps: [], won: false, hint: 0,
+      diff(a, b) { let n = 0, at = -1; for (let i = 0; i < 4; i++) if (a[i] !== b[i]) { n++; at = i; } return { n, at }; },
+      path(from, to) {
+        const prev = new Map([[from, null]]), q = [from];
+        while (q.length) { const w = q.shift(); if (w === to) { const p = []; let x = to; while (x) { p.unshift(x); x = prev.get(x); } return p; }
+          for (let i = 0; i < 4; i++) for (let c = 97; c < 123; c++) { const n = w.slice(0, i) + String.fromCharCode(c) + w.slice(i + 1); if (n !== w && LADDER_COMMON.has(n) && !prev.has(n)) { prev.set(n, w); q.push(n); } } }
+        return null;
+      },
+      load(daily) {
+        this.daily = daily;
+        let p;
+        if (daily) p = LADDER_PAIRS[(radarDay() * 13 + 5) % LADDER_PAIRS.length];
+        else p = LADDER_PAIRS[Math.floor(Math.random() * LADDER_PAIRS.length)];
+        this.start = p.slice(0, 4); this.end = p.slice(4, 8); this.par = +p.slice(8);
+        this.steps = [this.start]; this.won = false; this.hint = 0;
+        document.querySelectorAll('#ladder-seg button').forEach(b => b.classList.toggle('active', (b.dataset.m === 'daily') === daily));
+        const saved = store.json('nx_ladder_daily', null);
+        if (daily && saved && saved.day === radarDay()) { this.steps = saved.steps; this.won = saved.won; }
+        this.render(); $('ladder-input').value = '';
+        $('ladder-msg').textContent = daily ? `Daily ladder #${radarDay()}: change one letter at a time to turn ${this.start.toUpperCase()} into ${this.end.toUpperCase()}.` : `Change one letter at a time to turn ${this.start.toUpperCase()} into ${this.end.toUpperCase()}.`;
+      },
+      save() { if (this.daily) store.setJson('nx_ladder_daily', { day: radarDay(), steps: this.steps, won: this.won }); },
+      tiles(w, changedAt, cls) { return `<div class="lad-row ${cls || ''}">${[...w].map((ch, i) => `<span class="lad-tile ${i === changedAt ? 'chg' : ''} ${this.end[i] === ch ? 'hit' : ''}">${ch.toUpperCase()}</span>`).join('')}</div>`; },
+      render() {
+        let html = '';
+        this.steps.forEach((w, i) => { const at = i ? this.diff(this.steps[i - 1], w).at : -1; html += this.tiles(w, at, i === 0 ? 'start' : ''); });
+        if (!this.won) html += `<div class="lad-gap">${this.par - (this.steps.length - 1) > 0 ? '⋮' : '⋮'}</div>` + this.tiles(this.end, -1, 'end');
+        $('ladder-board').innerHTML = html;
+        $('ladder-steps').textContent = `${this.steps.length - 1} step${this.steps.length === 2 ? '' : 's'} · par ${this.par}`;
+        $('ladder-form').classList.toggle('hidden', this.won);
+        $('ladder-win').classList.toggle('hidden', !this.won);
+        if (this.won) {
+          const n = this.steps.length - 1, d = n - this.par;
+          $('ladder-win').innerHTML = `<div class="h2">${d <= 0 ? 'Perfect ladder! 🎉' : 'Solved!'}</div><div class="muted">${n} steps (par ${this.par})${d > 0 ? ', ' + d + ' over par' : ''}.</div>${this.daily ? '<div class="muted" style="font-size:12.5px">A new ladder arrives tomorrow.</div>' : ''}<button class="btn primary" onclick="Ladder.load(false)">${this.daily ? 'Play unlimited' : 'New ladder'}</button>`;
+        }
+      },
+      submit() {
+        if (this.won) return;
+        const inp = $('ladder-input'); const w = inp.value.trim().toLowerCase();
+        const last = this.steps[this.steps.length - 1];
+        const bad = msg => { $('ladder-msg').innerHTML = `<span style="color:var(--bad)">${msg}</span>`; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.select(); };
+        if (!/^[a-z]{4}$/.test(w)) return bad('Use a 4-letter word.');
+        if (this.diff(last, w).n !== 1) return bad(`Change exactly one letter of ${last.toUpperCase()}.`);
+        if (!LADDER_WORDS.has(w) && w !== this.end) return bad(`${w.toUpperCase()} isn't in the word list.`);
+        if (this.steps.includes(w)) return bad(`You've already used ${w.toUpperCase()}.`);
+        this.steps.push(w); inp.value = ''; this.hint = 0;
+        playTone(520 + this.steps.length * 30, 'triangle', 0.08);
+        if (w === this.end) { this.won = true; [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 90)); }
+        $('ladder-msg').textContent = this.won ? '' : `${this.end.toUpperCase()} is ${this.diff(w, this.end).n} letter${this.diff(w, this.end).n === 1 ? '' : 's'} away.`;
+        this.save(); this.render();
+      },
+      undo() { if (this.won || this.steps.length < 2) return; this.steps.pop(); this.save(); this.render(); $('ladder-msg').textContent = 'Step undone.'; },
+      giveHint() {
+        if (this.won) return;
+        const last = this.steps[this.steps.length - 1];
+        const p = this.path(last, this.end);
+        if (!p) { $('ladder-msg').textContent = 'No path from here with common words. Try undoing a step.'; return; }
+        const next = p[1], at = this.diff(last, next).at;
+        this.hint++;
+        $('ladder-msg').innerHTML = this.hint === 1 ? `Hint: change the <b>${['1st', '2nd', '3rd', '4th'][at]}</b> letter. (${p.length - 1} steps left from here)` : `Hint: try <b>${next.toUpperCase()}</b>.`;
+      }
+    };
+
+    /* ---------- four in a row ---------- */
+    const Four = {
+      COLS: 7, ROWS: 6, grid: [], turn: 1, mode: 'bot', level: 2, over: false, score: { 1: 0, 2: 0, d: 0 }, busy: false, winLine: null,
+      reset() { this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status(); },
+      setMode(m) { this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); $('four-level').classList.toggle('hidden', m !== 'bot'); this.score = { 1: 0, 2: 0, d: 0 }; this.reset(); },
+      drop(g, c, p) { for (let r = this.ROWS - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; },
+      winner(g) {
+        const D = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (let r = 0; r < this.ROWS; r++) for (let c = 0; c < this.COLS; c++) { const p = g[r][c]; if (!p) continue;
+          for (const [dr, dc] of D) { const cells = [[r, c]]; for (let k = 1; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= this.ROWS || cc < 0 || cc >= this.COLS || g[rr][cc] !== p) break; cells.push([rr, cc]); } if (cells.length === 4) return { p, cells }; } }
+        return null;
+      },
+      full(g) { return g[0].every(Boolean); },
+      play(c) {
+        if (this.over || this.busy) return;
+        if (this.mode === 'bot' && this.turn === 2) return;
+        if (this.grid[0][c]) return;
+        this.move(c);
+        if (!this.over && this.mode === 'bot' && this.turn === 2) { this.busy = true; this.status(); setTimeout(() => { this.busy = false; this.move(this.bestMove()); }, 380); }
+      },
+      move(c) {
+        const r = this.drop(this.grid, c, this.turn);
+        if (r < 0) return;
+        playTone(this.turn === 1 ? 420 : 340, 'triangle', 0.07);
+        const w = this.winner(this.grid);
+        if (w) { this.over = true; this.winLine = w.cells; this.score[w.p]++; [660, 880].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 100)); }
+        else if (this.full(this.grid)) { this.over = true; this.score.d++; }
+        else this.turn = 3 - this.turn;
+        this.render(r, c); this.status();
+      },
+      // bot: alpha-beta search, centre columns first, scoring windows of four
+      evalGrid(g) {
+        let s = 0;
+        const W = (a, b, c2, d) => { const v = [a, b, c2, d]; const n2 = v.filter(x => x === 2).length, n1 = v.filter(x => x === 1).length; if (n2 && n1) return 0; if (n2 === 3) return 6; if (n2 === 2) return 2; if (n1 === 3) return -7; if (n1 === 2) return -2; return 0; };
+        for (let r = 0; r < this.ROWS; r++) s += (g[r][3] === 2 ? 3 : g[r][3] === 1 ? -3 : 0);
+        for (let r = 0; r < this.ROWS; r++) for (let c = 0; c < this.COLS; c++) {
+          if (c + 3 < this.COLS) s += W(g[r][c], g[r][c + 1], g[r][c + 2], g[r][c + 3]);
+          if (r + 3 < this.ROWS) s += W(g[r][c], g[r + 1][c], g[r + 2][c], g[r + 3][c]);
+          if (r + 3 < this.ROWS && c + 3 < this.COLS) s += W(g[r][c], g[r + 1][c + 1], g[r + 2][c + 2], g[r + 3][c + 3]);
+          if (r + 3 < this.ROWS && c - 3 >= 0) s += W(g[r][c], g[r + 1][c - 1], g[r + 2][c - 2], g[r + 3][c - 3]);
+        }
+        return s;
+      },
+      search(g, depth, a, b, me) {
+        const w = this.winner(g);
+        if (w) return w.p === 2 ? 100000 + depth : -100000 - depth;
+        if (this.full(g)) return 0;
+        if (depth === 0) return this.evalGrid(g);
+        const order = [3, 2, 4, 1, 5, 0, 6];
+        if (me) { let v = -Infinity; for (const c of order) { if (g[0][c]) continue; const r = this.drop(g, c, 2); v = Math.max(v, this.search(g, depth - 1, a, b, false)); g[r][c] = 0; a = Math.max(a, v); if (a >= b) break; } return v; }
+        let v = Infinity; for (const c of order) { if (g[0][c]) continue; const r = this.drop(g, c, 1); v = Math.min(v, this.search(g, depth - 1, a, b, true)); g[r][c] = 0; b = Math.min(b, v); if (a >= b) break; } return v;
+      },
+      bestMove() {
+        const depth = [1, 3, 5, 8][this.level] || 5, g = this.grid.map(r => r.slice());
+        const cols = [3, 2, 4, 1, 5, 0, 6].filter(c => !g[0][c]);
+        if (this.level === 0 && Math.random() < 0.5) return cols[Math.floor(Math.random() * cols.length)];
+        let best = cols[0], bv = -Infinity;
+        for (const c of cols) { const r = this.drop(g, c, 2); const v = this.search(g, depth - 1, -Infinity, Infinity, false) + (this.level < 2 ? Math.random() * 6 : 0); g[r][c] = 0; if (v > bv) { bv = v; best = c; } }
+        return best;
+      },
+      status() {
+        const names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        let s;
+        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; }
+        else s = this.busy ? 'Bot is thinking…' : `${names[this.turn]}${this.mode === 'bot' && this.turn === 1 ? "r turn" : "'s turn"}`;
+        $('four-status').innerHTML = `<span class="four-dot p${this.over ? 0 : this.turn}"></span>${s}`;
+        $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
+      },
+      render(lr, lc) {
+        const win = new Set((this.winLine || []).map(x => x.join()));
+        let html = '';
+        for (let c = 0; c < this.COLS; c++) {
+          html += `<div class="four-col" onclick="Four.play(${c})">`;
+          for (let r = 0; r < this.ROWS; r++) {
+            const p = this.grid[r][c];
+            html += `<div class="four-cell">${p ? `<span class="four-disc p${p} ${win.has(r + ',' + c) ? 'win' : ''} ${r === lr && c === lc ? 'drop' : ''}" style="--fall:${r + 1}"></span>` : ''}</div>`;
+          }
+          html += '</div>';
+        }
+        $('four-board').innerHTML = html;
+      }
+    };
+
+    /* ---------- pong ---------- */
+    const Pong = {
+      W: 800, H: 480, mode: 'cpu', ball: null, pads: null, score: [0, 0], keys: {}, raf: 0, last: 0, state: 'ready', touch: {}, toWin: 7,
+      setMode(m) { this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); this.reset(); },
+      reset() { this.score = [0, 0]; this.pads = [{ y: this.H / 2 }, { y: this.H / 2 }]; this.state = 'ready'; this.serve(1); this.draw(); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = this.mode === 'cpu' ? 'You vs CPU' : 'Player 1 vs Player 2'; $('pong-sub').textContent = this.mode === 'cpu' ? 'Move with W/S, the arrow keys, or by dragging. First to 7.' : 'Left: W and S · Right: ↑ and ↓ · Or drag on your half of the table. First to 7.'; },
+      serve(dir) { const a = (Math.random() * 0.6 - 0.3); this.ball = { x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * 340 * dir, vy: Math.sin(a) * 340, r: 8 }; },
+      start() { if (this.state === 'over') this.reset(); this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); },
+      loop() {
+        cancelAnimationFrame(this.raf); this.last = performance.now();
+        const step = now => {
+          const dt = Math.min(0.033, (now - this.last) / 1000); this.last = now;
+          if (currentTab !== 'arcade' || currentArcadeGame !== 'pong' || document.hidden) { this.pause(); return; }
+          this.update(dt); this.draw();
+          if (this.state === 'play') this.raf = requestAnimationFrame(step);
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      pause() { if (this.state === 'play') { this.state = 'paused'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; } cancelAnimationFrame(this.raf); },
+      update(dt) {
+        const sp = 460, PH = 86, half = PH / 2, k = this.keys;
+        const move = (i, dir) => { this.pads[i].y = Math.max(half, Math.min(this.H - half, this.pads[i].y + dir * sp * dt)); };
+        if (this.mode === 'two') {
+          if (k.w) move(0, -1); if (k.s) move(0, 1);
+          if (k.arrowup) move(1, -1); if (k.arrowdown) move(1, 1);
+        } else {
+          if (k.w || k.arrowup) move(0, -1); if (k.s || k.arrowdown) move(0, 1);
+          // CPU: follows the ball with a reaction limit so it can be beaten
+          const target = this.ball.vx > 0 ? this.ball.y : this.H / 2, d = target - this.pads[1].y;
+          this.pads[1].y += Math.max(-1, Math.min(1, d / 30)) * 330 * dt;
+          this.pads[1].y = Math.max(half, Math.min(this.H - half, this.pads[1].y));
+        }
+        for (const i of [0, 1]) if (this.touch[i] != null) this.pads[i].y += (Math.max(half, Math.min(this.H - half, this.touch[i])) - this.pads[i].y) * Math.min(1, dt * 18);
+        const b = this.ball;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); playTone(300, 'square', 0.03, 0.03); }
+        if (b.y > this.H - b.r) { b.y = this.H - b.r; b.vy = -Math.abs(b.vy); playTone(300, 'square', 0.03, 0.03); }
+        const hit = (i, px) => {
+          const p = this.pads[i];
+          if (Math.abs(b.y - p.y) <= half + b.r) {
+            const off = (b.y - p.y) / half, speed = Math.min(900, Math.hypot(b.vx, b.vy) * 1.06), ang = off * 0.95;
+            b.vx = Math.cos(ang) * speed * (i === 0 ? 1 : -1); b.vy = Math.sin(ang) * speed; b.x = px;
+            playTone(i === 0 ? 520 : 460, 'square', 0.05, 0.05); return true;
+          } return false;
+        };
+        if (b.vx < 0 && b.x - b.r <= 34 && b.x - b.r > 16) hit(0, 34 + b.r);
+        if (b.vx > 0 && b.x + b.r >= this.W - 34 && b.x + b.r < this.W - 16) hit(1, this.W - 34 - b.r);
+        if (b.x < -20 || b.x > this.W + 20) {
+          const scorer = b.x < 0 ? 1 : 0; this.score[scorer]++;
+          playTone(scorer === 0 ? 880 : 220, 'sine', 0.15);
+          if (this.score[scorer] >= this.toWin) {
+            this.state = 'over';
+            $('pong-overlay').classList.remove('hidden');
+            $('pong-title').textContent = this.mode === 'cpu' ? (scorer === 0 ? 'You win! 🏆' : 'The CPU wins') : `Player ${scorer + 1} wins! 🏆`;
+            $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`;
+            if (this.mode === 'cpu' && scorer === 0) store.set('gm_pong_wins', (+store.get('gm_pong_wins', '0')) + 1);
+            refreshArcadeBests();
+          } else this.serve(scorer === 0 ? 1 : -1);
+        }
+      },
+      draw() {
+        const c = $('pong-canvas'); if (!c || !c.width) return;
+        const g = c.getContext('2d'), s = c.width / this.W;
+        g.setTransform(s, 0, 0, s, 0, 0);
+        g.fillStyle = '#060913'; g.fillRect(0, 0, this.W, this.H);
+        g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([10, 14]); g.lineWidth = 3; g.beginPath(); g.moveTo(this.W / 2, 0); g.lineTo(this.W / 2, this.H); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.font = '700 64px "JetBrains Mono", monospace'; g.textAlign = 'center';
+        g.fillText(this.score[0], this.W / 2 - 80, 80); g.fillText(this.score[1], this.W / 2 + 80, 80);
+        const acc = cssVar('--accent') || '#5eead4', acc2 = cssVar('--accent-2') || '#a78bfa';
+        [[0, 18, acc], [1, this.W - 34, acc2]].forEach(([i, x, col]) => { g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 16; g.fillRect(x, this.pads[i].y - 43, 16, 86); });
+        g.shadowBlur = 18; g.shadowColor = '#fff'; g.fillStyle = '#fff'; g.beginPath(); g.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+      },
+      resize() { const c = $('pong-canvas'); if (!c || !c.clientWidth) return; const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); this.draw(); }
+    };
+
+    function initMiniGames() {
+      const ti = $('type-input');
+      ti.addEventListener('input', e => Typing.onInput(e));
+      ti.addEventListener('keydown', e => Typing.onKey(e));
+      $('type-words').addEventListener('click', () => ti.focus());
+      Typing.setDur(Typing.dur);
+      $('ladder-form').addEventListener('submit', e => { e.preventDefault(); Ladder.submit(); });
+      Ladder.load(true);
+      Four.reset();
+      const pc = $('pong-canvas');
+      const tpos = t => { const r = pc.getBoundingClientRect(); return { side: (t.clientX - r.left) < r.width / 2 ? 0 : 1, y: (t.clientY - r.top) / r.height * Pong.H }; };
+      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
+      pc.addEventListener('pointermove', e => { const s = pc.dataset['side' + e.pointerId]; if (s == null) return; Pong.touch[s] = tpos(e).y; });
+      const up = e => { const s = pc.dataset['side' + e.pointerId]; if (s != null) { Pong.touch[s] = null; delete pc.dataset['side' + e.pointerId]; } };
+      pc.addEventListener('pointerup', up); pc.addEventListener('pointercancel', up);
+      window.addEventListener('keydown', e => {
+        if (currentTab !== 'arcade' || currentArcadeGame !== 'pong') return;
+        const k = e.key.toLowerCase();
+        if (['w', 's', 'arrowup', 'arrowdown'].includes(k)) { Pong.keys[k] = true; e.preventDefault(); }
+        if (k === ' ' && Pong.state !== 'play') { e.preventDefault(); Pong.start(); }
+        else if (k === ' ' || k === 'p') { e.preventDefault(); Pong.pause(); }
+      });
+      window.addEventListener('keyup', e => { Pong.keys[e.key.toLowerCase()] = false; });
+      Pong.setMode('cpu');
+    }

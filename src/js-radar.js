@@ -179,6 +179,7 @@
         this.stopTimer();
         const total = this.total();
         const daily = this.mode === 'daily';
+        if (daily && this.results.length >= RADAR_ROUND) markDaily('radar', total);
         let stats = store.json('nx_radar_stats', { played: 0, best: 0, streak: 0, maxStreak: 0, lastDay: 0, bestUnlimited: 0 });
         if (daily && stats.lastDay !== radarDay()) {
           stats.played++;

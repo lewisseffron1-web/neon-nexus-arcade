@@ -15,10 +15,30 @@
       pool() { return COUNTRY_DB.filter(c => this.region === 'all' || this.regionOf(c) === this.region); },
       setRegion(r) { this.region = r; store.set('gm_flag_region', r); this.deck = []; this.renderChips(); this.next(); },
       renderChips() { $('flag-chips').innerHTML = FLAG_REGIONS.map(([k, l]) => `<button class="chip ${this.region === k ? 'active' : ''}" onclick="Flags.setRegion('${k}')">${l}</button>`).join(''); },
+      daily: false,
+      startDaily() {
+        const fd = store.json('nx_flag_daily', null);
+        this.daily = true;
+        const c = dailyFlagCountry();
+        this.load(c);
+        $('flag-mode-label').innerHTML = `<span class="badge accent">Daily flag #${radarDay()}</span><button class="btn ghost sm" onclick="Flags.leaveDaily()">Back to endless</button>`;
+        if (fd && fd.day === radarDay() && fd.done) { // already played today: show the result
+          this.revealed = fd.squares || 6; this.guesses = fd.guesses || []; this.done = true;
+          $('flag-input').disabled = true;
+          $('flag-feedback').innerHTML = fd.won ? `<span class="flag-answer ok">✓ ${escapeHtml(c.name)}</span> <span class="muted">· come back tomorrow for a new flag</span>` : `<span class="flag-answer">It was ${escapeHtml(c.name)}</span> <span class="muted">· new flag tomorrow</span>`;
+          $('flag-next').classList.add('hidden'); $('flag-skip').classList.add('hidden');
+          this.renderTiles(); this.renderGuesses();
+        }
+      },
+      leaveDaily() { this.daily = false; $('flag-mode-label').innerHTML = ''; $('flag-input').disabled = false; this.next(); },
       next() {
+        if (this.daily) { this.leaveDaily(); return; }
         if (!this.deck.length) { this.deck = this.pool().slice(); for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; } }
         let c = this.deck.pop();
         if (this.current && c && c.id === this.current.id && this.deck.length) c = this.deck.pop();
+        this.load(c);
+      },
+      load(c) {
         this.current = c; this.guesses = []; this.done = false;
         this.order = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
         this.revealed = 1;
@@ -89,6 +109,10 @@
       skip() { if (!this.done) this.finish(false, true); },
       finish(won, skipped) {
         this.done = true;
+        if (this.daily) {
+          store.setJson('nx_flag_daily', { day: radarDay(), done: true, won, squares: this.revealed, name: this.current.name, guesses: this.guesses });
+          markDaily('flag', won ? this.revealed : 0);
+        }
         const s = this.stats;
         s.played++;
         const pts = won ? 7 - this.revealed : 0;
@@ -103,6 +127,7 @@
         $('flag-img').alt = 'Flag of ' + c.name;
         $('flag-input').value = '';
         $('flag-next').classList.remove('hidden'); $('flag-skip').classList.add('hidden');
+        if (this.daily) $('flag-next').innerHTML = 'Play endless flags ' + icon('arrow');
         this.renderTiles(); this.renderStats();
         setTimeout(() => $('flag-input').focus(), 30);
       }

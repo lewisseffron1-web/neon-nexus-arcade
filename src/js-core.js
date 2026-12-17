@@ -221,6 +221,7 @@
     }
 
     function renderHome() {
+      renderDailyHub();
       const h = new Date().getHours();
       $('home-greeting').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (seasonGreeting() ? ' · ' + seasonGreeting() : '');
       const box = $('home-stations');

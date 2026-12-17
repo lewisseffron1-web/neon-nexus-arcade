@@ -5,13 +5,16 @@
     let currentArcadeGame = 'snake';
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
-      ['snake', 'aim', 'cps', 'reaction', 'orbit'].forEach(id => {
+      ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'].forEach(id => {
         $('arcade-' + id).classList.toggle('hidden', id !== gameId);
         $('ag-btn-' + id).classList.toggle('active', id === gameId);
       });
       if (gameId !== 'snake' && snakeRunning) pauseSnake();
       resizeArcadeCanvases();
       if (gameId === 'orbit' && Orbit.state === 'play') Orbit.loop();
+      if (gameId !== 'pong' && typeof Pong !== 'undefined') Pong.pause();
+      if (gameId === 'typing') setTimeout(() => $('type-input').focus(), 30);
+      if (gameId === 'ladder') setTimeout(() => $('ladder-input').focus(), 30);
       playTone(460, 'sine', 0.06);
     }
     function resizeArcadeCanvases() {
@@ -23,6 +26,7 @@
         drawSnakeFrame();
       }
       if (typeof Orbit !== 'undefined') Orbit.resize();
+      if (typeof Pong !== 'undefined') Pong.resize();
     }
     function refreshArcadeBests() {
       $('stat-snake-best').textContent = store.get('gm_snake_best', '0');
@@ -30,6 +34,8 @@
       $('stat-cps-best').textContent = Number(store.get('gm_cps_best', '0')).toFixed(2);
       $('stat-rx-best').textContent = store.get('gm_rx_best', '--');
       $('stat-orbit-best').textContent = store.get('gm_orbit_level', '1');
+      $('stat-type-best').textContent = Math.max(+store.get('gm_type_best_15', '0'), +store.get('gm_type_best_30', '0'), +store.get('gm_type_best_60', '0'));
+      $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
     }
     function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 

@@ -856,6 +856,104 @@
     body.xmas .brand::after { content: '🎅'; position: absolute; top: -14px; right: -12px; font-size: 22px; transform: rotate(18deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
     body.xmas.reduce-motion .lights { animation: none; }
     @media (max-width: 860px) { body.xmas .lights { height: 12px; } }
+    /* daily hub */
+    .daily-hub { margin: 18px 0; }
+    .daily-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .daily-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .daily-card.done { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.06); }
+    .dc-ico { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none; font-size: 20px; }
+    .dc-ico.c1 { background: rgba(244,114,182,.15); color: #f472b6; } .dc-ico.c2 { background: rgba(96,165,250,.15); } .dc-ico.c3 { background: rgba(251,191,36,.15); color: #fbbf24; }
+    .dc-title { font-weight: 700; font-size: 14px; }
+    .dc-status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+    .cal { display: grid; grid-template-columns: repeat(35, 1fr); gap: 4px; flex: 1; min-width: 260px; }
+    .cal-cell { display: inline-block; aspect-ratio: 1; min-width: 10px; border-radius: 4px; background: rgba(255,255,255,.06); }
+    .cal-cell.l1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .cal-cell.l2 { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+    .cal-cell.l3 { background: var(--accent); box-shadow: 0 0 8px -2px var(--accent); }
+    .cal-cell.today { outline: 2px solid rgba(255,255,255,.5); outline-offset: 1px; }
+    .cal-key { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+    .cal-key .cal-cell { width: 11px; min-width: 11px; }
+    @media (max-width: 860px) { .daily-grid { grid-template-columns: minmax(0, 1fr); } .cal { grid-template-columns: repeat(18, 1fr); } }
+    /* game review */
+    .review-card { width: min(100%, 980px); }
+    .review-progress { height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 14px; }
+    .review-progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
+    .review-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 18px; }
+    .review-left { display: flex; flex-direction: column; gap: 10px; }
+    .review-boardwrap { display: flex; gap: 8px; }
+    .review-evalbar { position: relative; width: 22px; border-radius: 6px; overflow: hidden; background: #1a1d2e; flex: none; }
+    .review-evalbar div { position: absolute; left: 0; right: 0; bottom: 0; background: #e8ecff; transition: height .35s; }
+    .review-evalbar.flipped div { top: 0; bottom: auto; }
+    .review-evalbar span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-family: var(--mono); font-size: 9px; font-weight: 700; color: #1a1d2e; writing-mode: vertical-rl; transform: rotate(180deg); }
+    .review-board-box { position: relative; flex: 1; aspect-ratio: 1; }
+    .review-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; border-radius: 10px; overflow: hidden; }
+    .rv-sq { position: relative; display: grid; place-items: center; }
+    .rv-sq.l { background: var(--sq-light); } .rv-sq.d { background: var(--sq-dark); }
+    .rv-sq.played::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .rv-sq[data-sym]::before { content: attr(data-sym); position: absolute; top: 2px; right: 2px; z-index: 3; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; background: var(--mc); color: #0b0e1a; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+    .rv-sq .pc { position: relative; z-index: 2; font-size: clamp(22px, 4.6vw, 44px); line-height: 1; }
+    .review-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .review-caption { text-align: center; font-size: 13.5px; min-height: 22px; }
+    .rv-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--mc); background: color-mix(in srgb, var(--mc) 15%, transparent); border: 1px solid color-mix(in srgb, var(--mc) 40%, transparent); }
+    .review-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .review-graph { width: 100%; height: 80px; border-radius: 10px; cursor: pointer; display: block; }
+    .review-summary { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+    .rv-sum-head, .rv-sum-row { display: grid; grid-template-columns: 1fr 80px 80px; gap: 8px; align-items: center; }
+    .rv-sum-head b { text-align: center; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rv-sum-row { padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.2); }
+    .rv-sum-row b { text-align: center; }
+    .rv-sum-row.acc b { font-size: 16px; color: var(--accent); }
+    .rv-sum-row i { font-style: normal; font-weight: 800; display: inline-block; width: 20px; }
+    .review-moves { max-height: 210px; overflow-y: auto; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; align-content: start; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--line); }
+    .rv-num { color: var(--faint); font-family: var(--mono); font-size: 11.5px; align-self: center; }
+    .rv-mv { text-align: left; padding: 3px 8px; border-radius: 7px; font-family: var(--mono); font-size: 12.5px; }
+    .rv-mv:hover { background: var(--raise); }
+    .rv-mv.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+    .rv-mv i { font-style: normal; font-weight: 800; margin-left: 4px; }
+    @media (max-width: 860px) { .review-layout { grid-template-columns: minmax(0, 1fr); } }
+    /* typing test */
+    .type-words { height: 150px; overflow: hidden; padding: 18px 20px; border-radius: 16px; background: rgba(0,0,0,.25); border: 1px solid var(--line); font-family: var(--mono); font-size: 20px; line-height: 1.75; color: var(--faint); cursor: text; word-spacing: 4px; }
+    .type-words .tw.ok { color: var(--muted); }
+    .type-words .tw.bad { color: var(--bad); text-decoration: underline wavy rgba(251,113,133,.6); }
+    .type-words .tw.cur { color: var(--text); }
+    .type-words .g { color: var(--accent); }
+    .type-words .x { color: var(--bad); background: rgba(251,113,133,.15); border-radius: 3px; }
+    .type-words .caret { box-shadow: -2px 0 0 var(--accent); animation: pulse 1s infinite; }
+    .type-result { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px; border-radius: 16px; background: var(--accent-soft); border: 1px solid var(--accent-line); text-align: center; }
+    .type-result .h2 { font-size: 30px; }
+    #type-input { flex: 1; font-family: var(--mono); }
+    /* word ladder */
+    .ladder-msg { text-align: center; font-size: 13.5px; min-height: 20px; }
+    .ladder-board { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .lad-row { display: flex; gap: 6px; }
+    .lad-tile { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 11px; font-family: var(--display); font-weight: 700; font-size: 22px; background: var(--raise); border: 1px solid var(--line); }
+    .lad-tile.chg { background: var(--accent-soft); border-color: var(--accent-line); }
+    .lad-tile.hit { color: #86efac; }
+    .lad-row.start .lad-tile { background: rgba(96,165,250,.16); border-color: rgba(96,165,250,.45); color: var(--text); }
+    .lad-row.end .lad-tile { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.45); color: var(--text); }
+    .lad-gap { color: var(--faint); font-size: 18px; line-height: 1; }
+    .ladder-form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .ladder-form .field { width: 160px; text-transform: uppercase; text-align: center; letter-spacing: .3em; font-family: var(--mono); }
+    .ladder-win { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 16px; border-radius: 16px; background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.35); }
+    /* four in a row */
+    .four-board { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #1d3a8a, #142a66); box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 20px 50px -20px rgba(0,0,0,.9); width: min(100%, 560px); margin: 0 auto; }
+    .four-col { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; cursor: pointer; border-radius: 12px; padding: 2px; transition: background .15s; }
+    .four-col:hover { background: rgba(255,255,255,.08); }
+    .four-cell { aspect-ratio: 1; border-radius: 50%; background: #0a1230; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); display: grid; place-items: center; overflow: hidden; }
+    .four-disc { width: 88%; height: 88%; border-radius: 50%; }
+    .four-disc.p1 { background: radial-gradient(circle at 35% 30%, #ff8a9a, #e11d48 60%, #9f1239); }
+    .four-disc.p2 { background: radial-gradient(circle at 35% 30%, #fff1a6, #facc15 60%, #a16207); }
+    .four-disc.drop { animation: four-drop calc(.12s + var(--fall) * .05s) cubic-bezier(.5,0,.75,0) both; }
+    @keyframes four-drop { from { transform: translateY(calc(var(--fall) * -110%)); } }
+    .four-disc.win { box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgba(255,255,255,.7); animation: pulse 1s infinite; }
+    .four-status { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .four-dot { width: 14px; height: 14px; border-radius: 50%; }
+    .four-dot.p1 { background: #e11d48; } .four-dot.p2 { background: #facc15; } .four-dot.p0 { display: none; }
+    /* pong */
+    .pong-wrap { width: min(100%, calc((100vh - 330px) * 1.667)); min-width: 280px; aspect-ratio: 800 / 480; margin: 0 auto; touch-action: none; }
+    .pong-wrap canvas { width: 100%; height: 100%; display: block; }
+    @media (max-width: 520px) { .lad-tile { width: 40px; height: 40px; font-size: 19px; } .type-words { font-size: 17px; } }
   </style>
 
 </head>
@@ -975,6 +1073,7 @@
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
         </div>
+        <div class="panel pad daily-hub" id="daily-hub"></div>
         <div class="home-grid">
           <div class="panel pad" style="grid-column: span 7">
             <div class="row between" style="margin-bottom:14px">
@@ -1079,6 +1178,7 @@
                 <button class="btn" onclick="flipChessBoard()" title="Flip board"><svg class="ico"><use href="#i-flip"/></svg><span class="hide-xs">Flip</span></button>
                 <button class="btn" onclick="clearPlanning()" title="Clear arrows and premoves (Esc)"><svg class="ico"><use href="#i-x"/></svg><span class="hide-xs">Clear</span></button>
                 <button class="btn" onclick="copyPGN()" title="Copy PGN"><svg class="ico"><use href="#i-copy"/></svg><span class="hide-xs">PGN</span></button>
+                <button class="btn" onclick="openReview()" title="Game review"><svg class="ico"><use href="#i-spark"/></svg><span class="hide-xs">Review</span></button>
               </div>
             </div>
           </div>
@@ -1178,6 +1278,10 @@
           <button class="game-card" id="ag-btn-cps" onclick="switchArcadeGame('cps')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa"><svg class="ico lg"><use href="#i-click"/></svg></span><span><b>CPS Test</b><small>Best <span class="mono" id="stat-cps-best">0.00</span></small></span></button>
           <button class="game-card" id="ag-btn-reaction" onclick="switchArcadeGame('reaction')"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-zap"/></svg></span><span><b>Reaction</b><small>Best <span class="mono" id="stat-rx-best">--</span> ms</small></span></button>
           <button class="game-card" id="ag-btn-orbit" onclick="switchArcadeGame('orbit')"><span class="gi" style="background:rgba(167,139,250,.16);color:#a78bfa"><svg class="ico lg"><use href="#i-orbit"/></svg></span><span><b>Orbit Pins</b><small>Level <span class="mono" id="stat-orbit-best">1</span></small></span></button>
+          <button class="game-card" id="ag-btn-typing" onclick="switchArcadeGame('typing')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa">⌨️</span><span><b>Typing Test</b><small>Best <span class="mono" id="stat-type-best">0</span> WPM</small></span></button>
+          <button class="game-card" id="ag-btn-ladder" onclick="switchArcadeGame('ladder')"><span class="gi" style="background:rgba(52,211,153,.14);color:#34d399">🪜</span><span><b>Word Ladder</b><small>Daily puzzle</small></span></button>
+          <button class="game-card" id="ag-btn-four" onclick="switchArcadeGame('four')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185">🔴</span><span><b>Four in a Row</b><small>2 players or vs bot</small></span></button>
+          <button class="game-card" id="ag-btn-pong" onclick="switchArcadeGame('pong')"><span class="gi" style="background:rgba(167,139,250,.16);color:#a78bfa">🏓</span><span><b>Pong</b><small>Wins vs CPU <span class="mono" id="stat-pong-wins">0</span></small></span></button>
         </div>
 
         <div id="arcade-snake" class="arcade-panel panel pad">
@@ -1210,6 +1314,62 @@
               <div class="muted" id="orbit-sub" style="max-width:300px">Fire every pin into the spinning core. If a new pin touches another one, the level restarts.</div>
               <button class="btn primary lg" id="orbit-btn" onclick="Orbit.start()">Play</button>
             </div>
+          </div>
+        </div>
+
+        <div id="arcade-typing" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Typing Test</div><div class="muted" style="font-size:12.5px">Start typing and the clock starts. Press space after each word.</div></div>
+            <div class="seg" id="type-seg"><button data-d="15" onclick="Typing.setDur(15)">15s</button><button data-d="30" onclick="Typing.setDur(30)">30s</button><button data-d="60" onclick="Typing.setDur(60)">60s</button></div>
+          </div>
+          <div class="grid-3">
+            <div class="stat"><div class="k">Time</div><div class="v" id="type-time">30s</div></div>
+            <div class="stat"><div class="k">WPM</div><div class="v" id="type-wpm" style="color:var(--accent)">0</div></div>
+            <div class="stat"><div class="k">Accuracy</div><div class="v" id="type-acc">100%</div></div>
+          </div>
+          <div class="type-words" id="type-words"></div>
+          <div class="row"><input id="type-input" class="field lg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here…"><button class="btn" onclick="Typing.reset();$('type-input').focus()"><svg class="ico"><use href="#i-refresh"/></svg>Restart</button></div>
+          <div class="type-result hidden" id="type-result"></div>
+        </div>
+
+        <div id="arcade-ladder" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Word Ladder</div><div class="muted" style="font-size:12.5px">Change one letter at a time. Every step has to be a real word.</div></div>
+            <div class="seg" id="ladder-seg"><button data-m="daily" onclick="Ladder.load(true)">Daily</button><button data-m="free" onclick="Ladder.load(false)">Unlimited</button></div>
+          </div>
+          <div class="ladder-msg" id="ladder-msg"></div>
+          <div class="ladder-board" id="ladder-board"></div>
+          <div class="muted mono" id="ladder-steps" style="text-align:center;font-size:12px"></div>
+          <form class="ladder-form" id="ladder-form" autocomplete="off">
+            <input id="ladder-input" class="field lg" maxlength="4" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="WORD">
+            <button class="btn primary lg" type="submit">Add</button>
+            <button class="btn lg" type="button" onclick="Ladder.undo()">Undo</button>
+            <button class="btn lg" type="button" onclick="Ladder.giveHint()"><svg class="ico"><use href="#i-bulb"/></svg>Hint</button>
+          </form>
+          <div class="ladder-win hidden" id="ladder-win"></div>
+        </div>
+
+        <div id="arcade-four" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Four in a Row</div><div class="muted" style="font-size:12.5px">Drop discs and get four in a line: across, down or diagonal.</div></div>
+            <div class="row wrap">
+              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">2 players</button></div>
+              <select id="four-level" class="field" style="width:auto;height:38px" onchange="Four.level=+this.value;Four.reset()"><option value="0">Easy</option><option value="1">Medium</option><option value="2" selected>Hard</option><option value="3">Expert</option></select>
+              <button class="btn" onclick="Four.reset()"><svg class="ico"><use href="#i-refresh"/></svg>New game</button>
+            </div>
+          </div>
+          <div class="row between wrap"><div class="four-status" id="four-status"></div><div class="muted mono" id="four-score" style="font-size:12px"></div></div>
+          <div class="four-board" id="four-board"></div>
+        </div>
+
+        <div id="arcade-pong" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Pong</div><div class="muted" style="font-size:12.5px">Space starts and pauses. Play the CPU or a friend on the same screen.</div></div>
+            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">2 players</button></div>
+          </div>
+          <div class="arena pong-wrap">
+            <canvas id="pong-canvas"></canvas>
+            <div id="pong-overlay" class="arena-overlay"><div class="h2" id="pong-title">Pong</div><div class="muted" id="pong-sub" style="max-width:360px"></div><button class="btn primary lg" onclick="Pong.start()">Play</button></div>
           </div>
         </div>
 
@@ -1365,6 +1525,7 @@
           </div>
         </div>
               <div class="panel pad flag-panel hidden" id="world-flag-mode">
+          <div class="row wrap" id="flag-mode-label" style="gap:8px"></div>
           <div class="row between wrap" style="gap:10px">
             <div class="chips-scroll" id="flag-chips" style="padding:0"></div>
             <div class="row wrap" id="flag-stats"></div>
@@ -1639,6 +1800,36 @@
   </div>
 </div>
 
+<div id="review-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="review-title" onclick="if(event.target===this)closeReview()">
+  <div class="modal-card review-card">
+    <div class="row between" style="margin-bottom:10px">
+      <div><div class="h2" id="review-title">Game review</div><div class="muted" style="font-size:12.5px" id="review-status">Starting…</div></div>
+      <button class="btn icon" onclick="closeReview()" aria-label="Close review"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="review-progress"><div id="review-progress"></div></div>
+    <div class="review-layout">
+      <div class="review-left">
+        <div class="review-boardwrap">
+          <div class="review-evalbar" id="review-evalbar"><div id="review-evalfill"></div><span id="review-evaltext">0.0</span></div>
+          <div class="review-board-box"><div class="review-board" id="review-board"></div><svg class="review-arrow" id="review-arrow" viewBox="0 0 8 8"></svg></div>
+        </div>
+        <div class="review-caption" id="review-caption"></div>
+        <div class="row" style="justify-content:center">
+          <button class="btn icon" onclick="reviewGoto(0)" aria-label="Start">⏮</button>
+          <button class="btn icon" onclick="reviewGoto(Review.idx - 1)" aria-label="Previous move"><svg class="ico"><use href="#i-prev"/></svg></button>
+          <button class="btn icon" onclick="reviewGoto(Review.idx + 1)" aria-label="Next move"><svg class="ico"><use href="#i-next"/></svg></button>
+          <button class="btn icon" onclick="reviewGoto(Review.positions.length - 1)" aria-label="End">⏭</button>
+        </div>
+      </div>
+      <div class="review-right">
+        <svg class="review-graph" id="review-graph" viewBox="0 0 300 70" preserveAspectRatio="none" onclick="const r=this.getBoundingClientRect();reviewGoto(Math.round((event.clientX-r.left)/r.width*(Review.positions.length-1)))"></svg>
+        <div class="review-summary" id="review-summary"></div>
+        <div class="review-moves" id="review-moves"></div>
+        <div class="muted" style="font-size:11.5px">The green arrow shows the engine's best move in the position on the board. Use ← → to step through.</div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 <button id="panic-btn" class="panic-btn" aria-label="Panic button" title="Panic"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
 <div id="panic-move-bar" class="panic-move-bar hidden"><span>Drag the panic button anywhere on the screen</span><button class="btn primary sm" onclick="finishPanicMove()">Done</button></div>
@@ -1867,6 +2058,7 @@
     }
 
     function renderHome() {
+      renderDailyHub();
       const h = new Date().getHours();
       $('home-greeting').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (seasonGreeting() ? ' · ' + seasonGreeting() : '');
       const box = $('home-stations');
@@ -2501,7 +2693,41 @@
       { title: 'Rook Roller', desc: 'White to move. Two rooks working together.', hint: 'One rook holds the 7th rank, the other checks.', fen: '7k/R7/8/8/8/8/8/1R4K1' },
       { title: 'Arabian Mate', desc: 'White to move. Rook and knight, an ancient pattern.', hint: 'The knight on f6 protects h7.', fen: '7k/1R6/5N2/8/8/8/8/6K1' },
       { title: 'Corridor Capture', desc: 'White to move. Remove the only defender.', hint: 'Capture on c8.', fen: '2r3k1/5ppp/8/8/8/8/5PPP/2Q3K1' },
-      { title: "Greco's Battery", desc: 'White to move. The bishop is aiming at h7.', hint: 'Queen to h7, protected by the bishop.', fen: '5rk1/5pp1/8/7Q/8/3B4/5PPP/6K1' }
+      { title: "Greco's Battery", desc: 'White to move. The bishop is aiming at h7.', hint: 'Queen to h7, protected by the bishop.', fen: '5rk1/5pp1/8/7Q/8/3B4/5PPP/6K1' },
+      { title: 'Rook mate #1', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/3R1ppp/7b/8/8/3Q4/5PPP/6K1' },
+      { title: 'Rook mate #2', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '3qkbN1/3ppR2/6N1/8/8/8/5PPP/6K1' },
+      { title: 'Rook mate #3', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/5ppp/8/8/1RB3Bp/8/5PPP/6K1' },
+      { title: 'Rook mate #4', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/2B5/6n1/8/5R2/1B3PPP/6K1' },
+      { title: 'Rook mate #5', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '8/R7/4k3/2Bp1p2/3B1p2/8/5PPP/6K1' },
+      { title: 'Queen mate #6', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/6Q1/8/8/8/3N1PPP/6K1' },
+      { title: 'Rook mate #7', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/8/7R/R7/5PPP/6K1' },
+      { title: 'Rook mate #8', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6kB/5p1p/2R3p1/8/8/8/5PPP/6K1' },
+      { title: 'Queen mate #9', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/1rQ5/8/8/8/5PPP/6K1' },
+      { title: 'Queen mate #10', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '7k/1N4pp/8/8/p7/8/2Q2PPP/6K1' },
+      { title: 'Knight mate #11', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '5Nrk/6pp/3N4/8/6R1/8/5PPP/6K1' },
+      { title: 'Queen mate #12', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp4B/8/b7/8/8/4QPPP/6K1' },
+      { title: 'Bishop mate #13', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/3pp3/8/8/6B1/4Q3/5PPP/6K1' },
+      { title: 'Rook mate #14', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/1R4pp/8/7R/8/8/5PPP/6K1' },
+      { title: 'Queen mate #15', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/7P/8/8/Q4PPP/6K1' },
+      { title: 'Queen mate #16', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/7Q/6N1/5PPP/6K1' },
+      { title: 'Queen mate #17', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp2N/8/8/8/8/2Q2PPP/6K1' },
+      { title: 'Rook mate #18', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/R4ppp/8/8/r7/2R5/5PPP/6K1' },
+      { title: 'Queen mate #19', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/8/5QN1/5PPP/6K1' },
+      { title: 'Queen mate #20', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/2R5/4Q3/5b2/8/5PPP/6K1' },
+      { title: 'Rook mate #21', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/1R2N3/3p4/8/5PPP/6K1' },
+      { title: 'Rook mate #22', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '1N4k1/5ppp/8/2R2N2/8/8/5PPP/6K1' },
+      { title: 'Queen mate #23', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/6P1/8/8/8/Q4PPP/6K1' },
+      { title: 'Knight mate #24', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '6rk/6pp/8/4N3/7r/6R1/5PPP/6K1' },
+      { title: 'Bishop mate #25', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/1R1pp3/4B3/8/3n4/5B2/5PPP/6K1' },
+      { title: 'Rook mate #26', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/7R/1R6/8/5PPP/6K1' },
+      { title: 'Knight mate #27', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '6rk/6pp/8/4N3/1B6/8/5PPP/6K1' },
+      { title: 'Queen mate #28', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp3/8/1b6/8/5Q2/1R3PPP/6K1' },
+      { title: 'Bishop mate #29', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/3pp3/8/4B3/5R2/1B6/5PPP/6K1' },
+      { title: 'Rook mate #30', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/1R3ppp/8/8/8/6R1/5PPP/6K1' },
+      { title: 'Queen mate #31', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/8/Q7/5PPP/6K1' },
+      { title: 'Queen mate #32', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb1Q/3pp3/8/8/1p6/8/5PPP/6K1' },
+      { title: 'Bishop mate #33', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '2Rqkb2/3pp3/8/8/8/2B5/2B2PPP/6K1' },
+      { title: 'Queen mate #34', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp3/3Q3B/8/3r4/8/5PPP/6K1' }
     ];
     let currentPuzzleIdx = 0;
     let puzzlesSolved = 0;
@@ -2841,6 +3067,7 @@
           store.set('gm_puzzles_solved', puzzlesSolved);
           $('puzzle-solved-count').textContent = 'Solved: ' + puzzlesSolved;
           showToast('Checkmate! Puzzle solved 🎉');
+          if (typeof dailyPuzzleIndex === 'function' && currentPuzzleIdx % DAILY_PUZZLES.length === dailyPuzzleIndex()) markDaily('puzzle', 1);
         } else {
           renderChessBoard();
           showToast('Not quite. Try again, or tap Hint.');
@@ -3363,7 +3590,7 @@
       const el = $('board-banner');
       const sub = chessMode === 'bot' ? (text.includes((humanColor() === 'w') ? 'White wins' : 'Black wins') ? 'Brilliant, you beat the bot!' : text.includes('wins') ? 'The bot got you this time.' : 'Honours even.') : 'Good game!';
       el.innerHTML = `<div class="card"><div class="eyebrow">Game over</div><div class="h2" style="margin:6px 0 4px">${escapeHtml(text)}</div><div class="muted" style="font-size:13px">${sub}</div>
-        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="resetChessGame()">New game</button><button class="btn" onclick="hideBoardBanner()">Review board</button></div></div>`;
+        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="resetChessGame()">New game</button><button class="btn" onclick="openReview()">Game review</button><button class="btn ghost" onclick="hideBoardBanner()">Close</button></div></div>`;
       el.classList.remove('hidden');
       playTone(text.includes('wins') ? 880 : 440, 'sine', 0.3);
     }
@@ -3417,6 +3644,168 @@
       ['white', 'black'].forEach(color => {
         $(color + '-name-input').addEventListener('change', e => { if (chessMode === 'local') store.set('gm_' + color + '_name', e.target.value); });
       });
+    }
+
+    /* =========================================================
+       2c. GAME REVIEW: the engine checks every move and labels it
+    ========================================================= */
+    const REVIEW_CLASSES = [
+      { key: 'best', label: 'Best', sym: '★', color: '#34d399' },
+      { key: 'excellent', label: 'Excellent', sym: '!', color: '#5eead4' },
+      { key: 'good', label: 'Good', sym: '✓', color: '#94a3b8' },
+      { key: 'inaccuracy', label: 'Inaccuracy', sym: '?!', color: '#fbbf24' },
+      { key: 'mistake', label: 'Mistake', sym: '?', color: '#fb923c' },
+      { key: 'blunder', label: 'Blunder', sym: '??', color: '#fb7185' }
+    ];
+    const Review = { positions: [], evals: [], moves: [], idx: 0, running: false, token: 0 };
+    const REVIEW_MATE = 29000;
+    function reviewCap(s) { return s >= REVIEW_MATE - 1000 ? 1500 : s <= -REVIEW_MATE + 1000 ? -1500 : Math.max(-1500, Math.min(1500, s)); }
+    function winPct(cp) { return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); }
+    function openReview() {
+      if (moveHistory.length < 2) { showToast('Play a few moves first, then review the game.'); return; }
+      if (botThinking) { showToast('Wait for the bot to move, then try again.'); return; }
+      hideBoardBanner();
+      Review.positions = moveHistory.map(h => ({ board: h.board, turn: h.turn, castling: h.castlingRights, ep: h.enPassantTarget, move: h.move, san: h.notation }));
+      Review.positions.push({ board: cloneBoard(board), turn, castling: { ...castlingRights }, ep: enPassantTarget });
+      Review.evals = new Array(Review.positions.length).fill(null);
+      Review.moves = [];
+      Review.idx = Review.positions.length - 1;
+      $('review-modal').classList.remove('hidden');
+      renderReview();
+      runReview();
+    }
+    function closeReview() { Review.token++; Review.running = false; $('review-modal').classList.add('hidden'); }
+    async function runReview() {
+      const token = ++Review.token;
+      Review.running = true;
+      const n = Review.positions.length;
+      for (let i = 0; i < n; i++) {
+        if (token !== Review.token) return;
+        const p = Review.positions[i];
+        const legal = getAllLegalMoves(p.board, p.turn, p.castling, p.ep);
+        let ev;
+        if (!legal.length) ev = { score: isKingInCheck(p.board, p.turn) ? -30000 : 0, best: null, over: true };
+        else {
+          const r = await engineThink({ board: p.board, turn: p.turn, castling: p.castling, ep: p.ep, history: Review.positions.slice(Math.max(0, i - 40), i).map(h => ({ board: h.board, turn: h.turn, castling: h.castling, ep: h.ep })) }, { time: 320, maxDepth: 16 });
+          if (token !== Review.token) return;
+          ev = { score: r && !r.error ? (r.score || 0) : 0, best: r && !r.error ? r : null, depth: r && r.depth };
+          if (legal.length === 1) ev.only = true;
+        }
+        ev.white = p.turn === 'w' ? ev.score : -ev.score;
+        Review.evals[i] = ev;
+        $('review-progress').style.width = ((i + 1) / n * 100) + '%';
+        $('review-status').textContent = i + 1 < n ? `Checking move ${Math.min(i + 1, n - 1)} of ${n - 1}…` : 'Review complete';
+        if (i > 0) classifyMove(i - 1);
+        if (i % 4 === 0 || i === n - 1) renderReview();
+      }
+      Review.running = false;
+      renderReview();
+    }
+    function classifyMove(i) {
+      const before = Review.evals[i], after = Review.evals[i + 1], p = Review.positions[i];
+      if (!before || !after) return;
+      const mover = p.turn;
+      const b = reviewCap(before.score), a = reviewCap(-after.score);   // both from the mover's side
+      const wpLoss = Math.max(0, winPct(b) - winPct(a));
+      const cpLoss = Math.max(0, b - a);
+      const bm = before.best;
+      const isBest = bm && p.move && bm.from[0] === p.move.from[0] && bm.from[1] === p.move.from[1] && bm.to[0] === p.move.to[0] && bm.to[1] === p.move.to[1];
+      let cls;
+      if (isBest || before.only || cpLoss <= 8) cls = 'best';
+      else if (wpLoss < 2.5) cls = 'excellent';
+      else if (wpLoss < 6) cls = 'good';
+      else if (wpLoss < 12) cls = 'inaccuracy';
+      else if (wpLoss < 22) cls = 'mistake';
+      else cls = 'blunder';
+      if (before.score >= REVIEW_MATE - 1000 && -after.score < REVIEW_MATE - 1000 && cls !== 'best') cls = wpLoss > 12 ? 'blunder' : 'mistake'; // let a forced mate slip
+      const acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * wpLoss) - 3.1669));
+      let bestSan = '';
+      if (bm && !isBest) {
+        const lm = getAllLegalMoves(p.board, p.turn, p.castling, p.ep).find(m => m.from[0] === bm.from[0] && m.from[1] === bm.from[1] && m.to[0] === bm.to[0] && m.to[1] === bm.to[1]);
+        if (lm) bestSan = moveToSAN(p.board, lm, p.castling, p.ep);
+      }
+      Review.moves[i] = { cls, acc, mover, cpLoss, bestSan };
+    }
+    function reviewGoto(i) { Review.idx = Math.max(0, Math.min(Review.positions.length - 1, i)); renderReview(); }
+    function renderReview() {
+      const P = Review.positions, i = Review.idx;
+      const pos = P[i], ev = Review.evals[i];
+      // board
+      const lastMv = i > 0 ? P[i - 1].move : null;
+      const mvInfo = i > 0 ? Review.moves[i - 1] : null;
+      const best = ev && ev.best && !ev.over ? ev.best : null;
+      const flip = flippedBoard;
+      let html = '';
+      for (let k = 0; k < 64; k++) {
+        const dr = Math.floor(k / 8), dc = k % 8, r = flip ? 7 - dr : dr, c = flip ? 7 - dc : dc;
+        const pc = pos.board[r][c];
+        let cls = 'rv-sq ' + ((r + c) % 2 === 0 ? 'l' : 'd');
+        if (lastMv && ((lastMv.from[0] === r && lastMv.from[1] === c) || (lastMv.to[0] === r && lastMv.to[1] === c))) cls += ' played';
+        html += `<div class="${cls}" ${mvInfo && lastMv && lastMv.to[0] === r && lastMv.to[1] === c ? `data-sym="${REVIEW_CLASSES.find(x => x.key === mvInfo.cls).sym}" style="--mc:${REVIEW_CLASSES.find(x => x.key === mvInfo.cls).color}"` : ''}>${pc ? `<span class="pc ${pc[0]}">${GLYPH[pc[1]]}${VS15}</span>` : ''}</div>`;
+      }
+      $('review-board').innerHTML = html;
+      // best-move arrow for the shown position
+      const svg = $('review-arrow');
+      if (best) {
+        const xy = ([r, c]) => [(flip ? 7 - c : c) + 0.5, (flip ? 7 - r : r) + 0.5];
+        const [x1, y1] = xy(best.from), [x2, y2] = xy(best.to);
+        const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+        const hx = x2 - ux * 0.32, hy = y2 - uy * 0.32;
+        svg.innerHTML = `<line x1="${x1 + ux * 0.2}" y1="${y1 + uy * 0.2}" x2="${hx}" y2="${hy}" stroke="#34d399" stroke-width="0.17" stroke-linecap="round" opacity=".85"/><polygon points="${x2},${y2} ${hx - uy * 0.22},${hy + ux * 0.22} ${hx + uy * 0.22},${hy - ux * 0.22}" fill="#34d399" opacity=".85"/>`;
+      } else svg.innerHTML = '';
+      // eval bar
+      const w = ev ? ev.white : 0;
+      const pct = ev ? (Math.abs(w) >= REVIEW_MATE - 1000 ? (w > 0 ? 100 : 0) : winPct(w)) : 50;
+      $('review-evalfill').style.height = (flip ? 100 - pct : pct) + '%';
+      $('review-evalbar').classList.toggle('flipped', flip);
+      $('review-evaltext').textContent = !ev ? '…' : Math.abs(w) >= REVIEW_MATE - 1000 ? (ev.over ? (w > 0 ? '1-0' : '0-1') : 'M' + Math.max(1, Math.ceil((30000 - Math.abs(w)) / 2))) : (w > 0 ? '+' : '') + (w / 100).toFixed(1);
+      // caption for this move
+      let cap = i === 0 ? 'Starting position' : '';
+      if (i > 0) {
+        const p = P[i - 1], num = Math.floor((i - 1) / 2) + 1;
+        const moveName = `${num}${p.turn === 'w' ? '.' : '…'} ${p.san || ''}`;
+        if (mvInfo) {
+          const c = REVIEW_CLASSES.find(x => x.key === mvInfo.cls);
+          cap = `<b>${escapeHtml(moveName)}</b> <span class="rv-tag" style="--mc:${c.color}">${c.sym} ${c.label}</span>${mvInfo.bestSan && ['inaccuracy', 'mistake', 'blunder'].includes(mvInfo.cls) ? ` <span class="muted">· best was <b>${escapeHtml(mvInfo.bestSan)}</b></span>` : ''}`;
+        } else cap = `<b>${escapeHtml(moveName)}</b> <span class="muted">· checking…</span>`;
+      }
+      $('review-caption').innerHTML = cap;
+      // summary per side
+      const sides = { w: { acc: [], counts: {} }, b: { acc: [], counts: {} } };
+      Review.moves.forEach(m => { if (!m) return; sides[m.mover].acc.push(m.acc); sides[m.mover].counts[m.cls] = (sides[m.mover].counts[m.cls] || 0) + 1; });
+      const nm = s => s === 'w' ? ($('white-name-input')?.value || 'White') : ($('black-name-input')?.value || 'Black');
+      const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '—';
+      $('review-summary').innerHTML = `<div class="rv-sum-head"><span></span><b>${escapeHtml(nm('w'))}</b><b>${escapeHtml(nm('b'))}</b></div>
+        <div class="rv-sum-row acc"><span>Accuracy</span><b class="mono">${avg(sides.w.acc)}</b><b class="mono">${avg(sides.b.acc)}</b></div>` +
+        REVIEW_CLASSES.map(c => `<div class="rv-sum-row"><span><i style="color:${c.color}">${c.sym}</i> ${c.label}</span><b class="mono">${sides.w.counts[c.key] || 0}</b><b class="mono">${sides.b.counts[c.key] || 0}</b></div>`).join('');
+      // graph
+      const n = P.length, W = 300, H = 70;
+      const pts = Review.evals.map((e, k) => e ? [k / Math.max(1, n - 1) * W, H - winPct(Math.abs(e.white) >= REVIEW_MATE - 1000 ? Math.sign(e.white) * 1500 : e.white) / 100 * H] : null);
+      const line = pts.filter(Boolean).map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const done = pts.filter(Boolean);
+      const area = done.length ? line + ` L${done[done.length - 1][0].toFixed(1)} ${H} L0 ${H} Z` : '';
+      const marks = Review.moves.map((m, k) => m && ['mistake', 'blunder', 'inaccuracy'].includes(m.cls) && pts[k + 1] ? `<circle cx="${pts[k + 1][0].toFixed(1)}" cy="${pts[k + 1][1].toFixed(1)}" r="2.6" fill="${REVIEW_CLASSES.find(x => x.key === m.cls).color}"/>` : '').join('');
+      const cx = i / Math.max(1, n - 1) * W;
+      $('review-graph').innerHTML = `<rect width="${W}" height="${H}" fill="#1a1d2e"/><path d="${area}" fill="#e8ecff"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="rgba(120,130,160,.5)" stroke-width=".6"/>${marks}<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="var(--accent)" stroke-width="1.2"/>`;
+      // move list
+      let list = '';
+      for (let k = 0; k < n - 1; k++) {
+        const p = P[k], m = Review.moves[k], c = m ? REVIEW_CLASSES.find(x => x.key === m.cls) : null;
+        if (p.turn === 'w' || k === 0) list += `<span class="rv-num">${Math.floor(k / 2) + 1}${p.turn === 'w' ? '.' : '…'}</span>`;
+        list += `<button class="rv-mv ${k + 1 === i ? 'on' : ''}" onclick="reviewGoto(${k + 1})">${escapeHtml(p.san || '?')}${c && c.key !== 'good' && c.key !== 'excellent' ? `<i style="color:${c.color}">${c.sym}</i>` : ''}</button>`;
+      }
+      $('review-moves').innerHTML = list;
+      const on = $('review-moves').querySelector('.rv-mv.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    }
+    function initReview() {
+      document.addEventListener('keydown', e => {
+        if ($('review-modal').classList.contains('hidden')) return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); reviewGoto(Review.idx - 1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); reviewGoto(Review.idx + 1); }
+        else if (e.key === 'Home') reviewGoto(0);
+        else if (e.key === 'End') reviewGoto(Review.positions.length - 1);
+        else if (e.key === 'Escape') closeReview();
+      }, true);
     }
 
     /* =========================================================
@@ -3721,13 +4110,16 @@
     let currentArcadeGame = 'snake';
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
-      ['snake', 'aim', 'cps', 'reaction', 'orbit'].forEach(id => {
+      ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'].forEach(id => {
         $('arcade-' + id).classList.toggle('hidden', id !== gameId);
         $('ag-btn-' + id).classList.toggle('active', id === gameId);
       });
       if (gameId !== 'snake' && snakeRunning) pauseSnake();
       resizeArcadeCanvases();
       if (gameId === 'orbit' && Orbit.state === 'play') Orbit.loop();
+      if (gameId !== 'pong' && typeof Pong !== 'undefined') Pong.pause();
+      if (gameId === 'typing') setTimeout(() => $('type-input').focus(), 30);
+      if (gameId === 'ladder') setTimeout(() => $('ladder-input').focus(), 30);
       playTone(460, 'sine', 0.06);
     }
     function resizeArcadeCanvases() {
@@ -3739,6 +4131,7 @@
         drawSnakeFrame();
       }
       if (typeof Orbit !== 'undefined') Orbit.resize();
+      if (typeof Pong !== 'undefined') Pong.resize();
     }
     function refreshArcadeBests() {
       $('stat-snake-best').textContent = store.get('gm_snake_best', '0');
@@ -3746,6 +4139,8 @@
       $('stat-cps-best').textContent = Number(store.get('gm_cps_best', '0')).toFixed(2);
       $('stat-rx-best').textContent = store.get('gm_rx_best', '--');
       $('stat-orbit-best').textContent = store.get('gm_orbit_level', '1');
+      $('stat-type-best').textContent = Math.max(+store.get('gm_type_best_15', '0'), +store.get('gm_type_best_30', '0'), +store.get('gm_type_best_60', '0'));
+      $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
     }
     function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 
@@ -4227,6 +4622,339 @@
       Orbit.pins = Orbit.cfg.pre.map(a => ({ a, n: 0 }));
       Orbit.left = Orbit.cfg.shots;
       Orbit.updateHud();
+    }
+
+    /* =========================================================
+       Word lists (from the wordlist-english package, MIT; SCOWL word lists): 4-letter words for
+       the word ladder and common words for the typing test.
+    ========================================================= */
+    const LADDER_WORDS = new Set('abed abet able ably abut aced aces ache achy acid acme acne acre acts adds adze aeon afar agar aged ages agog ague ahem ahoy aide aids ails aims airs airy ajar akin alas albs ales alga ally alms aloe also alto alum amen amid ammo amok amps anew ankh anon ante anti ants aped apes apex apps apse aqua arch arcs area ares aria arid arks arms army arts arty ashy asks asps atom atop auks aunt aura auto aver avid avow away awed awes awls awry axed axes axis axle axon ayes baas babe baby back bade bags bail bait bake bald bale ball balm band bane bang bani bank bans barb bard bare barf bark barn bars base bash bask bass bast bate bath bats baud bawl bays bead beak beam bean bear beat beau beck beds beef been beep bees beet begs bell belt bend bent berg berm best beta bets bevy bias bibs bide bids bier bike bile bilk bill bind bins bird bite bits blab blah bled blew blip blob bloc blog blot blow blue blur boar boas boat bobs bode body bogs boil bola bold bole boll bolt bond bone bong bony book boom boon boor boos boot bops bore born bosh boss both bout bowl bows boys bozo brad brag bran bras brat bray bred brew brig brim brow buck buds buff bugs bulb bulk bull bump bung bunk buns bunt buoy burg burn burp burr burs bury bush buss bust busy buts buys buzz byes byte cabs cads cage cake calf call calm came camp cams cane cans cant cape caps card care carp cars cart case cash cask cast cats cave caws cede cell cent chap char chat chef chew chic chin chip chit chop chow chug chum cite city clad clam clan clap claw clay clef clew clip clit clod clog clop clot cloy club clue coal coat coax cobs coda code cods coed cogs coif coil coin coke cola cold cols colt coma comb come cone conk cons cook cool coop coos coot cope cops copy cord core cork corm corn cost cote cots coup cove cowl cows crab crag cram craw crew crib crop crow crud crux cube cubs cuds cued cues cuff cull cult cums cups curb curd cure curl curs curt cusp cuss cute cuts cyst dabs dado dads daft dais dale dame damp dams dank dare dark darn dart dash data date daub dawn days daze deaf deal dean dear debs debt deck deed deem deep deer deft defy deli dell demo dens dent deny desk dewy dial dice dies diet digs dill dime dims dine ding dins dint dips dire dirk dirt disc dish disk diva dive dock docs dodo doer does doff dogs dole doll dolt dome done dons doom door dope dork dorm dory dose dote doth dots dour dove down doze drab drag dram draw dray drew drip drop drub drum drys dual dubs duck duct dude duds duel dues duet duff duke dull duly dumb dump dune dung dunk duns duos dupe dusk dust duty dyed dyer dyes each earl earn ears ease east easy eats eave ebbs echo ecru eddy edge edgy edit eels eggs egos eked ekes elks ells elms else emir emit emos emus ends envy epic eras ergo ergs errs espy etch euro even ever eves evil ewer ewes exam exec exes exit expo eyed eyes face fact fade fads fail fain fair fake fall fame fang fans fare farm fart fast fate fats faun fawn faze fear feat feds feed feel fees feet fell felt fend fens fern fest feta feud fiat fibs fief fife figs file fill film find fine fink fins fire firm firs fish fist fits five fizz flab flag flak flan flap flat flaw flax flay flea fled flee flew flex flip flit floe flog flop flow flub flue flux foal foam fobs foes fogs foil fold folk fond font food fool foot fops ford fore fork form fort foul four fowl foxy frat fray free fret frog from fuel full fume fund funk furl furs fury fuse fuss futz fuzz gabs gads gaff gags gain gait gala gale gall gals game gamy gang gape gaps garb gash gasp gate gave gawk gaze gear geed geek gees geld gels gems gene gent germ gets gift gigs gild gill gilt gins gird girl girt gist give glad glee glen glib glob glop glow glue glum glut gnat gnaw gnus goad goal goat gobs gods goes gold golf gone gong good goof goon goop gore gory gosh gout gown grab grad gram grew grid grim grin grip grit grog grow grub guff gulf gull gulp gums gunk guru gush gust guts guys gybe gyms gyps gyro hack haft hags hail hair hake hale half hall halo halt hams hand hang hank hard hare hark harm harp hart hash hasp hath hats haul have hawk haws hays haze hazy head heal heap hear heat heck heed heel heft heir held helm help hemp hems hens herb herd here hero hers hews hick hide hied hies high hike hill hilt hims hind hint hips hire hiss hits hive hoax hobo hobs hock hods hoed hoes hogs hold hole holy home hone honk hood hoof hook hoop hoot hope hops horn hose host hour hove howl hows hubs hued hues huff huge hugs hula hulk hull hump hums hung hunk hunt hurl hurt hush husk huts hymn hype hypo iamb ibex ibis iced ices icky icon idea ides idle idly idol iffy ilks ills imam imps inch info inks inky inns into ions iota iris irks iron isle isms itch item jabs jack jade jags jail jamb jams jape jars jaws jays jazz jeep jeer jeez jell jerk jest jets jibe jibs jigs jilt jinn jinx jive jobs jock jogs john join joke jolt josh jots jowl joys judo jugs jump junk jury just jute juts kale keel keen keep kegs kelp kens kept kerb keys khan kick kids kiln kilo kilt kind king kink kiss kite kith kits kiwi knee knew knit knot know kook labs lace lack lacy lade lads lady lags laid lain lair lake lama lamb lame lamp lams land lane lank laps lard lark lash lass last late lath lats laud lava lawn laws lays laze lazy lead leaf leak lean leap leas leek leer lees left legs leis lend lens lent less lest lets levy lewd liar lice lick lids lied lief lien lies lieu life lift like lilt lily limb lime limn limo limp limy line link lint lion lips lira lire lisp list lite live load loaf loam loan lobe lobs loci lock loco lode loft loge logo logs loin loll lone long look loom loon loop loot lope lops lord lore lorn lose loss lost lots loud lout love lows luau lube luck lugs lull lump lung lure lurk lush lust lute lynx lyre mace made mads maid mail maim main make male mall malt mama mane mans many maps mare mark mars mart mash mask mass mast mate mats matt maul maws mayo maze mead meal mean meat meek meet megs meld melt meme memo mend menu mere mesa mesh mess mete mewl mews mica mice mien miff mike mild mile milf milk mill mils mime mind mine mini mink mint minx mire miss mist mite mitt mkay moan moat mobs mock mode mods mole moll monk mono mood moon moor moos moot mope mops more morn moss most mote moth move mows much muck muff mugs mule mull mums murk muse mush musk muss must mute mutt myth nabs nags nail name nape naps narc nark nary nave navy nays near neat neck need neon nerd nest nets news newt next nibs nice nick nigh nine nips nits node nods noel noes none nook noon nope norm nose nosh nosy note noun nous nova nubs nuke null numb nuns nuts oafs oaks oars oath oats obey obit oboe odds odes offs ogle ogre ohms oils oily oink okay okra oleo omen omit once ones only onto onus onyx oops ooze opal open opts opus oral orbs orcs ores orgy ouch ours oust outs oval oven over ovum owed owes owls owns oxen pace pack pact pads page paid pail pain pair pale pall palm pals pane pang pans pant papa paps pare park pars part pass past pate path pats pave pawl pawn paws pays peak peal pear peas peat peck pecs peed peek peel peep peer pees pegs pelt pens pent peon peps perk perm pert peso pest pets pews pica pick pied pier pies pigs pike pile pill pimp pine ping pink pins pint pipe pips pita pith pits pity plan play plea plod plop plot ploy plug plum plus pock pods poem poet poke poky pole poll polo pols pomp pond pone pony pooh pool poor pope pops pore pork port pose posh post posy pots pour pout pram pray prep prey prig prim prod prof prom prop pros prow psst pubs puck puff pugs pull pulp puma pump punk puns punt puny pupa pups pure purl purr push puss puts putt pwns pyre quad quay quid quip quit quiz race rack racy raft raga rage rags raid rail rain rake ramp rams rang rank rant raps rapt rare rash rasp rate rats rave rays raze razz read real ream reap rear redo reds reed reef reek reel refs rein rely rend rent reps rest revs rhea ribs rice rich rick ride rids rife riff rift rigs rile rill rime rims rind ring rink riot ripe rips rise risk rite road roam roan roar robe robs rock rode rods roes roil role roll romp rood roof rook room root rope rose rosy rote rots rout rove rows rube rubs ruby rude rued rues ruff rugs ruin rule rump rums rune rung runs runt ruse rush rusk rust ruts sack sacs safe saga sage sago sags said sail sake sale salt same sand sane sang sank sans saps sari sash sass sate save saws says scab scad scam scan scar scat scow scud scum seal seam sear seas seat secs sect seed seek seem seen seep seer sees self sell semi send sent sere serf sets sewn sews shad shah sham shed shes shim shin ship shod shoe shoo shop shot show shun shut sick sics side sift sigh sign silk sill silo silt sims sine sing sink sins sips sire sirs site sits size skew skid skim skin skip skis skit slab slam slap slat slaw slay sled slew slid slim slip slit slob sloe slog slop slot slow slue slug slum slur smog smug snag snap snip snit snob snot snow snub snug soak soap soar sobs sock soda sods sofa soft soil sold sole solo sols some song sons soon soot sops sore sort sots soul soup sour sown sows spam span spar spas spat spay spec sped spew spin spit spot spry spud spun spur stab stag star stay stem step stew stir stop stow stub stud stun subs such suck suds sued sues suet suit sulk sumo sump sums sung sunk suns sups sure surf swab swag swam swan swap swat sway swig swim swum sync tabs tack taco tact tads tags tail take talc tale talk tall tame tamp tams tang tank tans tape taps tare taro tarp tars tart task tats taut taxi teak teal team tear teas teat teed teem teen tees tell temp tend tens tent term tern test text than that thaw thee them then they thin this thou thru thud thug thus tick tics tide tidy tied tier ties tiff tile till tilt time tine ting tins tint tiny tips tire toad toed toes tofu toga togs toil toke told toll tomb tome toms tone tong tons tony took tool toot tops tore torn tors tort toss tote tots tour tout town tows toys tram trap tray tree trek trig trim trio trip trod trot troy true tsar tuba tube tubs tuck tuft tugs tuna tune tuns turf turn tush tusk tutu twee twig twin twit twos tyke type typo tyro ugly ulna umps undo unit unto upon urea urge uric urns used user uses vain vale vamp vane vans vape vary vase vast vats veal veep veer veil vein veld vend vent verb very vest veto vets vial vibe vice vied vies view vile vine viol visa vise viva void vole volt vote vows wack wade wadi wads waft wage wags waif wail wait wake wale walk wall wand wane want ward ware warm warn warp wars wart wary wash wasp watt wave wavy waxy ways weak weal wean wear webs weds week weep weer wees weft weir weld well welt wend wens went wept were west wets wham what when whet whew whey whim whip whit whoa whom whys wick wide wife wigs wiki wild wile will wilt wily wimp wind wine wing wink wino wins wipe wire wiry wise wish wisp wist with wits wive woes woke woks wolf womb wont wood woof wool woos word wore work worm worn wove wows wrap wren writ wuss yaks yams yank yaps yard yarn yawl yawn yaws yeah year yeas yell yelp yens yeps yest yeti yews yips yoga yogi yoke yolk yore your yous yowl yuck yuks yule yups zany zaps zeal zebu zeds zero zest zeta zinc zing zips zits zone zoom zoos'.split(' '));
+    const LADDER_COMMON = new Set('abet able ably aced aces ache acid acne acre acts adds afar aged ages ahoy aide aids ails aims airs airy ajar akin alas ales alga ally alms also alto amen amid amok amps anew anon ants aped apes apex arch arcs area ares aria arid arks arms army arts asks atom aunt aura auto avid avow away awed awes awry axed axes axis axle ayes babe baby back bade bags bail bait bake bald bale ball balm band bang bani bank bans barb bard bare bark barn bars base bash bask bass bath bats baud bawl bays bead beak beam bean bear beat beds beef been bees beet begs bell belt bend bent best beta bets bias bibs bide bids bike bile bill bind bins bird bite bits blab bled blew blip blob bloc blog blot blow blue blur boar boas boat bobs bode body bogs boil bold bolt bond bone bony book boom boon boor boos boot bore born boss both bout bowl bows boys brag bran bras brat bray bred brew brim brow buck buds buff bugs bulb bulk bull bump bung bunk buns buoy burn burp burr bury bush buss bust busy buts buys buzz byes byte cabs cage cake calf call calm came camp cane cans cant cape caps card care carp cars cart case cash cask cast cats cave caws cede cell cent chap char chat chef chew chic chin chip chop chow chug chum cite city clad clam clan clap claw clay clef clip clod clog clot club clue coal coat coax cobs code cods cogs coil coin coke cold colt coma comb come cone cons cook cool coop coos cope cops copy cord core cork corn cost cots coup cove cows crab crag cram crew crib crop crow crux cube cubs cued cues cuff cull cult cums cups curb curd cure curl curt cute cuts cyst dabs dads daft dais dame damp dams dank dare dark darn dart dash data date daub dawn days daze deaf deal dean dear debt deck deed deem deep deer deft defy deli dens dent deny desk dial dice dies diet digs dill dime dims dine dins dips dire dirt disc dish disk dive dock dodo doer does dogs dole doll dome done dons doom door dope dose dote dots dour dove down doze drab drag draw drew drip drop drum drys dual dubs duck duct dude duds duel dues duet duff duke dull duly dumb dump dune dung dunk dupe dusk dust duty dyed dyes each earl earn ears ease east easy eats eave ebbs echo eddy edge edgy edit eels eggs egos eked ekes elks elms else emir emit ends envy epic eras ergo errs etch even ever eves evil ewes exam exit eyed eyes face fact fade fads fail fair fake fall fame fang fans fare farm fast fate fats fawn faze fear feat feds feed feel fees feet fell felt fend fern feud fibs figs file fill film find fine fins fire firm firs fish fist fits five fizz flag flak flap flat flaw flea fled flee flew flex flip flit flog flop flow flue flux foal foam foes fogs foil fold folk fond font food fool foot ford fore fork form fort foul four fowl foxy fray free fret frog from fuel full fume fund furl furs fury fuse fuss fuzz gabs gags gain gait gala gale gall gals game gang gape gaps garb gash gasp gate gave gawk gaze gear geed gees geld gems gene gent germ gets gift gigs gild gill gilt gins girl gist give glad glee glen glib glow glue glum glut gnat gnaw gnus goad goal goat gobs gods goes gold golf gone gong good goof goon gore gory gosh gout gown grab gram grew grid grim grin grip grit grow grub gulf gull gulp gums guru gush gust guts guys gyms hack hags hail hair hale half hall halo halt hams hand hang hard hare hark harm harp hart hash hats haul have hawk hays haze hazy head heal heap hear heat heed heel heir held helm help hemp hems hens herb herd here hero hers hews hick hide high hike hill hilt hims hind hint hips hire hiss hits hive hoax hobo hock hoed hoes hogs hold hole holy home hone honk hood hoof hook hoop hoot hope hops horn hose host hour hove howl hows hubs hued hues huff huge hugs hulk hull hump hums hung hunk hunt hurl hurt hush husk huts hymn iced ices icon idea idle idly idol ills imps inch info inks inky inns into ions iota iris irks iron isle itch item jabs jack jade jail jamb jams jars jaws jays jazz jeer jell jerk jest jets jibe jigs jilt jinx jobs jogs join joke jolt jots joys judo jugs jump junk jury just jute juts keel keen keep kegs kelp kept keys kick kids kiln kilo kilt kind king kink kiss kite kits kiwi knee knew knit knot know labs lace lack lacy lade lads lady lags laid lain lair lake lamb lame lamp land lane laps lard lark lash lass last late lath laud lava lawn laws lays lazy lead leaf leak lean leap leek leer left legs lend lens lent less lest lets levy lewd liar lice lick lids lied lies lieu life lift like lilt lily limb lime limp line link lint lion lips lisp list live load loaf loam loan lobe lobs lock loft logo logs loin loll lone long look loom loon loop loot lope lops lord lore lose loss lost lots loud love lows luck lugs lull lump lung lure lurk lush lust lute lyre mace made mads maid mail maim main make male mall malt mama mane mans many maps mare mark mars mart mash mask mass mast mate mats maul maze meal mean meat meek meet melt memo mend menu mere mesh mess mete mews mice mien mike mild mile milk mill mime mind mine mink mint mire miss mist mite mitt moan moat mobs mock mode mole monk mood moon moor moos moot mope mops more morn moss most moth move mows much muck muff mugs mule mull muse mush musk muss must mute mutt myth nabs nags nail name nape naps navy nays near neat neck need neon nest nets news newt next nice nick nigh nine nips nits node nods noes none nook noon norm nose nosy note noun nova null numb nuns nuts oafs oaks oars oath obey oboe odds odes offs ogle ogre ohms oils oily okra omen omit once ones only onto onus ooze opal open opts opus oral ores orgy ouch ours oust outs oval oven over ovum owed owes owls owns oxen pace pack pact pads page paid pail pain pair pale pall palm pals pane pang pans pant papa pare park pars part pass past pate path pats pave pawn paws pays peak peal pear peas peat peck peek peel peep peer pegs pelt pens peon peps perk pert pest pets pews pick pier pies pigs pike pile pill pine pink pins pint pipe pits pity plan play plea plod plop plot ploy plug plum plus pods poem poet poke poky pole poll polo pomp pond pony pool poor pope pops pore pork port pose post posy pots pour pout pram pray prey prim prod prom prop pros prow puck puff pull pulp puma pump punk puns punt puny pups pure purr push puss puts putt pyre quay quip quit quiz race rack racy raft rage rags raid rail rain rake ramp rams rang rank rant raps rapt rare rash rasp rate rats rave rays raze read real ream reap rear redo reds reed reef reek reel rein rely rend rent rest revs ribs rice rich ride rids rife rift rigs rile rims rind ring rink riot ripe rips rise risk rite road roam roar robe robs rock rode rods roes role roll romp roof rook room root rope rose rosy rote rots rout rows rubs ruby rude rued rues ruff rugs ruin rule rump rums rune rung runs runt ruse rush rust ruts sack sacs safe saga sage sags said sail sake sale salt same sand sane sang sank saps sari sash save saws says scab scan scar scum seal seam sear seas seat sect seed seek seem seen seep seer sees self sell send sent sets sewn sews sham shed shes shin ship shod shoe shoo shop shot show shun shut sick sics side sift sigh sign silk sill silo silt sine sing sink sins sips sire sirs site sits size skew skid skim skin skip skis skit slab slam slap slat slay sled slew slid slim slip slit slob slog slop slot slow slug slum slur smog smug snag snap snip snob snot snow snub snug soak soap soar sobs sock soda sods sofa soft soil sold sole solo some song sons soon soot sops sore sort soul soup sour sown sows span spar spas spat spay sped spew spin spit spot spry spud spun spur stab stag star stay stem step stew stir stop stow stub stud stun subs such suck suds sued sues suit sulk sums sung sunk suns sure surf swab swam swan swap swat sway swig swim swum tabs tack taco tact tags tail take talc tale talk tall tame tang tank tans tape taps tars tart task taut taxi teak team tear teas teat teed teem teen tees tell tend tens tent term test text than that thaw thee them then they thin this thou thud thug thus tick tide tidy tied tier ties tiff tile till tilt time ting tins tint tiny tips tire toad toed toes toga toil told toll tomb tome tone tong tons took tool toot tops tore torn toss tote tots tour tout town tows toys trap tray tree trek trim trio trip trod trot true tuba tube tubs tuck tuft tugs tuna tune turf turn tusk twee twig twin twos type ugly undo unit unto upon urge urns used user uses vain vane vans vary vase vast vats veal veer veil vein vend vent verb very vest veto vets vial vice vied vies view vile vine visa vise void volt vote vows wade wads waft wage wags waif wail wait wake walk wall wand wane want ward warm warn warp wars wart wary wash wasp watt wave wavy waxy ways weak wean wear webs weds week weep weer wees weld well welt went wept were west wets what when whet whew whim whip whoa whom whys wick wide wife wigs wild will wilt wily wind wine wing wink wins wipe wire wiry wise wish wisp wist with wits wive woes woke woks wolf womb wont wood woof wool woos word wore work worm worn wove wows wrap wren writ yaks yams yank yaps yard yarn yawn year yell yelp yens yeti yews yoga yoke yolk your yous yowl yuck zany zeal zero zest zeta zinc zips zone zoom zoos'.split(' '));
+    const LADDER_PAIRS = ["dumbsake5","hungcame5","dumpmoon6","tieslump6","kingnuts5","rantsoon6","sumsease6","holejunk4","wideputt5","nullsand5","goalrats6","bassrung4","nineraid5","lispbeta6","havebill4","seedfoul6","carsleaf6","armscoke6","goatrank6","routplay6","mocktune5","downseek4","rudesent4","halfmeal5","gowntile5","ladywear6","darknice4","earntend5","gainmint6","pulpwant6","jamsbulk6","wetspork5","herdrail5","pooltips5","bussgold6","fumecard4","birdmess5","dullzone4","pickhere5","chapfour6","bankfits4","sealwarp6","washonly6","logstail6","feeshour5","moanswim6","stunfeel6","pourdeed4","beefside5","cansfull5","damparch6","nextlawn6","cowssank5","moodgive6","pinkfame5","dicecats5","pinsnose4","lakesick4","dateloss4","bondeast6","fonddial6","milkland5","pantthan6","rideboss5","setsploy6","fanssect5","debtkids6","tinsbean5","crewwhat4","topsrage4","livevary5","fatebulb6","bumpdose5","cookwave5","hidebogs5","riskwood6","labssock5","homedisc6","saidtest5","heldvans6","tollfair4","bashgone5","letshook5","skinblob5","donespot6","lessdawn4","nailwind5","fearhalt5","lazybyte6","pastfoam5","bidslord5","maderows4","wokefell6","spitlink6","timebark5","cupsloop4","nearbuck5","tearpays5","daftlips5","hairseen5","jokemist5","beenpunt5","huntpose5","farmlike4","pulldeny6","godsmile5","tossvile6","citefood6","decktall5","coldrice5","soilplot6","holyruns5","boiljest6","fussdare5","wirebush5","kepthail6","toesbase4","wornrack5","latepoor6","rashmind5","pairstay6","flipcorn5","logodash5","jacklove5","dripnoon6","coatvend5","namemust5","ravenets5","kitsheel6","seattill4","shoteasy6","toldlane5","putsbend5","wipesack5","pigswary4","hangrope6","mucksays4","herodish6","hillrest5","eatsborn4","selfwine6","dealsunk6","painbent6","luckpipe5","slidthen5","farebust5","sizehost6","talkwing4","boommere5","evenbest6","rolefast5","daysread6","backkeen6","fontwalk6","liedsome6","sellpage5","clipboot5","solowars6","chopmove6","modegasp6","markzoom6","ruinpens6","gavedots4","cultpath6","castvery5","leaneyes5","tensfile4","lendmugs4","auntwife5","cantbobs4","softtask6","savetool5","welltack4","liesmean6","swappill6","mildcool5","shipwren5","pluggear6","lifthold5","toursure6","ticksaga5","viewhelp6","burydons6","tidyleft5","hardcome4","pilesort4","roadwarm5","flowpaid6","kindlose5","sitelegs4","deskmans5","addsgift6","buyssale5","finelots5","aidsdear6","molegaps4","malelimb4","muchbags5","popsarmy6","sungflew6","wallport5","nonefelt6","suchbone6","jobsrate4","ridstell5","hopebang5","soapbugs5","fallpint5","boldpart5","beatyawn6","headtape6","lackwont5","loanmend4","beammate6","busytome6","lostkick5","cutelong5","ducktale4","loudmine5","areadive6","normwins5","bookring6","seeslung4","hintrose5","ballrise4","lockmass5","verbsang6","lionfact6","wageodds6","showpark6","millbout5","sorerear6","copywade5","cropmiss5","deafcalm6","feedgolf4","seemtire6","foolthis6","praylaws6","leaprace6","realpush6","cavebolt5","filmaway6","databind6","cubepoet5","nickgame5","laidbell5","fusebits4","suitmore6","genespan5","dualrock6","willbans5","ourstank4","doestext5","lestjury5","centform5","joinhurt6","hackcoin6","wormvice5","trayspin6","wisebaby5","stepneat5","newsrode5","costfill5","blowstar5","dulywive6","rollfire4","wardbear5","yardsong5","torelust4","toysbaud5","weekdogs4","guystake6","padsstem6","digslain6","borehand4","waysfeat6","wererips4","lurkbake4","boatdefy5","mailbias6","necktabs6","fishlead6","deepwarn6","pokejerk4","listmaze5","gladchew6","roofhats6","larkwent5","gulfband5","glowkeep6","hazygirl6","lentmask4","mostsink4","akinsoup6","meatgoes5","wolfpump5","singaxes6","horncell6","toadblue6","agesnode6","workriot5","optstown6","justhear5","hirelook6","vastword5","tinysued5","termspur5","packgets5","thempoll6","deemchar6","bathmice5","lifetons4","firmsane4","sitsfree6","lamparts6","weakdirt6","passwith4","sinecums4","vainpuns5","gridlays6","footteam5","whenswam6","rendtree6","earstrap6","fakewild5","beltdies5","gutsfind5","meetfrog6","slipfeet5","tornshed6","peerfold6","poemleak6","bullharm5","wishsold6","onusever5","cutsfive6","woreheat5","codeslot5","jumpsons5","rareyear6","flagskip4","meltbody6","faceload5","pacethat6"];
+    const TYPING_WORDS = 'ability able about above absence absolute abuse academic accept accepted accepts access accident accord accorded accords account accounts accuracy accurate achieve achieved achieves acquire acquired acquires across act acted acting action actions active activity acts actual actually add added adding addition address adds adequate adjust admit admits admitted adopt adopted adopting adopts advance advanced advances advice advise advised advises advising affair affairs affect affected affects afford afraid after again against age agency ages ago agree agreed agreeing agrees ahead aid aim aimed aiming aims air alarm album alias alive all allow allowed allowing allows almost alone along already also alter altered altering alters although always am amount amounts amuse amused amuses amusing an analogue analysis ancient and angle angry animal announce annoy annoyed annoying annoys annual another answer answered answers any anybody anyone anyplace anything anyway anywhere apart apology apparent appeal appear appeared appears apple applied applies apply applying approach approval approve approved approves are area areas argue argued argues arguing argument arise arises arm army around arrange arranged arranges arrive arrived arrives arriving art article articles artist as aside ask asked asking asks asleep aspect aspects assembly assume assumed assumes assuming assure assured assures assuring at ate attach attached attack attempt attempts attend attended attends attitude attract audience author authors autumn average avoid avoided avoiding avoids awake award aware away awful awkward back backed backing backs bad badly balance ball ban band bank bar bars base based bases basic basing basis battery be bear bearing bears became because become becomes becoming bed been before began begin begins begun behalf behave behind being believe believed believes belong belongs below benefit benefits besides best bet bets better betting between beyond bid bidding bids big bigger biggest bill binary bind binding binds biology bit bite bites biting bits bitten bizarre black blame blank block blow blue board boards boat bodies body book books boot bore borne borrow borrowed borrows both bother bothered bothers bottle bottom bought bound box boxes boy bracket brackets branch branches brand breach break breaking breaks bridge brief briefly bright bring bringing brings broke broken brother brought brown bucket budget buffer bug bugs build building builds built bulk bulletin buried buries bury burying bus business busy but button buy buying buys by byte bytes call called calling calls came campaign can cannot capable capacity capital captain car card cards care careful cares carried carries carry carrying case cases cassette cat catch catches catching category caught cause caused causes causing cease cell cent central century certain chain chair chairman chance chances change changed changes changing channel channels chaos chapter char charge charged charges charging chars cheap cheaper cheapest check checked checking checks chemical child children chip chips choice choose chooses choosing chose chosen church circle circuit citizen city claim claimed claiming claims clarify class classes clean clear cleared clearer clearest clearing clearly clears clever clock close closed closely closer closes closest closing club clue code coded codes coding coffee cold collapse collect collects college colleges column combine combined combines come comes coming command commands comment comments common commonly company compare compared compares compiler complain complete complex compose composed composes compute computed computer computes concept concern concerns concrete confirm confirms confuse confused confuses connect connects consider consist consists constant contact contain contains content contents context continue contract contrary contrast control controls convert convince cope copied copies copy copying core corner corners correct corrects corrupt corrupts cost costing costs could council count counted counter counting country counts county couple course courses court cover covered covering covers crash crashed crashes crashing crazy create created creates creating creation creature credit crisis crisp crisps critical cross cry cs culture cumming cums cup cure curious current cursor customer cut cuts cutting cycle cycles daily damage damaged damages damaging danger dare dark data database date dated dates dating datum day days deal dealing deals dealt dear death debate decade decent decide decided decides deciding decision declare declared declares decrease dedicate deduce deem deemed deeming deems deep deeply default define defined defines defining definite degree degrees delay delete deleted deletes deleting deliver delivers delivery demand demands depend depended depends depth derive derived derives deriving describe design designed designs desire desired desires desiring desk despite destroy destroys detail detailed details detect detected detects develop develops device devices devote devoted devotes devoting did die dies differ digit digital digits dinner direct directed directly director directs dirty disagree disaster disc discount discover discs discuss disk dislike display displays distance distant distinct district disturb disturbs ditto divide divided divides dividing division do document doe does dog doing dollar domain done door doors double doubt doubtful down dozen dozens drastic draw drawing drawn draws dream drew drink drive driven driver drivers drives driving drop dropped dropping drops drove dry dubious due dumb dump during duty dying each earlier earliest early earth ease easier easiest easily east easy eat eaten eating eats economic economy edge edit edited editing edition editor editors edits effect effects effort efforts eight either elect elected electing election electric elects element elements elevator else emphasis employee empty enable enables end ended ending ends enemy engineer enjoy enormous enough ensure ensured ensures ensuring enter entered entering enters entire entirely entitle entitled entitles entity entrance entries entry equal equally eraser err error errors escape estimate even evened evening evenings evens event events ever every everyone evidence exact exactly examine examined examines example examples except excess exchange exclude excluded excludes excuse execute executed executes exercise exist existed existing exists expand expanded expands expect expected expects expense expert experts explain explains explicit express extend extended extends extent external extra extract extreme eye eyes face facility fact factor factors facts fail failed failing fails failure fair fairly faith fall fallen falling falls false familiar family famous fan fancy far farm farther farthest fashion fast faster fastest fatal fate father fault faults fear feasible feature features fed federal feed feedback feeding feeds feel feeling feels feet fell felt few fewer fewest field fields fight figure figures file filed files filing fill filled filling fills film final finally find finding finds fine finger fingers finish finished finishes finite fire firm firmly first firstly fiscal fish fishes fit fits fitted fitting five fix fixed fixes fixing flag flash flashed flashes flashing flat flew flexible flied flies flight float floated floating floats floor flow flown fly flying folk folks follow followed follows food foot for force forced forces forcing foreign forever forget forgets forgot form formal format formed former forming forms forth fortune forward found four fourth fraction frame free freedom freely french frequent fresh friend friendly friends fries from front fry full fully fun function fund funds funny further furthest future gain gained gaining gains game games gap garbage garden gas gasoline gather gave general generate genuine get gets getting girl give given gives giving glad glass global go goes going gone good goods got gotten governor graduate grand grands grant granted granting grants graph graphic graphics grateful grave great greater greatest greatly green grew grind grinding grinds gross grosses ground grounds group groups grow growing grown grows growth guard guess guessed guesses guessing guide guy habit habits hack had hair half hall hand handed handing handle handled handles handling hands handy hang hanged hanging hangs happen happened happens happily happy hard harder hardest hardly hardware harm harmful harmless has hat have having he head headed header heading heads health healthy hear heard hearing hears heart heat heavily heavy held hello help helped helpful helping helps hence her here hereby herself hes hid hidden hide hides hiding high higher highest highly hill him himself hint hints his history hit hits hitting hold holding holds hole holes holiday holidays home honest hope hoped hopes hoping horrible horse horses hospital host hot hotel hour hours house how however huge human hundred hundreds hung hunt hurry husband ice idea ideal ideas identify identity if ignore ignored ignores ignoring ill illegal image images imagine impact implied implies imply implying impose imposed imposes imposing improve improved improves in inch inches incident incline inclined inclines include included includes income increase indeed index indicate industry inferior infinite info inform informed informs initial initials inner innocent input inputs inputted insert inserted inserts inside insist insisted insists install installs instance instant instead integer integers integral intend intended intends interact interest internal interval into invalid invent invented invents invite invited invites inviting involve involved involves irritate is isolate isolated isolates issue issued issues issuing it item items its itself job jobs join joined joining joins joint joke joy judge jump jumps junk just justify keen keep keeping keeps kept key keyboard keys kid killed killing kills kind kindly kinds king knew knock knocked knocking knocks know knowing known knows label labels lack lacked lacking lacks ladies lady lain land landed landing lands language large largely larger largest last lasts late later latest latter law laws lay layout lazy leach lead leaded leader leading leads leaf learn learning learns least leave leaved leaves leaving lecture lectures led left leg legal legally legs lend length less lesser lesson lessons let lets letter letters letting level levels liable library lie lied lies life lifetime lift light lights like liked likely likes likewise liking limit limited limiting limits line linear lines link linked linking links list listed listen listing lists little live lived lives living load loaded loading loads loan local location lock locked locking locks log logged logging logic logical logs long longer longest look looked looking looks loop loose lorries lorry lose loses losing loss lost lot lots loudly love low lower lowest luck lucky lunch lying machine machines mad made magic magnetic mail main mainly maintain major majority make makes making man manage managed manager manages managing manner manual manuals many map march mark marked market marking marks marriage marry mass massive master match matches material matter matters maximum may maybe me mean meaning meanings means meant measure measured measures mechanic media medical medium mediums meet meeting meetings meets member members memory men mention mentions mere merely merit merits mess message messages messy met metal method methods middle midnight might mile miles military million millions mind minded minding minds mine minimal minimum minor minority minute minutes mislead misleads misled miss missed misses missing mistake mistaken mistakes mistook misuse mix mixed mixes mixing mod mode model models modern modified modifies modify moment money monitor month months moral more morning mornings most mostly mother motion mouth move moved movement moves movie moving much multiple music must my myself naive name named namely names naming nasty nation national natural nature naughty near nearby nearer nearest nearly neck need needed needing needs negative neither nervous net network networks never new news next nice nicer nicest night nine no nobody noise noisy none nonsense nor normal normally north not note noted notes nothing notice noticed notices noticing notify noting novel now nowadays nowhere numb number numbers numbest numerous obey object objected objects obscure observe observed observes obtain obtained obtains obvious occasion occupied occupies occupy occur occurred occurs odd odds of off offer offered offering offers office officer offices official often oh oil old older oldest omit omits omitted omitting on once one ones only onto open opened opening opens operate operated operates operator opinion opinions oppose opposed opposes opposing opposite option optional options or order ordered ordering orders ordinary origin original other others ought our ours out outer output outside over overall owe owed owes owing own owner owners pack package packages packet page pages paid pain painful pair pairs paper papers parallel parent park part partial parties partly parts party pass passed passes passing past patch path patient pattern patterns pause pay payed paying pays peace peak peculiar pen people per perfect perform performs perhaps period permit permits person personal persons persuade petrol phase phone phrase phrases physical pi pick picked picking picks picture pictures piece pieces pile pint pipe place placed places placing plain plan plane planet planned planning plans plant plastic play played playing plays plea pleasant please pleased pleases pleasing plenty plot plots plug plus pocket poem poet point pointed pointing points police policies policy poll pool poor pop popular port position positive possible possibly post posted posting posts pound pounds power powerful powers practice precise prefer prefers prepare prepared prepares presence present presents preserve press pressed presses pressing pressure presume pretty prevent prevents previous price prices primary prime print printed printer printers printing printout prints prior private probably problem problems process produce produced produces product products program programs progress project projects promise promised promises prompt promptly prone proof proper properly property proposal propose proposed proposes prospect protect protects protest prove proved proves provide provided provides proving public publicly publish pull pulled pulling pulls puncture purchase pure purely purpose purposes push pushed pushes pushing put puts putt putted putting putts qualify quality quantity quarter question queue quick quicker quickest quickly quiet quietly quit quite quits quitting quote quoted quotes quoting race radio rain raise raised raises raising ran random randomly range rapid rapidly rare rarely rate rates rather raw re reach reached reaches reaching react reaction read readable reader readers readily reading reads ready real reality really reason reasons recall receive received receives recent recently record recorded records recover recovers red reduce reduced reduces reducing refer referred refers reflect reflects refuse refused refuses refusing regard regarded regards region register regret regular reject rejected rejects relate related relates relating relation relative release released releases relevant reliable religion rely remain remained remains remark remarks remember remind reminded reminds remote remotely removal remove removed removes removing repair repeat repeated repeats replace replaced replaces replied replies reply replying report reported reports request requests require required requires research reserve reserved reserves resident resort resource respect respects respond response rest restart restore restored restores restrict result resulted results retain return returned returns reveal revealed reveals reverse review rewrite rid ridding ride rids right rights ring rise risk river road role roll room rooms root rough roughly round route routine row rubber rubbish rule rules run running runs rush sad sadly safe safely safer safest safety said saint sake sale sales same sample sat satisfy save saved saves saving saw say saying says scale scan scene scheme school schools science sciences score scores scrap scratch screen screens script search searched searches season second secondly seconds secret section sections secure security see seeing seek seeking seeks seem seemed seeming seems seen sees select selected selects self sell selling sells seminar send sending sends senior sense sensible sensibly sent sentence separate sequence serial series serious serve served server serves service services serving session sessions set sets setting settle settled settles settling seven several severe severely shall shame shape share shared shares sharing sharp she sheet shelf shell shift ship shoot shop shopped shopping shops short shortage shorter shortest shortly should show showed showing shown shows shut shuts shutting side sides sight sign signal signals signed signing signs silly similar simple simpler simplest simply since single sit site sites sits sitting six size sizes skill skills sleep slight slightly slip slow slower slowest slowly small smaller smallest smile smooth so social society soft software sold solely solid solution solve solved solves solving some somebody somehow someone sometime somewhat son soon sooner soonest sorry sort sorted sorting sorts sought sound sounded sounding sounds source sources south southern space spaces spare speak speaker speakers speaking speaks special specific specify speech speed spell spelling spells spend spending spends spent spirit spite split splits spoke spoken spot spots spotted spotting spread spreads spring square stable staff stage stages stand standard standing stands start started starting starts state stated states stating station stations status stay stayed staying stays steal step stick sticking sticks still stock stone stones stood stop stopped stopping stops storage store stored stores storing story straight strange strategy stream street strength strict strictly strike strikes striking string strings strong strongly struck stuck student students studied studies study studying stuff stupid style subject subjects submit submits subset subtle succeed success such sudden suddenly suffer suffered suffers suffice sugar suggest suggests suit suitable suitably suited suiting suits sum summary summer sun superior supplied supplies supply support supports suppose supposed supposes sure surely surface surprise survey survive survived survives suspect suspects suspend suspends switch switched switches symbol symbols syntax system systems table tables take taken takes taking talk talked talking talks tank tanks tape tapes target task tasks taste taught tax tea teach teacher teaches teaching team tedious teeth tell telling tells ten tend tendency tends term terminal terms terribly test tested testing tests text than thank thanks that the their them then theory there thereby these they thin thing things think thinking thinks third this those though thought thoughts thousand threat three threw through throw throwing thrown throws thus ticket tickets tie tied ties tight till time timed times timing tin title titles to today together token told tomorrow tonight too took tooth top topic topics total totally touch touched touches touching toward towards town trace track tracks traffic train trained training trains transfer trap trapped trapping traps trash travel treat treated treating treats tree trees trial trick tried tries trip trivial trouble truck trucks true truly trunk trust trusted trusting trusts truth try trying tune turn turned turning turns twelve twenty twice two tying type typed types typical typing ugly ultimate unable unaware unclear under unhappy uniform unique unit unite units unknown unless unlike unlikely until unusual unwanted up update updated updates updating upon upper upset upsets upwards us usage use used useful useless user users uses using usual usually utility utterly vacation vague vaguely valid validity valuable value values van vans variable varied varies variety various vary varying vast vastly vector version versions very via vice video view views virtue visible vision visit vital voice volume vote votes wait waited waiting waits walk walked walking walks wall walls want wanted wanting wants war warm warn warned warning warns was wash waste wasted wastes wasting watch watched watches watching water way ways we weapon wear wearing wears weather week weekend weeks weight weird welcome welcomed welcomes well went were west western what whatever wheel wheels when whenever where whereas whereby wherever whether which while whilst white who whoever whole whom whose why wide widely wider widest wife wild will willed willing wills win wind window windows wine winning wins winter wire wise wish wished wishes wishing with withdraw within without woman women won wonder wondered wonders wooden word worded wording words wore work worked worker workers working works world worn worried worries worry worrying worse worst worth worthy would write writer writes writing written wrong wrote year years yellow yes yet you young your yours yourself zero'.split(' ');
+
+    /* =========================================================
+       5f. MORE ARCADE: typing test, word ladder, Four in a Row, Pong
+    ========================================================= */
+    /* ---------- typing test ---------- */
+    const Typing = {
+      dur: +store.get('gm_type_dur', '30'), words: [], wi: 0, started: 0, timer: null, done: false,
+      correctChars: 0, keys: 0, goodKeys: 0, results: [],
+      setDur(d) { this.dur = d; store.set('gm_type_dur', d); document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('active', +b.dataset.d === d)); this.reset(); },
+      reset() {
+        clearInterval(this.timer); this.timer = null;
+        this.words = Array.from({ length: 220 }, () => TYPING_WORDS[Math.floor(Math.random() * Math.min(TYPING_WORDS.length, 900))]);
+        this.wi = 0; this.started = 0; this.done = false; this.correctChars = 0; this.keys = 0; this.goodKeys = 0; this.results = [];
+        $('type-input').value = ''; $('type-input').disabled = false;
+        $('type-time').textContent = this.dur + 's'; $('type-wpm').textContent = '0'; $('type-acc').textContent = '100%';
+        $('type-result').classList.add('hidden');
+        this.render();
+      },
+      render() {
+        const cur = $('type-input').value;
+        const html = this.words.slice(0, this.wi + 40).map((w, i) => {
+          if (i < this.wi) return `<span class="tw ${this.results[i] ? 'ok' : 'bad'}">${w}</span>`;
+          if (i === this.wi) {
+            let s = '';
+            for (let k = 0; k < Math.max(w.length, cur.length); k++) {
+              const ch = w[k], typed = cur[k];
+              if (typed === undefined) s += `<span class="${k === cur.length ? 'caret' : ''}">${ch}</span>`;
+              else if (ch === undefined) s += `<span class="x extra">${escapeHtml(typed)}</span>`;
+              else s += `<span class="${typed === ch ? 'g' : 'x'}">${ch}</span>`;
+            }
+            if (cur.length >= w.length) s += '<span class="caret"> </span>';
+            return `<span class="tw cur">${s}</span>`;
+          }
+          return `<span class="tw">${w}</span>`;
+        }).join(' ');
+        const box = $('type-words'); box.innerHTML = html;
+        const curEl = box.querySelector('.tw.cur');
+        if (curEl) box.scrollTop = Math.max(0, curEl.offsetTop - box.offsetTop - 44);
+      },
+      onInput(e) {
+        if (this.done) return;
+        const inp = $('type-input');
+        if (!this.started) { this.started = performance.now(); this.timer = setInterval(() => this.tick(), 100); }
+        let v = inp.value;
+        if (v.includes(' ')) {
+          const typed = v.trim(); inp.value = '';
+          if (typed.length) { const ok = typed === this.words[this.wi]; this.results[this.wi] = ok; if (ok) this.correctChars += typed.length + 1; this.wi++; }
+        }
+        this.render();
+      },
+      onKey(e) {
+        if (this.done || e.key.length !== 1 || e.key === ' ') return;
+        this.keys++;
+        const w = this.words[this.wi], pos = $('type-input').value.length;
+        if (w && w[pos] === e.key) this.goodKeys++;
+      },
+      tick() {
+        const el = (performance.now() - this.started) / 1000, left = Math.max(0, this.dur - el);
+        $('type-time').textContent = Math.ceil(left) + 's';
+        const wpm = Math.round(this.correctChars / 5 / Math.max(el, 4) * 60);
+        $('type-wpm').textContent = wpm;
+        $('type-acc').textContent = (this.keys ? Math.round(this.goodKeys / this.keys * 100) : 100) + '%';
+        if (left <= 0) this.finish();
+      },
+      finish() {
+        clearInterval(this.timer); this.done = true; $('type-input').disabled = true;
+        const wpm = Math.round(this.correctChars / 5 / this.dur * 60);
+        const acc = this.keys ? Math.round(this.goodKeys / this.keys * 100) : 100;
+        const key = 'gm_type_best_' + this.dur, best = +store.get(key, '0');
+        const isBest = wpm > best; if (isBest) store.set(key, wpm);
+        $('type-result').innerHTML = `<div class="h2">${wpm} WPM</div><div class="muted">${acc}% accuracy · ${this.results.filter(Boolean).length} correct words${isBest ? ' · <b style="color:var(--ok)">new best!</b>' : ' · best ' + best + ' WPM'}</div><button class="btn primary" onclick="Typing.reset();$('type-input').focus()">Try again</button>`;
+        $('type-result').classList.remove('hidden');
+        refreshArcadeBests();
+        playTone(isBest ? 880 : 520, 'sine', 0.2);
+      }
+    };
+
+    /* ---------- word ladder ---------- */
+    const Ladder = {
+      daily: true, start: '', end: '', par: 0, steps: [], won: false, hint: 0,
+      diff(a, b) { let n = 0, at = -1; for (let i = 0; i < 4; i++) if (a[i] !== b[i]) { n++; at = i; } return { n, at }; },
+      path(from, to) {
+        const prev = new Map([[from, null]]), q = [from];
+        while (q.length) { const w = q.shift(); if (w === to) { const p = []; let x = to; while (x) { p.unshift(x); x = prev.get(x); } return p; }
+          for (let i = 0; i < 4; i++) for (let c = 97; c < 123; c++) { const n = w.slice(0, i) + String.fromCharCode(c) + w.slice(i + 1); if (n !== w && LADDER_COMMON.has(n) && !prev.has(n)) { prev.set(n, w); q.push(n); } } }
+        return null;
+      },
+      load(daily) {
+        this.daily = daily;
+        let p;
+        if (daily) p = LADDER_PAIRS[(radarDay() * 13 + 5) % LADDER_PAIRS.length];
+        else p = LADDER_PAIRS[Math.floor(Math.random() * LADDER_PAIRS.length)];
+        this.start = p.slice(0, 4); this.end = p.slice(4, 8); this.par = +p.slice(8);
+        this.steps = [this.start]; this.won = false; this.hint = 0;
+        document.querySelectorAll('#ladder-seg button').forEach(b => b.classList.toggle('active', (b.dataset.m === 'daily') === daily));
+        const saved = store.json('nx_ladder_daily', null);
+        if (daily && saved && saved.day === radarDay()) { this.steps = saved.steps; this.won = saved.won; }
+        this.render(); $('ladder-input').value = '';
+        $('ladder-msg').textContent = daily ? `Daily ladder #${radarDay()}: change one letter at a time to turn ${this.start.toUpperCase()} into ${this.end.toUpperCase()}.` : `Change one letter at a time to turn ${this.start.toUpperCase()} into ${this.end.toUpperCase()}.`;
+      },
+      save() { if (this.daily) store.setJson('nx_ladder_daily', { day: radarDay(), steps: this.steps, won: this.won }); },
+      tiles(w, changedAt, cls) { return `<div class="lad-row ${cls || ''}">${[...w].map((ch, i) => `<span class="lad-tile ${i === changedAt ? 'chg' : ''} ${this.end[i] === ch ? 'hit' : ''}">${ch.toUpperCase()}</span>`).join('')}</div>`; },
+      render() {
+        let html = '';
+        this.steps.forEach((w, i) => { const at = i ? this.diff(this.steps[i - 1], w).at : -1; html += this.tiles(w, at, i === 0 ? 'start' : ''); });
+        if (!this.won) html += `<div class="lad-gap">${this.par - (this.steps.length - 1) > 0 ? '⋮' : '⋮'}</div>` + this.tiles(this.end, -1, 'end');
+        $('ladder-board').innerHTML = html;
+        $('ladder-steps').textContent = `${this.steps.length - 1} step${this.steps.length === 2 ? '' : 's'} · par ${this.par}`;
+        $('ladder-form').classList.toggle('hidden', this.won);
+        $('ladder-win').classList.toggle('hidden', !this.won);
+        if (this.won) {
+          const n = this.steps.length - 1, d = n - this.par;
+          $('ladder-win').innerHTML = `<div class="h2">${d <= 0 ? 'Perfect ladder! 🎉' : 'Solved!'}</div><div class="muted">${n} steps (par ${this.par})${d > 0 ? ', ' + d + ' over par' : ''}.</div>${this.daily ? '<div class="muted" style="font-size:12.5px">A new ladder arrives tomorrow.</div>' : ''}<button class="btn primary" onclick="Ladder.load(false)">${this.daily ? 'Play unlimited' : 'New ladder'}</button>`;
+        }
+      },
+      submit() {
+        if (this.won) return;
+        const inp = $('ladder-input'); const w = inp.value.trim().toLowerCase();
+        const last = this.steps[this.steps.length - 1];
+        const bad = msg => { $('ladder-msg').innerHTML = `<span style="color:var(--bad)">${msg}</span>`; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.select(); };
+        if (!/^[a-z]{4}$/.test(w)) return bad('Use a 4-letter word.');
+        if (this.diff(last, w).n !== 1) return bad(`Change exactly one letter of ${last.toUpperCase()}.`);
+        if (!LADDER_WORDS.has(w) && w !== this.end) return bad(`${w.toUpperCase()} isn't in the word list.`);
+        if (this.steps.includes(w)) return bad(`You've already used ${w.toUpperCase()}.`);
+        this.steps.push(w); inp.value = ''; this.hint = 0;
+        playTone(520 + this.steps.length * 30, 'triangle', 0.08);
+        if (w === this.end) { this.won = true; [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 90)); }
+        $('ladder-msg').textContent = this.won ? '' : `${this.end.toUpperCase()} is ${this.diff(w, this.end).n} letter${this.diff(w, this.end).n === 1 ? '' : 's'} away.`;
+        this.save(); this.render();
+      },
+      undo() { if (this.won || this.steps.length < 2) return; this.steps.pop(); this.save(); this.render(); $('ladder-msg').textContent = 'Step undone.'; },
+      giveHint() {
+        if (this.won) return;
+        const last = this.steps[this.steps.length - 1];
+        const p = this.path(last, this.end);
+        if (!p) { $('ladder-msg').textContent = 'No path from here with common words. Try undoing a step.'; return; }
+        const next = p[1], at = this.diff(last, next).at;
+        this.hint++;
+        $('ladder-msg').innerHTML = this.hint === 1 ? `Hint: change the <b>${['1st', '2nd', '3rd', '4th'][at]}</b> letter. (${p.length - 1} steps left from here)` : `Hint: try <b>${next.toUpperCase()}</b>.`;
+      }
+    };
+
+    /* ---------- four in a row ---------- */
+    const Four = {
+      COLS: 7, ROWS: 6, grid: [], turn: 1, mode: 'bot', level: 2, over: false, score: { 1: 0, 2: 0, d: 0 }, busy: false, winLine: null,
+      reset() { this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status(); },
+      setMode(m) { this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); $('four-level').classList.toggle('hidden', m !== 'bot'); this.score = { 1: 0, 2: 0, d: 0 }; this.reset(); },
+      drop(g, c, p) { for (let r = this.ROWS - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; },
+      winner(g) {
+        const D = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (let r = 0; r < this.ROWS; r++) for (let c = 0; c < this.COLS; c++) { const p = g[r][c]; if (!p) continue;
+          for (const [dr, dc] of D) { const cells = [[r, c]]; for (let k = 1; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= this.ROWS || cc < 0 || cc >= this.COLS || g[rr][cc] !== p) break; cells.push([rr, cc]); } if (cells.length === 4) return { p, cells }; } }
+        return null;
+      },
+      full(g) { return g[0].every(Boolean); },
+      play(c) {
+        if (this.over || this.busy) return;
+        if (this.mode === 'bot' && this.turn === 2) return;
+        if (this.grid[0][c]) return;
+        this.move(c);
+        if (!this.over && this.mode === 'bot' && this.turn === 2) { this.busy = true; this.status(); setTimeout(() => { this.busy = false; this.move(this.bestMove()); }, 380); }
+      },
+      move(c) {
+        const r = this.drop(this.grid, c, this.turn);
+        if (r < 0) return;
+        playTone(this.turn === 1 ? 420 : 340, 'triangle', 0.07);
+        const w = this.winner(this.grid);
+        if (w) { this.over = true; this.winLine = w.cells; this.score[w.p]++; [660, 880].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 100)); }
+        else if (this.full(this.grid)) { this.over = true; this.score.d++; }
+        else this.turn = 3 - this.turn;
+        this.render(r, c); this.status();
+      },
+      // bot: alpha-beta search, centre columns first, scoring windows of four
+      evalGrid(g) {
+        let s = 0;
+        const W = (a, b, c2, d) => { const v = [a, b, c2, d]; const n2 = v.filter(x => x === 2).length, n1 = v.filter(x => x === 1).length; if (n2 && n1) return 0; if (n2 === 3) return 6; if (n2 === 2) return 2; if (n1 === 3) return -7; if (n1 === 2) return -2; return 0; };
+        for (let r = 0; r < this.ROWS; r++) s += (g[r][3] === 2 ? 3 : g[r][3] === 1 ? -3 : 0);
+        for (let r = 0; r < this.ROWS; r++) for (let c = 0; c < this.COLS; c++) {
+          if (c + 3 < this.COLS) s += W(g[r][c], g[r][c + 1], g[r][c + 2], g[r][c + 3]);
+          if (r + 3 < this.ROWS) s += W(g[r][c], g[r + 1][c], g[r + 2][c], g[r + 3][c]);
+          if (r + 3 < this.ROWS && c + 3 < this.COLS) s += W(g[r][c], g[r + 1][c + 1], g[r + 2][c + 2], g[r + 3][c + 3]);
+          if (r + 3 < this.ROWS && c - 3 >= 0) s += W(g[r][c], g[r + 1][c - 1], g[r + 2][c - 2], g[r + 3][c - 3]);
+        }
+        return s;
+      },
+      search(g, depth, a, b, me) {
+        const w = this.winner(g);
+        if (w) return w.p === 2 ? 100000 + depth : -100000 - depth;
+        if (this.full(g)) return 0;
+        if (depth === 0) return this.evalGrid(g);
+        const order = [3, 2, 4, 1, 5, 0, 6];
+        if (me) { let v = -Infinity; for (const c of order) { if (g[0][c]) continue; const r = this.drop(g, c, 2); v = Math.max(v, this.search(g, depth - 1, a, b, false)); g[r][c] = 0; a = Math.max(a, v); if (a >= b) break; } return v; }
+        let v = Infinity; for (const c of order) { if (g[0][c]) continue; const r = this.drop(g, c, 1); v = Math.min(v, this.search(g, depth - 1, a, b, true)); g[r][c] = 0; b = Math.min(b, v); if (a >= b) break; } return v;
+      },
+      bestMove() {
+        const depth = [1, 3, 5, 8][this.level] || 5, g = this.grid.map(r => r.slice());
+        const cols = [3, 2, 4, 1, 5, 0, 6].filter(c => !g[0][c]);
+        if (this.level === 0 && Math.random() < 0.5) return cols[Math.floor(Math.random() * cols.length)];
+        let best = cols[0], bv = -Infinity;
+        for (const c of cols) { const r = this.drop(g, c, 2); const v = this.search(g, depth - 1, -Infinity, Infinity, false) + (this.level < 2 ? Math.random() * 6 : 0); g[r][c] = 0; if (v > bv) { bv = v; best = c; } }
+        return best;
+      },
+      status() {
+        const names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        let s;
+        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; }
+        else s = this.busy ? 'Bot is thinking…' : `${names[this.turn]}${this.mode === 'bot' && this.turn === 1 ? "r turn" : "'s turn"}`;
+        $('four-status').innerHTML = `<span class="four-dot p${this.over ? 0 : this.turn}"></span>${s}`;
+        $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
+      },
+      render(lr, lc) {
+        const win = new Set((this.winLine || []).map(x => x.join()));
+        let html = '';
+        for (let c = 0; c < this.COLS; c++) {
+          html += `<div class="four-col" onclick="Four.play(${c})">`;
+          for (let r = 0; r < this.ROWS; r++) {
+            const p = this.grid[r][c];
+            html += `<div class="four-cell">${p ? `<span class="four-disc p${p} ${win.has(r + ',' + c) ? 'win' : ''} ${r === lr && c === lc ? 'drop' : ''}" style="--fall:${r + 1}"></span>` : ''}</div>`;
+          }
+          html += '</div>';
+        }
+        $('four-board').innerHTML = html;
+      }
+    };
+
+    /* ---------- pong ---------- */
+    const Pong = {
+      W: 800, H: 480, mode: 'cpu', ball: null, pads: null, score: [0, 0], keys: {}, raf: 0, last: 0, state: 'ready', touch: {}, toWin: 7,
+      setMode(m) { this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); this.reset(); },
+      reset() { this.score = [0, 0]; this.pads = [{ y: this.H / 2 }, { y: this.H / 2 }]; this.state = 'ready'; this.serve(1); this.draw(); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = this.mode === 'cpu' ? 'You vs CPU' : 'Player 1 vs Player 2'; $('pong-sub').textContent = this.mode === 'cpu' ? 'Move with W/S, the arrow keys, or by dragging. First to 7.' : 'Left: W and S · Right: ↑ and ↓ · Or drag on your half of the table. First to 7.'; },
+      serve(dir) { const a = (Math.random() * 0.6 - 0.3); this.ball = { x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * 340 * dir, vy: Math.sin(a) * 340, r: 8 }; },
+      start() { if (this.state === 'over') this.reset(); this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); },
+      loop() {
+        cancelAnimationFrame(this.raf); this.last = performance.now();
+        const step = now => {
+          const dt = Math.min(0.033, (now - this.last) / 1000); this.last = now;
+          if (currentTab !== 'arcade' || currentArcadeGame !== 'pong' || document.hidden) { this.pause(); return; }
+          this.update(dt); this.draw();
+          if (this.state === 'play') this.raf = requestAnimationFrame(step);
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      pause() { if (this.state === 'play') { this.state = 'paused'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; } cancelAnimationFrame(this.raf); },
+      update(dt) {
+        const sp = 460, PH = 86, half = PH / 2, k = this.keys;
+        const move = (i, dir) => { this.pads[i].y = Math.max(half, Math.min(this.H - half, this.pads[i].y + dir * sp * dt)); };
+        if (this.mode === 'two') {
+          if (k.w) move(0, -1); if (k.s) move(0, 1);
+          if (k.arrowup) move(1, -1); if (k.arrowdown) move(1, 1);
+        } else {
+          if (k.w || k.arrowup) move(0, -1); if (k.s || k.arrowdown) move(0, 1);
+          // CPU: follows the ball with a reaction limit so it can be beaten
+          const target = this.ball.vx > 0 ? this.ball.y : this.H / 2, d = target - this.pads[1].y;
+          this.pads[1].y += Math.max(-1, Math.min(1, d / 30)) * 330 * dt;
+          this.pads[1].y = Math.max(half, Math.min(this.H - half, this.pads[1].y));
+        }
+        for (const i of [0, 1]) if (this.touch[i] != null) this.pads[i].y += (Math.max(half, Math.min(this.H - half, this.touch[i])) - this.pads[i].y) * Math.min(1, dt * 18);
+        const b = this.ball;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); playTone(300, 'square', 0.03, 0.03); }
+        if (b.y > this.H - b.r) { b.y = this.H - b.r; b.vy = -Math.abs(b.vy); playTone(300, 'square', 0.03, 0.03); }
+        const hit = (i, px) => {
+          const p = this.pads[i];
+          if (Math.abs(b.y - p.y) <= half + b.r) {
+            const off = (b.y - p.y) / half, speed = Math.min(900, Math.hypot(b.vx, b.vy) * 1.06), ang = off * 0.95;
+            b.vx = Math.cos(ang) * speed * (i === 0 ? 1 : -1); b.vy = Math.sin(ang) * speed; b.x = px;
+            playTone(i === 0 ? 520 : 460, 'square', 0.05, 0.05); return true;
+          } return false;
+        };
+        if (b.vx < 0 && b.x - b.r <= 34 && b.x - b.r > 16) hit(0, 34 + b.r);
+        if (b.vx > 0 && b.x + b.r >= this.W - 34 && b.x + b.r < this.W - 16) hit(1, this.W - 34 - b.r);
+        if (b.x < -20 || b.x > this.W + 20) {
+          const scorer = b.x < 0 ? 1 : 0; this.score[scorer]++;
+          playTone(scorer === 0 ? 880 : 220, 'sine', 0.15);
+          if (this.score[scorer] >= this.toWin) {
+            this.state = 'over';
+            $('pong-overlay').classList.remove('hidden');
+            $('pong-title').textContent = this.mode === 'cpu' ? (scorer === 0 ? 'You win! 🏆' : 'The CPU wins') : `Player ${scorer + 1} wins! 🏆`;
+            $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`;
+            if (this.mode === 'cpu' && scorer === 0) store.set('gm_pong_wins', (+store.get('gm_pong_wins', '0')) + 1);
+            refreshArcadeBests();
+          } else this.serve(scorer === 0 ? 1 : -1);
+        }
+      },
+      draw() {
+        const c = $('pong-canvas'); if (!c || !c.width) return;
+        const g = c.getContext('2d'), s = c.width / this.W;
+        g.setTransform(s, 0, 0, s, 0, 0);
+        g.fillStyle = '#060913'; g.fillRect(0, 0, this.W, this.H);
+        g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([10, 14]); g.lineWidth = 3; g.beginPath(); g.moveTo(this.W / 2, 0); g.lineTo(this.W / 2, this.H); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.font = '700 64px "JetBrains Mono", monospace'; g.textAlign = 'center';
+        g.fillText(this.score[0], this.W / 2 - 80, 80); g.fillText(this.score[1], this.W / 2 + 80, 80);
+        const acc = cssVar('--accent') || '#5eead4', acc2 = cssVar('--accent-2') || '#a78bfa';
+        [[0, 18, acc], [1, this.W - 34, acc2]].forEach(([i, x, col]) => { g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 16; g.fillRect(x, this.pads[i].y - 43, 16, 86); });
+        g.shadowBlur = 18; g.shadowColor = '#fff'; g.fillStyle = '#fff'; g.beginPath(); g.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+      },
+      resize() { const c = $('pong-canvas'); if (!c || !c.clientWidth) return; const dpr = Math.min(2, window.devicePixelRatio || 1); c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); this.draw(); }
+    };
+
+    function initMiniGames() {
+      const ti = $('type-input');
+      ti.addEventListener('input', e => Typing.onInput(e));
+      ti.addEventListener('keydown', e => Typing.onKey(e));
+      $('type-words').addEventListener('click', () => ti.focus());
+      Typing.setDur(Typing.dur);
+      $('ladder-form').addEventListener('submit', e => { e.preventDefault(); Ladder.submit(); });
+      Ladder.load(true);
+      Four.reset();
+      const pc = $('pong-canvas');
+      const tpos = t => { const r = pc.getBoundingClientRect(); return { side: (t.clientX - r.left) < r.width / 2 ? 0 : 1, y: (t.clientY - r.top) / r.height * Pong.H }; };
+      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
+      pc.addEventListener('pointermove', e => { const s = pc.dataset['side' + e.pointerId]; if (s == null) return; Pong.touch[s] = tpos(e).y; });
+      const up = e => { const s = pc.dataset['side' + e.pointerId]; if (s != null) { Pong.touch[s] = null; delete pc.dataset['side' + e.pointerId]; } };
+      pc.addEventListener('pointerup', up); pc.addEventListener('pointercancel', up);
+      window.addEventListener('keydown', e => {
+        if (currentTab !== 'arcade' || currentArcadeGame !== 'pong') return;
+        const k = e.key.toLowerCase();
+        if (['w', 's', 'arrowup', 'arrowdown'].includes(k)) { Pong.keys[k] = true; e.preventDefault(); }
+        if (k === ' ' && Pong.state !== 'play') { e.preventDefault(); Pong.start(); }
+        else if (k === ' ' || k === 'p') { e.preventDefault(); Pong.pause(); }
+      });
+      window.addEventListener('keyup', e => { Pong.keys[e.key.toLowerCase()] = false; });
+      Pong.setMode('cpu');
     }
 
     /* =========================================================
@@ -4801,6 +5529,7 @@
         this.stopTimer();
         const total = this.total();
         const daily = this.mode === 'daily';
+        if (daily && this.results.length >= RADAR_ROUND) markDaily('radar', total);
         let stats = store.json('nx_radar_stats', { played: 0, best: 0, streak: 0, maxStreak: 0, lastDay: 0, bestUnlimited: 0 });
         if (daily && stats.lastDay !== radarDay()) {
           stats.played++;
@@ -5442,10 +6171,30 @@
       pool() { return COUNTRY_DB.filter(c => this.region === 'all' || this.regionOf(c) === this.region); },
       setRegion(r) { this.region = r; store.set('gm_flag_region', r); this.deck = []; this.renderChips(); this.next(); },
       renderChips() { $('flag-chips').innerHTML = FLAG_REGIONS.map(([k, l]) => `<button class="chip ${this.region === k ? 'active' : ''}" onclick="Flags.setRegion('${k}')">${l}</button>`).join(''); },
+      daily: false,
+      startDaily() {
+        const fd = store.json('nx_flag_daily', null);
+        this.daily = true;
+        const c = dailyFlagCountry();
+        this.load(c);
+        $('flag-mode-label').innerHTML = `<span class="badge accent">Daily flag #${radarDay()}</span><button class="btn ghost sm" onclick="Flags.leaveDaily()">Back to endless</button>`;
+        if (fd && fd.day === radarDay() && fd.done) { // already played today: show the result
+          this.revealed = fd.squares || 6; this.guesses = fd.guesses || []; this.done = true;
+          $('flag-input').disabled = true;
+          $('flag-feedback').innerHTML = fd.won ? `<span class="flag-answer ok">✓ ${escapeHtml(c.name)}</span> <span class="muted">· come back tomorrow for a new flag</span>` : `<span class="flag-answer">It was ${escapeHtml(c.name)}</span> <span class="muted">· new flag tomorrow</span>`;
+          $('flag-next').classList.add('hidden'); $('flag-skip').classList.add('hidden');
+          this.renderTiles(); this.renderGuesses();
+        }
+      },
+      leaveDaily() { this.daily = false; $('flag-mode-label').innerHTML = ''; $('flag-input').disabled = false; this.next(); },
       next() {
+        if (this.daily) { this.leaveDaily(); return; }
         if (!this.deck.length) { this.deck = this.pool().slice(); for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; } }
         let c = this.deck.pop();
         if (this.current && c && c.id === this.current.id && this.deck.length) c = this.deck.pop();
+        this.load(c);
+      },
+      load(c) {
         this.current = c; this.guesses = []; this.done = false;
         this.order = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
         this.revealed = 1;
@@ -5516,6 +6265,10 @@
       skip() { if (!this.done) this.finish(false, true); },
       finish(won, skipped) {
         this.done = true;
+        if (this.daily) {
+          store.setJson('nx_flag_daily', { day: radarDay(), done: true, won, squares: this.revealed, name: this.current.name, guesses: this.guesses });
+          markDaily('flag', won ? this.revealed : 0);
+        }
         const s = this.stats;
         s.played++;
         const pts = won ? 7 - this.revealed : 0;
@@ -5530,6 +6283,7 @@
         $('flag-img').alt = 'Flag of ' + c.name;
         $('flag-input').value = '';
         $('flag-next').classList.remove('hidden'); $('flag-skip').classList.add('hidden');
+        if (this.daily) $('flag-next').innerHTML = 'Play endless flags ' + icon('arrow');
         this.renderTiles(); this.renderStats();
         setTimeout(() => $('flag-input').focus(), 30);
       }
@@ -7791,6 +8545,73 @@
     }
 
     /* =========================================================
+       8e. DAILY HUB: today's Radar, a daily flag, a daily mate puzzle and a streak calendar
+    ========================================================= */
+    function todayKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function dailyLog() { return store.json('nx_daily_log', {}); }
+    function markDaily(kind, value) {
+      const log = dailyLog(), k = todayKey();
+      log[k] = { ...(log[k] || {}), [kind]: value };
+      const keys = Object.keys(log).sort(); while (keys.length > 400) delete log[keys.shift()];
+      store.setJson('nx_daily_log', log);
+      if (currentTab === 'home') renderDailyHub();
+    }
+    function dailyPuzzleIndex() { return (radarDay() * 7 + 3) % DAILY_PUZZLES.length; }
+    function dailyFlagCountry() {
+      const order = COUNTRY_DB.map((c, i) => i);
+      // walk a fixed shuffle so no flag repeats until all have been used
+      const cycle = Math.floor((radarDay() - 1) / order.length), slot = (radarDay() - 1) % order.length;
+      const rr = radarSeeded(9001 + cycle);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return COUNTRY_DB[order[slot]];
+    }
+    function dailyStreak() {
+      const log = dailyLog(); let streak = 0;
+      const d = new Date();
+      if (!log[todayKey(d)]) d.setDate(d.getDate() - 1); // today doesn't break the streak until it's over
+      while (log[todayKey(d)]) { streak++; d.setDate(d.getDate() - 1); }
+      return streak;
+    }
+    function bestDailyStreak() {
+      const keys = Object.keys(dailyLog()).sort(); let best = 0, run = 0, prev = null;
+      for (const k of keys) { const t = new Date(k + 'T12:00:00'); run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+      return best;
+    }
+    function playDailyFlag() { switchMainTab('world'); setWorldMode('flags'); Flags.startDaily(); }
+    function playDailyPuzzle() { switchMainTab('chess'); currentPuzzleIdx = dailyPuzzleIndex(); setChessMode('puzzle'); }
+    function renderDailyHub() {
+      const box = $('daily-hub'); if (!box) return;
+      const today = dailyLog()[todayKey()] || {};
+      const rs = Radar.state && Radar.state();
+      const radarDone = rs && rs.day === radarDay() && rs.done;
+      const radarScore = radarDone ? (rs.results || []).reduce((a, r) => a + r.pts, 0) : null;
+      const fd = store.json('nx_flag_daily', null), flagDone = fd && fd.day === radarDay() && fd.done;
+      const puzzleDone = !!today.puzzle;
+      const card = (cls, ico, title, status, done, btn, onclick) => `<div class="daily-card ${done ? 'done' : ''}"><div class="dc-ico ${cls}">${ico}</div><div class="grow" style="min-width:0"><div class="dc-title">${title}</div><div class="dc-status">${status}</div></div><button class="btn ${done ? '' : 'primary'} sm" onclick="${onclick}">${btn}</button></div>`;
+      const cells = [];
+      const log = dailyLog();
+      const d = new Date(); d.setDate(d.getDate() - 34);
+      for (let i = 0; i < 35; i++) {
+        const k = todayKey(d), e = log[k] || {};
+        const n = (e.radar != null ? 1 : 0) + (e.flag != null ? 1 : 0) + (e.puzzle ? 1 : 0);
+        cells.push(`<span class="cal-cell l${n} ${k === todayKey() ? 'today' : ''}" title="${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}: ${n}/3 done"></span>`);
+        d.setDate(d.getDate() + 1);
+      }
+      const doneCount = (radarDone ? 1 : 0) + (flagDone ? 1 : 0) + (puzzleDone ? 1 : 0);
+      box.innerHTML = `
+        <div class="row between wrap" style="margin-bottom:14px">
+          <div><div class="h2">Today’s challenges</div><div class="muted" style="font-size:12.5px">${doneCount}/3 done · new ones every day at midnight</div></div>
+          <div class="row"><span class="badge accent">🔥 Streak <b class="mono">${dailyStreak()}</b></span><span class="badge">Best <b class="mono">${bestDailyStreak()}</b></span></div>
+        </div>
+        <div class="daily-grid">
+          ${card('c1', icon('radar'), 'Off the Radar #' + radarDay(), radarDone ? `Scored <b>${radarScore}</b>/700` : '7 questions, rarest answers win', radarDone, radarDone ? 'See result' : 'Play', "switchMainTab('radar')")}
+          ${card('c2', '🏳️', 'Daily flag', flagDone ? (fd.won ? `✓ ${escapeHtml(fd.name)} with ${fd.squares} square${fd.squares === 1 ? '' : 's'}` : `✗ It was ${escapeHtml(fd.name)}`) : 'One flag, six squares, one try', flagDone, flagDone ? 'View' : 'Play', 'playDailyFlag()')}
+          ${card('c3', icon('crown'), 'Daily mate puzzle', puzzleDone ? '✓ Solved' : 'White to move and mate in one', puzzleDone, puzzleDone ? 'Again' : 'Solve', 'playDailyPuzzle()')}
+        </div>
+        <div class="cal-wrap"><span class="eyebrow">Last 5 weeks</span><div class="cal">${cells.join('')}</div><span class="cal-key">Less <i class="cal-cell l0"></i><i class="cal-cell l1"></i><i class="cal-cell l2"></i><i class="cal-cell l3"></i> More</span></div>`;
+    }
+
+    /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
@@ -7859,6 +8680,8 @@
       initSfx();
       initPanic();
       initFlags();
+      initReview();
+      initMiniGames();
       applySeason();
       registerServiceWorker();
       initVideo();
