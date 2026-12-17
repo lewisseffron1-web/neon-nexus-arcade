@@ -12,12 +12,16 @@
     const RADAR_ROUND = 7, RADAR_SECONDS = 30;
     const radarNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/&/g, ' and ').replace(/^(the|a|an) /, '').replace(/[^a-z0-9+#]+/g, ' ').trim();
+    // Exactly one answer per question is "Off the radar" (100 points): the rarest one, listed last.
+    // Every other answer in the rarest group counts as Obscure.
+    function radarTop(p) { const items = p.t[4].split('|'); return items[items.length - 1].split('/')[0]; }
     function radarIndex(p) {
       if (p._idx) return p._idx;
-      const list = [];
+      const list = [], top = radarTop(p);
       p.t.forEach((tier, ti) => tier.split('|').forEach(item => {
         const names = item.split('/');
-        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: ti }));
+        const t = ti === 4 && names[0] !== top ? 3 : ti;
+        names.forEach(n => list.push({ key: radarNorm(n), name: names[0], tier: t }));
       }));
       return (p._idx = list);
     }
@@ -53,14 +57,31 @@
     // Day number in the player's own time zone, so the daily set changes at their midnight.
     function radarDay(d = new Date()) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1; }
     function radarSeeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    // A new set of 7 every day. Each cycle uses every question once (7 different topics a day),
+    // so nothing repeats until the whole bank has been played.
+    const radarCycleCache = {};
+    function radarCycle(c) {
+      if (radarCycleCache[c]) return radarCycleCache[c];
+      const r = radarSeeded(9173 + c * 7919);
+      const pool = [...Array(RADAR_ALL.length).keys()];
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const days = [], perCycle = Math.floor(pool.length / RADAR_ROUND);
+      for (let d = 0; d < perCycle; d++) {
+        const set = [], fams = new Set();
+        for (let pass = 0; pass < 2 && set.length < RADAR_ROUND; pass++)
+          for (let i = 0; i < pool.length && set.length < RADAR_ROUND; i++) {
+            const q = pool[i];
+            if (q < 0 || (pass === 0 && fams.has(RADAR_ALL[q].fam))) continue;
+            set.push(q); fams.add(RADAR_ALL[q].fam); pool[i] = -1;
+          }
+        days.push(set);
+      }
+      return (radarCycleCache[c] = days);
+    }
     function radarDailySet(day) {
-      // Shuffle the bank once per block of days so a question doesn't repeat until most have been used.
-      const n = RADAR_BANK.length, perBlock = Math.floor(n / RADAR_ROUND);
-      const block = Math.floor((day - 1) / perBlock), slot = (day - 1) % perBlock;
-      const r = radarSeeded(9173 + block * 7919);
-      const order = [...Array(n).keys()];
-      for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-      return order.slice(slot * RADAR_ROUND, slot * RADAR_ROUND + RADAR_ROUND);
+      const perCycle = Math.floor(RADAR_ALL.length / RADAR_ROUND);
+      const c = Math.floor((day - 1) / perCycle), slot = (day - 1) % perCycle;
+      return radarCycle(c)[slot];
     }
 
     const Radar = {
@@ -68,7 +89,7 @@
       state() { return store.json('nx_radar_daily', null); },
       save() {
         if (this.mode !== 'daily') return;
-        store.setJson('nx_radar_daily', { day: radarDay(), set: this.set, i: this.i, results: this.results, done: this.i >= RADAR_ROUND });
+        store.setJson('nx_radar_daily', { day: radarDay(), v: RADAR_VERSION, set: this.set, i: this.i, results: this.results, done: this.i >= RADAR_ROUND });
       },
       setMode(m) {
         this.stopTimer();
@@ -78,16 +99,16 @@
       },
       loadDaily() {
         const day = radarDay(), s = this.state();
-        if (s && s.day === day) { this.set = s.set; this.i = s.i; this.results = s.results || []; }
+        if (s && s.day === day && s.v === RADAR_VERSION) { this.set = s.set; this.i = s.i; this.results = s.results || []; }
         else { this.set = radarDailySet(day); this.i = 0; this.results = []; }
         if (this.i >= RADAR_ROUND) this.showEnd();
         else if (this.i === 0 && !this.results.length) this.showIntro();
         else this.ask();
       },
       newUnlimited() {
-        const pool = [...Array(RADAR_BANK.length).keys()].filter(i => !this.used.has(i));
+        const pool = [...Array(RADAR_ALL.length).keys()].filter(i => !this.used.has(i));
         if (pool.length < RADAR_ROUND) this.used.clear();
-        const p2 = [...Array(RADAR_BANK.length).keys()].filter(i => !this.used.has(i));
+        const p2 = [...Array(RADAR_ALL.length).keys()].filter(i => !this.used.has(i));
         for (let i = p2.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p2[i], p2[j]] = [p2[j], p2[i]]; }
         this.set = p2.slice(0, RADAR_ROUND); this.set.forEach(i => this.used.add(i));
         this.i = 0; this.results = [];
@@ -98,7 +119,7 @@
         $('radar-stage').innerHTML = `<div class="radar-intro">
           <div class="radar-scope big">${radarScopeSvg([])}</div>
           <div class="h2" style="font-size:24px">${daily ? 'Today’s scan · #' + radarDay() : 'Unlimited scan'}</div>
-          <p class="muted" style="max-width:440px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the fewer people who'd think of it, the more points you get. Go for the answers nobody else says.</p>
+          <p class="muted" style="max-width:460px">${RADAR_ROUND} questions, ${RADAR_SECONDS} seconds each. Any right answer scores, but the more obscure it is, the more points you get. Each question has exactly <b>one</b> Off the radar answer worth 100. Can you find it?</p>
           <div class="radar-legend">${RADAR_TIERS.map(t => `<span><i style="background:${t.color}"></i>${t.name} <b>${t.pts}</b></span>`).join('')}</div>
           <button class="btn primary lg" onclick="Radar.ask()">${icon('play')}Start${daily ? ' today’s scan' : ''}</button>
         </div>`;
@@ -106,7 +127,7 @@
       ask() {
         this.stopTimer();
         if (this.i >= RADAR_ROUND) { this.showEnd(); return; }
-        const p = RADAR_BANK[this.set[this.i]];
+        const p = RADAR_ALL[this.set[this.i]];
         this.locked = false; this.left = RADAR_SECONDS;
         $('radar-stage').innerHTML = `<div class="radar-q">
           <div class="radar-top"><span class="badge">Question ${this.i + 1} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono" id="radar-score">${this.total()}</b></span></div>
@@ -132,7 +153,7 @@
       submit() {
         if (this.locked) return;
         const input = $('radar-input'); if (!input) return;
-        const p = RADAR_BANK[this.set[this.i]];
+        const p = RADAR_ALL[this.set[this.i]];
         const m = radarMatch(p, input.value);
         const fb = $('radar-feedback');
         if (m.kind === 'empty') return;
@@ -152,20 +173,21 @@
         this.results.push(res);
         this.i++;
         this.save();
-        const p = RADAR_BANK[res.q];
+        const p = RADAR_ALL[res.q];
         const t = RADAR_TIERS[res.tier];
         if (res.tier >= 0) [523, 659, 784, 988, 1175].slice(0, res.tier + 1).forEach((f, k) => setTimeout(() => playTone(f, 'sine', 0.1, 0.05), k * 70));
         else playTone(150, 'sawtooth', 0.25, 0.05);
-        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer);
-        const pick = []; while (pick.length < 4 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
+        const top = radarTop(p);
+        const rarest = p.t[4].split('|').concat(p.t[3].split('|')).map(x => x.split('/')[0]).filter(x => x !== res.answer && x !== top);
+        const pick = []; while (pick.length < 3 && rarest.length) pick.push(rarest.splice(Math.floor(Math.random() * Math.min(rarest.length, 12)), 1)[0]);
         $('radar-stage').innerHTML = `<div class="radar-q">
           <div class="radar-top"><span class="badge">Question ${this.i} / ${RADAR_ROUND}</span><span class="badge accent">Score <b class="mono">${this.total()}</b></span></div>
           <div class="radar-prompt small">${escapeHtml(p.q)}</div>
           <div class="radar-result" style="--tc:${t ? t.color : 'var(--bad)'}">
-            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
+            ${res.tier >= 0 ? `<div class="radar-answer">${escapeHtml(res.answer)}</div><div class="radar-tier">${t.name} <b>+${t.pts}</b></div>${res.tier === 4 ? '<div class="radar-pct">🎯 You found the one Off the radar answer!</div>' : ''}${res.corrected ? '<div class="muted" style="font-size:12px">Spelling auto-corrected</div>' : ''}` : `<div class="radar-answer">Time's up</div><div class="radar-tier">No answer <b>+0</b></div>`}
           </div>
           <div class="radar-scope">${radarScopeSvg(this.results, true)}</div>
-          <div class="radar-rare"><span class="eyebrow">Answers almost nobody gives</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
+          <div class="radar-rare"><span class="eyebrow">The Off the radar answer</span><div><span class="chip top-chip">🎯 ${escapeHtml(top)}</span></div><span class="eyebrow" style="margin-top:6px">Other obscure answers</span><div>${pick.map(x => `<span class="chip">${escapeHtml(x)}</span>`).join('')}</div></div>
           <button class="btn primary lg" id="radar-next" onclick="Radar.ask()">${this.i >= RADAR_ROUND ? 'See results' : 'Next question'} ${icon('arrow')}</button>
         </div>`;
         setTimeout(() => $('radar-next')?.focus(), 60);
@@ -179,6 +201,7 @@
         this.stopTimer();
         const total = this.total();
         const daily = this.mode === 'daily';
+        if (daily && this.results.length >= RADAR_ROUND) markDaily('radar', total);
         let stats = store.json('nx_radar_stats', { played: 0, best: 0, streak: 0, maxStreak: 0, lastDay: 0, bestUnlimited: 0 });
         if (daily && stats.lastDay !== radarDay()) {
           stats.played++;
@@ -196,10 +219,10 @@
           <div class="radar-total">${total}<span>/${RADAR_ROUND * 100}</span></div>
           <div class="h2">${rank}</div>
           <div class="radar-share mono">${this.results.map(r => r.tier >= 0 ? RADAR_TIERS[r.tier].emoji : '⬛').join(' ')}</div>
-          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_BANK[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
+          <div class="radar-recap">${this.results.map(r => { const t = RADAR_TIERS[r.tier]; return `<div class="rr"><span class="q">${escapeHtml(RADAR_ALL[r.q].q.replace(/^Name /, ''))}</span><span class="a">${r.tier >= 0 ? escapeHtml(r.answer) : '—'}</span><span class="t" style="color:${t ? t.color : 'var(--faint)'}">${t ? t.name : 'No answer'}</span><b class="mono">${r.pts}</b></div>`; }).join('')}</div>
           <div class="row wrap" style="justify-content:center">
             <button class="btn" onclick="copyText(Radar.shareText(), 'Result copied')">${icon('copy')}Copy result</button>
-            ${daily ? `<button class="btn primary" onclick="Radar.setMode('unlimited')">${icon('refresh')}Play unlimited</button>` : `<button class="btn primary" onclick="Radar.newUnlimited()">${icon('refresh')}New scan</button>`}
+            ${daily ? `<button class="btn" onclick="switchMainTab('profile');loadLeaderboard('radar')">${icon('trophy')}Today’s leaderboard</button><button class="btn primary" onclick="Radar.setMode('unlimited')">${icon('refresh')}Play unlimited</button>` : `<button class="btn primary" onclick="Radar.newUnlimited()">${icon('refresh')}New scan</button>`}
           </div>
           ${daily ? `<div class="muted" style="font-size:12.5px">New questions in <b class="mono" id="radar-next-in"></b> · Streak <b>${stats.streak}</b> · Best <b>${stats.best}</b></div>` : `<div class="muted" style="font-size:12.5px">Best unlimited score <b>${stats.bestUnlimited || total}</b></div>`}
         </div>`;

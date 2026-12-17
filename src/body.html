@@ -81,6 +81,7 @@
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
+    <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
     <div class="rail-spacer"></div>
     <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
@@ -110,10 +111,13 @@
           <p>Thousands of games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
+            <button class="btn lg hidden" id="continue-btn" onclick="continueLast()"></button>
+            <button class="btn lg" onclick="randomGame()"><svg class="ico"><use href="#i-dice"/></svg>Random game</button>
             <button class="btn lg" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Browse games</button>
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
         </div>
+        <div class="panel pad daily-hub" id="daily-hub"></div>
         <div class="home-grid">
           <div class="panel pad" style="grid-column: span 7">
             <div class="row between" style="margin-bottom:14px">
@@ -218,6 +222,7 @@
                 <button class="btn" onclick="flipChessBoard()" title="Flip board"><svg class="ico"><use href="#i-flip"/></svg><span class="hide-xs">Flip</span></button>
                 <button class="btn" onclick="clearPlanning()" title="Clear arrows and premoves (Esc)"><svg class="ico"><use href="#i-x"/></svg><span class="hide-xs">Clear</span></button>
                 <button class="btn" onclick="copyPGN()" title="Copy PGN"><svg class="ico"><use href="#i-copy"/></svg><span class="hide-xs">PGN</span></button>
+                <button class="btn" onclick="openReview()" title="Game review"><svg class="ico"><use href="#i-spark"/></svg><span class="hide-xs">Review</span></button>
               </div>
             </div>
           </div>
@@ -312,11 +317,16 @@
       <!-- =================== ARCADE =================== -->
       <section id="section-arcade" class="view hidden">
         <div class="game-picker">
+          <button class="game-card random-card" onclick="randomGame()"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-dice"/></svg></span><span><b>Random</b><small>Can't decide?</small></span></button>
           <button class="game-card" id="ag-btn-snake" onclick="switchArcadeGame('snake')"><span class="gi" style="background:rgba(52,211,153,.14);color:#34d399"><svg class="ico lg"><use href="#i-snake"/></svg></span><span><b>Neon Snake</b><small>Best <span class="mono" id="stat-snake-best">0</span></small></span></button>
           <button class="game-card" id="ag-btn-aim" onclick="switchArcadeGame('aim')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185"><svg class="ico lg"><use href="#i-target"/></svg></span><span><b>Aim Trainer</b><small>Best <span class="mono" id="stat-aim-best">0</span> hits</small></span></button>
           <button class="game-card" id="ag-btn-cps" onclick="switchArcadeGame('cps')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa"><svg class="ico lg"><use href="#i-click"/></svg></span><span><b>CPS Test</b><small>Best <span class="mono" id="stat-cps-best">0.00</span></small></span></button>
           <button class="game-card" id="ag-btn-reaction" onclick="switchArcadeGame('reaction')"><span class="gi" style="background:rgba(251,191,36,.14);color:#fbbf24"><svg class="ico lg"><use href="#i-zap"/></svg></span><span><b>Reaction</b><small>Best <span class="mono" id="stat-rx-best">--</span> ms</small></span></button>
           <button class="game-card" id="ag-btn-orbit" onclick="switchArcadeGame('orbit')"><span class="gi" style="background:rgba(167,139,250,.16);color:#a78bfa"><svg class="ico lg"><use href="#i-orbit"/></svg></span><span><b>Orbit Pins</b><small>Level <span class="mono" id="stat-orbit-best">1</span></small></span></button>
+          <button class="game-card" id="ag-btn-typing" onclick="switchArcadeGame('typing')"><span class="gi" style="background:rgba(96,165,250,.14);color:#60a5fa">⌨️</span><span><b>Typing Test</b><small>Best <span class="mono" id="stat-type-best">0</span> WPM</small></span></button>
+          <button class="game-card" id="ag-btn-ladder" onclick="switchArcadeGame('ladder')"><span class="gi" style="background:rgba(52,211,153,.14);color:#34d399">🪜</span><span><b>Word Ladder</b><small>Daily puzzle</small></span></button>
+          <button class="game-card" id="ag-btn-four" onclick="switchArcadeGame('four')"><span class="gi" style="background:rgba(251,113,133,.14);color:#fb7185">🔴</span><span><b>Four in a Row</b><small>2 players or vs bot</small></span></button>
+          <button class="game-card" id="ag-btn-pong" onclick="switchArcadeGame('pong')"><span class="gi" style="background:rgba(167,139,250,.16);color:#a78bfa">🏓</span><span><b>Pong</b><small>Wins vs CPU <span class="mono" id="stat-pong-wins">0</span></small></span></button>
         </div>
 
         <div id="arcade-snake" class="arcade-panel panel pad">
@@ -349,6 +359,62 @@
               <div class="muted" id="orbit-sub" style="max-width:300px">Fire every pin into the spinning core. If a new pin touches another one, the level restarts.</div>
               <button class="btn primary lg" id="orbit-btn" onclick="Orbit.start()">Play</button>
             </div>
+          </div>
+        </div>
+
+        <div id="arcade-typing" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Typing Test</div><div class="muted" style="font-size:12.5px">Start typing and the clock starts. Press space after each word.</div></div>
+            <div class="seg" id="type-seg"><button data-d="15" onclick="Typing.setDur(15)">15s</button><button data-d="30" onclick="Typing.setDur(30)">30s</button><button data-d="60" onclick="Typing.setDur(60)">60s</button></div>
+          </div>
+          <div class="grid-3">
+            <div class="stat"><div class="k">Time</div><div class="v" id="type-time">30s</div></div>
+            <div class="stat"><div class="k">WPM</div><div class="v" id="type-wpm" style="color:var(--accent)">0</div></div>
+            <div class="stat"><div class="k">Accuracy</div><div class="v" id="type-acc">100%</div></div>
+          </div>
+          <div class="type-words" id="type-words"></div>
+          <div class="row"><input id="type-input" class="field lg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here…"><button class="btn" onclick="Typing.reset();$('type-input').focus()"><svg class="ico"><use href="#i-refresh"/></svg>Restart</button></div>
+          <div class="type-result hidden" id="type-result"></div>
+        </div>
+
+        <div id="arcade-ladder" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Word Ladder</div><div class="muted" style="font-size:12.5px">Change one letter at a time. Every step has to be a real word.</div></div>
+            <div class="seg" id="ladder-seg"><button data-m="daily" onclick="Ladder.load(true)">Daily</button><button data-m="free" onclick="Ladder.load(false)">Unlimited</button></div>
+          </div>
+          <div class="ladder-msg" id="ladder-msg"></div>
+          <div class="ladder-board" id="ladder-board"></div>
+          <div class="muted mono" id="ladder-steps" style="text-align:center;font-size:12px"></div>
+          <form class="ladder-form" id="ladder-form" autocomplete="off">
+            <input id="ladder-input" class="field lg" maxlength="4" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="WORD">
+            <button class="btn primary lg" type="submit">Add</button>
+            <button class="btn lg" type="button" onclick="Ladder.undo()">Undo</button>
+            <button class="btn lg" type="button" onclick="Ladder.giveHint()"><svg class="ico"><use href="#i-bulb"/></svg>Hint</button>
+          </form>
+          <div class="ladder-win hidden" id="ladder-win"></div>
+        </div>
+
+        <div id="arcade-four" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Four in a Row</div><div class="muted" style="font-size:12.5px">Drop discs and get four in a line: across, down or diagonal.</div></div>
+            <div class="row wrap">
+              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">2 players</button></div>
+              <select id="four-level" class="field" style="width:auto;height:38px" onchange="Four.level=+this.value;Four.reset()"><option value="0">Easy</option><option value="1">Medium</option><option value="2" selected>Hard</option><option value="3">Expert</option></select>
+              <button class="btn" onclick="Four.reset()"><svg class="ico"><use href="#i-refresh"/></svg>New game</button>
+            </div>
+          </div>
+          <div class="row between wrap"><div class="four-status" id="four-status"></div><div class="muted mono" id="four-score" style="font-size:12px"></div></div>
+          <div class="four-board" id="four-board"></div>
+        </div>
+
+        <div id="arcade-pong" class="arcade-panel panel pad stack hidden">
+          <div class="row between wrap">
+            <div><div class="h2">Pong</div><div class="muted" style="font-size:12.5px">Space starts and pauses. Play the CPU or a friend on the same screen.</div></div>
+            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">2 players</button></div>
+          </div>
+          <div class="arena pong-wrap">
+            <canvas id="pong-canvas"></canvas>
+            <div id="pong-overlay" class="arena-overlay"><div class="h2" id="pong-title">Pong</div><div class="muted" id="pong-sub" style="max-width:360px"></div><button class="btn primary lg" onclick="Pong.start()">Play</button></div>
           </div>
         </div>
 
@@ -443,7 +509,7 @@
         <div class="panel radar-panel">
           <div class="row between wrap radar-head">
             <div class="seg" id="radar-seg"><button data-mode="daily" class="active" onclick="Radar.setMode('daily')">Daily</button><button data-mode="unlimited" onclick="Radar.setMode('unlimited')">Unlimited</button></div>
-            <span class="muted" style="font-size:12.5px">The rarer your right answer, the more it scores</span>
+            <div class="row"><span class="muted hide-xs" style="font-size:12.5px">The rarer your right answer, the more it scores</span><button class="btn sm" onclick="Duel.open('radar')">⚔️ Duel</button></div>
           </div>
           <div id="radar-stage" class="radar-stage"></div>
         </div>
@@ -504,6 +570,7 @@
           </div>
         </div>
               <div class="panel pad flag-panel hidden" id="world-flag-mode">
+          <div class="row between wrap" style="gap:8px"><div class="row wrap" id="flag-mode-label" style="gap:8px"></div><button class="btn sm" onclick="Duel.open('flags')">⚔️ Duel a friend</button></div>
           <div class="row between wrap" style="gap:10px">
             <div class="chips-scroll" id="flag-chips" style="padding:0"></div>
             <div class="row wrap" id="flag-stats"></div>
@@ -684,6 +751,25 @@
         </div>
       </section>
 
+      <!-- =================== PROFILE =================== -->
+      <section id="section-profile" class="view hidden">
+        <div class="profile-grid">
+          <div class="stack">
+            <div class="panel pad" id="profile-level-card"><div class="row" id="profile-level"></div></div>
+            <div class="panel pad" id="profile-account"></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Your stats</div><div class="grid-2" id="profile-stats"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Time played</div><div id="profile-time"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Friends</div>
+              <form class="row" onsubmit="event.preventDefault(); addFriend()" style="margin-bottom:10px"><input id="friend-input" class="field" maxlength="16" placeholder="Friend's username" autocomplete="off"><button class="btn" type="submit">${''}Add</button></form>
+              <div class="row wrap" id="friends-list"></div></div>
+          </div>
+          <div class="stack">
+            <div class="panel pad"><div class="row between" style="margin-bottom:10px"><div class="h2">Leaderboards</div><button class="btn ghost sm" onclick="loadLeaderboard()"><svg class="ico sm"><use href="#i-refresh"/></svg></button></div><div class="chips-scroll" id="lb-chips" style="padding:0 0 10px"></div><div id="lb-body"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Achievements</div><div class="ach-grid" id="profile-ach"></div></div>
+          </div>
+        </div>
+      </section>
+
       <!-- =================== SOUNDBOARD =================== -->
       <section id="section-sounds" class="view hidden">
         <div class="panel pad sfx-top">
@@ -757,6 +843,7 @@
     <div class="set-row"><div><div class="t">Christmas theme</div><div class="d">Snow and festive touches (Auto: December to 6 January)</div></div>
       <select id="setting-season" class="field" onchange="setSeason(this.value)"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select></div>
     <label class="set-row" for="setting-sound"><div><div class="t">Sound effects</div><div class="d">Moves, games and menus</div></div><span class="switch"><input id="setting-sound" type="checkbox" checked onchange="setSoundEnabled(this.checked)"><span></span></span></label>
+    <div class="set-row"><div><div class="t">Effects volume</div><div class="d">How loud game and menu sounds are</div></div><input type="range" class="slider" id="setting-fxvol" min="0" max="100" value="100" style="width:150px" oninput="setFxVolume(this.value/100)" onchange="playTone(660,'sine',0.08)"></div>
     <label class="set-row" for="setting-motion"><div><div class="t">Reduce motion</div><div class="d">Calmer animations and a still aurora</div></div><span class="switch"><input id="setting-motion" type="checkbox" onchange="setReduceMotion(this.checked)"><span></span></span></label>
     <div class="set-group">
       <div class="row between"><div><div class="t">Panic button</div><div class="d">One tap or key press leaves this page</div></div><span class="switch"><input id="panic-enabled" type="checkbox" checked onchange="setPanicOpt('enabled',this.checked)"><span></span></span></div>
@@ -778,6 +865,42 @@
   </div>
 </div>
 
+<div id="duel-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="duel-title">
+  <div class="modal-card duel-card">
+    <div class="row between" style="margin-bottom:12px"><div class="h2" id="duel-title">⚔️ Duel</div><button class="btn icon" onclick="Duel.close()" aria-label="Close duel"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="duel-body"></div>
+  </div>
+</div>
+<div id="review-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="review-title" onclick="if(event.target===this)closeReview()">
+  <div class="modal-card review-card">
+    <div class="row between" style="margin-bottom:10px">
+      <div><div class="h2" id="review-title">Game review</div><div class="muted" style="font-size:12.5px" id="review-status">Starting…</div></div>
+      <button class="btn icon" onclick="closeReview()" aria-label="Close review"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="review-progress"><div id="review-progress"></div></div>
+    <div class="review-layout">
+      <div class="review-left">
+        <div class="review-boardwrap">
+          <div class="review-evalbar" id="review-evalbar"><div id="review-evalfill"></div><span id="review-evaltext">0.0</span></div>
+          <div class="review-board-box"><div class="review-board" id="review-board"></div><svg class="review-arrow" id="review-arrow" viewBox="0 0 8 8"></svg></div>
+        </div>
+        <div class="review-caption" id="review-caption"></div>
+        <div class="row" style="justify-content:center">
+          <button class="btn icon" onclick="reviewGoto(0)" aria-label="Start">⏮</button>
+          <button class="btn icon" onclick="reviewGoto(Review.idx - 1)" aria-label="Previous move"><svg class="ico"><use href="#i-prev"/></svg></button>
+          <button class="btn icon" onclick="reviewGoto(Review.idx + 1)" aria-label="Next move"><svg class="ico"><use href="#i-next"/></svg></button>
+          <button class="btn icon" onclick="reviewGoto(Review.positions.length - 1)" aria-label="End">⏭</button>
+        </div>
+      </div>
+      <div class="review-right">
+        <svg class="review-graph" id="review-graph" viewBox="0 0 300 70" preserveAspectRatio="none" onclick="const r=this.getBoundingClientRect();reviewGoto(Math.round((event.clientX-r.left)/r.width*(Review.positions.length-1)))"></svg>
+        <div class="review-summary" id="review-summary"></div>
+        <div class="review-moves" id="review-moves"></div>
+        <div class="muted" style="font-size:11.5px">The green arrow shows the engine's best move in the position on the board. Use ← → to step through.</div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 <button id="panic-btn" class="panic-btn" aria-label="Panic button" title="Panic"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
 <div id="panic-move-bar" class="panic-move-bar hidden"><span>Drag the panic button anywhere on the screen</span><button class="btn primary sm" onclick="finishPanicMove()">Done</button></div>

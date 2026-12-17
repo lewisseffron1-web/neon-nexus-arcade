@@ -39,12 +39,12 @@ const json = (res, status, body) => {
   res.end(data);
 };
 
-function readJson(req) {
+function readJson(req, limit = BODY_LIMIT) {
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', chunk => {
       raw += chunk;
-      if (raw.length > BODY_LIMIT) {
+      if (raw.length > limit) {
         reject(Object.assign(new Error('Request is too large.'), { status: 413 }));
         req.destroy();
       }
@@ -700,13 +700,14 @@ async function handleNowPlaying(req, res, url) {
 // ---------- Music catalogue (Deezer: charts, search and 30-second previews) ----------
 const musicCache = new Map();
 const MUSIC_TTL_MS = 10 * 60 * 1000;
-function hitRate(req, limit) {
+function hitRate(req, limit, name = 'api') {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const now = Date.now();
-  const bucket = npRate.get(ip) || { count: 0, reset: now + 60000 };
+  const key = name + '|' + ip;
+  const bucket = npRate.get(key) || { count: 0, reset: now + 60000 };
   if (now > bucket.reset) { bucket.count = 0; bucket.reset = now + 60000; }
   bucket.count++;
-  npRate.set(ip, bucket);
+  npRate.set(key, bucket);
   if (npRate.size > 5000) npRate.clear();
   return bucket.count > limit;
 }
@@ -848,6 +849,9 @@ async function handleMusicVideo(req, res, url) {
   }
 }
 
+const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
+const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
@@ -879,6 +883,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (await social(req, res, url, pathname)) return;
+    if (await duel(req, res, url, pathname)) return;
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
     }

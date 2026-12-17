@@ -23,6 +23,12 @@
         'Bangladesh|Sri Lanka|Nepal|Cambodia|Myanmar/Burma|Mongolia|Taiwan|Syria|Jordan|Lebanon|Qatar|United Arab Emirates/UAE|Kazakhstan|Uzbekistan|Yemen|Kuwait|Laos',
         'Bhutan|Maldives|Oman|Kyrgyzstan|Tajikistan|Azerbaijan|Armenia|Georgia|Palestine',
         'Timor-Leste/East Timor|Turkmenistan|Brunei|Bahrain' ] },
+      { q: 'Name a country in North America, Central America or the Caribbean', t: [
+        'United States/USA/US/America/United States of America|Canada|Mexico', 'Jamaica|Cuba|Bahamas/The Bahamas|Haiti|Dominican Republic|Costa Rica|Panama',
+        'Guatemala|Honduras|Nicaragua|El Salvador|Barbados|Trinidad and Tobago|Belize', 'Grenada|Saint Lucia/St Lucia|Dominica|Antigua and Barbuda',
+        'Saint Kitts and Nevis/St Kitts and Nevis|Saint Vincent and the Grenadines/St Vincent and the Grenadines' ] },
+      { q: 'Name a country in Oceania', t: [
+        'Australia|New Zealand', 'Fiji|Papua New Guinea|Samoa', 'Tonga|Vanuatu|Solomon Islands', 'Kiribati|Micronesia|Marshall Islands|Palau', 'Nauru|Tuvalu' ] },
       { q: 'Name a country in South America', t: [
         'Brazil|Argentina', 'Chile|Peru|Colombia', 'Venezuela|Ecuador|Bolivia|Uruguay', 'Paraguay', 'Guyana|Suriname|French Guiana' ] },
       { q: 'Name a US state', t: [
@@ -244,3 +250,68 @@
         'Fougasse|Pain de mie|Pane carasau|Injera|Arepa|Pandesal/Pan de sal|Bao|Mantou|Simit|Khachapuri|Barmbrack|Bannock|Farl|Stottie|Bap|Barm cake/Barm|Oatcake|Pikelet|Puri|Kulcha|Bhakri|Appam|Sangak|Taftan|Pide',
         'Damper|Pain d\'epi|Vinschgauer|Zopf|Kalach|Borodinsky|Lefse|Rieska|Knackebrod|Bazlama|Tsoureki|Pogaca|Proja|Tunnbrod|Pan de muerto|Bolillo|Telera|Pao de queijo|Bammy|Coco bread|Kulich|Paska' ] }
     ];
+
+    /* ---------- more questions, built from the lists above ---------- */
+    // Each base list can give extra questions ("...that starts with B", "...with two words").
+    // Answers keep their relative rarity, re-spread across the five tiers within the smaller list.
+    const RADAR_FAMILY = q => /country|capital|landlocked/i.test(q) ? 'country' : q;
+    function radarEntries(p) { const out = []; p.t.forEach((tier, ti) => tier.split('|').forEach(item => out.push({ item, ti }))); return out; }
+    function radarRetier(entries) {
+      const sorted = entries.slice().sort((a, b) => a.ti - b.ti), n = sorted.length, tiers = [[], [], [], [], []];
+      sorted.forEach((e, i) => { const f = i / n; tiers[f < 0.15 ? 0 : f < 0.35 ? 1 : f < 0.6 ? 2 : f < 0.85 ? 3 : 4].push(e.item); });
+      return tiers.map(t => t.join('|'));
+    }
+    const RADAR_ALL = (() => {
+      const all = RADAR_BANK.map(p => ({ ...p, fam: RADAR_FAMILY(p.q) }));
+      const byQ = q => RADAR_BANK.find(p => p.q === q);
+      const first = item => item.split('/')[0];
+      const add = (q, entries, fam) => { if (entries.length >= 7) all.push({ q, t: radarRetier(entries), fam }); };
+      // countries: every continent combined
+      const countryQs = RADAR_BANK.filter(p => /^Name a country in /.test(p.q));
+      const countries = []; const seen = new Set();
+      countryQs.forEach(p => radarEntries(p).forEach(e => { const k = first(e.item).toLowerCase(); if (!seen.has(k)) { seen.add(k); countries.push(e); } }));
+      for (const L of 'ABCEGILMNPT') add(`Name a country that starts with ${L}`, countries.filter(e => first(e.item)[0] === L), 'country');
+      add('Name a country with "land" in its name', countries.filter(e => /land/i.test(first(e.item))), 'country');
+      add('Name a country whose name is two or more words', countries.filter(e => / /.test(first(e.item))), 'country');
+      add('Name a country whose name ends in "a"', countries.filter(e => /a$/i.test(first(e.item))), 'country');
+      // US states
+      const states = radarEntries(byQ('Name a US state'));
+      add('Name a US state that starts with M', states.filter(e => first(e.item)[0] === 'M'), 'Name a US state');
+      add('Name a US state that starts with N', states.filter(e => first(e.item)[0] === 'N'), 'Name a US state');
+      add('Name a US state with two words in its name', states.filter(e => / /.test(first(e.item))), 'Name a US state');
+      // letter questions for the bigger lists
+      const letterSets = [
+        ['Name a chemical element', 'Name a chemical element that starts with'],
+        ['Name a dog breed', 'Name a dog breed that starts with'],
+        ['Name a fruit', 'Name a fruit that starts with'],
+        ['Name a vegetable', 'Name a vegetable that starts with'],
+        ['Name a bird', 'Name a bird that starts with'],
+        ['Name an animal that lives in the sea', 'Name a sea creature that starts with'],
+        ['Name a musical instrument', 'Name a musical instrument that starts with'],
+        ['Name a cheese', 'Name a cheese that starts with'],
+        ['Name a car brand', 'Name a car brand that starts with'],
+        ['Name a dinosaur', 'Name a dinosaur that starts with'],
+        ['Name a colour', 'Name a colour that starts with'],
+        ['Name a constellation', 'Name a constellation that starts with'],
+        ['Name a type of tree', 'Name a tree that starts with'],
+        ['Name a herb or spice', 'Name a herb or spice that starts with'],
+        ['Name a type of bread', 'Name a type of bread that starts with'],
+        ['Name a Greek god or goddess', 'Name a Greek god or goddess that starts with'],
+        ['Name a gemstone', 'Name a gemstone that starts with'],
+        ['Name a programming language', 'Name a programming language that starts with']
+      ];
+      for (const [base, text] of letterSets) {
+        const p = byQ(base); if (!p) continue;
+        const es = radarEntries(p);
+        for (const L of 'ABCDEFGHIKLMNOPRSTW') add(`${text} ${L}`, es.filter(e => first(e.item)[0].toUpperCase() === L), base);
+      }
+      add('Name a chemical element whose name ends in "on"', radarEntries(byQ('Name a chemical element')).filter(e => /on$/i.test(first(e.item))), 'Name a chemical element');
+      add('Name a fruit that ends in "berry"', radarEntries(byQ('Name a fruit')).filter(e => /berry$/i.test(first(e.item))), 'Name a fruit');
+      add('Name a dinosaur ending in "raptor"', radarEntries(byQ('Name a dinosaur')).filter(e => /raptor$/i.test(first(e.item))), 'Name a dinosaur');
+      add('Name a type of shark', radarEntries(byQ('Name an animal that lives in the sea')).filter(e => /shark/i.test(e.item)), 'Name an animal that lives in the sea');
+      add('Name a type of whale', radarEntries(byQ('Name an animal that lives in the sea')).filter(e => /whale|orca|narwhal|beluga/i.test(e.item)), 'Name an animal that lives in the sea');
+      add('Name a dog breed with "terrier" in its name', radarEntries(byQ('Name a dog breed')).filter(e => /terrier/i.test(e.item)), 'Name a dog breed');
+      add('Name a cat breed with two words in its name', radarEntries(byQ('Name a breed of cat')).filter(e => / /.test(first(e.item))), 'Name a breed of cat');
+      return all;
+    })();
+    const RADAR_VERSION = RADAR_ALL.length;

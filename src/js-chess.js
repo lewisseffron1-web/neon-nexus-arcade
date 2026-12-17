@@ -47,7 +47,41 @@
       { title: 'Rook Roller', desc: 'White to move. Two rooks working together.', hint: 'One rook holds the 7th rank, the other checks.', fen: '7k/R7/8/8/8/8/8/1R4K1' },
       { title: 'Arabian Mate', desc: 'White to move. Rook and knight, an ancient pattern.', hint: 'The knight on f6 protects h7.', fen: '7k/1R6/5N2/8/8/8/8/6K1' },
       { title: 'Corridor Capture', desc: 'White to move. Remove the only defender.', hint: 'Capture on c8.', fen: '2r3k1/5ppp/8/8/8/8/5PPP/2Q3K1' },
-      { title: "Greco's Battery", desc: 'White to move. The bishop is aiming at h7.', hint: 'Queen to h7, protected by the bishop.', fen: '5rk1/5pp1/8/7Q/8/3B4/5PPP/6K1' }
+      { title: "Greco's Battery", desc: 'White to move. The bishop is aiming at h7.', hint: 'Queen to h7, protected by the bishop.', fen: '5rk1/5pp1/8/7Q/8/3B4/5PPP/6K1' },
+      { title: 'Rook mate #1', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/3R1ppp/7b/8/8/3Q4/5PPP/6K1' },
+      { title: 'Rook mate #2', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '3qkbN1/3ppR2/6N1/8/8/8/5PPP/6K1' },
+      { title: 'Rook mate #3', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/5ppp/8/8/1RB3Bp/8/5PPP/6K1' },
+      { title: 'Rook mate #4', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/2B5/6n1/8/5R2/1B3PPP/6K1' },
+      { title: 'Rook mate #5', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '8/R7/4k3/2Bp1p2/3B1p2/8/5PPP/6K1' },
+      { title: 'Queen mate #6', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/6Q1/8/8/8/3N1PPP/6K1' },
+      { title: 'Rook mate #7', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/8/7R/R7/5PPP/6K1' },
+      { title: 'Rook mate #8', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6kB/5p1p/2R3p1/8/8/8/5PPP/6K1' },
+      { title: 'Queen mate #9', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/1rQ5/8/8/8/5PPP/6K1' },
+      { title: 'Queen mate #10', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '7k/1N4pp/8/8/p7/8/2Q2PPP/6K1' },
+      { title: 'Knight mate #11', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '5Nrk/6pp/3N4/8/6R1/8/5PPP/6K1' },
+      { title: 'Queen mate #12', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp4B/8/b7/8/8/4QPPP/6K1' },
+      { title: 'Bishop mate #13', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/3pp3/8/8/6B1/4Q3/5PPP/6K1' },
+      { title: 'Rook mate #14', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/1R4pp/8/7R/8/8/5PPP/6K1' },
+      { title: 'Queen mate #15', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/7P/8/8/Q4PPP/6K1' },
+      { title: 'Queen mate #16', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/7Q/6N1/5PPP/6K1' },
+      { title: 'Queen mate #17', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp2N/8/8/8/8/2Q2PPP/6K1' },
+      { title: 'Rook mate #18', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/R4ppp/8/8/r7/2R5/5PPP/6K1' },
+      { title: 'Queen mate #19', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/8/5QN1/5PPP/6K1' },
+      { title: 'Queen mate #20', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '2k5/ppp5/2R5/4Q3/5b2/8/5PPP/6K1' },
+      { title: 'Rook mate #21', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/1R2N3/3p4/8/5PPP/6K1' },
+      { title: 'Rook mate #22', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '1N4k1/5ppp/8/2R2N2/8/8/5PPP/6K1' },
+      { title: 'Queen mate #23', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/6P1/8/8/8/Q4PPP/6K1' },
+      { title: 'Knight mate #24', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '6rk/6pp/8/4N3/7r/6R1/5PPP/6K1' },
+      { title: 'Bishop mate #25', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/1R1pp3/4B3/8/3n4/5B2/5PPP/6K1' },
+      { title: 'Rook mate #26', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '7k/6pp/8/7R/1R6/8/5PPP/6K1' },
+      { title: 'Knight mate #27', desc: 'White to move. Find the checkmate in one.', hint: 'A knight jump does it.', fen: '6rk/6pp/8/4N3/1B6/8/5PPP/6K1' },
+      { title: 'Queen mate #28', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp3/8/1b6/8/5Q2/1R3PPP/6K1' },
+      { title: 'Bishop mate #29', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '3qkb2/3pp3/8/4B3/5R2/1B6/5PPP/6K1' },
+      { title: 'Rook mate #30', desc: 'White to move. Find the checkmate in one.', hint: 'A rook delivers the mate.', fen: '6k1/1R3ppp/8/8/8/6R1/5PPP/6K1' },
+      { title: 'Queen mate #31', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '6k1/5ppp/8/8/8/Q7/5PPP/6K1' },
+      { title: 'Queen mate #32', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb1Q/3pp3/8/8/1p6/8/5PPP/6K1' },
+      { title: 'Bishop mate #33', desc: 'White to move. Find the checkmate in one.', hint: 'A bishop on a long diagonal.', fen: '2Rqkb2/3pp3/8/8/8/2B5/2B2PPP/6K1' },
+      { title: 'Queen mate #34', desc: 'White to move. Find the checkmate in one.', hint: 'Your queen finishes it.', fen: '3qkb2/3pp3/3Q3B/8/3r4/8/5PPP/6K1' }
     ];
     let currentPuzzleIdx = 0;
     let puzzlesSolved = 0;
@@ -387,6 +421,7 @@
           store.set('gm_puzzles_solved', puzzlesSolved);
           $('puzzle-solved-count').textContent = 'Solved: ' + puzzlesSolved;
           showToast('Checkmate! Puzzle solved 🎉');
+          if (typeof dailyPuzzleIndex === 'function' && currentPuzzleIdx % DAILY_PUZZLES.length === dailyPuzzleIndex()) markDaily('puzzle', 1);
         } else {
           renderChessBoard();
           showToast('Not quite. Try again, or tap Hint.');
@@ -882,6 +917,10 @@
       if (gameOver && !gameResultShown && moveHistory.length) {
         gameResultShown = true;
         if (chessMode !== 'puzzle') showBoardBanner(result);
+        if (chessMode === 'bot' && result.includes((humanColor() === 'w') ? 'White wins' : 'Black wins')) {
+          const wins = store.json('gm_chess_wins', {}), lvl = parseInt($('bot-personality').value, 10) || 3;
+          wins[lvl] = (wins[lvl] || 0) + 1; store.setJson('gm_chess_wins', wins);
+        }
       }
       // Move list
       const box = $('pgn-log');
@@ -909,7 +948,7 @@
       const el = $('board-banner');
       const sub = chessMode === 'bot' ? (text.includes((humanColor() === 'w') ? 'White wins' : 'Black wins') ? 'Brilliant, you beat the bot!' : text.includes('wins') ? 'The bot got you this time.' : 'Honours even.') : 'Good game!';
       el.innerHTML = `<div class="card"><div class="eyebrow">Game over</div><div class="h2" style="margin:6px 0 4px">${escapeHtml(text)}</div><div class="muted" style="font-size:13px">${sub}</div>
-        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="resetChessGame()">New game</button><button class="btn" onclick="hideBoardBanner()">Review board</button></div></div>`;
+        <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" onclick="resetChessGame()">New game</button><button class="btn" onclick="openReview()">Game review</button><button class="btn ghost" onclick="hideBoardBanner()">Close</button></div></div>`;
       el.classList.remove('hidden');
       playTone(text.includes('wins') ? 880 : 440, 'sine', 0.3);
     }

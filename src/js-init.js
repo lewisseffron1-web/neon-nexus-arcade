@@ -68,6 +68,10 @@
       initSfx();
       initPanic();
       initFlags();
+      initReview();
+      initMiniGames();
+      initProfile();
+      initExtras();
       applySeason();
       registerServiceWorker();
       initVideo();
