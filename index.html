@@ -1004,6 +1004,18 @@
     .friend-chip button { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
     .friend-chip button:hover { background: var(--raise-2); color: var(--text); }
     #friend-input { flex: 1; }
+    /* online play + who's online */
+    .net-panel { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .online-wrap { position: relative; }
+    .online-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; animation: pulse 2s infinite; }
+    .online-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 280px; max-height: 360px; overflow-y: auto; padding: 8px; border-radius: 16px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
+    .online-row { display: grid; grid-template-columns: 10px auto 1fr; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; font-size: 12.5px; }
+    .online-row:nth-child(even) { background: rgba(0,0,0,.18); }
+    .online-row .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+    .online-row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+    .player.native .vctrl, .player.native .click-catcher, .player.native .poster { display: none !important; }
+    .player.native .yt-host { pointer-events: auto; z-index: 5; }
+    .player.native .yt-host iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: auto; }
   </style>
 
 </head>
@@ -1104,6 +1116,7 @@
         <p class="page-sub" id="page-sub">Your arcade, radio and cinema in one place</p>
       </div>
       <div class="top-actions">
+        <div class="online-wrap"><button class="btn sm" id="online-btn" onclick="toggleOnline()" title="Who's online"><span class="online-dot"></span><b id="online-count">1</b><span class="hide-xs">&nbsp;online</span></button><div class="online-pop hidden" id="online-pop"></div></div>
         <span class="badge hide-sm mono" id="top-clock">--:--</span>
         <button class="btn icon" onclick="openSettings()" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
         <button class="btn hide-sm" onclick="downloadStandaloneApp()" title="Download this app as a single .html file"><svg class="ico"><use href="#i-download"/></svg>Download</button>
@@ -1407,11 +1420,12 @@
           <div class="row between wrap">
             <div><div class="h2">Four in a Row</div><div class="muted" style="font-size:12.5px">Drop discs and get four in a line: across, down or diagonal.</div></div>
             <div class="row wrap">
-              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">2 players</button></div>
+              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">Same screen</button><button data-m="net" onclick="Four.setMode('net')">🌐 Online</button></div>
               <select id="four-level" class="field" style="width:auto;height:38px" onchange="Four.level=+this.value;Four.reset()"><option value="0">Easy</option><option value="1">Medium</option><option value="2" selected>Hard</option><option value="3">Expert</option></select>
               <button class="btn" onclick="Four.reset()"><svg class="ico"><use href="#i-refresh"/></svg>New game</button>
             </div>
           </div>
+          <div id="four-net-slot" class="hidden"></div>
           <div class="row between wrap"><div class="four-status" id="four-status"></div><div class="muted mono" id="four-score" style="font-size:12px"></div></div>
           <div class="four-board" id="four-board"></div>
         </div>
@@ -1419,8 +1433,9 @@
         <div id="arcade-pong" class="arcade-panel panel pad stack hidden">
           <div class="row between wrap">
             <div><div class="h2">Pong</div><div class="muted" style="font-size:12.5px">Space starts and pauses. Play the CPU or a friend on the same screen.</div></div>
-            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">2 players</button></div>
+            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">Same screen</button><button data-m="net" onclick="Pong.setMode('net')">🌐 Online</button></div>
           </div>
+          <div id="pong-net-slot" class="hidden"></div>
           <div class="arena pong-wrap">
             <canvas id="pong-canvas"></canvas>
             <div id="pong-overlay" class="arena-overlay"><div class="h2" id="pong-title">Pong</div><div class="muted" id="pong-sub" style="max-width:360px"></div><button class="btn primary lg" onclick="Pong.start()">Play</button></div>
@@ -1689,16 +1704,13 @@
           <div class="stack" style="gap:18px">
             <div class="panel pad-sm url-card">
               <form class="url-bar" onsubmit="event.preventDefault(); VideoPlayer.loadFromInput()">
-                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube link, youtu.be link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
+                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube, Vimeo or Dailymotion link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
                 <button class="btn primary" type="submit"><svg class="ico"><use href="#i-play"/></svg>Play</button>
                 <button class="btn icon" type="button" onclick="VideoPlayer.queueFromInput()" title="Add to queue"><svg class="ico"><use href="#i-plus"/></svg></button>
               </form>
               <div class="row between wrap" style="margin-top:10px;gap:8px">
-                <div class="seg" id="engine-seg">
-                  <button data-engine="auto" class="active" onclick="VideoPlayer.setEngine('auto')">Auto</button>
-                  <button data-engine="direct" onclick="VideoPlayer.setEngine('direct')" title="Stream the raw video file through a privacy front-end">Direct stream</button>
-                  <button data-engine="embed" onclick="VideoPlayer.setEngine('embed')" title="Use YouTube's player engine behind our controls">Embedded</button>
-                </div>
+                <div class="seg hidden" id="engine-seg"><button data-engine="embed" class="active">YouTube player</button></div>
+                <button class="btn sm" onclick="VideoPlayer.useNativePlayer()" title="Play in YouTube's standard player instead of ours">YouTube's own player</button>
                 <button class="btn sm ghost" onclick="pasteVideoUrl()"><svg class="ico sm"><use href="#i-copy"/></svg>Paste from clipboard</button>
               </div>
             </div>
@@ -4876,8 +4888,31 @@
     /* ---------- four in a row ---------- */
     const Four = {
       COLS: 7, ROWS: 6, grid: [], turn: 1, mode: 'bot', level: 2, over: false, score: { 1: 0, 2: 0, d: 0 }, busy: false, winLine: null,
-      reset() { this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status(); },
-      setMode(m) { this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); $('four-level').classList.toggle('hidden', m !== 'bot'); this.score = { 1: 0, 2: 0, d: 0 }; this.reset(); },
+      net: null, starter: 1,
+      reset(fromNet) {
+        if (this.mode === 'net' && !fromNet && this.net && this.net.code) { this.starter = 3 - this.starter; this.net.send({ t: 'reset', starter: this.starter }); }
+        this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = this.mode === 'net' ? this.starter : 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status();
+      },
+      setMode(m) {
+        this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+        $('four-level').classList.toggle('hidden', m !== 'bot');
+        $('four-net-slot').classList.toggle('hidden', m !== 'net');
+        if (m !== 'net' && this.net && this.net.code) this.netLeave();
+        this.score = { 1: 0, 2: 0, d: 0 }; this.starter = 1; this.reset(true);
+      },
+      ensureNet() {
+        if (!this.net) this.net = new NetRoom('four', {
+          room: () => { netShowRoom('four', this.net); this.status(); },
+          msg: m => {
+            if (m.t === 'move' && !this.over && this.turn !== this.net.seat + 1) this.move(m.c);
+            else if (m.t === 'reset') { this.starter = m.starter; this.reset(true); }
+          }
+        });
+        return this.net;
+      },
+      async netCreate() { try { $('four-net-msg').textContent = ''; await this.ensureNet().create(); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
+      async netJoin() { const c = $('four-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('four-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('four-net-msg').textContent = ''; await this.ensureNet().join(c); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
+      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('four', this.ensureNet()); this.status(); },
       drop(g, c, p) { for (let r = this.ROWS - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; },
       winner(g) {
         const D = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -4890,6 +4925,11 @@
         if (this.over || this.busy) return;
         if (this.mode === 'bot' && this.turn === 2) return;
         if (this.grid[0][c]) return;
+        if (this.mode === 'net') {
+          if (!this.net || !this.net.connected()) { showToast('Create or join a room first, then wait for your friend.'); return; }
+          if (this.turn !== this.net.seat + 1) { showToast("It's your friend's turn."); return; }
+          this.move(c); this.net.send({ t: 'move', c }); return;
+        }
         this.move(c);
         if (!this.over && this.mode === 'bot' && this.turn === 2) { this.busy = true; this.status(); setTimeout(() => { this.busy = false; this.move(this.bestMove()); }, 380); }
       },
@@ -4934,10 +4974,15 @@
         return best;
       },
       status() {
-        const names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        let names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        if (this.mode === 'net' && this.net && this.net.room) {
+          const pl = this.net.room.players, nm = i => pl[i] ? (i === this.net.seat ? 'You' : pl[i].name) : (i ? 'Yellow' : 'Red');
+          names = { 1: nm(0), 2: nm(1) };
+          if (!this.net.connected() && !this.over) { $('four-status').innerHTML = `<span class="four-dot p${this.net.seat + 1}"></span>You're ${this.net.seat === 0 ? 'red' : 'yellow'}. ${pl.length < 2 ? 'Waiting for your friend…' : 'Waiting for your friend to reconnect…'}`; $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`; return; }
+        } else if (this.mode === 'net') { $('four-status').textContent = 'Create a room or join one with a code.'; $('four-score').textContent = ''; return; }
         let s;
-        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; }
-        else s = this.busy ? 'Bot is thinking…' : `${names[this.turn]}${this.mode === 'bot' && this.turn === 1 ? "r turn" : "'s turn"}`;
+        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; if (this.mode === 'net') s += ' Press New game for a rematch.'; }
+        else s = this.busy ? 'Bot is thinking…' : names[this.turn] === 'You' ? 'Your turn' : `${names[this.turn]}'s turn`;
         $('four-status').innerHTML = `<span class="four-dot p${this.over ? 0 : this.turn}"></span>${s}`;
         $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
       },
@@ -4959,10 +5004,50 @@
     /* ---------- pong ---------- */
     const Pong = {
       W: 800, H: 480, mode: 'cpu', ball: null, pads: null, score: [0, 0], keys: {}, raf: 0, last: 0, state: 'ready', touch: {}, toWin: 7,
-      setMode(m) { this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); this.reset(); },
+      net: null, remoteY: null, lastSent: 0, target: null,
+      setMode(m) {
+        this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+        $('pong-net-slot').classList.toggle('hidden', m !== 'net');
+        if (m !== 'net' && this.net && this.net.code) this.netLeave();
+        this.reset();
+      },
+      mySide() { return this.mode === 'net' && this.net && this.net.seat === 1 ? 1 : 0; },
+      isGuest() { return this.mode === 'net' && this.net && this.net.seat === 1; },
+      ensureNet() {
+        if (!this.net) this.net = new NetRoom('pong', {
+          room: () => { netShowRoom('pong', this.net); this.netOverlay(); },
+          msg: m => {
+            if (m.t === 'p') this.remoteY = m.y;                       // the other player's paddle
+            else if (m.t === 's' && this.isGuest()) this.target = m;     // the host's game state
+            else if (m.t === 'start' && this.isGuest()) { this.score = m.sc || [0, 0]; this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); }
+            else if (m.t === 'pause') { if (this.state === 'play') { this.state = 'paused'; cancelAnimationFrame(this.raf); this.netOverlay('Paused'); } }
+          }
+        });
+        return this.net;
+      },
+      netOverlay(title) {
+        if (this.mode !== 'net') return;
+        const n = this.net, op = n && n.opponent();
+        $('pong-overlay').classList.remove('hidden');
+        $('pong-title').textContent = title || (!n || !n.code ? 'Online Pong' : !op ? 'Waiting for your friend…' : this.isGuest() ? `Playing ${op.name}` : `${op.name} joined!`);
+        $('pong-sub').textContent = !n || !n.code ? 'Create a room and send the code to a friend, or join theirs.' : this.isGuest() ? 'You are the right paddle. The host starts the game.' : 'You are the left paddle. Press Play when you are ready.';
+        $('pong-overlay').querySelector('button').classList.toggle('hidden', !!(n && n.code && (this.isGuest() || !n.connected())) || !(n && n.code));
+      },
+      async netCreate() { try { $('pong-net-msg').textContent = ''; await this.ensureNet().create(); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
+      async netJoin() { const c = $('pong-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('pong-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('pong-net-msg').textContent = ''; await this.ensureNet().join(c); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
+      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('pong', this.ensureNet()); this.reset(); },
       reset() { this.score = [0, 0]; this.pads = [{ y: this.H / 2 }, { y: this.H / 2 }]; this.state = 'ready'; this.serve(1); this.draw(); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = this.mode === 'cpu' ? 'You vs CPU' : 'Player 1 vs Player 2'; $('pong-sub').textContent = this.mode === 'cpu' ? 'Move with W/S, the arrow keys, or by dragging. First to 7.' : 'Left: W and S · Right: ↑ and ↓ · Or drag on your half of the table. First to 7.'; },
       serve(dir) { const a = (Math.random() * 0.6 - 0.3); this.ball = { x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * 340 * dir, vy: Math.sin(a) * 340, r: 8 }; },
-      start() { if (this.state === 'over') this.reset(); this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); },
+      start() {
+        if (this.mode === 'net') {
+          if (!this.net || !this.net.code) { showToast('Create or join a room first.'); return; }
+          if (this.isGuest()) return;
+          if (!this.net.connected()) { showToast('Wait for your friend to join.'); return; }
+          if (this.state === 'over') { this.score = [0, 0]; this.serve(1); }
+          this.net.send({ t: 'start', sc: this.score });
+        } else if (this.state === 'over') this.reset();
+        this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop();
+      },
       loop() {
         cancelAnimationFrame(this.raf); this.last = performance.now();
         const step = now => {
@@ -4973,11 +5058,37 @@
         };
         this.raf = requestAnimationFrame(step);
       },
-      pause() { if (this.state === 'play') { this.state = 'paused'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; } cancelAnimationFrame(this.raf); },
+      pause() {
+        if (this.state === 'play') {
+          this.state = 'paused';
+          if (this.mode === 'net') { if (this.net) this.net.send({ t: 'pause' }); this.netOverlay('Paused'); }
+          else { $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; }
+        }
+        cancelAnimationFrame(this.raf);
+      },
       update(dt) {
         const sp = 460, PH = 86, half = PH / 2, k = this.keys;
         const move = (i, dir) => { this.pads[i].y = Math.max(half, Math.min(this.H - half, this.pads[i].y + dir * sp * dt)); };
-        if (this.mode === 'two') {
+        if (this.mode === 'net') {
+          const me = this.mySide(), other = 1 - me;
+          if (k.w || k.arrowup) move(me, -1); if (k.s || k.arrowdown) move(me, 1);
+          if (this.touch[me] != null) this.pads[me].y += (Math.max(half, Math.min(this.H - half, this.touch[me])) - this.pads[me].y) * Math.min(1, dt * 18);
+          const now = performance.now();
+          if (this.isGuest()) {
+            if (now - this.lastSent > 45) { this.lastSent = now; this.net.send({ t: 'p', y: Math.round(this.pads[me].y) }, true); }
+            const s = this.target; if (!s) return;
+            const b = this.ball;
+            b.x += b.vx * dt; b.y += b.vy * dt;                         // predict between updates
+            b.x += (s.b[0] - b.x) * Math.min(1, dt * 12); b.y += (s.b[1] - b.y) * Math.min(1, dt * 12);
+            b.vx = s.b[2]; b.vy = s.b[3];
+            this.pads[other].y += (s.p[other] - this.pads[other].y) * Math.min(1, dt * 15);
+            this.score = s.sc;
+            if (s.over && this.state !== 'over') { this.state = 'over'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = s.sc[1] > s.sc[0] ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${s.sc[0]} - ${s.sc[1]}`; $('pong-overlay').querySelector('button').classList.add('hidden'); }
+            return;
+          }
+          if (this.remoteY != null) this.pads[other].y += (this.remoteY - this.pads[other].y) * Math.min(1, dt * 15);
+          if (now - this.lastSent > 45) { this.lastSent = now; this.net.send({ t: 's', b: [Math.round(this.ball.x), Math.round(this.ball.y), Math.round(this.ball.vx), Math.round(this.ball.vy)], p: [Math.round(this.pads[0].y), Math.round(this.pads[1].y)], sc: this.score, over: this.state === 'over' }, true); }
+        } else if (this.mode === 'two') {
           if (k.w) move(0, -1); if (k.s) move(0, 1);
           if (k.arrowup) move(1, -1); if (k.arrowdown) move(1, 1);
         } else {
@@ -5007,6 +5118,7 @@
           playTone(scorer === 0 ? 880 : 220, 'sine', 0.15);
           if (this.score[scorer] >= this.toWin) {
             this.state = 'over';
+            if (this.mode === 'net') { this.net.send({ t: 's', b: [this.W / 2, this.H / 2, 0, 0], p: [this.pads[0].y, this.pads[1].y], sc: this.score, over: true }); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = scorer === 0 ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]} · press Play for a rematch`; $('pong-overlay').querySelector('button').classList.remove('hidden'); refreshArcadeBests(); return; }
             $('pong-overlay').classList.remove('hidden');
             $('pong-title').textContent = this.mode === 'cpu' ? (scorer === 0 ? 'You win! 🏆' : 'The CPU wins') : `Player ${scorer + 1} wins! 🏆`;
             $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`;
@@ -5041,7 +5153,7 @@
       Four.reset();
       const pc = $('pong-canvas');
       const tpos = t => { const r = pc.getBoundingClientRect(); return { side: (t.clientX - r.left) < r.width / 2 ? 0 : 1, y: (t.clientY - r.top) / r.height * Pong.H }; };
-      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
+      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; if (Pong.mode === 'net') p.side = Pong.mySide(); Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
       pc.addEventListener('pointermove', e => { const s = pc.dataset['side' + e.pointerId]; if (s == null) return; Pong.touch[s] = tpos(e).y; });
       const up = e => { const s = pc.dataset['side' + e.pointerId]; if (s != null) { Pong.touch[s] = null; delete pc.dataset['side' + e.pointerId]; } };
       pc.addEventListener('pointerup', up); pc.addEventListener('pointercancel', up);
@@ -6866,7 +6978,16 @@
         if (res === false && fxSourceConnected) res = await this.tryTrackOn(audioRaw, src, token);
         if (token !== this.token) return;
         if (res === 'blocked') { this.setState('paused', 'Tap play to start'); return; }
-        if (!res) { this.setState('error', 'This track would not play. Skipping…'); setTimeout(() => { if (this.current === t) this.next(); }, 1500); return; }
+        if (!res && t.source === 'deezer' && !t.triedApple) {
+          // Deezer's audio may be blocked here (or the link expired): try Apple's preview of the same song.
+          t.triedApple = true;
+          this.setState('loading', 'Trying another music server…');
+          const alt = await applePreviewFor(t);
+          if (token !== this.token) return;
+          if (alt) { res = await this.tryTrackOn(audioRaw, alt, token); if (token !== this.token) return; if (res === true) t.preview = alt; }
+          if (res === 'blocked') { this.setState('paused', 'Tap play to start'); return; }
+        }
+        if (!res) { this.setState('error', t.source === 'deezer' || t.source === 'itunes' ? "This song's preview wouldn't load. The music servers may be blocked on this network. Skipping…" : 'This track would not play. Skipping…'); setTimeout(() => { if (this.current === t) this.next(); }, 2200); return; }
         this.setState('playing', '');
         pushHistory({ type: 'track', title: t.title, artist: t.artist, artwork: t.artwork, source: t.source });
         setMediaSession();
@@ -7530,6 +7651,8 @@
     ========================================================= */
     const SONG_ARTISTS = ['Travis Scott', 'Drake', 'Kendrick Lamar', 'Central Cee', 'Taylor Swift', 'The Weeknd', 'Playboi Carti', 'SZA', 'Sabrina Carpenter', 'Billie Eilish', 'Future', 'Dave', 'Lil Baby', 'Juice WRLD', 'Eminem', 'Dua Lipa'];
     let fullSongsOn = store.get('nx_full_songs', '1') === '1';
+    let fullSongsAvailable = false; // the server needs a YouTube Data API key (YT_API_KEY) to find full songs
+    if (serverAvailable) fetchJson('/api/music/caps', 6000).then(j => { fullSongsAvailable = !!(j && j.video); if (typeof libTab !== 'undefined' && libTab === 'songs') renderLib(); }).catch(() => {});
     function setFullSongs(on) {
       fullSongsOn = on; store.set('nx_full_songs', on ? '1' : '0');
       if (!on && Player.current && Player.current.source === 'youtube') Player.stop();
@@ -7547,18 +7670,37 @@
       // No server (downloaded copy) or server error: the iTunes Search API allows browser requests.
       const term = params.q || params.name || 'top hits';
       const attr = params.mode === 'artist' ? '&attribute=artistTerm' : '';
-      const d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=50' + attr + '&term=' + encodeURIComponent(term), 12000);
+      let d;
+      try { d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=50' + attr + '&term=' + encodeURIComponent(term), 12000); }
+      catch (e) {
+        // last resort: ask our own server to look the songs up on Apple
+        if (!serverAvailable) throw e;
+        const j = await fetchJson('/api/music?' + new URLSearchParams({ mode: 'apple', q: term }), 12000);
+        if (j && j.ok) return j;
+        throw e;
+      }
       return { ok: true, tracks: (d.results || []).filter(r => r.previewUrl).map(r => ({
         id: 'it-' + r.trackId, title: r.trackName, artist: r.artistName, album: r.collectionName || '',
         cover: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'), preview: r.previewUrl,
         duration: Math.round((r.trackTimeMillis || 0) / 1000), explicit: r.trackExplicitness === 'explicit'
       })) };
     }
+    async function applePreviewFor(t) {
+      try {
+        const term = (t.artist + ' ' + t.title).replace(/\(.*?\)|\[.*?\]|feat\..*$/gi, '').trim();
+        const d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=5&term=' + encodeURIComponent(term), 8000);
+        const a = t.artist.toLowerCase().split(/,|&| feat/)[0].trim();
+        const hit = (d.results || []).find(r => r.previewUrl && r.artistName.toLowerCase().includes(a)) || (d.results || []).find(r => r.previewUrl);
+        return hit ? hit.previewUrl : null;
+      } catch (e) { return null; }
+    }
     function toSongTrack(s) {
       return { kind: 'track', source: s.id.startsWith('it-') ? 'itunes' : 'deezer', id: s.id, title: s.title + (s.version ? ' ' + s.version : ''), artist: s.artist, album: s.album, artwork: s.cover, preview: s.preview, duration: 30, fullDuration: s.duration, explicit: s.explicit };
     }
+    let songLoadedAt = 0;
     async function loadSongs() {
       const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor === key && Date.now() - songLoadedAt > 40 * 60000) songLoadedFor = '';
       if (songLoadedFor === key || songLoading) return;
       songLoading = true; songError = '';
       $('lib-body').innerHTML = '<div class="empty"><span class="spinner"></span><div style="margin-top:8px">Loading songs…</div></div>';
@@ -7582,6 +7724,7 @@
           tracks = res.tracks; artists = (a && a.artists) || [];
         }
         songResults = (tracks || []).map(toSongTrack);
+        songLoadedAt = Date.now();
         songArtistsFound = artists.slice(0, 6);
         songLoadedFor = key;
       } catch (e) {
@@ -7597,18 +7740,19 @@
         <span class="logo"><img src="${escapeHtml(t.artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
         <span class="grow" style="min-width:0"><span class="nm truncate" style="display:block">${escapeHtml(t.title)}${t.explicit ? ' <span class="exp">E</span>' : ''}</span><span class="sub truncate" style="display:block">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</span></span>
         <span class="side">${active ? `<span class="eq ${Player.state === 'playing' ? '' : 'paused'}"><i></i><i></i><i></i></span>` : `<span class="mono faint" style="font-size:11px">${t.fullDuration ? fmtTime(t.fullDuration) : ''}</span>`}
- ${fullSongsOn ? `<button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button>` : ''}</span></div>`;
+ ${fullSongsOn && fullSongsAvailable ? `<button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button>` : ''}</span></div>`;
     }
     function renderSongs() {
       const body = $('lib-body');
       const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor === key && Date.now() - songLoadedAt > 40 * 60000) songLoadedFor = '';
       if (songLoadedFor !== key) { if (songError && !songLoading) { body.innerHTML = `<div class="empty">Couldn't load songs (${escapeHtml(songError)}).<br><button class="btn sm" style="margin-top:10px" onclick="songError='';renderLib()">Try again</button></div>`; return; } loadSongs(); return; }
       let html = '';
       if (songMode === 'search' && songArtistsFound.length) {
         html += `<div class="group-label">Artists</div><div class="artist-strip">` + songArtistsFound.map((a, i) => `<button class="artist-pill" onclick="openSongArtist(songArtistsFound[${i}].name)"><img src="${escapeHtml(a.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="truncate">${escapeHtml(a.name)}</span></button>`).join('') + `</div>`;
       }
       const label = songMode === 'chart' ? 'Top chart right now' : songMode === 'artist' ? songArtist + ' · top songs' : 'Songs';
-      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>${fullSongsOn ? 'Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.' : 'Tap a song to play a 30-second preview.'}</span></div>`;
+      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>${fullSongsOn && fullSongsAvailable ? 'Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.' : 'Tap a song to play a 30-second preview.'}</span></div>`;
       html += songResults.length ? songResults.map(songRowHtml).join('') : '<div class="empty">No songs found.</div>';
       body.innerHTML = html;
     }
@@ -7655,18 +7799,7 @@
       // Each lookup gets a no-op catch so one that fails early isn't reported as unhandled while we wait.
       attempts.push = function (p) { p.catch(() => {}); return Array.prototype.push.call(this, p); };
       if (serverAvailable) attempts.push(fetchJson('/api/music/video?' + new URLSearchParams({ q }), 9000).then(d => { if (!d || !d.ok || !d.videos?.length) throw new Error('none'); return d.videos; }));
-      try {
-        const inst = await withTimeout(getInstances(), 6000);
-        inst.inv.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`, 8000).then(list => {
-          const v = (list || []).filter(x => x.videoId).map(x => ({ id: x.videoId, title: x.title, author: x.author, seconds: x.lengthSeconds }));
-          if (!v.length) throw new Error('none'); return v;
-        })));
-        inst.piped.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/search?filter=videos&q=${encodeURIComponent(q)}`, 8000).then(d => {
-          const v = ((d && d.items) || []).filter(x => x.url && x.url.includes('v=')).map(x => ({ id: x.url.split('v=')[1].slice(0, 11), title: x.title, author: x.uploaderName, seconds: x.duration }));
-          if (!v.length) throw new Error('none'); return v;
-        })));
-      } catch (e) {}
-      if (!attempts.length) throw new Error('No video search available');
+      if (!attempts.length) throw new Error('Full songs aren’t set up on this site yet');
       const videos = await Promise.any(attempts).catch(() => { throw new Error('Could not find the full song right now'); });
       const ranked = videos.slice(0, 12).map(v => ({ v, s: scoreVideo(v, t) })).sort((a, b) => b.s - a.s);
       const ids = ranked.filter(x => x.s > 0).map(x => x.v.id);
@@ -7773,28 +7906,10 @@
       const t = u.searchParams.get('t') || u.searchParams.get('start');
       if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
       if (id && /^[\w-]{11}$/.test(id)) return { type: 'youtube', id, start, url: 'https://www.youtube.com/watch?v=' + id };
+      if (host === 'vimeo.com' || host === 'player.vimeo.com') { const m = u.pathname.match(/(?:^|\/)(\d{5,12})(?:\/|$)/); if (m) return { type: 'vimeo', id: m[1], url: 'https://vimeo.com/' + m[1] }; }
+      if (host === 'dailymotion.com' || host === 'dai.ly') { const m = u.pathname.match(/(?:\/video\/|^\/)([a-z0-9]{5,12})/i); if (m) return { type: 'dailymotion', id: m[1], url: 'https://www.dailymotion.com/video/' + m[1] }; }
       if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u.pathname + u.search) || /\.m3u8/i.test(u.href)) return { type: 'direct', url: u.href, id: 'd-' + u.href };
       return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
-    }
-
-    const PIPED_FALLBACK = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.r4fo.com', 'https://pipedapi.leptons.xyz'];
-    const INVIDIOUS_FALLBACK = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yewtu.be', 'https://invidious.f5.si', 'https://inv.tux.pizza'];
-    let instanceCache = null;
-    async function getInstances() {
-      if (instanceCache) return instanceCache;
-      const out = { piped: PIPED_FALLBACK.slice(), inv: INVIDIOUS_FALLBACK.slice() };
-      await Promise.allSettled([
-        fetchJson('https://piped-instances.kavin.rocks/', 5000).then(list => {
-          const live = (list || []).filter(i => i.api_url && i.up_to_date !== false).map(i => i.api_url.replace(/\/$/, ''));
-          out.piped = [...new Set(live.concat(PIPED_FALLBACK))].slice(0, 8);
-        }),
-        fetchJson('https://api.invidious.io/instances.json?sort_by=health', 5000).then(list => {
-          const live = (list || []).filter(([, d]) => d && d.api && d.cors && d.type === 'https').map(([, d]) => d.uri.replace(/\/$/, ''));
-          out.inv = [...new Set(live.concat(INVIDIOUS_FALLBACK))].slice(0, 8);
-        })
-      ]);
-      instanceCache = out;
-      return out;
     }
 
     const VideoPlayer = {
@@ -7846,6 +7961,7 @@
         clearInterval(this.ytTimer);
         $('yt-host').classList.add('hidden');
         $('yt-host').innerHTML = '<div id="yt-frame"></div>';
+        $('player').classList.remove('native');
         cancelAnimationFrame(this.ambientRaf);
         this.mode = null;
       },
@@ -7872,90 +7988,39 @@
         });
         if (Player.state === 'playing') { Player.toggle(); showToast('Paused the music so you can watch'); }
         if (item.type === 'direct') { this.playDirect(item.url, token, 'Direct file'); this.saveHistory(item); return; }
+        if (item.type === 'vimeo') { this.saveHistory(item); this.playNative(`https://player.vimeo.com/video/${item.id}?autoplay=1&dnt=1`, 'Vimeo player'); return; }
+        if (item.type === 'dailymotion') { this.saveHistory(item); this.playNative(`https://www.dailymotion.com/embed/video/${item.id}?autoplay=1`, 'Dailymotion player'); return; }
         this.saveHistory(item);
-        if (this.engine !== 'embed') {
-          this.status('Finding a direct stream…', true);
-          const ok = await this.tryDirectYouTube(item, token);
-          if (token !== this.token) return;
-          if (ok) return;
-          if (this.engine === 'direct') {
-            this.status('No direct stream server answered. Switch to Auto or Embedded to watch this one.');
-            $('vcenter').innerHTML = `<div class="h2">Direct stream unavailable</div><div class="muted" style="font-size:13px">Public stream servers are busy or blocked right now.</div><button class="btn primary" style="pointer-events:auto" onclick="VideoPlayer.setEngine('embed')">Use embedded engine</button>`;
-            return;
-          }
-        }
-        this.status('Using the embedded engine with Nexus controls…', true);
+        this.status('Loading YouTube’s player…', true);
         this.playEmbed(item, token);
       },
 
-      async tryDirectYouTube(item, token) {
-        const inst = await getInstances();
-        if (token !== this.token) return false;
-        const tries = [];
-        inst.piped.slice(0, 5).forEach(base => tries.push(async () => {
-          const d = await fetchJson(`${base}/streams/${item.id}`, 7000);
-          if (d.error) throw new Error(d.error);
-          const muxed = (d.videoStreams || []).filter(s => !s.videoOnly && s.url).sort((a, b) => (parseInt(b.quality) || 0) - (parseInt(a.quality) || 0));
-          if (muxed.length) return { url: muxed[0].url, label: 'Piped · ' + (muxed[0].quality || 'mp4'), meta: d };
-          if (d.hls) return { url: d.hls, label: 'Piped · HLS', meta: d };
-          throw new Error('no streams');
-        }));
-        inst.inv.slice(0, 5).forEach(base => tries.push(async () => {
-          const d = await fetchJson(`${base}/api/v1/videos/${item.id}?local=true`, 7000);
-          const f = (d.formatStreams || []).filter(s => s.url).sort((a, b) => (parseInt(b.resolution) || 0) - (parseInt(a.resolution) || 0));
-          if (!f.length) throw new Error('no streams');
-          const url = f[0].url.startsWith('http') ? f[0].url : base + f[0].url;
-          return { url, label: 'Invidious · ' + (f[0].resolution || f[0].qualityLabel || 'mp4'), meta: { title: d.title, uploader: d.author } };
-        }));
-        for (let i = 0; i < tries.length; i++) {
-          if (token !== this.token) return false;
-          this.status(`Finding a direct stream (${i + 1}/${tries.length})…`, true);
-          try {
-            const r = await tries[i]();
-            if (token !== this.token) return false;
-            if (r.meta && r.meta.title && !item.title) { item.title = r.meta.title; item.author = r.meta.uploader || ''; $('vid-title').textContent = item.title; $('vid-author').textContent = item.author; }
-            const ok = await this.playDirect(r.url, token, r.label, item.start);
-            if (ok) return true;
-          } catch (e) { /* next server */ }
-        }
-        return false;
+      nativeYouTubeUrl(item) { return `https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion).
+      playNative(src, label) {
+        if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; this.ytReady = false; }
+        clearInterval(this.ytTimer);
+        this.mode = 'native';
+        $('vid').classList.add('hidden');
+        $('vposter').classList.add('hidden');
+        $('vcenter').classList.add('hidden');
+        $('player').classList.add('native');
+        const host = $('yt-host');
+        host.classList.remove('hidden');
+        host.innerHTML = '';
+        const f = document.createElement('iframe');
+        f.src = src; f.title = label;
+        f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+        f.setAttribute('allowfullscreen', '');
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        host.appendChild(f);
+        $('vengine').textContent = label;
+        this.status('');
       },
-
-      playDirect(url, token, label, start = 0) {
-        return new Promise(async resolve => {
-          const v = $('vid');
-          this.mode = 'direct';
-          $('vid').classList.remove('hidden');
-          let done = false;
-          const finish = ok => { if (done) return; done = true; clearTimeout(timer); v.removeEventListener('loadeddata', onOk); v.removeEventListener('error', onErr); resolve(ok); };
-          const onOk = () => {
-            if (token !== this.token) return finish(false);
-            $('vengine').textContent = label;
-            $('vposter').classList.add('hidden');
-            $('vcenter').classList.add('hidden');
-            this.status('');
-            if (start) v.currentTime = start;
-            v.play().catch(() => this.showBigPlay());
-            this.startAmbient();
-            finish(true);
-          };
-          const onErr = () => { if (this.hls) { try { this.hls.destroy(); } catch (e) {} this.hls = null; } finish(false); };
-          const timer = setTimeout(() => onErr(), 12000);
-          v.addEventListener('loadeddata', onOk); v.addEventListener('error', onErr);
-          v.loop = this.loop;
-          v.volume = $('vvol').value / 100;
-          try {
-            if (/\.m3u8/i.test(url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
-              await loadScriptOnce('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').catch(() => loadScriptOnce('https://unpkg.com/hls.js@1/dist/hls.min.js'));
-              if (!window.Hls || !Hls.isSupported()) return onErr();
-              this.hls = new Hls();
-              this.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) onErr(); });
-              this.hls.loadSource(url); this.hls.attachMedia(v);
-            } else v.src = url;
-          } catch (e) { onErr(); }
-        });
+      useNativePlayer() {
+        if (!this.item || this.item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
+        this.teardown(); this.playNative(this.nativeYouTubeUrl(this.item), 'YouTube’s own player');
       },
-
       async playEmbed(item, token) {
         this.mode = 'embed';
         $('vid').classList.add('hidden');
@@ -7967,12 +8032,18 @@
           }
         } catch (e) {
           if (token !== this.token) return;
-          $('vcenter').innerHTML = `<div class="h2">Couldn't load this video</div><div class="muted" style="font-size:13px">YouTube may be blocked on this network, and no direct stream server answered.</div>`;
-          this.status('');
+          // backup: YouTube's own standard player (its own controls), from its privacy domain
+          this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
+          this.status('Using YouTube’s own player. If it stays black, YouTube is blocked on this network.');
           return;
         }
         if (token !== this.token) return;
         $('yt-host').classList.remove('hidden');
+        setTimeout(() => {
+          if (token !== this.token || this.ytReady || this.mode !== 'embed') return;
+          this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
+          this.status('Switched to YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+        }, 10000);
         this.yt = new YT.Player('yt-frame', {
           videoId: item.id,
           playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, fs: 0, autoplay: 1, start: item.start || 0, origin: location.origin && location.origin !== 'null' ? location.origin : undefined },
@@ -8184,7 +8255,7 @@
       $('click-catcher').addEventListener('click', () => VideoPlayer.toggle());
       $('click-catcher').addEventListener('dblclick', () => VideoPlayer.fullscreen());
       $('video-url').addEventListener('paste', () => setTimeout(() => { if (parseVideoUrl($('video-url').value)?.type === 'youtube') VideoPlayer.loadFromInput(); }, 30));
-      VideoPlayer.setEngine(store.get('nx_vengine', 'auto'));
+      VideoPlayer.setEngine('embed');
       renderVideoLists();
     }
 
@@ -9315,6 +9386,91 @@
     }
 
     /* =========================================================
+       8i. ONLINE PLAY: rooms for Pong and Four in a Row, and who's online
+    ========================================================= */
+    class NetRoom {
+      constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.es = null; this.room = null; this.queue = null; this.sending = false; }
+      name() { const a = Auth.get(); const lan = store.get('gm_lan_name', ''); return (a && a.name) || (lan && lan !== 'Player' ? lan : 'Guest ' + Auth.device().slice(0, 4).toUpperCase()); }
+      async post(path, body) {
+        const r = await fetch('/api/play/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Connection problem');
+        return j;
+      }
+      async create() { const j = await this.post('create', { game: this.game, name: this.name() }); this.attach(j); }
+      async join(code) { const j = await this.post('join', { game: this.game, code, name: this.name() }); this.attach(j); }
+      attach(j) {
+        this.code = j.code; this.token = j.token; this.seat = j.seat; this.room = j.room;
+        if (this.es) this.es.close();
+        this.es = new EventSource(`/api/play/events?code=${this.code}&token=${this.token}`);
+        this.es.addEventListener('room', e => { this.room = JSON.parse(e.data); this.h.room && this.h.room(this.room); });
+        this.es.addEventListener('msg', e => { const m = JSON.parse(e.data); this.h.msg && this.h.msg(m.data); });
+        this.h.room && this.h.room(this.room);
+      }
+      // send, dropping stale updates if the last one hasn't gone yet (keeps fast games smooth)
+      send(data, latestOnly) {
+        if (!this.code) return;
+        if (latestOnly && this.sending) { this.queue = data; return; }
+        this.sending = true;
+        fetch('/api/play/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: this.code, token: this.token, data }) })
+          .catch(() => {}).finally(() => { this.sending = false; if (this.queue) { const q = this.queue; this.queue = null; this.send(q, true); } });
+      }
+      connected() { return !!(this.room && this.room.players.length === 2 && this.room.players.every(p => p.connected)); }
+      opponent() { return this.room && this.room.players.find(p => p.seat !== this.seat); }
+      async leave() { if (this.code) { try { await this.post('leave', { code: this.code, token: this.token }); } catch (e) {} } if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
+    }
+    function netPanelHtml(prefix) {
+      return `<div class="net-panel" id="${prefix}-net">
+        <div class="row wrap" id="${prefix}-net-lobby"><button class="btn primary" onclick="${prefix === 'four' ? 'Four' : 'Pong'}.netCreate()">${icon('plus')}Create room</button><span class="muted" style="font-size:12px">or</span><input id="${prefix}-net-code" class="field mono" maxlength="5" placeholder="CODE" style="width:110px;text-transform:uppercase;letter-spacing:.25em;text-align:center"><button class="btn" onclick="${prefix === 'four' ? 'Four' : 'Pong'}.netJoin()">Join</button></div>
+        <div class="row wrap hidden" id="${prefix}-net-room"><span class="badge accent">Room <b class="mono" id="${prefix}-net-codeshow"></b></span><span id="${prefix}-net-status" class="muted" style="font-size:12.5px"></span><button class="btn ghost sm" onclick="${prefix === 'four' ? 'Four' : 'Pong'}.netLeave()">Leave</button></div>
+        <div id="${prefix}-net-msg" style="font-size:12.5px;color:var(--bad)"></div></div>`;
+    }
+    function netShowRoom(prefix, net) {
+      const inRoom = !!net.code;
+      $(prefix + '-net-lobby').classList.toggle('hidden', inRoom);
+      $(prefix + '-net-room').classList.toggle('hidden', !inRoom);
+      if (!inRoom) return;
+      $(prefix + '-net-codeshow').textContent = net.code;
+      const op = net.opponent();
+      $(prefix + '-net-status').innerHTML = !op ? 'Waiting for your friend to join… send them the code' : op.connected ? `Playing <b>${escapeHtml(op.name)}</b>` : `${escapeHtml(op.name)} lost connection…`;
+    }
+
+    /* ---------- who's online ---------- */
+    function onlineDoing() {
+      if (currentTab === 'arcade') return 'Playing ' + (ARCADE_NAMES[currentArcadeGame] || 'the arcade');
+      if (currentTab === 'world') return worldMode === 'flags' ? 'Playing the Flag game' : 'Playing the World quiz';
+      if (currentTab === 'games' && Games.current) return 'Playing ' + Games.current.title.slice(0, 22);
+      return ({ home: 'On the home page', chess: 'Playing chess', radar: 'Playing Off the Radar', music: 'Listening to music', video: 'Watching a video', sounds: 'On the soundboard', profile: 'Checking their profile', games: 'Browsing games' })[currentTab] || 'Browsing';
+    }
+    async function pingOnline() {
+      if (!serverAvailable || document.hidden) return;
+      const a = Auth.get();
+      const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
+      try {
+        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing() }) });
+        const j = await r.json(); if (j && j.ok) $('online-count').textContent = j.count;
+      } catch (e) {}
+    }
+    async function toggleOnline() {
+      const pop = $('online-pop');
+      if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
+      pop.classList.remove('hidden');
+      pop.innerHTML = '<div class="empty"><span class="spinner"></span></div>';
+      try {
+        const j = await fetchJson('/api/online', 6000);
+        $('online-count').textContent = j.count;
+        pop.innerHTML = `<div class="eyebrow" style="padding:4px 6px 8px">${j.count} online now</div>` + j.people.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted">${escapeHtml(p.doing || '')}</span></div>`).join('');
+      } catch (e) { pop.innerHTML = '<div class="empty">Couldn’t load who’s online.</div>'; }
+    }
+    function initNet() {
+      if (!serverAvailable) { $('online-btn').classList.add('hidden'); return; }
+      pingOnline(); setInterval(pingOnline, 30000);
+      document.addEventListener('click', e => { if (!e.target.closest('#online-btn') && !e.target.closest('#online-pop')) $('online-pop').classList.add('hidden'); });
+      $('four-net-slot').innerHTML = netPanelHtml('four');
+      $('pong-net-slot').innerHTML = netPanelHtml('pong');
+    }
+
+    /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
@@ -9387,6 +9543,7 @@
       initMiniGames();
       initProfile();
       initExtras();
+      initNet();
       applySeason();
       registerServiceWorker();
       initVideo();

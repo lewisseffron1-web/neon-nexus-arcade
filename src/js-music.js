@@ -368,7 +368,16 @@
         if (res === false && fxSourceConnected) res = await this.tryTrackOn(audioRaw, src, token);
         if (token !== this.token) return;
         if (res === 'blocked') { this.setState('paused', 'Tap play to start'); return; }
-        if (!res) { this.setState('error', 'This track would not play. Skipping…'); setTimeout(() => { if (this.current === t) this.next(); }, 1500); return; }
+        if (!res && t.source === 'deezer' && !t.triedApple) {
+          // Deezer's audio may be blocked here (or the link expired): try Apple's preview of the same song.
+          t.triedApple = true;
+          this.setState('loading', 'Trying another music server…');
+          const alt = await applePreviewFor(t);
+          if (token !== this.token) return;
+          if (alt) { res = await this.tryTrackOn(audioRaw, alt, token); if (token !== this.token) return; if (res === true) t.preview = alt; }
+          if (res === 'blocked') { this.setState('paused', 'Tap play to start'); return; }
+        }
+        if (!res) { this.setState('error', t.source === 'deezer' || t.source === 'itunes' ? "This song's preview wouldn't load. The music servers may be blocked on this network. Skipping…" : 'This track would not play. Skipping…'); setTimeout(() => { if (this.current === t) this.next(); }, 2200); return; }
         this.setState('playing', '');
         pushHistory({ type: 'track', title: t.title, artist: t.artist, artwork: t.artwork, source: t.source });
         setMediaSession();

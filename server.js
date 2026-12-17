@@ -731,13 +731,15 @@ async function handleMusic(req, res, url) {
   else if (mode === 'search' && q) api = 'https://api.deezer.com/search?limit=50&q=' + encodeURIComponent(q);
   else if (mode === 'artist' && id) api = 'https://api.deezer.com/artist/' + id + '/top?limit=50';
   else if (mode === 'artists' && q) api = 'https://api.deezer.com/search/artist?limit=8&q=' + encodeURIComponent(q);
+  else if (mode === 'apple') api = 'https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(q || 'top hits');
   else return json(res, 400, { ok: false, error: 'Bad request' });
   const hit = musicCache.get(api);
   if (hit && Date.now() - hit.at < MUSIC_TTL_MS) return json(res, 200, hit.data);
   try {
     const d = await fetchJsonFrom(api);
     let data;
-    if (mode === 'artists') data = { ok: true, artists: (d.data || []).map(a => ({ id: a.id, name: a.name, picture: a.picture_xl || a.picture_big || a.picture_medium || '', fans: a.nb_fan || 0 })) };
+    if (mode === 'apple') data = { ok: true, tracks: (d.results || []).filter(r => r.previewUrl).map(r => ({ id: 'it-' + r.trackId, title: r.trackName, version: '', artist: r.artistName, album: r.collectionName || '', cover: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'), preview: r.previewUrl, duration: Math.round((r.trackTimeMillis || 0) / 1000), explicit: r.trackExplicitness === 'explicit' })) };
+    else if (mode === 'artists') data = { ok: true, artists: (d.data || []).map(a => ({ id: a.id, name: a.name, picture: a.picture_xl || a.picture_big || a.picture_medium || '', fans: a.nb_fan || 0 })) };
     else data = { ok: true, tracks: (d.data || []).map(slimDeezerTrack).filter(Boolean) };
     if (musicCache.size > 500) musicCache.clear();
     musicCache.set(api, { at: Date.now(), data });
@@ -851,6 +853,7 @@ async function handleMusicVideo(req, res, url) {
 
 const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
 const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
+const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -864,6 +867,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/radio/nowplaying') return await handleNowPlaying(req, res, url);
     if (req.method === 'GET' && pathname === '/api/music') return await handleMusic(req, res, url);
     if (req.method === 'GET' && pathname === '/api/music/video') return await handleMusicVideo(req, res, url);
+    if (req.method === 'GET' && pathname === '/api/music/caps') return json(res, 200, { ok: true, video: !!process.env.YT_API_KEY });
     if (req.method === 'GET' && pathname === '/api/games') return await handleGames(req, res, url);
     if (req.method === 'GET' && (pathname === '/sw.js' || pathname === '/manifest.webmanifest' || /^\/icons\/[a-z0-9-]+\.png$/.test(pathname))) {
       const file = path.join(__dirname, pathname === '/sw.js' ? 'sw.js' : pathname === '/manifest.webmanifest' ? 'manifest.webmanifest' : path.join('icons', path.basename(pathname)));
@@ -885,6 +889,7 @@ const server = http.createServer(async (req, res) => {
 
     if (await social(req, res, url, pathname)) return;
     if (await duel(req, res, url, pathname)) return;
+    if (await play(req, res, url, pathname)) return;
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
     }

@@ -95,6 +95,7 @@
         <p class="page-sub" id="page-sub">Your arcade, radio and cinema in one place</p>
       </div>
       <div class="top-actions">
+        <div class="online-wrap"><button class="btn sm" id="online-btn" onclick="toggleOnline()" title="Who's online"><span class="online-dot"></span><b id="online-count">1</b><span class="hide-xs">&nbsp;online</span></button><div class="online-pop hidden" id="online-pop"></div></div>
         <span class="badge hide-sm mono" id="top-clock">--:--</span>
         <button class="btn icon" onclick="openSettings()" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
         <button class="btn hide-sm" onclick="downloadStandaloneApp()" title="Download this app as a single .html file"><svg class="ico"><use href="#i-download"/></svg>Download</button>
@@ -398,11 +399,12 @@
           <div class="row between wrap">
             <div><div class="h2">Four in a Row</div><div class="muted" style="font-size:12.5px">Drop discs and get four in a line: across, down or diagonal.</div></div>
             <div class="row wrap">
-              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">2 players</button></div>
+              <div class="seg" id="four-seg"><button data-m="bot" class="active" onclick="Four.setMode('bot')">vs Bot</button><button data-m="two" onclick="Four.setMode('two')">Same screen</button><button data-m="net" onclick="Four.setMode('net')">🌐 Online</button></div>
               <select id="four-level" class="field" style="width:auto;height:38px" onchange="Four.level=+this.value;Four.reset()"><option value="0">Easy</option><option value="1">Medium</option><option value="2" selected>Hard</option><option value="3">Expert</option></select>
               <button class="btn" onclick="Four.reset()"><svg class="ico"><use href="#i-refresh"/></svg>New game</button>
             </div>
           </div>
+          <div id="four-net-slot" class="hidden"></div>
           <div class="row between wrap"><div class="four-status" id="four-status"></div><div class="muted mono" id="four-score" style="font-size:12px"></div></div>
           <div class="four-board" id="four-board"></div>
         </div>
@@ -410,8 +412,9 @@
         <div id="arcade-pong" class="arcade-panel panel pad stack hidden">
           <div class="row between wrap">
             <div><div class="h2">Pong</div><div class="muted" style="font-size:12.5px">Space starts and pauses. Play the CPU or a friend on the same screen.</div></div>
-            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">2 players</button></div>
+            <div class="seg" id="pong-seg"><button data-m="cpu" class="active" onclick="Pong.setMode('cpu')">vs CPU</button><button data-m="two" onclick="Pong.setMode('two')">Same screen</button><button data-m="net" onclick="Pong.setMode('net')">🌐 Online</button></div>
           </div>
+          <div id="pong-net-slot" class="hidden"></div>
           <div class="arena pong-wrap">
             <canvas id="pong-canvas"></canvas>
             <div id="pong-overlay" class="arena-overlay"><div class="h2" id="pong-title">Pong</div><div class="muted" id="pong-sub" style="max-width:360px"></div><button class="btn primary lg" onclick="Pong.start()">Play</button></div>
@@ -680,16 +683,13 @@
           <div class="stack" style="gap:18px">
             <div class="panel pad-sm url-card">
               <form class="url-bar" onsubmit="event.preventDefault(); VideoPlayer.loadFromInput()">
-                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube link, youtu.be link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
+                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube, Vimeo or Dailymotion link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
                 <button class="btn primary" type="submit"><svg class="ico"><use href="#i-play"/></svg>Play</button>
                 <button class="btn icon" type="button" onclick="VideoPlayer.queueFromInput()" title="Add to queue"><svg class="ico"><use href="#i-plus"/></svg></button>
               </form>
               <div class="row between wrap" style="margin-top:10px;gap:8px">
-                <div class="seg" id="engine-seg">
-                  <button data-engine="auto" class="active" onclick="VideoPlayer.setEngine('auto')">Auto</button>
-                  <button data-engine="direct" onclick="VideoPlayer.setEngine('direct')" title="Stream the raw video file through a privacy front-end">Direct stream</button>
-                  <button data-engine="embed" onclick="VideoPlayer.setEngine('embed')" title="Use YouTube's player engine behind our controls">Embedded</button>
-                </div>
+                <div class="seg hidden" id="engine-seg"><button data-engine="embed" class="active">YouTube player</button></div>
+                <button class="btn sm" onclick="VideoPlayer.useNativePlayer()" title="Play in YouTube's standard player instead of ours">YouTube's own player</button>
                 <button class="btn sm ghost" onclick="pasteVideoUrl()"><svg class="ico sm"><use href="#i-copy"/></svg>Paste from clipboard</button>
               </div>
             </div>
