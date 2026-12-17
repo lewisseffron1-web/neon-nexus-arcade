@@ -1016,6 +1016,30 @@
     .player.native .vctrl, .player.native .click-catcher, .player.native .poster { display: none !important; }
     .player.native .yt-host { pointer-events: auto; z-index: 5; }
     .player.native .yt-host iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: auto; }
+    /* admin */
+    .link-btn { color: var(--muted); text-decoration: underline; font-size: 12px; }
+    .link-btn:hover { color: var(--text); }
+    .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .admin-table { display: flex; flex-direction: column; gap: 4px; }
+    .at-row { display: grid; grid-template-columns: 1.1fr 1.4fr .9fr .9fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); font-size: 12.5px; }
+    .at-row.head { background: none; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 700; }
+    .at-row.rooms { grid-template-columns: 1fr 1.4fr 1.2fr auto; }
+    .at-row.bans { grid-template-columns: 1fr 1.2fr 1fr auto; }
+    .at-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .admin-chart { display: flex; gap: 8px; align-items: flex-end; height: 150px; padding-top: 18px; }
+    .ac-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .ac-bar { width: 100%; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); position: relative; min-height: 3px; }
+    .ac-bar span { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+    .ac-col small { font-size: 11px; color: var(--muted); }
+    .admin-recent { display: flex; flex-wrap: wrap; gap: 6px; }
+    .admin-user { padding: 12px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
+    .admin-log { max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .announce-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 10px 12px 10px 16px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1a0f00; font-weight: 700; font-size: 13.5px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.7); }
+    .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.15); flex: none; }
+    .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(5,7,15,.96); backdrop-filter: blur(8px); }
+    .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
+    .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgba(15,20,40,.92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
+    @media (max-width: 860px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } .at-row, .at-row.rooms, .at-row.bans { grid-template-columns: 1fr 1fr; } .watched-badge { bottom: 84px; } }
   </style>
 
 </head>
@@ -1103,6 +1127,7 @@
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
     <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
+    <button class="rail-btn admin-only hidden" data-tab="admin" onclick="switchMainTab('admin')"><span style="font-size:20px;line-height:1">🛡️</span>Admin</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
     <div class="rail-spacer"></div>
     <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
@@ -1710,7 +1735,7 @@
               </form>
               <div class="row between wrap" style="margin-top:10px;gap:8px">
                 <div class="seg hidden" id="engine-seg"><button data-engine="embed" class="active">YouTube player</button></div>
-                <button class="btn sm" onclick="VideoPlayer.useNativePlayer()" title="Play in YouTube's standard player instead of ours">YouTube's own player</button>
+                <button class="btn sm" onclick="VideoPlayer.tryAnotherWay()" title="Cycle through every way of playing this video">🔁 Not loading? Try another way</button>
                 <button class="btn sm ghost" onclick="pasteVideoUrl()"><svg class="ico sm"><use href="#i-copy"/></svg>Paste from clipboard</button>
               </div>
             </div>
@@ -1790,6 +1815,9 @@
           </div>
         </div>
       </section>
+
+      <!-- =================== ADMIN =================== -->
+      <section id="section-admin" class="view hidden"><div id="admin-body" class="stack"></div></section>
 
       <!-- =================== SOUNDBOARD =================== -->
       <section id="section-sounds" class="view hidden">
@@ -1878,9 +1906,10 @@
       <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="startPanicMove()"><svg class="ico sm"><use href="#i-arrow"/></svg>Move the button</button><button class="btn sm ghost" onclick="panic={...PANIC_DEFAULTS};savePanic();applyPanicButton();syncPanicSettings()">Reset</button></div>
     </div>
     <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
+    <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
     <div class="row between" style="margin-top:14px">
-      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b></span>
+      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b> · <button class="link-btn" onclick="openAdminLogin()">Admin</button></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
     </div>
   </div>
@@ -1922,6 +1951,27 @@
     </div>
   </div>
 </div>
+<div id="admin-login-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-card" style="width:min(100%,380px)">
+    <div class="row between" style="margin-bottom:10px"><div class="h2">🛡️ Admin sign-in</div><button class="btn icon" onclick="$('admin-login-modal').classList.add('hidden')" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <form class="stack-sm" id="admin-login-form" autocomplete="off">
+      <input id="admin-user" class="field" placeholder="Username" autocomplete="username" value="admin">
+      <input id="admin-pass" class="field" type="password" placeholder="Admin password" autocomplete="current-password">
+      <button class="btn primary" type="submit">Sign in</button>
+      <div id="admin-login-msg" style="font-size:12.5px;color:var(--bad)"></div>
+    </form>
+  </div>
+</div>
+<div id="spec-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSpec()">
+  <div class="modal-card" style="width:min(100%,640px)">
+    <div class="row between" style="margin-bottom:10px"><div class="h2" id="spec-title">Watching</div><button class="btn icon" onclick="closeSpec()" aria-label="Stop watching"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="spec-body" class="stack"></div>
+    <div class="muted" id="spec-status" style="font-size:12px;text-align:center;margin-top:10px"></div>
+  </div>
+</div>
+<div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
+<div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
+<div id="watched-badge" class="watched-badge hidden" title="The site admin is watching this online game">👁 An admin is watching this game</div>
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 <button id="panic-btn" class="panic-btn" aria-label="Panic button" title="Panic"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
 <div id="panic-move-bar" class="panic-move-bar hidden"><span>Drag the panic button anywhere on the screen</span><button class="btn primary sm" onclick="finishPanicMove()">Done</button></div>
@@ -2097,6 +2147,7 @@
       games:  ['Games', 'Thousands of games that play right here'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
+      admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
       video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
@@ -2124,6 +2175,7 @@
       if (tab === 'games') onGamesTab();
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
+      if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
@@ -3965,6 +4017,7 @@
       if (black) { black.value = players.b || 'Waiting for opponent'; black.readOnly = !!lanSession; }
     }
     function updateLanRoomSummary(view = {}) {
+      if (typeof setWatched === 'function') setWatched('chess', !!(lanSession && view.watching > 0));
       const summary = $('lan-room-summary'), leaveButton = $('lan-leave-button');
       if (!lanSession) {
         if (summary) summary.textContent = 'No room connected.';
@@ -4064,6 +4117,7 @@
       lanEventSource.onerror = () => { if (lanSession) setLanBadge('Reconnecting…', 'warn'); };
       lanEventSource.addEventListener('snapshot', e => { try { applyLanSnapshot(JSON.parse(e.data)); } catch (err) { showToast('Could not read the room state.'); } });
       lanEventSource.addEventListener('presence', e => { try { updateLanRoomSummary(JSON.parse(e.data)); } catch (err) {} });
+      lanEventSource.addEventListener('closed', () => { showToast('An admin closed this room.'); endLanSession(true, true); });
       lanEventSource.addEventListener('move', e => {
         try {
           const data = JSON.parse(e.data);
@@ -7926,6 +7980,7 @@
       },
       status(msg, spinner) { $('vstatus').innerHTML = msg ? (spinner ? '<span class="spinner" style="width:14px;height:14px"></span>' : '') + escapeHtml(msg) : ''; },
       loadFromInput() {
+        this.ytMethod = 0;
         const raw = $('video-url').value;
         const item = parseVideoUrl(raw);
         if (!item) { showToast('That does not look like a video link'); $('video-url').classList.add('shake'); setTimeout(() => $('video-url').classList.remove('shake'), 400); return; }
@@ -7995,7 +8050,20 @@
         this.playEmbed(item, token);
       },
 
-      nativeYouTubeUrl(item) { return `https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      nativeYouTubeUrl(item, plainDomain) { return `https://www.${plainDomain ? 'youtube' : 'youtube-nocookie'}.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      // Every way this site can show a YouTube video, tried in order by "Try another way".
+      ytMethod: 0,
+      tryAnotherWay() {
+        const item = this.item;
+        if (!item || item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
+        this.ytMethod = (this.ytMethod + 1) % 4;
+        const m = this.ytMethod;
+        if (m === 0) { showToast('Method 1 of 4: Nexus player'); this.load(item); return; }
+        if (m === 3) { showToast('Method 4 of 4: opening on YouTube'); window.open('https://www.youtube.com/watch?v=' + item.id + (item.start ? '&t=' + item.start : ''), '_blank', 'noopener'); return; }
+        this.teardown();
+        this.playNative(this.nativeYouTubeUrl(item, m === 2), m === 2 ? 'YouTube player (standard)' : 'YouTube player (privacy)');
+        showToast(`Method ${m + 1} of 4: ${m === 2 ? 'YouTube’s standard player' : 'YouTube’s privacy player'}`);
+      },
       // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion).
       playNative(src, label) {
         if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; this.ytReady = false; }
@@ -8017,10 +8085,7 @@
         $('vengine').textContent = label;
         this.status('');
       },
-      useNativePlayer() {
-        if (!this.item || this.item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
-        this.teardown(); this.playNative(this.nativeYouTubeUrl(this.item), 'YouTube’s own player');
-      },
+      useNativePlayer() { this.tryAnotherWay(); },
       async playEmbed(item, token) {
         this.mode = 'embed';
         $('vid').classList.add('hidden');
@@ -8033,16 +8098,18 @@
         } catch (e) {
           if (token !== this.token) return;
           // backup: YouTube's own standard player (its own controls), from its privacy domain
+          this.ytMethod = 1;
           this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
-          this.status('Using YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+          this.status('Using YouTube’s own player. Not loading? Press “Try another way”.');
           return;
         }
         if (token !== this.token) return;
         $('yt-host').classList.remove('hidden');
         setTimeout(() => {
           if (token !== this.token || this.ytReady || this.mode !== 'embed') return;
+          this.ytMethod = 1;
           this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
-          this.status('Switched to YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+          this.status('Switched to YouTube’s own player. Not loading? Press “Try another way”.');
         }, 10000);
         this.yt = new YT.Player('yt-frame', {
           videoId: item.id,
@@ -9166,9 +9233,11 @@
       connect() {
         if (this.es) this.es.close();
         this.es = new EventSource(`/api/duel/events?code=${this.code}&token=${this.token}`);
-        this.es.addEventListener('state', e => { const v = JSON.parse(e.data); const newRound = v.round !== this.round; this.view = v; if (newRound && v.state === 'countdown') this.prepare(); this.render(); });
+        this.es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.leave(); });
+        this.es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); const newRound = v.round !== this.round; this.view = v; if (newRound && v.state === 'countdown') this.prepare(); this.render(); });
       },
       async leave() {
+        setWatched('duel', false);
         try { await this.post('leave', {}); } catch (e) {}
         if (this.es) this.es.close(); this.es = null;
         clearInterval(this.timer); clearInterval(this.cdTimer);
@@ -9403,7 +9472,8 @@
         this.code = j.code; this.token = j.token; this.seat = j.seat; this.room = j.room;
         if (this.es) this.es.close();
         this.es = new EventSource(`/api/play/events?code=${this.code}&token=${this.token}`);
-        this.es.addEventListener('room', e => { this.room = JSON.parse(e.data); this.h.room && this.h.room(this.room); });
+        this.es.addEventListener('room', e => { this.room = JSON.parse(e.data); setWatched('play-' + this.game, this.room.watching > 0); this.h.room && this.h.room(this.room); });
+        this.es.addEventListener('closed', () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room && this.h.room(null)); });
         this.es.addEventListener('msg', e => { const m = JSON.parse(e.data); this.h.msg && this.h.msg(m.data); });
         this.h.room && this.h.room(this.room);
       }
@@ -9417,7 +9487,7 @@
       }
       connected() { return !!(this.room && this.room.players.length === 2 && this.room.players.every(p => p.connected)); }
       opponent() { return this.room && this.room.players.find(p => p.seat !== this.seat); }
-      async leave() { if (this.code) { try { await this.post('leave', { code: this.code, token: this.token }); } catch (e) {} } if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
+      async leave() { setWatched('play-' + this.game, false); if (this.code) { try { await this.post('leave', { code: this.code, token: this.token }); } catch (e) {} } if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
     }
     function netPanelHtml(prefix) {
       return `<div class="net-panel" id="${prefix}-net">
@@ -9447,8 +9517,8 @@
       const a = Auth.get();
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
-        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing() }) });
-        const j = await r.json(); if (j && j.ok) $('online-count').textContent = j.count;
+        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
+        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); }
       } catch (e) {}
     }
     async function toggleOnline() {
@@ -9468,6 +9538,226 @@
       document.addEventListener('click', e => { if (!e.target.closest('#online-btn') && !e.target.closest('#online-pop')) $('online-pop').classList.add('hidden'); });
       $('four-net-slot').innerHTML = netPanelHtml('four');
       $('pong-net-slot').innerHTML = netPanelHtml('pong');
+    }
+
+    /* =========================================================
+       8j. ADMIN: owner dashboard, spectating, moderation. Plus the site-wide banner,
+       maintenance screen and the "being watched" badge everyone sees.
+    ========================================================= */
+    const AdminAuth = {
+      get() { try { const a = JSON.parse(sessionStorage.getItem('nx_admin') || 'null'); return a && a.exp > Date.now() ? a.token : null; } catch (e) { return null; } },
+      set(token) { try { token ? sessionStorage.setItem('nx_admin', JSON.stringify({ token, exp: Date.now() + 12 * 3600 * 1000 })) : sessionStorage.removeItem('nx_admin'); } catch (e) {} applyAdminUi(); }
+    };
+    async function adminApi(path, body) {
+      const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': AdminAuth.get() || '' }, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => null);
+      if (r.status === 401 && path !== 'login') { AdminAuth.set(null); throw new Error('Admin session ended. Sign in again.'); }
+      if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Error ' + r.status);
+      return j;
+    }
+    function applyAdminUi() {
+      const on = !!AdminAuth.get();
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !on));
+      if (!on && currentTab === 'admin') switchMainTab('home');
+    }
+    function openAdminLogin() {
+      if (!serverAvailable) { showToast('Admin only works on the online site.'); return; }
+      if (AdminAuth.get()) { closeSettings(); switchMainTab('admin'); return; }
+      closeSettings();
+      $('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => $('admin-user').focus(), 30);
+    }
+    async function doAdminLogin() {
+      const msg = $('admin-login-msg'); msg.textContent = '';
+      try {
+        const j = await adminApi('login', { username: $('admin-user').value, password: $('admin-pass').value });
+        AdminAuth.set(j.token); $('admin-pass').value = '';
+        $('admin-login-modal').classList.add('hidden');
+        switchMainTab('admin'); showToast('Signed in as admin 🛡️');
+      } catch (e) { msg.textContent = e.message; }
+    }
+    async function adminSignOut() { try { await adminApi('logout', {}); } catch (e) {} AdminAuth.set(null); showToast('Signed out of admin'); }
+
+    /* ---------- dashboard ---------- */
+    let adminTimer = null, adminData = null;
+    function onAdminTab() { loadAdmin(); clearInterval(adminTimer); adminTimer = setInterval(() => { if (currentTab === 'admin' && !document.hidden) loadAdmin(true); else clearInterval(adminTimer); }, 10000); }
+    const ago = t => t ? timeAgo(t) + (timeAgo(t) === 'now' ? '' : ' ago') : '—';
+    async function loadAdmin(quiet) {
+      try { adminData = await adminApi('overview'); }
+      catch (e) { if (!quiet) $('admin-body').innerHTML = `<div class="panel pad empty">${escapeHtml(e.message)}</div>`; return; }
+      const d = adminData, s = d.server;
+      const up = Math.floor(s.uptime / 1000);
+      const maxV = Math.max(1, ...d.stats.map(x => x.visitors));
+      $('admin-body').innerHTML = `
+        <div class="admin-grid">
+          <div class="panel pad stack">
+            <div class="row between"><div class="h2">🛡️ Server</div><button class="btn ghost sm" onclick="adminSignOut()">Sign out of admin</button></div>
+            <div class="grid-2">
+              <div class="stat"><div class="k">Online now</div><div class="v">${d.people.length}</div></div>
+              <div class="stat"><div class="k">Accounts</div><div class="v">${d.accounts}</div></div>
+              <div class="stat"><div class="k">Live games</div><div class="v">${d.rooms.length}</div></div>
+              <div class="stat"><div class="k">Up for</div><div class="v" style="font-size:17px">${fmtDuration(up)}</div></div>
+            </div>
+            <div class="muted" style="font-size:12px">Storage: <b>${s.storage === 'redis' ? 'Upstash (permanent)' : 'file (wiped on redeploy)'}</b> · memory ${s.memoryMb} MB · Node ${escapeHtml(s.node)} · full songs ${s.ytKey ? 'on' : 'off (no YT_API_KEY)'}</div>
+            <div class="row wrap">
+              <button class="btn" onclick="adminRedeploy()" ${s.deployHook ? '' : 'title="Add RENDER_DEPLOY_HOOK in Render first"'}>🚀 Redeploy</button>
+              <button class="btn" onclick="adminRestart()">🔄 Restart server</button>
+              <button class="btn ${d.status.maintenance ? 'primary' : ''}" onclick="adminMaintenance(${!d.status.maintenance})">🚧 Maintenance ${d.status.maintenance ? 'ON (turn off)' : 'off'}</button>
+            </div>
+            <div class="eyebrow" style="margin-top:6px">Announcement banner</div>
+            <div class="row wrap"><input id="admin-announce" class="field" maxlength="200" placeholder="Message shown at the top for everyone" value="${escapeHtml(d.status.announceUntil > Date.now() ? d.status.announce : '')}" style="flex:1;min-width:200px">
+              <select id="admin-announce-min" class="field" style="width:auto"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option></select>
+              <button class="btn primary" onclick="adminAnnounce()">Send</button><button class="btn ghost" onclick="$('admin-announce').value='';adminAnnounce()">Clear</button></div>
+          </div>
+          <div class="panel pad stack">
+            <div class="h2">📈 Last 7 days</div>
+            <div class="admin-chart">${d.stats.map(x => `<div class="ac-col" title="${x.day}: ${x.visitors} visitors, ${x.signups} sign-ups, ${x.games} online games"><div class="ac-bar" style="height:${Math.max(3, x.visitors / maxV * 100)}%"><span>${x.visitors}</span></div><small>${new Date(x.day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</small></div>`).join('')}</div>
+            <div class="muted" style="font-size:12px">Bars are visitors per day. Today: ${d.stats[6].signups} sign-ups · ${d.stats[6].games} online games.</div>
+          </div>
+        </div>
+        <div class="panel pad stack">
+          <div class="h2">🟢 Online now <span class="muted" style="font-size:13px">(${d.people.length})</span></div>
+          <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
+        </div>
+        <div class="panel pad stack">
+          <div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>
+          <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button><button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
+        </div>
+        <div class="admin-grid">
+          <div class="panel pad stack">
+            <div class="h2">👤 Accounts <span class="muted" style="font-size:13px">(${d.accounts})</span></div>
+            <form class="row" onsubmit="event.preventDefault(); adminLookup($('admin-find').value)"><input id="admin-find" class="field" placeholder="Find an account by username" style="flex:1"><button class="btn">Find</button></form>
+            <div id="admin-user-card"></div>
+            <div class="eyebrow">Newest</div>
+            <div class="admin-recent">${d.recent.map((u, i) => `<button class="chip" onclick="adminLookup(adminData.recent[${i}].name)">${escapeHtml(u.name)} <span class="muted">· ${ago(u.at)}</span></button>`).join('') || '<span class="muted">No accounts yet.</span>'}</div>
+          </div>
+          <div class="panel pad stack">
+            <div class="h2">⛔ Bans <span class="muted" style="font-size:13px">(${d.bans.length})</span></div>
+            <div class="row wrap"><input id="admin-ban-value" class="field" placeholder="Username or NET-XXXXXX" style="flex:1;min-width:160px"><button class="btn" onclick="const v=$('admin-ban-value').value.trim(); adminBanPrompt(/^NET-/i.test(v) ? 'net' : 'user', v)">Ban</button></div>
+            <div class="admin-table">${d.bans.length ? d.bans.map((b, i) => `<div class="at-row bans"><span><b class="mono">${escapeHtml(b.value)}</b> <span class="muted">${b.kind === 'net' ? 'network' : 'account'}</span></span><span class="muted">${escapeHtml(b.reason || 'No reason given')}</span><span class="muted">${b.until ? 'until ' + new Date(b.until).toLocaleString() : 'permanent'}</span><span style="text-align:right"><button class="btn sm" onclick="adminUnban(adminData.bans[${i}])">Unban</button></span></div>`).join('') : '<div class="empty">No bans.</div>'}</div>
+            <div class="eyebrow" style="margin-top:6px">Admin activity</div>
+            <div class="admin-log">${d.log.map(l => `<div><span class="muted mono">${new Date(l.at).toLocaleTimeString()}</span> ${escapeHtml(l.what)}</div>`).join('') || '<span class="muted">Nothing yet.</span>'}</div>
+          </div>
+        </div>`;
+      if (lastLookup) adminLookup(lastLookup, true);
+    }
+    let lastLookup = '';
+    async function adminLookup(name, quiet) {
+      name = String(name || '').trim(); if (!name) return;
+      lastLookup = name;
+      const card = $('admin-user-card'); if (!card) return;
+      try {
+        const u = await adminApi('user?name=' + encodeURIComponent(name));
+        const sm = u.summary;
+        card.innerHTML = `<div class="admin-user"><div class="row between"><div><div class="h2">${escapeHtml(u.name)}</div><div class="muted" style="font-size:12px">Joined ${new Date(u.created).toLocaleDateString()} · last synced ${ago(u.lastSave)} · ${u.keys} saved items${u.banned ? ' · <b style="color:var(--bad)">banned</b>' : ''}</div></div><button class="btn ghost sm" onclick="lastLookup='';$('admin-user-card').innerHTML=''">✕</button></div>
+          <div class="muted" style="font-size:12.5px;margin:6px 0">Snake ${sm.snake ?? '—'} · Orbit level ${sm.orbit ?? '—'} · World ${sm.world ?? '—'}/195 · Puzzles ${sm.puzzles ?? '—'} · Typing ${sm.typing30 ?? '—'} WPM</div>
+          <div class="row wrap"><button class="btn sm" onclick="adminResetPw('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Reset password</button>
+          ${u.banned ? `<button class="btn sm" onclick="adminUnban({kind:'user', value:'${escapeHtml(u.name.toLowerCase()).replace(/'/g, '&#39;')}'})">Unban</button>` : `<button class="btn sm" onclick="adminBanPrompt('user', '${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Ban</button>`}
+          <select id="admin-lb-board" class="field" style="width:auto;height:32px;font-size:12.5px">${LB_BOARDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" onclick="adminLbRemove('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Remove from board</button>
+          <button class="btn sm" style="color:var(--bad)" onclick="adminDelete('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Delete account</button></div></div>`;
+      } catch (e) { if (!quiet) card.innerHTML = `<div class="muted" style="font-size:12.5px">${escapeHtml(e.message)}</div>`; }
+    }
+    const adminDo = async (path, body, okMsg) => { try { const j = await adminApi(path, body); if (okMsg) showToast(okMsg); loadAdmin(true); return j; } catch (e) { showToast(e.message); return null; } };
+    function adminBanPrompt(kind, value) {
+      if (!value) { showToast('Type a username or network ID first'); return; }
+      const reason = prompt(`Ban ${kind === 'net' ? 'network' : 'account'} ${value}?\nReason (optional):`, '');
+      if (reason === null) return;
+      const hours = prompt('How many hours? Leave empty for a permanent ban.', '');
+      if (hours === null) return;
+      adminDo('ban', { kind, value, reason, hours: Number(hours) || 0 }, 'Banned ' + value);
+    }
+    function adminUnban(b) { adminDo('unban', { kind: b.kind, value: b.value }, 'Unbanned ' + b.value); }
+    async function adminResetPw(name) {
+      if (!confirm(`Give ${name} a new temporary password?`)) return;
+      const j = await adminDo('reset-password', { name });
+      if (j) { prompt(`New password for ${name}. Send it to them privately:`, j.password); }
+    }
+    function adminDelete(name) { if (confirm(`Delete the account ${name} and all its saved progress? This can't be undone.`)) { lastLookup = ''; adminDo('delete-user', { name }, 'Deleted ' + name); } }
+    function adminLbRemove(name) { const board = $('admin-lb-board').value; adminDo('lb-remove', { board, name, day: radarDay() }, `Removed ${name} from that leaderboard`); }
+    function adminKick(r) { if (confirm(`Close ${r.game} room ${r.code}? The players will be disconnected.`)) adminDo('kick', { kind: r.kind, code: r.code }, 'Game closed'); }
+    function adminAnnounce() { const text = $('admin-announce').value.trim(); adminDo('announce', { text, minutes: +$('admin-announce-min').value }, text ? 'Announcement sent' : 'Announcement cleared'); }
+    function adminMaintenance(on) {
+      let message = '';
+      if (on) { message = prompt('Turn on maintenance mode? Everyone except you will see a "back soon" screen.\nMessage (optional):', 'Back soon! We’re making some updates.'); if (message === null) return; }
+      adminDo('maintenance', { on, message }, on ? 'Maintenance mode is ON' : 'Maintenance mode is off');
+    }
+    async function adminRedeploy() { if (!confirm('Redeploy the site now? It will be offline for a minute or two.')) return; const j = await adminDo('redeploy', {}); if (j) showToast(j.ok ? '🚀 Redeploy started. The site will come back in a couple of minutes.' : 'Render didn’t accept the redeploy (' + j.status + ')'); }
+    async function adminRestart() { if (!confirm('Restart the server? Online games and admin sign-ins will be reset.')) return; await adminDo('restart', {}, 'Restarting… back in a few seconds'); AdminAuth.set(null); }
+
+    /* ---------- watching a game ---------- */
+    let specEs = null, specState = null;
+    function adminWatch(r) {
+      if (specEs) specEs.close();
+      specState = { kind: r.kind, game: r.game, code: r.code, players: r.players, four: null, pong: null, duel: null, chess: null };
+      $('spec-modal').classList.remove('hidden');
+      $('spec-title').textContent = `👁 Watching ${r.game} · ${r.code}`;
+      $('spec-body').innerHTML = '<div class="empty"><span class="spinner"></span></div>';
+      specEs = new EventSource(`/api/admin/spectate?kind=${r.kind}&code=${r.code}&admin=${AdminAuth.get()}`);
+      const S = specState;
+      specEs.addEventListener('init', e => { const d = JSON.parse(e.data); S.room = d.room; S.history = d.history || []; if (d.latest && d.latest.state) S.pongState = d.latest.state.data; renderSpec(); });
+      specEs.addEventListener('room', e => { S.room = JSON.parse(e.data); renderSpec(); });
+      specEs.addEventListener('msg', e => { const m = JSON.parse(e.data); if (m.data && m.data.t === 's') S.pongState = m.data; else if (m.data && m.data.t === 'p') S['pad' + m.from] = m.data.y; else { (S.history = S.history || []).push(m); } renderSpec(); });
+      specEs.addEventListener('state', e => { S.duel = JSON.parse(e.data); renderSpec(); });
+      specEs.addEventListener('snapshot', e => { S.chess = JSON.parse(e.data); renderSpec(); });
+      specEs.addEventListener('move', e => { try { const d = JSON.parse(e.data); if (S.chess && d.move) { S.chess.moves = (S.chess.moves || []).concat([d.move]); renderSpec(); } } catch (err) {} });
+      specEs.addEventListener('presence', e => { try { const v = JSON.parse(e.data); if (S.chess) { S.chess.players = v.players; S.chess.moves = v.moves || S.chess.moves; } renderSpec(); } catch (err) {} });
+      specEs.onerror = () => { if (specEs && specEs.readyState === 2) $('spec-status').textContent = 'The game has ended.'; };
+    }
+    function closeSpec() { if (specEs) specEs.close(); specEs = null; specState = null; $('spec-modal').classList.add('hidden'); }
+    function renderSpec() {
+      const S = specState; if (!S) return;
+      const body = $('spec-body');
+      if (S.kind === 'play' && S.room && S.room.game === 'four') {
+        const g = Array.from({ length: 6 }, () => Array(7).fill(0));
+        for (const m of S.history || []) {
+          if (m.data.t === 'reset') g.forEach(r => r.fill(0));
+          if (m.data.t === 'move') for (let r = 5; r >= 0; r--) if (!g[r][m.data.c]) { g[r][m.data.c] = m.from + 1; break; }
+        }
+        const names = (S.room.players || []).map(p => p.name);
+        body.innerHTML = `<div class="muted" style="text-align:center">🔴 ${escapeHtml(names[0] || 'Red')} vs 🟡 ${escapeHtml(names[1] || 'Yellow')}</div><div class="four-board" style="width:min(100%,420px)">${[0, 1, 2, 3, 4, 5, 6].map(c => `<div class="four-col">${[0, 1, 2, 3, 4, 5].map(r => `<div class="four-cell">${g[r][c] ? `<span class="four-disc p${g[r][c]}"></span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+      } else if (S.kind === 'play') {
+        if (!body.querySelector('canvas')) body.innerHTML = `<div class="muted" style="text-align:center" id="spec-pong-names"></div><canvas id="spec-pong" width="800" height="480" style="width:100%;border-radius:14px;background:#060913"></canvas>`;
+        const names = (S.room && S.room.players || []).map(p => p.name);
+        $('spec-pong-names').textContent = `${names[0] || 'Left'} vs ${names[1] || 'Right'}`;
+        const s = S.pongState; const c = $('spec-pong'), g = c.getContext('2d');
+        g.fillStyle = '#060913'; g.fillRect(0, 0, 800, 480);
+        g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([10, 14]); g.lineWidth = 3; g.beginPath(); g.moveTo(400, 0); g.lineTo(400, 480); g.stroke(); g.setLineDash([]);
+        if (s) {
+          g.fillStyle = 'rgba(255,255,255,.25)'; g.font = '700 56px monospace'; g.textAlign = 'center'; g.fillText(s.sc[0], 320, 76); g.fillText(s.sc[1], 480, 76);
+          g.fillStyle = '#5eead4'; g.fillRect(18, s.p[0] - 43, 16, 86); g.fillStyle = '#a78bfa'; g.fillRect(766, s.p[1] - 43, 16, 86);
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(s.b[0], s.b[1], 8, 0, Math.PI * 2); g.fill();
+        } else { g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('Waiting for the game to start…', 400, 240); }
+      } else if (S.kind === 'duel' && S.duel) {
+        const v = S.duel;
+        body.innerHTML = `<div class="muted" style="text-align:center">${v.game === 'flags' ? 'Flag duel' : 'Radar duel'} · ${escapeHtml(v.state)}</div><div class="duel-players">${v.players.map(p => `<div class="duel-player"><div class="row between"><b>${escapeHtml(p.name)}</b><span class="mono">${p.score} pts</span></div><div class="duel-bar"><div style="width:${p.index / v.rounds * 100}%"></div></div><small class="muted">${p.done ? 'Finished' : 'Round ' + Math.min(v.rounds, p.index + 1) + '/' + v.rounds}</small></div>`).join('')}</div>`;
+      } else if (S.kind === 'chess' && S.chess) {
+        let b = fenToBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+        for (const m of S.chess.moves || []) { try { b = applyMoveToBoard(b, m); } catch (e) {} }
+        const pl = S.chess.players || {};
+        body.innerHTML = `<div class="muted" style="text-align:center">♔ ${escapeHtml(pl.w || 'White')} vs ♚ ${escapeHtml(pl.b || 'Black')} · ${(S.chess.moves || []).length} moves</div><div class="review-board" style="width:min(100%,420px);aspect-ratio:1;margin:0 auto">${b.flat().map((p, k) => `<div class="rv-sq ${((k >> 3) + (k & 7)) % 2 ? 'd' : 'l'}">${p ? `<span class="pc ${p[0]}">${GLYPH[p[1]]}${VS15}</span>` : ''}</div>`).join('')}</div>`;
+      }
+      const watchers = (S.room && S.room.watching) || (S.duel && S.duel.watching) || (S.chess && S.chess.watching) || 1;
+      $('spec-status').textContent = `The players can see that ${watchers === 1 ? 'someone is' : watchers + ' people are'} watching.`;
+    }
+
+    /* ---------- for everyone: banner, maintenance, bans, "being watched" ---------- */
+    const watchedBy = {};
+    function setWatched(key, on) { watchedBy[key] = !!on; $('watched-badge').classList.toggle('hidden', !Object.values(watchedBy).some(Boolean)); }
+    function applySiteStatus(st, banned) {
+      if (!st) return;
+      const bar = $('announce-bar');
+      const dismissed = sessionStorage.getItem('nx_announce_dismissed');
+      if (st.announce && dismissed !== st.announce) { $('announce-text').textContent = st.announce; bar.classList.remove('hidden'); } else bar.classList.add('hidden');
+      const m = $('maintenance-screen');
+      if (st.maintenance && !AdminAuth.get()) { $('maintenance-msg').textContent = st.maintenanceMsg || 'Back soon! We’re making some updates.'; m.classList.remove('hidden'); }
+      else m.classList.add('hidden');
+      if (banned) { if (!sessionStorage.getItem('nx_ban_seen')) { showToast('This network or account has been banned from online features' + (typeof banned === 'string' ? ': ' + banned : '.'), 6000); try { sessionStorage.setItem('nx_ban_seen', '1'); } catch (e) {} } }
+    }
+    function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-text').textContent); } catch (e) {} $('announce-bar').classList.add('hidden'); }
+    function initAdmin() {
+      applyAdminUi();
+      if (serverAvailable) { fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); setInterval(() => { if (!document.hidden) fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); }, 60000); }
+      $('admin-login-form').addEventListener('submit', e => { e.preventDefault(); doAdminLogin(); });
     }
 
     /* =========================================================
@@ -9544,6 +9834,7 @@
       initProfile();
       initExtras();
       initNet();
+      initAdmin();
       applySeason();
       registerServiceWorker();
       initVideo();

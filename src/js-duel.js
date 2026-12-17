@@ -48,9 +48,11 @@
       connect() {
         if (this.es) this.es.close();
         this.es = new EventSource(`/api/duel/events?code=${this.code}&token=${this.token}`);
-        this.es.addEventListener('state', e => { const v = JSON.parse(e.data); const newRound = v.round !== this.round; this.view = v; if (newRound && v.state === 'countdown') this.prepare(); this.render(); });
+        this.es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.leave(); });
+        this.es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); const newRound = v.round !== this.round; this.view = v; if (newRound && v.state === 'countdown') this.prepare(); this.render(); });
       },
       async leave() {
+        setWatched('duel', false);
         try { await this.post('leave', {}); } catch (e) {}
         if (this.es) this.es.close(); this.es = null;
         clearInterval(this.timer); clearInterval(this.cdTimer);

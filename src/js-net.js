@@ -17,7 +17,8 @@
         this.code = j.code; this.token = j.token; this.seat = j.seat; this.room = j.room;
         if (this.es) this.es.close();
         this.es = new EventSource(`/api/play/events?code=${this.code}&token=${this.token}`);
-        this.es.addEventListener('room', e => { this.room = JSON.parse(e.data); this.h.room && this.h.room(this.room); });
+        this.es.addEventListener('room', e => { this.room = JSON.parse(e.data); setWatched('play-' + this.game, this.room.watching > 0); this.h.room && this.h.room(this.room); });
+        this.es.addEventListener('closed', () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room && this.h.room(null)); });
         this.es.addEventListener('msg', e => { const m = JSON.parse(e.data); this.h.msg && this.h.msg(m.data); });
         this.h.room && this.h.room(this.room);
       }
@@ -31,7 +32,7 @@
       }
       connected() { return !!(this.room && this.room.players.length === 2 && this.room.players.every(p => p.connected)); }
       opponent() { return this.room && this.room.players.find(p => p.seat !== this.seat); }
-      async leave() { if (this.code) { try { await this.post('leave', { code: this.code, token: this.token }); } catch (e) {} } if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
+      async leave() { setWatched('play-' + this.game, false); if (this.code) { try { await this.post('leave', { code: this.code, token: this.token }); } catch (e) {} } if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
     }
     function netPanelHtml(prefix) {
       return `<div class="net-panel" id="${prefix}-net">
@@ -61,8 +62,8 @@
       const a = Auth.get();
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
-        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing() }) });
-        const j = await r.json(); if (j && j.ok) $('online-count').textContent = j.count;
+        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
+        const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); }
       } catch (e) {}
     }
     async function toggleOnline() {

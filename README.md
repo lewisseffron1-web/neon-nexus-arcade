@@ -49,3 +49,28 @@ Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups rel
 ## Building
 
 `index.html` is generated from `src/`. Edit the files in `src/`, then run `node src/build.js index.html`.
+
+## Admin
+
+Open **Settings → Admin** (at the bottom) and sign in as `admin` with the password you set in Render.
+
+The admin dashboard can:
+
+- see who's online and what they're doing, each with a network ID and a partly hidden IP (full IPs are never shown)
+- watch live online games (Pong, Four in a Row, duels and chess rooms); players see a "👁 An admin is watching" badge
+- close a game room
+- ban or unban a network or an account, permanently or for a set number of hours
+- look up an account, reset its password, remove it from a leaderboard, or delete it
+- send an announcement banner to everyone
+- turn maintenance mode on or off
+- redeploy or restart the server
+- see visitors, sign-ups and online games for the last 7 days, and recent admin activity
+
+### Admin settings in Render (Environment)
+
+| Variable | What it does |
+| --- | --- |
+| `ADMIN_PASSWORD` | The admin password (12+ characters). Admin sign-in is off until this is set. |
+| `RENDER_DEPLOY_HOOK` | Your service's Deploy Hook link (Render → Settings → Deploy Hook), used by the Redeploy button. |
+| `NET_SALT` | Optional: any random text, used to make network IDs. Set it once and don't change it, because changing it resets network bans. |
+

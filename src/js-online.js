@@ -49,6 +49,7 @@
       if (black) { black.value = players.b || 'Waiting for opponent'; black.readOnly = !!lanSession; }
     }
     function updateLanRoomSummary(view = {}) {
+      if (typeof setWatched === 'function') setWatched('chess', !!(lanSession && view.watching > 0));
       const summary = $('lan-room-summary'), leaveButton = $('lan-leave-button');
       if (!lanSession) {
         if (summary) summary.textContent = 'No room connected.';
@@ -148,6 +149,7 @@
       lanEventSource.onerror = () => { if (lanSession) setLanBadge('Reconnecting…', 'warn'); };
       lanEventSource.addEventListener('snapshot', e => { try { applyLanSnapshot(JSON.parse(e.data)); } catch (err) { showToast('Could not read the room state.'); } });
       lanEventSource.addEventListener('presence', e => { try { updateLanRoomSummary(JSON.parse(e.data)); } catch (err) {} });
+      lanEventSource.addEventListener('closed', () => { showToast('An admin closed this room.'); endLanSession(true, true); });
       lanEventSource.addEventListener('move', e => {
         try {
           const data = JSON.parse(e.data);

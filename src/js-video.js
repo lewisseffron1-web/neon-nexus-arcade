@@ -40,6 +40,7 @@
       },
       status(msg, spinner) { $('vstatus').innerHTML = msg ? (spinner ? '<span class="spinner" style="width:14px;height:14px"></span>' : '') + escapeHtml(msg) : ''; },
       loadFromInput() {
+        this.ytMethod = 0;
         const raw = $('video-url').value;
         const item = parseVideoUrl(raw);
         if (!item) { showToast('That does not look like a video link'); $('video-url').classList.add('shake'); setTimeout(() => $('video-url').classList.remove('shake'), 400); return; }
@@ -109,7 +110,20 @@
         this.playEmbed(item, token);
       },
 
-      nativeYouTubeUrl(item) { return `https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      nativeYouTubeUrl(item, plainDomain) { return `https://www.${plainDomain ? 'youtube' : 'youtube-nocookie'}.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      // Every way this site can show a YouTube video, tried in order by "Try another way".
+      ytMethod: 0,
+      tryAnotherWay() {
+        const item = this.item;
+        if (!item || item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
+        this.ytMethod = (this.ytMethod + 1) % 4;
+        const m = this.ytMethod;
+        if (m === 0) { showToast('Method 1 of 4: Nexus player'); this.load(item); return; }
+        if (m === 3) { showToast('Method 4 of 4: opening on YouTube'); window.open('https://www.youtube.com/watch?v=' + item.id + (item.start ? '&t=' + item.start : ''), '_blank', 'noopener'); return; }
+        this.teardown();
+        this.playNative(this.nativeYouTubeUrl(item, m === 2), m === 2 ? 'YouTube player (standard)' : 'YouTube player (privacy)');
+        showToast(`Method ${m + 1} of 4: ${m === 2 ? 'YouTube’s standard player' : 'YouTube’s privacy player'}`);
+      },
       // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion).
       playNative(src, label) {
         if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; this.ytReady = false; }
@@ -131,10 +145,7 @@
         $('vengine').textContent = label;
         this.status('');
       },
-      useNativePlayer() {
-        if (!this.item || this.item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
-        this.teardown(); this.playNative(this.nativeYouTubeUrl(this.item), 'YouTube’s own player');
-      },
+      useNativePlayer() { this.tryAnotherWay(); },
       async playEmbed(item, token) {
         this.mode = 'embed';
         $('vid').classList.add('hidden');
@@ -147,16 +158,18 @@
         } catch (e) {
           if (token !== this.token) return;
           // backup: YouTube's own standard player (its own controls), from its privacy domain
+          this.ytMethod = 1;
           this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
-          this.status('Using YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+          this.status('Using YouTube’s own player. Not loading? Press “Try another way”.');
           return;
         }
         if (token !== this.token) return;
         $('yt-host').classList.remove('hidden');
         setTimeout(() => {
           if (token !== this.token || this.ytReady || this.mode !== 'embed') return;
+          this.ytMethod = 1;
           this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
-          this.status('Switched to YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+          this.status('Switched to YouTube’s own player. Not loading? Press “Try another way”.');
         }, 10000);
         this.yt = new YT.Player('yt-frame', {
           videoId: item.id,
