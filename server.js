@@ -319,7 +319,8 @@ function roomView(room) {
     moves: room.game.moves.slice(),
     chat: room.chat.slice(-40),
     revision: room.game.revision,
-    finished: room.game.finished
+    finished: room.game.finished,
+    watching: room.spectators ? room.spectators.size : 0
   };
 }
 
@@ -333,6 +334,7 @@ function broadcast(room, eventName, payload, exceptToken = null) {
   for (const [token, res] of room.clients) {
     if (token !== exceptToken) sendEvent(res, eventName, payload);
   }
+  if (room.spectators) for (const res of room.spectators) sendEvent(res, eventName, payload);
 }
 
 function cleanupRooms() {
@@ -354,6 +356,8 @@ function createRoom(name) {
     clients: new Map(),
     chat: [],
     game: createInitialGame(),
+    spectators: new Set(),
+    created: Date.now(),
     lastActive: Date.now()
   };
   rooms.set(code, room);
@@ -371,9 +375,11 @@ function getAuthenticatedRoom(body) {
   return { room, token, color };
 }
 
+const { banFor } = require('./lib/net');
 async function handleApi(req, res, pathname) {
   const body = await readJson(req);
 
+  if ((pathname === '/api/rooms/create' || pathname === '/api/rooms/join') && await banFor(req)) return json(res, 403, { ok: false, error: 'You have been banned from online play.' });
   if (pathname === '/api/rooms/create') {
     const { room, token } = createRoom(body.name);
     return json(res, 201, { ok: true, room: room.code, token, color: 'w', view: roomView(room) });
@@ -854,6 +860,7 @@ async function handleMusicVideo(req, res, url) {
 const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
 const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
 const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
+const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView, sendEvent, broadcast });
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -887,6 +894,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (await admin(req, res, url, pathname)) return;
     if (await social(req, res, url, pathname)) return;
     if (await duel(req, res, url, pathname)) return;
     if (await play(req, res, url, pathname)) return;

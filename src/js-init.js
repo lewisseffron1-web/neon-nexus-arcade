@@ -73,6 +73,7 @@
       initProfile();
       initExtras();
       initNet();
+      initAdmin();
       applySeason();
       registerServiceWorker();
       initVideo();

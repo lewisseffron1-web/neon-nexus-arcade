@@ -82,6 +82,7 @@
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
     <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
+    <button class="rail-btn admin-only hidden" data-tab="admin" onclick="switchMainTab('admin')"><span style="font-size:20px;line-height:1">🛡️</span>Admin</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
     <div class="rail-spacer"></div>
     <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
@@ -689,7 +690,7 @@
               </form>
               <div class="row between wrap" style="margin-top:10px;gap:8px">
                 <div class="seg hidden" id="engine-seg"><button data-engine="embed" class="active">YouTube player</button></div>
-                <button class="btn sm" onclick="VideoPlayer.useNativePlayer()" title="Play in YouTube's standard player instead of ours">YouTube's own player</button>
+                <button class="btn sm" onclick="VideoPlayer.tryAnotherWay()" title="Cycle through every way of playing this video">🔁 Not loading? Try another way</button>
                 <button class="btn sm ghost" onclick="pasteVideoUrl()"><svg class="ico sm"><use href="#i-copy"/></svg>Paste from clipboard</button>
               </div>
             </div>
@@ -769,6 +770,9 @@
           </div>
         </div>
       </section>
+
+      <!-- =================== ADMIN =================== -->
+      <section id="section-admin" class="view hidden"><div id="admin-body" class="stack"></div></section>
 
       <!-- =================== SOUNDBOARD =================== -->
       <section id="section-sounds" class="view hidden">
@@ -857,9 +861,10 @@
       <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="startPanicMove()"><svg class="ico sm"><use href="#i-arrow"/></svg>Move the button</button><button class="btn sm ghost" onclick="panic={...PANIC_DEFAULTS};savePanic();applyPanicButton();syncPanicSettings()">Reset</button></div>
     </div>
     <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
+    <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
     <div class="row between" style="margin-top:14px">
-      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b></span>
+      <span class="muted" style="font-size:12px">Credits: <b style="color:var(--accent)">Lewis S</b> · <button class="link-btn" onclick="openAdminLogin()">Admin</button></span>
       <button class="btn primary" onclick="closeSettings()">Done</button>
     </div>
   </div>
@@ -901,6 +906,27 @@
     </div>
   </div>
 </div>
+<div id="admin-login-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-card" style="width:min(100%,380px)">
+    <div class="row between" style="margin-bottom:10px"><div class="h2">🛡️ Admin sign-in</div><button class="btn icon" onclick="$('admin-login-modal').classList.add('hidden')" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <form class="stack-sm" id="admin-login-form" autocomplete="off">
+      <input id="admin-user" class="field" placeholder="Username" autocomplete="username" value="admin">
+      <input id="admin-pass" class="field" type="password" placeholder="Admin password" autocomplete="current-password">
+      <button class="btn primary" type="submit">Sign in</button>
+      <div id="admin-login-msg" style="font-size:12.5px;color:var(--bad)"></div>
+    </form>
+  </div>
+</div>
+<div id="spec-modal" class="modal hidden" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSpec()">
+  <div class="modal-card" style="width:min(100%,640px)">
+    <div class="row between" style="margin-bottom:10px"><div class="h2" id="spec-title">Watching</div><button class="btn icon" onclick="closeSpec()" aria-label="Stop watching"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="spec-body" class="stack"></div>
+    <div class="muted" id="spec-status" style="font-size:12px;text-align:center;margin-top:10px"></div>
+  </div>
+</div>
+<div id="announce-bar" class="announce-bar hidden"><span>📣</span><span id="announce-text"></span><button onclick="dismissAnnounce()" aria-label="Dismiss">✕</button></div>
+<div id="maintenance-screen" class="maintenance hidden"><div class="card"><div style="font-size:48px">🚧</div><div class="h2" style="font-size:26px">Under maintenance</div><p class="muted" id="maintenance-msg"></p><button class="btn ghost sm" onclick="openAdminLogin()">Admin</button></div></div>
+<div id="watched-badge" class="watched-badge hidden" title="The site admin is watching this online game">👁 An admin is watching this game</div>
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 <button id="panic-btn" class="panic-btn" aria-label="Panic button" title="Panic"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
 <div id="panic-move-bar" class="panic-move-bar hidden"><span>Drag the panic button anywhere on the screen</span><button class="btn primary sm" onclick="finishPanicMove()">Done</button></div>

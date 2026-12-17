@@ -168,6 +168,7 @@
       games:  ['Games', 'Thousands of games that play right here'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
       profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
+      admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
       video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
@@ -195,6 +196,7 @@
       if (tab === 'games') onGamesTab();
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
+      if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);

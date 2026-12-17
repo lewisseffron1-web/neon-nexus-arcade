@@ -991,4 +991,28 @@
     .player.native .vctrl, .player.native .click-catcher, .player.native .poster { display: none !important; }
     .player.native .yt-host { pointer-events: auto; z-index: 5; }
     .player.native .yt-host iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: auto; }
+    /* admin */
+    .link-btn { color: var(--muted); text-decoration: underline; font-size: 12px; }
+    .link-btn:hover { color: var(--text); }
+    .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .admin-table { display: flex; flex-direction: column; gap: 4px; }
+    .at-row { display: grid; grid-template-columns: 1.1fr 1.4fr .9fr .9fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); font-size: 12.5px; }
+    .at-row.head { background: none; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 700; }
+    .at-row.rooms { grid-template-columns: 1fr 1.4fr 1.2fr auto; }
+    .at-row.bans { grid-template-columns: 1fr 1.2fr 1fr auto; }
+    .at-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .admin-chart { display: flex; gap: 8px; align-items: flex-end; height: 150px; padding-top: 18px; }
+    .ac-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .ac-bar { width: 100%; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); position: relative; min-height: 3px; }
+    .ac-bar span { position: absolute; top: -17px; left: 0; right: 0; text-align: center; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+    .ac-col small { font-size: 11px; color: var(--muted); }
+    .admin-recent { display: flex; flex-wrap: wrap; gap: 6px; }
+    .admin-user { padding: 12px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
+    .admin-log { max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .announce-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 10px 12px 10px 16px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1a0f00; font-weight: 700; font-size: 13.5px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.7); }
+    .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.15); flex: none; }
+    .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(5,7,15,.96); backdrop-filter: blur(8px); }
+    .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
+    .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgba(15,20,40,.92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
+    @media (max-width: 860px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } .at-row, .at-row.rooms, .at-row.bans { grid-template-columns: 1fr 1fr; } .watched-badge { bottom: 84px; } }
   </style>
