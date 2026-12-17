@@ -70,7 +70,7 @@ The admin dashboard can:
 
 | Variable | What it does |
 | --- | --- |
-| `ADMIN_PASSWORD` | The admin password (12+ characters). Admin sign-in is off until this is set. |
+| `ADMIN_PASSWORD` | The admin password (12+ characters). Admin sign-in is off until this is set. Capitals and spaces are ignored when signing in. |
 | `RENDER_DEPLOY_HOOK` | Your service's Deploy Hook link (Render → Settings → Deploy Hook), used by the Redeploy button. |
 | `NET_SALT` | Optional: any random text, used to make network IDs. Set it once and don't change it, because changing it resets network bans. |
 
