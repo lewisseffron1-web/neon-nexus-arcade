@@ -81,6 +81,7 @@
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
+    <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
     <div class="rail-spacer"></div>
     <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
@@ -505,7 +506,7 @@
         <div class="panel radar-panel">
           <div class="row between wrap radar-head">
             <div class="seg" id="radar-seg"><button data-mode="daily" class="active" onclick="Radar.setMode('daily')">Daily</button><button data-mode="unlimited" onclick="Radar.setMode('unlimited')">Unlimited</button></div>
-            <span class="muted" style="font-size:12.5px">The rarer your right answer, the more it scores</span>
+            <div class="row"><span class="muted hide-xs" style="font-size:12.5px">The rarer your right answer, the more it scores</span><button class="btn sm" onclick="Duel.open('radar')">⚔️ Duel</button></div>
           </div>
           <div id="radar-stage" class="radar-stage"></div>
         </div>
@@ -566,7 +567,7 @@
           </div>
         </div>
               <div class="panel pad flag-panel hidden" id="world-flag-mode">
-          <div class="row wrap" id="flag-mode-label" style="gap:8px"></div>
+          <div class="row between wrap" style="gap:8px"><div class="row wrap" id="flag-mode-label" style="gap:8px"></div><button class="btn sm" onclick="Duel.open('flags')">⚔️ Duel a friend</button></div>
           <div class="row between wrap" style="gap:10px">
             <div class="chips-scroll" id="flag-chips" style="padding:0"></div>
             <div class="row wrap" id="flag-stats"></div>
@@ -747,6 +748,21 @@
         </div>
       </section>
 
+      <!-- =================== PROFILE =================== -->
+      <section id="section-profile" class="view hidden">
+        <div class="profile-grid">
+          <div class="stack">
+            <div class="panel pad" id="profile-level-card"><div class="row" id="profile-level"></div></div>
+            <div class="panel pad" id="profile-account"></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Your stats</div><div class="grid-2" id="profile-stats"></div></div>
+          </div>
+          <div class="stack">
+            <div class="panel pad"><div class="row between" style="margin-bottom:10px"><div class="h2">Leaderboards</div><button class="btn ghost sm" onclick="loadLeaderboard()"><svg class="ico sm"><use href="#i-refresh"/></svg></button></div><div class="chips-scroll" id="lb-chips" style="padding:0 0 10px"></div><div id="lb-body"></div></div>
+            <div class="panel pad"><div class="h2" style="margin-bottom:10px">Achievements</div><div class="ach-grid" id="profile-ach"></div></div>
+          </div>
+        </div>
+      </section>
+
       <!-- =================== SOUNDBOARD =================== -->
       <section id="section-sounds" class="view hidden">
         <div class="panel pad sfx-top">
@@ -841,6 +857,12 @@
   </div>
 </div>
 
+<div id="duel-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="duel-title">
+  <div class="modal-card duel-card">
+    <div class="row between" style="margin-bottom:12px"><div class="h2" id="duel-title">⚔️ Duel</div><button class="btn icon" onclick="Duel.close()" aria-label="Close duel"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="duel-body"></div>
+  </div>
+</div>
 <div id="review-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="review-title" onclick="if(event.target===this)closeReview()">
   <div class="modal-card review-card">
     <div class="row between" style="margin-bottom:10px">

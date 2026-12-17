@@ -6,9 +6,11 @@
     const $ = id => document.getElementById(id);
     const store = {
       get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
-      set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} },
+      set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} store.changed(k); },
       json(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-      setJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      setJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} store.changed(k); },
+      listeners: [],
+      changed(k) { for (const f of store.listeners) try { f(k); } catch (e) {} }
     };
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -162,6 +164,7 @@
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
       games:  ['Games', 'Thousands of games that play right here'],
       radar:  ['Off the Radar', 'A daily quiz where the rarest right answer wins'],
+      profile: ['Profile', 'Your level, achievements, leaderboards and cloud save'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
       video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
@@ -187,6 +190,7 @@
       if (tab === 'home') renderHome();
       if (tab === 'games') onGamesTab();
       if (tab === 'radar') onRadarTab();
+      if (tab === 'profile') onProfileTab();
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);

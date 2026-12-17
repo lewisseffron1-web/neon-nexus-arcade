@@ -124,7 +124,10 @@
         if (this.steps.includes(w)) return bad(`You've already used ${w.toUpperCase()}.`);
         this.steps.push(w); inp.value = ''; this.hint = 0;
         playTone(520 + this.steps.length * 30, 'triangle', 0.08);
-        if (w === this.end) { this.won = true; [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 90)); }
+        if (w === this.end) {
+          this.won = true; [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 90));
+          const st = store.json('gm_ladder_stats', { solved: 0, par: 0 }); st.solved++; if (this.steps.length - 1 <= this.par) st.par++; store.setJson('gm_ladder_stats', st);
+        }
         $('ladder-msg').textContent = this.won ? '' : `${this.end.toUpperCase()} is ${this.diff(w, this.end).n} letter${this.diff(w, this.end).n === 1 ? '' : 's'} away.`;
         this.save(); this.render();
       },

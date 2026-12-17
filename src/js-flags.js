@@ -116,7 +116,7 @@
         const s = this.stats;
         s.played++;
         const pts = won ? 7 - this.revealed : 0;
-        if (won) { s.correct++; s.streak++; s.points += pts; s.best = Math.max(s.best, s.streak); }
+        if (won) { s.correct++; s.streak++; s.points += pts; s.best = Math.max(s.best, s.streak); if (this.revealed === 1) s.one = (s.one || 0) + 1; }
         else s.streak = 0;
         store.setJson('gm_flag_stats', s);
         if (won) [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12, 0.06), i * 80)); else playTone(160, 'sawtooth', 0.25, 0.05);

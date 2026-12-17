@@ -22,5 +22,27 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Flag game** (in the World tab): six squares hide a flag, and each wrong guess uncovers another. It has streaks and region filters. The flag images are served from `flags/` (from flag-icons, MIT licence).
 - **Off the Radar**: a daily set of 7 questions (plus unlimited play). Any correct answer scores, but the rarer the answer, the more points it's worth.
 - **Nexus Player**: paste a YouTube or direct video link to play it in a custom player, with a queue, history, cinema mode, picture-in-picture and keyboard shortcuts.
-- **Arcade**: Neon Snake, Orbit Pins (fire pins into a spinning core), Aim Trainer, CPS Test and Reaction Time, with saved bests.
+- **Arcade**: Neon Snake, Orbit Pins, Typing Test, Word Ladder (daily), Four in a Row (2 players or vs bot), Pong (vs CPU or 2 players), Aim Trainer, CPS Test and Reaction Time.
+- **Home daily hub**: today's Off the Radar, a daily flag and a daily mate-in-one, with a streak calendar.
+- **Chess game review**: every move rated by the engine, with accuracy, an evaluation bar and the best move.
 - Themes, sounds toggle and a **Download** button that saves a standalone copy.
+
+## Accounts, leaderboards and duels
+
+- **Profile tab**: sign up with a username and password (no email). Passwords are hashed with scrypt. Progress (scores, streaks, settings) syncs between devices. The tab also has leaderboards (today's Off the Radar, XP, Orbit Pins, Snake, flag streak, typing, fastest world run), XP levels and 24 achievements.
+- **Off the Radar real rarity**: the server counts the answers to each daily question. Once 10+ players have answered a question, points come from the share of players who gave the same answer.
+- **Duels**: live 1v1 Flag or Off the Radar matches using a 5-letter code (Server-Sent Events).
+
+### Keeping data between deploys (recommended)
+
+By default the server stores accounts and scores in `data/store.json`. Render's free plan wipes that file on every redeploy. To keep data permanently:
+
+1. Create a free Redis database at upstash.com.
+2. Copy its **REST URL** and **REST token**.
+3. In Render, open the service, go to **Environment**, and add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+
+Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups reliable.
+
+## Building
+
+`index.html` is generated from `src/`. Edit the files in `src/`, then run `node src/build.js index.html`.

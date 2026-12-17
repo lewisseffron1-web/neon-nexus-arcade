@@ -917,6 +917,10 @@
       if (gameOver && !gameResultShown && moveHistory.length) {
         gameResultShown = true;
         if (chessMode !== 'puzzle') showBoardBanner(result);
+        if (chessMode === 'bot' && result.includes((humanColor() === 'w') ? 'White wins' : 'Black wins')) {
+          const wins = store.json('gm_chess_wins', {}), lvl = parseInt($('bot-personality').value, 10) || 3;
+          wins[lvl] = (wins[lvl] || 0) + 1; store.setJson('gm_chess_wins', wins);
+        }
       }
       // Move list
       const box = $('pgn-log');

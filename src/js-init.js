@@ -70,6 +70,7 @@
       initFlags();
       initReview();
       initMiniGames();
+      initProfile();
       applySeason();
       registerServiceWorker();
       initVideo();
