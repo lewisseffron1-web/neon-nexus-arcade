@@ -72,6 +72,7 @@
       initMiniGames();
       initProfile();
       initExtras();
+      initNet();
       applySeason();
       registerServiceWorker();
       initVideo();

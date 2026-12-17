@@ -146,8 +146,31 @@
     /* ---------- four in a row ---------- */
     const Four = {
       COLS: 7, ROWS: 6, grid: [], turn: 1, mode: 'bot', level: 2, over: false, score: { 1: 0, 2: 0, d: 0 }, busy: false, winLine: null,
-      reset() { this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status(); },
-      setMode(m) { this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); $('four-level').classList.toggle('hidden', m !== 'bot'); this.score = { 1: 0, 2: 0, d: 0 }; this.reset(); },
+      net: null, starter: 1,
+      reset(fromNet) {
+        if (this.mode === 'net' && !fromNet && this.net && this.net.code) { this.starter = 3 - this.starter; this.net.send({ t: 'reset', starter: this.starter }); }
+        this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = this.mode === 'net' ? this.starter : 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status();
+      },
+      setMode(m) {
+        this.mode = m; document.querySelectorAll('#four-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+        $('four-level').classList.toggle('hidden', m !== 'bot');
+        $('four-net-slot').classList.toggle('hidden', m !== 'net');
+        if (m !== 'net' && this.net && this.net.code) this.netLeave();
+        this.score = { 1: 0, 2: 0, d: 0 }; this.starter = 1; this.reset(true);
+      },
+      ensureNet() {
+        if (!this.net) this.net = new NetRoom('four', {
+          room: () => { netShowRoom('four', this.net); this.status(); },
+          msg: m => {
+            if (m.t === 'move' && !this.over && this.turn !== this.net.seat + 1) this.move(m.c);
+            else if (m.t === 'reset') { this.starter = m.starter; this.reset(true); }
+          }
+        });
+        return this.net;
+      },
+      async netCreate() { try { $('four-net-msg').textContent = ''; await this.ensureNet().create(); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
+      async netJoin() { const c = $('four-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('four-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('four-net-msg').textContent = ''; await this.ensureNet().join(c); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
+      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('four', this.ensureNet()); this.status(); },
       drop(g, c, p) { for (let r = this.ROWS - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; },
       winner(g) {
         const D = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -160,6 +183,11 @@
         if (this.over || this.busy) return;
         if (this.mode === 'bot' && this.turn === 2) return;
         if (this.grid[0][c]) return;
+        if (this.mode === 'net') {
+          if (!this.net || !this.net.connected()) { showToast('Create or join a room first, then wait for your friend.'); return; }
+          if (this.turn !== this.net.seat + 1) { showToast("It's your friend's turn."); return; }
+          this.move(c); this.net.send({ t: 'move', c }); return;
+        }
         this.move(c);
         if (!this.over && this.mode === 'bot' && this.turn === 2) { this.busy = true; this.status(); setTimeout(() => { this.busy = false; this.move(this.bestMove()); }, 380); }
       },
@@ -204,10 +232,15 @@
         return best;
       },
       status() {
-        const names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        let names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
+        if (this.mode === 'net' && this.net && this.net.room) {
+          const pl = this.net.room.players, nm = i => pl[i] ? (i === this.net.seat ? 'You' : pl[i].name) : (i ? 'Yellow' : 'Red');
+          names = { 1: nm(0), 2: nm(1) };
+          if (!this.net.connected() && !this.over) { $('four-status').innerHTML = `<span class="four-dot p${this.net.seat + 1}"></span>You're ${this.net.seat === 0 ? 'red' : 'yellow'}. ${pl.length < 2 ? 'Waiting for your friend…' : 'Waiting for your friend to reconnect…'}`; $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`; return; }
+        } else if (this.mode === 'net') { $('four-status').textContent = 'Create a room or join one with a code.'; $('four-score').textContent = ''; return; }
         let s;
-        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; }
-        else s = this.busy ? 'Bot is thinking…' : `${names[this.turn]}${this.mode === 'bot' && this.turn === 1 ? "r turn" : "'s turn"}`;
+        if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; if (this.mode === 'net') s += ' Press New game for a rematch.'; }
+        else s = this.busy ? 'Bot is thinking…' : names[this.turn] === 'You' ? 'Your turn' : `${names[this.turn]}'s turn`;
         $('four-status').innerHTML = `<span class="four-dot p${this.over ? 0 : this.turn}"></span>${s}`;
         $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
       },
@@ -229,10 +262,50 @@
     /* ---------- pong ---------- */
     const Pong = {
       W: 800, H: 480, mode: 'cpu', ball: null, pads: null, score: [0, 0], keys: {}, raf: 0, last: 0, state: 'ready', touch: {}, toWin: 7,
-      setMode(m) { this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m)); this.reset(); },
+      net: null, remoteY: null, lastSent: 0, target: null,
+      setMode(m) {
+        this.mode = m; document.querySelectorAll('#pong-seg button').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+        $('pong-net-slot').classList.toggle('hidden', m !== 'net');
+        if (m !== 'net' && this.net && this.net.code) this.netLeave();
+        this.reset();
+      },
+      mySide() { return this.mode === 'net' && this.net && this.net.seat === 1 ? 1 : 0; },
+      isGuest() { return this.mode === 'net' && this.net && this.net.seat === 1; },
+      ensureNet() {
+        if (!this.net) this.net = new NetRoom('pong', {
+          room: () => { netShowRoom('pong', this.net); this.netOverlay(); },
+          msg: m => {
+            if (m.t === 'p') this.remoteY = m.y;                       // the other player's paddle
+            else if (m.t === 's' && this.isGuest()) this.target = m;     // the host's game state
+            else if (m.t === 'start' && this.isGuest()) { this.score = m.sc || [0, 0]; this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); }
+            else if (m.t === 'pause') { if (this.state === 'play') { this.state = 'paused'; cancelAnimationFrame(this.raf); this.netOverlay('Paused'); } }
+          }
+        });
+        return this.net;
+      },
+      netOverlay(title) {
+        if (this.mode !== 'net') return;
+        const n = this.net, op = n && n.opponent();
+        $('pong-overlay').classList.remove('hidden');
+        $('pong-title').textContent = title || (!n || !n.code ? 'Online Pong' : !op ? 'Waiting for your friend…' : this.isGuest() ? `Playing ${op.name}` : `${op.name} joined!`);
+        $('pong-sub').textContent = !n || !n.code ? 'Create a room and send the code to a friend, or join theirs.' : this.isGuest() ? 'You are the right paddle. The host starts the game.' : 'You are the left paddle. Press Play when you are ready.';
+        $('pong-overlay').querySelector('button').classList.toggle('hidden', !!(n && n.code && (this.isGuest() || !n.connected())) || !(n && n.code));
+      },
+      async netCreate() { try { $('pong-net-msg').textContent = ''; await this.ensureNet().create(); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
+      async netJoin() { const c = $('pong-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('pong-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('pong-net-msg').textContent = ''; await this.ensureNet().join(c); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
+      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('pong', this.ensureNet()); this.reset(); },
       reset() { this.score = [0, 0]; this.pads = [{ y: this.H / 2 }, { y: this.H / 2 }]; this.state = 'ready'; this.serve(1); this.draw(); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = this.mode === 'cpu' ? 'You vs CPU' : 'Player 1 vs Player 2'; $('pong-sub').textContent = this.mode === 'cpu' ? 'Move with W/S, the arrow keys, or by dragging. First to 7.' : 'Left: W and S · Right: ↑ and ↓ · Or drag on your half of the table. First to 7.'; },
       serve(dir) { const a = (Math.random() * 0.6 - 0.3); this.ball = { x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * 340 * dir, vy: Math.sin(a) * 340, r: 8 }; },
-      start() { if (this.state === 'over') this.reset(); this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); },
+      start() {
+        if (this.mode === 'net') {
+          if (!this.net || !this.net.code) { showToast('Create or join a room first.'); return; }
+          if (this.isGuest()) return;
+          if (!this.net.connected()) { showToast('Wait for your friend to join.'); return; }
+          if (this.state === 'over') { this.score = [0, 0]; this.serve(1); }
+          this.net.send({ t: 'start', sc: this.score });
+        } else if (this.state === 'over') this.reset();
+        this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop();
+      },
       loop() {
         cancelAnimationFrame(this.raf); this.last = performance.now();
         const step = now => {
@@ -243,11 +316,37 @@
         };
         this.raf = requestAnimationFrame(step);
       },
-      pause() { if (this.state === 'play') { this.state = 'paused'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; } cancelAnimationFrame(this.raf); },
+      pause() {
+        if (this.state === 'play') {
+          this.state = 'paused';
+          if (this.mode === 'net') { if (this.net) this.net.send({ t: 'pause' }); this.netOverlay('Paused'); }
+          else { $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = 'Paused'; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`; }
+        }
+        cancelAnimationFrame(this.raf);
+      },
       update(dt) {
         const sp = 460, PH = 86, half = PH / 2, k = this.keys;
         const move = (i, dir) => { this.pads[i].y = Math.max(half, Math.min(this.H - half, this.pads[i].y + dir * sp * dt)); };
-        if (this.mode === 'two') {
+        if (this.mode === 'net') {
+          const me = this.mySide(), other = 1 - me;
+          if (k.w || k.arrowup) move(me, -1); if (k.s || k.arrowdown) move(me, 1);
+          if (this.touch[me] != null) this.pads[me].y += (Math.max(half, Math.min(this.H - half, this.touch[me])) - this.pads[me].y) * Math.min(1, dt * 18);
+          const now = performance.now();
+          if (this.isGuest()) {
+            if (now - this.lastSent > 45) { this.lastSent = now; this.net.send({ t: 'p', y: Math.round(this.pads[me].y) }, true); }
+            const s = this.target; if (!s) return;
+            const b = this.ball;
+            b.x += b.vx * dt; b.y += b.vy * dt;                         // predict between updates
+            b.x += (s.b[0] - b.x) * Math.min(1, dt * 12); b.y += (s.b[1] - b.y) * Math.min(1, dt * 12);
+            b.vx = s.b[2]; b.vy = s.b[3];
+            this.pads[other].y += (s.p[other] - this.pads[other].y) * Math.min(1, dt * 15);
+            this.score = s.sc;
+            if (s.over && this.state !== 'over') { this.state = 'over'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = s.sc[1] > s.sc[0] ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${s.sc[0]} - ${s.sc[1]}`; $('pong-overlay').querySelector('button').classList.add('hidden'); }
+            return;
+          }
+          if (this.remoteY != null) this.pads[other].y += (this.remoteY - this.pads[other].y) * Math.min(1, dt * 15);
+          if (now - this.lastSent > 45) { this.lastSent = now; this.net.send({ t: 's', b: [Math.round(this.ball.x), Math.round(this.ball.y), Math.round(this.ball.vx), Math.round(this.ball.vy)], p: [Math.round(this.pads[0].y), Math.round(this.pads[1].y)], sc: this.score, over: this.state === 'over' }, true); }
+        } else if (this.mode === 'two') {
           if (k.w) move(0, -1); if (k.s) move(0, 1);
           if (k.arrowup) move(1, -1); if (k.arrowdown) move(1, 1);
         } else {
@@ -277,6 +376,7 @@
           playTone(scorer === 0 ? 880 : 220, 'sine', 0.15);
           if (this.score[scorer] >= this.toWin) {
             this.state = 'over';
+            if (this.mode === 'net') { this.net.send({ t: 's', b: [this.W / 2, this.H / 2, 0, 0], p: [this.pads[0].y, this.pads[1].y], sc: this.score, over: true }); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = scorer === 0 ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]} · press Play for a rematch`; $('pong-overlay').querySelector('button').classList.remove('hidden'); refreshArcadeBests(); return; }
             $('pong-overlay').classList.remove('hidden');
             $('pong-title').textContent = this.mode === 'cpu' ? (scorer === 0 ? 'You win! 🏆' : 'The CPU wins') : `Player ${scorer + 1} wins! 🏆`;
             $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`;
@@ -311,7 +411,7 @@
       Four.reset();
       const pc = $('pong-canvas');
       const tpos = t => { const r = pc.getBoundingClientRect(); return { side: (t.clientX - r.left) < r.width / 2 ? 0 : 1, y: (t.clientY - r.top) / r.height * Pong.H }; };
-      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
+      pc.addEventListener('pointerdown', e => { if (Pong.state !== 'play') return; const p = tpos(e); if (Pong.mode === 'cpu') p.side = 0; if (Pong.mode === 'net') p.side = Pong.mySide(); Pong.touch[p.side] = p.y; pc.setPointerCapture(e.pointerId); pc.dataset['side' + e.pointerId] = p.side; });
       pc.addEventListener('pointermove', e => { const s = pc.dataset['side' + e.pointerId]; if (s == null) return; Pong.touch[s] = tpos(e).y; });
       const up = e => { const s = pc.dataset['side' + e.pointerId]; if (s != null) { Pong.touch[s] = null; delete pc.dataset['side' + e.pointerId]; } };
       pc.addEventListener('pointerup', up); pc.addEventListener('pointercancel', up);

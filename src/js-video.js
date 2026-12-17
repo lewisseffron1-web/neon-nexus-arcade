@@ -20,28 +20,10 @@
       const t = u.searchParams.get('t') || u.searchParams.get('start');
       if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
       if (id && /^[\w-]{11}$/.test(id)) return { type: 'youtube', id, start, url: 'https://www.youtube.com/watch?v=' + id };
+      if (host === 'vimeo.com' || host === 'player.vimeo.com') { const m = u.pathname.match(/(?:^|\/)(\d{5,12})(?:\/|$)/); if (m) return { type: 'vimeo', id: m[1], url: 'https://vimeo.com/' + m[1] }; }
+      if (host === 'dailymotion.com' || host === 'dai.ly') { const m = u.pathname.match(/(?:\/video\/|^\/)([a-z0-9]{5,12})/i); if (m) return { type: 'dailymotion', id: m[1], url: 'https://www.dailymotion.com/video/' + m[1] }; }
       if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u.pathname + u.search) || /\.m3u8/i.test(u.href)) return { type: 'direct', url: u.href, id: 'd-' + u.href };
       return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
-    }
-
-    const PIPED_FALLBACK = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.r4fo.com', 'https://pipedapi.leptons.xyz'];
-    const INVIDIOUS_FALLBACK = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yewtu.be', 'https://invidious.f5.si', 'https://inv.tux.pizza'];
-    let instanceCache = null;
-    async function getInstances() {
-      if (instanceCache) return instanceCache;
-      const out = { piped: PIPED_FALLBACK.slice(), inv: INVIDIOUS_FALLBACK.slice() };
-      await Promise.allSettled([
-        fetchJson('https://piped-instances.kavin.rocks/', 5000).then(list => {
-          const live = (list || []).filter(i => i.api_url && i.up_to_date !== false).map(i => i.api_url.replace(/\/$/, ''));
-          out.piped = [...new Set(live.concat(PIPED_FALLBACK))].slice(0, 8);
-        }),
-        fetchJson('https://api.invidious.io/instances.json?sort_by=health', 5000).then(list => {
-          const live = (list || []).filter(([, d]) => d && d.api && d.cors && d.type === 'https').map(([, d]) => d.uri.replace(/\/$/, ''));
-          out.inv = [...new Set(live.concat(INVIDIOUS_FALLBACK))].slice(0, 8);
-        })
-      ]);
-      instanceCache = out;
-      return out;
     }
 
     const VideoPlayer = {
@@ -93,6 +75,7 @@
         clearInterval(this.ytTimer);
         $('yt-host').classList.add('hidden');
         $('yt-host').innerHTML = '<div id="yt-frame"></div>';
+        $('player').classList.remove('native');
         cancelAnimationFrame(this.ambientRaf);
         this.mode = null;
       },
@@ -119,90 +102,39 @@
         });
         if (Player.state === 'playing') { Player.toggle(); showToast('Paused the music so you can watch'); }
         if (item.type === 'direct') { this.playDirect(item.url, token, 'Direct file'); this.saveHistory(item); return; }
+        if (item.type === 'vimeo') { this.saveHistory(item); this.playNative(`https://player.vimeo.com/video/${item.id}?autoplay=1&dnt=1`, 'Vimeo player'); return; }
+        if (item.type === 'dailymotion') { this.saveHistory(item); this.playNative(`https://www.dailymotion.com/embed/video/${item.id}?autoplay=1`, 'Dailymotion player'); return; }
         this.saveHistory(item);
-        if (this.engine !== 'embed') {
-          this.status('Finding a direct stream…', true);
-          const ok = await this.tryDirectYouTube(item, token);
-          if (token !== this.token) return;
-          if (ok) return;
-          if (this.engine === 'direct') {
-            this.status('No direct stream server answered. Switch to Auto or Embedded to watch this one.');
-            $('vcenter').innerHTML = `<div class="h2">Direct stream unavailable</div><div class="muted" style="font-size:13px">Public stream servers are busy or blocked right now.</div><button class="btn primary" style="pointer-events:auto" onclick="VideoPlayer.setEngine('embed')">Use embedded engine</button>`;
-            return;
-          }
-        }
-        this.status('Using the embedded engine with Nexus controls…', true);
+        this.status('Loading YouTube’s player…', true);
         this.playEmbed(item, token);
       },
 
-      async tryDirectYouTube(item, token) {
-        const inst = await getInstances();
-        if (token !== this.token) return false;
-        const tries = [];
-        inst.piped.slice(0, 5).forEach(base => tries.push(async () => {
-          const d = await fetchJson(`${base}/streams/${item.id}`, 7000);
-          if (d.error) throw new Error(d.error);
-          const muxed = (d.videoStreams || []).filter(s => !s.videoOnly && s.url).sort((a, b) => (parseInt(b.quality) || 0) - (parseInt(a.quality) || 0));
-          if (muxed.length) return { url: muxed[0].url, label: 'Piped · ' + (muxed[0].quality || 'mp4'), meta: d };
-          if (d.hls) return { url: d.hls, label: 'Piped · HLS', meta: d };
-          throw new Error('no streams');
-        }));
-        inst.inv.slice(0, 5).forEach(base => tries.push(async () => {
-          const d = await fetchJson(`${base}/api/v1/videos/${item.id}?local=true`, 7000);
-          const f = (d.formatStreams || []).filter(s => s.url).sort((a, b) => (parseInt(b.resolution) || 0) - (parseInt(a.resolution) || 0));
-          if (!f.length) throw new Error('no streams');
-          const url = f[0].url.startsWith('http') ? f[0].url : base + f[0].url;
-          return { url, label: 'Invidious · ' + (f[0].resolution || f[0].qualityLabel || 'mp4'), meta: { title: d.title, uploader: d.author } };
-        }));
-        for (let i = 0; i < tries.length; i++) {
-          if (token !== this.token) return false;
-          this.status(`Finding a direct stream (${i + 1}/${tries.length})…`, true);
-          try {
-            const r = await tries[i]();
-            if (token !== this.token) return false;
-            if (r.meta && r.meta.title && !item.title) { item.title = r.meta.title; item.author = r.meta.uploader || ''; $('vid-title').textContent = item.title; $('vid-author').textContent = item.author; }
-            const ok = await this.playDirect(r.url, token, r.label, item.start);
-            if (ok) return true;
-          } catch (e) { /* next server */ }
-        }
-        return false;
+      nativeYouTubeUrl(item) { return `https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
+      // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion).
+      playNative(src, label) {
+        if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; this.ytReady = false; }
+        clearInterval(this.ytTimer);
+        this.mode = 'native';
+        $('vid').classList.add('hidden');
+        $('vposter').classList.add('hidden');
+        $('vcenter').classList.add('hidden');
+        $('player').classList.add('native');
+        const host = $('yt-host');
+        host.classList.remove('hidden');
+        host.innerHTML = '';
+        const f = document.createElement('iframe');
+        f.src = src; f.title = label;
+        f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+        f.setAttribute('allowfullscreen', '');
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        host.appendChild(f);
+        $('vengine').textContent = label;
+        this.status('');
       },
-
-      playDirect(url, token, label, start = 0) {
-        return new Promise(async resolve => {
-          const v = $('vid');
-          this.mode = 'direct';
-          $('vid').classList.remove('hidden');
-          let done = false;
-          const finish = ok => { if (done) return; done = true; clearTimeout(timer); v.removeEventListener('loadeddata', onOk); v.removeEventListener('error', onErr); resolve(ok); };
-          const onOk = () => {
-            if (token !== this.token) return finish(false);
-            $('vengine').textContent = label;
-            $('vposter').classList.add('hidden');
-            $('vcenter').classList.add('hidden');
-            this.status('');
-            if (start) v.currentTime = start;
-            v.play().catch(() => this.showBigPlay());
-            this.startAmbient();
-            finish(true);
-          };
-          const onErr = () => { if (this.hls) { try { this.hls.destroy(); } catch (e) {} this.hls = null; } finish(false); };
-          const timer = setTimeout(() => onErr(), 12000);
-          v.addEventListener('loadeddata', onOk); v.addEventListener('error', onErr);
-          v.loop = this.loop;
-          v.volume = $('vvol').value / 100;
-          try {
-            if (/\.m3u8/i.test(url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
-              await loadScriptOnce('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').catch(() => loadScriptOnce('https://unpkg.com/hls.js@1/dist/hls.min.js'));
-              if (!window.Hls || !Hls.isSupported()) return onErr();
-              this.hls = new Hls();
-              this.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) onErr(); });
-              this.hls.loadSource(url); this.hls.attachMedia(v);
-            } else v.src = url;
-          } catch (e) { onErr(); }
-        });
+      useNativePlayer() {
+        if (!this.item || this.item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
+        this.teardown(); this.playNative(this.nativeYouTubeUrl(this.item), 'YouTube’s own player');
       },
-
       async playEmbed(item, token) {
         this.mode = 'embed';
         $('vid').classList.add('hidden');
@@ -214,12 +146,18 @@
           }
         } catch (e) {
           if (token !== this.token) return;
-          $('vcenter').innerHTML = `<div class="h2">Couldn't load this video</div><div class="muted" style="font-size:13px">YouTube may be blocked on this network, and no direct stream server answered.</div>`;
-          this.status('');
+          // backup: YouTube's own standard player (its own controls), from its privacy domain
+          this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
+          this.status('Using YouTube’s own player. If it stays black, YouTube is blocked on this network.');
           return;
         }
         if (token !== this.token) return;
         $('yt-host').classList.remove('hidden');
+        setTimeout(() => {
+          if (token !== this.token || this.ytReady || this.mode !== 'embed') return;
+          this.playNative(this.nativeYouTubeUrl(item), 'YouTube’s own player');
+          this.status('Switched to YouTube’s own player. If it stays black, YouTube is blocked on this network.');
+        }, 10000);
         this.yt = new YT.Player('yt-frame', {
           videoId: item.id,
           playerVars: { controls: 0, disablekb: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, fs: 0, autoplay: 1, start: item.start || 0, origin: location.origin && location.origin !== 'null' ? location.origin : undefined },
@@ -431,6 +369,6 @@
       $('click-catcher').addEventListener('click', () => VideoPlayer.toggle());
       $('click-catcher').addEventListener('dblclick', () => VideoPlayer.fullscreen());
       $('video-url').addEventListener('paste', () => setTimeout(() => { if (parseVideoUrl($('video-url').value)?.type === 'youtube') VideoPlayer.loadFromInput(); }, 30));
-      VideoPlayer.setEngine(store.get('nx_vengine', 'auto'));
+      VideoPlayer.setEngine('embed');
       renderVideoLists();
     }

@@ -4,6 +4,8 @@
     ========================================================= */
     const SONG_ARTISTS = ['Travis Scott', 'Drake', 'Kendrick Lamar', 'Central Cee', 'Taylor Swift', 'The Weeknd', 'Playboi Carti', 'SZA', 'Sabrina Carpenter', 'Billie Eilish', 'Future', 'Dave', 'Lil Baby', 'Juice WRLD', 'Eminem', 'Dua Lipa'];
     let fullSongsOn = store.get('nx_full_songs', '1') === '1';
+    let fullSongsAvailable = false; // the server needs a YouTube Data API key (YT_API_KEY) to find full songs
+    if (serverAvailable) fetchJson('/api/music/caps', 6000).then(j => { fullSongsAvailable = !!(j && j.video); if (typeof libTab !== 'undefined' && libTab === 'songs') renderLib(); }).catch(() => {});
     function setFullSongs(on) {
       fullSongsOn = on; store.set('nx_full_songs', on ? '1' : '0');
       if (!on && Player.current && Player.current.source === 'youtube') Player.stop();
@@ -21,18 +23,37 @@
       // No server (downloaded copy) or server error: the iTunes Search API allows browser requests.
       const term = params.q || params.name || 'top hits';
       const attr = params.mode === 'artist' ? '&attribute=artistTerm' : '';
-      const d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=50' + attr + '&term=' + encodeURIComponent(term), 12000);
+      let d;
+      try { d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=50' + attr + '&term=' + encodeURIComponent(term), 12000); }
+      catch (e) {
+        // last resort: ask our own server to look the songs up on Apple
+        if (!serverAvailable) throw e;
+        const j = await fetchJson('/api/music?' + new URLSearchParams({ mode: 'apple', q: term }), 12000);
+        if (j && j.ok) return j;
+        throw e;
+      }
       return { ok: true, tracks: (d.results || []).filter(r => r.previewUrl).map(r => ({
         id: 'it-' + r.trackId, title: r.trackName, artist: r.artistName, album: r.collectionName || '',
         cover: (r.artworkUrl100 || '').replace('100x100bb', '600x600bb'), preview: r.previewUrl,
         duration: Math.round((r.trackTimeMillis || 0) / 1000), explicit: r.trackExplicitness === 'explicit'
       })) };
     }
+    async function applePreviewFor(t) {
+      try {
+        const term = (t.artist + ' ' + t.title).replace(/\(.*?\)|\[.*?\]|feat\..*$/gi, '').trim();
+        const d = await fetchJson('https://itunes.apple.com/search?media=music&entity=song&limit=5&term=' + encodeURIComponent(term), 8000);
+        const a = t.artist.toLowerCase().split(/,|&| feat/)[0].trim();
+        const hit = (d.results || []).find(r => r.previewUrl && r.artistName.toLowerCase().includes(a)) || (d.results || []).find(r => r.previewUrl);
+        return hit ? hit.previewUrl : null;
+      } catch (e) { return null; }
+    }
     function toSongTrack(s) {
       return { kind: 'track', source: s.id.startsWith('it-') ? 'itunes' : 'deezer', id: s.id, title: s.title + (s.version ? ' ' + s.version : ''), artist: s.artist, album: s.album, artwork: s.cover, preview: s.preview, duration: 30, fullDuration: s.duration, explicit: s.explicit };
     }
+    let songLoadedAt = 0;
     async function loadSongs() {
       const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor === key && Date.now() - songLoadedAt > 40 * 60000) songLoadedFor = '';
       if (songLoadedFor === key || songLoading) return;
       songLoading = true; songError = '';
       $('lib-body').innerHTML = '<div class="empty"><span class="spinner"></span><div style="margin-top:8px">Loading songs…</div></div>';
@@ -56,6 +77,7 @@
           tracks = res.tracks; artists = (a && a.artists) || [];
         }
         songResults = (tracks || []).map(toSongTrack);
+        songLoadedAt = Date.now();
         songArtistsFound = artists.slice(0, 6);
         songLoadedFor = key;
       } catch (e) {
@@ -71,18 +93,19 @@
         <span class="logo"><img src="${escapeHtml(t.artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
         <span class="grow" style="min-width:0"><span class="nm truncate" style="display:block">${escapeHtml(t.title)}${t.explicit ? ' <span class="exp">E</span>' : ''}</span><span class="sub truncate" style="display:block">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</span></span>
         <span class="side">${active ? `<span class="eq ${Player.state === 'playing' ? '' : 'paused'}"><i></i><i></i><i></i></span>` : `<span class="mono faint" style="font-size:11px">${t.fullDuration ? fmtTime(t.fullDuration) : ''}</span>`}
- ${fullSongsOn ? `<button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button>` : ''}</span></div>`;
+ ${fullSongsOn && fullSongsAvailable ? `<button class="full-btn ${isFull ? 'on' : ''}" onclick="event.stopPropagation();playFullSong(${i})" title="Play the full song">${icon('play', 'sm')}Full</button>` : ''}</span></div>`;
     }
     function renderSongs() {
       const body = $('lib-body');
       const key = songMode + ':' + (songMode === 'chart' ? '' : songArtist);
+      if (songLoadedFor === key && Date.now() - songLoadedAt > 40 * 60000) songLoadedFor = '';
       if (songLoadedFor !== key) { if (songError && !songLoading) { body.innerHTML = `<div class="empty">Couldn't load songs (${escapeHtml(songError)}).<br><button class="btn sm" style="margin-top:10px" onclick="songError='';renderLib()">Try again</button></div>`; return; } loadSongs(); return; }
       let html = '';
       if (songMode === 'search' && songArtistsFound.length) {
         html += `<div class="group-label">Artists</div><div class="artist-strip">` + songArtistsFound.map((a, i) => `<button class="artist-pill" onclick="openSongArtist(songArtistsFound[${i}].name)"><img src="${escapeHtml(a.picture)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="truncate">${escapeHtml(a.name)}</span></button>`).join('') + `</div>`;
       }
       const label = songMode === 'chart' ? 'Top chart right now' : songMode === 'artist' ? songArtist + ' · top songs' : 'Songs';
-      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>${fullSongsOn ? 'Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.' : 'Tap a song to play a 30-second preview.'}</span></div>`;
+      html += `<div class="group-label">${escapeHtml(label)}</div><div class="songs-note">${icon('music', 'sm')}<span>${fullSongsOn && fullSongsAvailable ? 'Tap a song for a 30-second preview, or <b>Full</b> to play the whole song.' : 'Tap a song to play a 30-second preview.'}</span></div>`;
       html += songResults.length ? songResults.map(songRowHtml).join('') : '<div class="empty">No songs found.</div>';
       body.innerHTML = html;
     }
@@ -129,18 +152,7 @@
       // Each lookup gets a no-op catch so one that fails early isn't reported as unhandled while we wait.
       attempts.push = function (p) { p.catch(() => {}); return Array.prototype.push.call(this, p); };
       if (serverAvailable) attempts.push(fetchJson('/api/music/video?' + new URLSearchParams({ q }), 9000).then(d => { if (!d || !d.ok || !d.videos?.length) throw new Error('none'); return d.videos; }));
-      try {
-        const inst = await withTimeout(getInstances(), 6000);
-        inst.inv.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/api/v1/search?type=video&q=${encodeURIComponent(q)}`, 8000).then(list => {
-          const v = (list || []).filter(x => x.videoId).map(x => ({ id: x.videoId, title: x.title, author: x.author, seconds: x.lengthSeconds }));
-          if (!v.length) throw new Error('none'); return v;
-        })));
-        inst.piped.slice(0, 4).forEach(base => attempts.push(fetchJson(`${base}/search?filter=videos&q=${encodeURIComponent(q)}`, 8000).then(d => {
-          const v = ((d && d.items) || []).filter(x => x.url && x.url.includes('v=')).map(x => ({ id: x.url.split('v=')[1].slice(0, 11), title: x.title, author: x.uploaderName, seconds: x.duration }));
-          if (!v.length) throw new Error('none'); return v;
-        })));
-      } catch (e) {}
-      if (!attempts.length) throw new Error('No video search available');
+      if (!attempts.length) throw new Error('Full songs aren’t set up on this site yet');
       const videos = await Promise.any(attempts).catch(() => { throw new Error('Could not find the full song right now'); });
       const ranked = videos.slice(0, 12).map(v => ({ v, s: scoreVideo(v, t) })).sort((a, b) => b.s - a.s);
       const ids = ranked.filter(x => x.s > 0).map(x => x.v.id);
