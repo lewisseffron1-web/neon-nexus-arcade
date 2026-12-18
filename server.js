@@ -20,6 +20,7 @@ const https = require('node:https');
 const dns = require('node:dns');
 const zlib = require('node:zlib');
 const net = require('node:net');
+const host = require('./lib/host');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
@@ -41,6 +42,12 @@ const json = (res, status, body) => {
 };
 
 function readJson(req, limit = BODY_LIMIT) {
+  if (req.bodyText) { // Cloudflare: the body has already been read
+    return req.bodyText.then(raw => {
+      if (raw.length > limit) throw Object.assign(new Error('Request is too large.'), { status: 413 });
+      try { return raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error('Invalid JSON request.'), { status: 400 }); }
+    });
+  }
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', chunk => {
@@ -571,8 +578,47 @@ function checkPublicUrl(raw) {
   return u;
 }
 
+// Cloudflare version: fetch() cannot reach private networks from a Worker, so only the URL checks apply.
+async function readIcyTitleFetch(rawUrl) {
+  const u = checkPublicUrl(rawUrl);
+  if (!u) throw new Error('URL not allowed');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(u, { headers: { 'Icy-MetaData': '1', 'User-Agent': 'NeonNexus/2.0 (now-playing)', 'Accept': '*/*' }, redirect: 'follow', signal: ctl.signal });
+    if (r.status !== 200 || !r.body) throw new Error('Stream returned ' + r.status);
+    if (!checkPublicUrl(r.url || u.toString())) throw new Error('URL not allowed');
+    const metaint = parseInt(r.headers.get('icy-metaint'), 10);
+    if (!metaint || metaint > 256 * 1024) return '';
+    const reader = r.body.getReader();
+    let skip = metaint, metaLen = -1, meta = new Uint8Array(0), total = 0;
+    try {
+      for (;;) {
+        const { value: chunk, done } = await reader.read();
+        if (done) return '';
+        total += chunk.length;
+        if (total > metaint + 8192) return '';
+        let off = 0;
+        while (off < chunk.length) {
+          if (skip > 0) { const n = Math.min(skip, chunk.length - off); skip -= n; off += n; continue; }
+          if (metaLen < 0) { metaLen = chunk[off] * 16; off++; if (metaLen === 0) return ''; continue; }
+          const part = chunk.subarray(off, off + metaLen - meta.length);
+          const joined = new Uint8Array(meta.length + part.length); joined.set(meta); joined.set(part, meta.length); meta = joined;
+          off += part.length;
+          if (meta.length >= metaLen) {
+            const text = new TextDecoder().decode(meta).replace(/\0+$/, '');
+            const m = text.match(/StreamTitle='([\s\S]*?)';/);
+            return m ? m[1] : '';
+          }
+        }
+      }
+    } finally { try { reader.cancel(); } catch {} }
+  } finally { clearTimeout(timer); ctl.abort(); }
+}
+
 // Reads at most one ICY metadata block from a public stream.
 function readIcyTitle(rawUrl, redirects = 0) {
+  if (host.platform === 'cf') return readIcyTitleFetch(rawUrl);
   return new Promise((resolve, reject) => {
     const u = checkPublicUrl(rawUrl);
     if (!u) return reject(new Error('URL not allowed'));
@@ -616,18 +662,12 @@ function readIcyTitle(rawUrl, redirects = 0) {
   });
 }
 
-function fetchJsonFrom(url) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'User-Agent': 'NeonNexus/2.0', 'Accept': 'application/json' } }, res => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      let raw = '';
-      res.setEncoding('utf8');
-      res.on('data', c => { raw += c; if (raw.length > 512 * 1024) req.destroy(); });
-      res.on('end', () => { try { resolve(JSON.parse(raw)); } catch (e) { reject(e); } });
-    });
-    req.on('error', reject);
-    req.setTimeout(7000, () => req.destroy(new Error('timeout')));
-  });
+async function fetchJsonFrom(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'NeonNexus/2.0', 'Accept': 'application/json' }, signal: AbortSignal.timeout(7000) });
+  if (r.status !== 200) throw new Error('HTTP ' + r.status);
+  const raw = await r.text();
+  if (raw.length > 512 * 1024) throw new Error('too large');
+  return JSON.parse(raw);
 }
 
 async function lookupArtwork(artist, title) {
@@ -816,7 +856,17 @@ function serveOssGame(req, res, pathname) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+// Set MOVED_TO (e.g. https://ls-arcade.lewisseffron1.workers.dev) and the old address shows a
+// "we've moved" page with the new link instead of the site.
+const MOVED_TO = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || '') ? process.env.MOVED_TO : '';
+const MOVED_HTML = MOVED_TO ? require('./lib/moved').movedPage(MOVED_TO) : '';
+
+async function handler(req, res) {
+  if (MOVED_TO && req.url !== '/healthz') {
+    if (/^\/(api\/|events)/.test(String(req.url))) return json(res, 410, { ok: false, error: 'This site has moved to ' + MOVED_TO, moved: MOVED_TO });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" });
+    return res.end(req.method === 'HEAD' ? undefined : MOVED_HTML);
+  }
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
     const pathname = decodeURIComponent(url.pathname);
@@ -914,16 +964,20 @@ const server = http.createServer(async (req, res) => {
     }
     if (!error.status) console.error('Request error:', error);
   }
-});
+}
 
+host.every(30 * 60 * 1000, cleanupRooms);
+module.exports = { handler, rooms, OSS_SHIM, OSS_CSP };
+
+// On Cloudflare, cf/worker.js imports the handler; everything below is for Node only.
+if (host.platform === 'node') {
+const server = http.createServer(handler);
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
-const cleanupTimer = setInterval(cleanupRooms, 30 * 60 * 1000);
-if (cleanupTimer.unref) cleanupTimer.unref();
-
 server.listen(PORT, HOST, () => {
   console.log(`NEON NEXUS room server listening on http://${HOST}:${PORT}`);
+  host.start();
 });
 
 process.on('SIGTERM', () => {
@@ -936,3 +990,4 @@ process.on('SIGTERM', () => {
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 });
+}
