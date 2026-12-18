@@ -4,6 +4,8 @@ main = "cf/worker.js"
 compatibility_date = "2025-09-15"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+# keep settings added in the Cloudflare dashboard (like ADMIN_PASSWORD) when a push redeploys
+keep_vars = true
 
 [build]
 command = "node cf/build.js"
