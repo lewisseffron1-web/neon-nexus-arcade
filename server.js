@@ -18,6 +18,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const https = require('node:https');
 const dns = require('node:dns');
+const zlib = require('node:zlib');
 const net = require('node:net');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -786,6 +787,7 @@ const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, ches
 // They run in a sandboxed frame with no access to the site's storage or logins. A small script is
 // added to each game page so games that save scores still work: saves go to the parent page.
 const OSS_ROOT = path.join(__dirname, 'oss');
+let H5_CATALOG = null;
 const OSS_TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.bmp': 'image/bmp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.tmx': 'application/xml', '.fnt': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.glsl': 'text/plain; charset=utf-8', '.obj': 'text/plain; charset=utf-8', '.mtl': 'text/plain; charset=utf-8' };
 const OSS_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
 const OSS_SHIM = `<script>(function(){var slug=(location.pathname.split('/')[2]||'');var d={};try{var m=/[#&]nxs=([^&]*)/.exec(location.hash);if(m){d=JSON.parse(decodeURIComponent(m[1]))||{};history.replaceState(null,'',location.pathname+location.search);}}catch(e){}var t=null;function save(){clearTimeout(t);t=setTimeout(function(){try{parent.postMessage({nxOss:slug,data:d},'*')}catch(e){}},300)}function mk(o,persist){return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null},setItem:function(k,v){o[String(k)]=String(v);if(persist)save()},removeItem:function(k){delete o[String(k)];if(persist)save()},clear:function(){for(var k in o)delete o[k];if(persist)save()},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}var L=mk(d,true),S=mk({},false);try{Object.defineProperty(window,'localStorage',{value:L,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:S,configurable:true})}catch(e){}var ck='';try{Object.defineProperty(document,'cookie',{get:function(){return ck},set:function(v){var p=String(v).split(';')[0];var n=p.split('=')[0].trim();var rest=ck.split('; ').filter(function(x){return x&&x.split('=')[0]!==n});rest.push(p.trim());ck=rest.join('; ')},configurable:true})}catch(e){}try{var OI=window.Image;var NI=function(w,h){var i=arguments.length>1?new OI(w,h):arguments.length?new OI(w):new OI();i.crossOrigin='anonymous';return i};NI.prototype=OI.prototype;window.Image=NI;var ce=document.createElement;document.createElement=function(t){var e=ce.apply(document,arguments);if(/^(img|video)$/i.test(String(t)))e.crossOrigin='anonymous';return e}}catch(e){}})();</script>`;
@@ -844,6 +846,19 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'GET' && pathname === '/games/html5games.json') {
+      // the html5games.com (Famobi) catalogue: read once, kept zipped in memory
+      if (!H5_CATALOG) {
+        try { const raw = fs.readFileSync(path.join(__dirname, 'catalog', 'html5games.json')); H5_CATALOG = { raw, gz: zlib.gzipSync(raw), etag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"' }; }
+        catch (e) { return json(res, 404, { ok: false, error: 'Catalogue missing.' }); }
+      }
+      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'ETag': H5_CATALOG.etag, 'Vary': 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+      if (req.headers['if-none-match'] === H5_CATALOG.etag) { res.writeHead(304, head); return res.end(); }
+      const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+      if (gz) head['Content-Encoding'] = 'gzip';
+      res.writeHead(200, head);
+      return res.end(gz ? H5_CATALOG.gz : H5_CATALOG.raw);
+    }
     if (req.method === 'OPTIONS' && pathname.startsWith('/oss/')) {
       res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': String(req.headers['access-control-request-headers'] || '').replace(/[^\w, -]/g, '').slice(0, 200), 'Access-Control-Max-Age': '86400' });
       return res.end();
