@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -109,7 +109,7 @@
 
   // ---------------------------------------------------------------- input
   const keys = new Set();
-  let locked = false, invOpen = false, menuOpen = true, view = 0, sprintToggled = false, rebinding = null, hoverSlot = -1;
+  let locked = false, invOpen = false, menuOpen = true, view = 0, sprintToggled = false, sneakToggled = false, rebinding = null, hoverSlot = -1;
   // double-tap forward to sprint (like holding the sprint key), until forward is let go
   let fwdUpAt = -1e9, tapSprint = false;
   const isDown = act => keys.has(B[act]);
@@ -117,7 +117,7 @@
     if (!locked || invOpen || menuOpen) return 0;
     let b = 0;
     if (isDown('forward')) b |= 1; if (isDown('back')) b |= 2; if (isDown('left')) b |= 4; if (isDown('right')) b |= 8;
-    if (isDown('jump')) b |= 16; if (isDown('sneak')) b |= 32;
+    if (isDown('jump')) b |= 16; if (S.toggleSneak ? sneakToggled : isDown('sneak')) b |= 32;
     if (tapSprint || (S.toggleSprint ? sprintToggled : isDown('sprint'))) b |= 64;
     if (isDown('use')) b |= 128;
     return b;
@@ -137,6 +137,7 @@
     if (code === B.view) { view = (view + 1) % 3; ex.set_option(7, view); return true; }
     if (code === B.refill) { ex.action(4, 0); toast('Kit refilled'); return true; }
     if (code === B.sprint && S.toggleSprint) { sprintToggled = !sprintToggled; return true; }
+    if (code === B.sneak && S.toggleSneak) { sneakToggled = !sneakToggled; return true; }
     for (let n = 1; n <= 9; n++) if (code === B['hot' + n]) { ex.action(2, n - 1); return true; }
     return keys.has(code);
   }
@@ -219,6 +220,8 @@
     ['sens', 'Mouse sensitivity', 'range', 20, 300, 5, v => v + '%'],
     ['invert', 'Invert mouse', 'check'],
     ['toggleSprint', 'Toggle sprint', 'check'],
+    ['toggleSneak', 'Toggle sneak', 'check'],
+    ['brightness', 'Brightness', 'range', 50, 150, 5, v => v + '%'],
     ['volume', 'Sound volume', 'range', 0, 100, 5, v => v + '%'],
     ['dummyArmor', 'Dummy wears armour', 'check'],
     ['dummyMoves', 'Dummy strafes', 'check'],
@@ -281,6 +284,7 @@
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
     if (master) master.gain.value = S.volume / 100 * 0.5;
+    $('gl').style.filter = S.brightness !== 100 ? `brightness(${S.brightness / 100})` : '';
     resize();
   }
 
@@ -348,6 +352,7 @@
   let bannerTimer = 0;
   function banner(big, small, ms = 1400, color = '#fff') { $('banner').classList.remove('hidden'); $('banner-big').textContent = big; $('banner-big').style.color = color; $('banner-small').textContent = small || ''; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $('banner').classList.add('hidden'), ms); }
   const floats = [];
+  let totemFlashTime = 0;
 
   // ---------------------------------------------------------------- sound (made in code, no files)
   let actx, master;
@@ -406,7 +411,7 @@
         case 1: sfx(b === 0 ? 'hurt' : 'hit'); if (b !== 0 && a > 0) floats.push({ x, y, z, text: a.toFixed(1), t: performance.now(), col: '#ffdf6b' }); break;
         case 2: sfx('smash'); toast(`SMASH! ${a.toFixed(1)} damage from ${b.toFixed(1)} blocks`); break;
         case 3: sfx('crit'); break;
-        case 4: sfx('totem'); toast(`${who(b)} popped a totem!`); if (b === 0) banner('TOTEM POPPED', 'Swap a new one into your off hand', 1200, '#ffd75a'); break;
+        case 4: sfx('totem'); toast(`${who(b)} popped a totem!`); if (b === 0) { totemFlashTime = performance.now(); banner('TOTEM POPPED', 'Swap a new one into your off hand', 1200, '#ffd75a'); } break;
         case 5: sfx('pearl'); break;
         case 6: sfx('wind'); break;
         case 7: sfx('eat'); break;
@@ -454,6 +459,39 @@
     const gs = S.gui || Math.max(1, Math.min(4, Math.floor(Math.min(W / 320, H / 240))));
     const health = h[0], absorb = h[1], armor = h[2], level = h[3], xpProg = h[4], sel = h[5], charge = h[6], pearlCd = h[7], windCd = h[8], useProg = h[9], fall = h[10];
     const state = h[12], mode = h[17], alive = h[26], hurt = h[25];
+    // totem pop screen overlay
+    const flashElapsed = (performance.now() - totemFlashTime) / 1000;
+    if (flashElapsed < 1.5) {
+      hud.save();
+      if (flashElapsed < 0.12) {
+        hud.fillStyle = `rgba(255, 215, 90, ${0.55 * (1 - flashElapsed / 0.12)})`;
+        hud.fillRect(0, 0, W, H);
+      } else {
+        const t = (flashElapsed - 0.12) / 1.38;
+        const a = 0.35 * (1 - t) * (1 - t);
+        hud.fillStyle = `rgba(255, 215, 90, ${a})`;
+        hud.fillRect(0, 0, W, H);
+        const r = Math.max(W, H) * 0.7 * t;
+        const ra = 0.4 * (1 - t);
+        hud.strokeStyle = `rgba(100, 220, 100, ${ra})`;
+        hud.lineWidth = 6 * gs * (1 - t);
+        hud.beginPath(); hud.arc(W / 2, H / 2, r, 0, Math.PI * 2); hud.stroke();
+        if (t < 0.6) {
+          const r2 = Math.max(W, H) * 0.5 * t * 1.3;
+          hud.strokeStyle = `rgba(255, 230, 120, ${0.3 * (1 - t / 0.6)})`;
+          hud.lineWidth = 3 * gs * (1 - t / 0.6);
+          hud.beginPath(); hud.arc(W / 2, H / 2, r2, 0, Math.PI * 2); hud.stroke();
+        }
+      }
+      if (flashElapsed < 0.9 && sheetCanvas) {
+        const t = flashElapsed / 0.9;
+        const sz = 48 * gs * (0.3 + t * 0.7);
+        hud.globalAlpha = (1 - t * t) * 0.9;
+        drawIcon(hud, 11, W / 2 - sz / 2, H / 2 - sz / 2 - t * 50 * gs, sz);
+        hud.globalAlpha = 1;
+      }
+      hud.restore();
+    }
     // labels over other players and floating damage numbers
     hud.textAlign = 'center';
     const ln = ex.labels_len();

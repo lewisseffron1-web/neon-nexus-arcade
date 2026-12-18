@@ -61,13 +61,21 @@ pub fn build() -> Sheet {
     let mut s = Sheet { px: vec![0; SIZE * SIZE * 4] };
     use crate::world::*;
     // ---- blocks ----
-    // grass top: a warm meadow green with darker clumps
+    // grass top: a warm meadow green with darker clumps and blade streaks
     s.noise(T_GRASS_TOP, (98, 166, 66), 16, 11);
     for i in 0..22 { let x = (hash3(i, 1, 0, 3) % 16) as i32; let y = (hash3(i, 2, 0, 3) % 16) as i32; s.put(T_GRASS_TOP, x, y, c(74, 134, 48)); s.put(T_GRASS_TOP, x, y + 1, c(82, 146, 54)); }
     for i in 0..8 { let x = (hash3(i, 5, 0, 4) % 16) as i32; let y = (hash3(i, 6, 0, 4) % 16) as i32; s.put(T_GRASS_TOP, x, y, c(128, 192, 86)); }
-    // dirt: brown with pebbles
+    // blade-like vertical streaks
+    for i in 0..6 { let x = (hash3(i, 7, 0, 5) % 16) as i32; for dy in 0..3 { let y = (hash3(i, 8, dy, 5) % 14) as i32; let n = (hashf(x, y + dy, 2, 6) * 16.0) as i32; s.put(T_GRASS_TOP, x, y + dy, c(68 + n, 142 + n, 42 + n)); } }
+    // tiny flower specks
+    for i in 0..3 { let x = (hash3(i, 9, 0, 7) % 16) as i32; let y = (hash3(i, 10, 0, 7) % 16) as i32; let col = if i % 2 == 0 { c(220, 200, 80) } else { c(200, 100, 110) }; s.put(T_GRASS_TOP, x, y, col); }
+    // dirt: brown with pebbles and root streaks
     s.noise(T_DIRT, (132, 94, 64), 14, 21);
     for i in 0..14 { let x = (hash3(i, 1, 0, 9) % 16) as i32; let y = (hash3(i, 2, 0, 9) % 16) as i32; let l = if i % 2 == 0 { 30 } else { -28 }; s.put(T_DIRT, x, y, c(132 + l, 94 + l, 64 + l)); }
+    // scattered darker patches and embedded pebbles
+    for i in 0..6 { let x = (hash3(i, 3, 1, 10) % 14 + 1) as i32; let y = (hash3(i, 4, 1, 10) % 14 + 1) as i32; s.put(T_DIRT, x, y, c(100, 72, 48)); s.put(T_DIRT, x + 1, y, c(104, 76, 50)); }
+    // thin root lines
+    for i in 0..3 { let x0 = (hash3(i, 5, 2, 11) % 12) as i32; let y = (hash3(i, 6, 2, 11) % 16) as i32; for dx in 0..4 { s.put(T_DIRT, x0 + dx, y, c(88, 60, 36)); } }
     // grass side: dirt with a ragged grass lip
     for y in 0..16 { for x in 0..16 { let p = s.get(T_DIRT, x, y); s.put(T_GRASS_SIDE, x, y, p); } }
     for x in 0..16 {
@@ -75,9 +83,13 @@ pub fn build() -> Sheet {
         for y in 0..depth { let n = (hashf(x, y, 1, 5) * 24.0) as i32 - 12; s.put(T_GRASS_SIDE, x, y, c(96 + n, 162 + n, 64 + n)); }
         s.put(T_GRASS_SIDE, x, depth, c(70, 118, 46));
     }
-    // stone: cool grey with soft streaks
+    // stone: cool grey with soft streaks, cracks and mineral flecks
     s.noise(T_STONE, (126, 126, 131), 12, 31);
     for i in 0..5 { let y = (hash3(i, 0, 1, 31) % 16) as i32; let x0 = (hash3(i, 1, 1, 31) % 12) as i32; for x in x0..x0 + 3 + (i % 3) { s.put(T_STONE, x, y, c(104, 104, 110)); } }
+    // crack lines
+    for i in 0..3 { let x0 = (hash3(i, 2, 1, 32) % 12) as i32; let y0 = (hash3(i, 3, 1, 32) % 12) as i32; for d in 0..4 { let dy = if i % 2 == 0 { d } else { 0 }; let dx = if i % 2 == 0 { 0 } else { d }; s.put(T_STONE, x0 + dx, y0 + dy, c(88, 88, 94)); } }
+    // lighter mineral specks
+    for i in 0..5 { let x = (hash3(i, 4, 1, 33) % 16) as i32; let y = (hash3(i, 5, 1, 33) % 16) as i32; s.put(T_STONE, x, y, c(156, 154, 162)); }
     // cobble: rounded stones (nearest-seed cells), darker gaps
     let cells: Vec<(i32, i32)> = (0..11).map(|i| ((hash3(i, 0, 2, 41) % 16) as i32, (hash3(i, 1, 2, 41) % 16) as i32)).collect();
     let cobble = |s: &mut Sheet, tile: u32, moss: bool| {
@@ -97,40 +109,57 @@ pub fn build() -> Sheet {
     };
     cobble(&mut s, T_COBBLE, false);
     cobble(&mut s, T_MOSSY, true);
-    // log side: vertical bark
+    // log side: vertical bark with ridges and knots
     for y in 0..16 { for x in 0..16 {
         let stripe = if (x + (hash3(x, y / 4, 0, 51) % 2) as i32) % 4 == 0 { -26 } else { 0 };
         let n = (hashf(x, y, 0, 52) * 16.0) as i32 - 8;
-        s.put(T_LOG_SIDE, x, y, c(104 + stripe + n, 78 + stripe + n, 48 + stripe + n));
+        let ridge = if (y + (hash3(x / 3, 0, 0, 53) % 3) as i32) % 6 == 0 { -14 } else { 0 };
+        s.put(T_LOG_SIDE, x, y, c(104 + stripe + n + ridge, 78 + stripe + n + ridge, 48 + stripe + n + ridge));
     }}
+    // bark knots
+    for i in 0..2 { let kx = (hash3(i, 7, 0, 54) % 12 + 2) as i32; let ky = (hash3(i, 8, 0, 54) % 12 + 2) as i32;
+        for dy in -1..=1i32 { for dx in -1..=1i32 { if dx.abs() + dy.abs() > 1 { continue; } s.put(T_LOG_SIDE, kx + dx, ky + dy, c(76, 56, 34)); } }
+        s.put(T_LOG_SIDE, kx, ky, c(62, 44, 28));
+    }
     // log top: growth rings
     for y in 0..16 { for x in 0..16 {
         let d = ((x as f32 - 7.5).powi(2) + (y as f32 - 7.5).powi(2)).sqrt();
         let col = if d > 6.8 { c(96, 72, 44) } else if (d as i32) % 2 == 0 { c(176, 140, 90) } else { c(152, 116, 72) };
         s.put(T_LOG_TOP, x, y, col);
     }}
-    // leaves: green with gaps
+    // leaves: green with gaps, depth shading and bright highlights
     for y in 0..16 { for x in 0..16 {
         let h = hashf(x, y, 0, 61);
-        if h < 0.2 { s.put(T_LEAVES, x, y, (0, 0, 0, 0)); continue; }
+        if h < 0.18 { s.put(T_LEAVES, x, y, (0, 0, 0, 0)); continue; }
         let n = (hashf(x, y, 1, 62) * 40.0) as i32 - 20;
-        s.put(T_LEAVES, x, y, c(58 + n, 128 + n, 50 + n));
+        let depth = (hashf(x / 2, y / 2, 2, 63) * 30.0) as i32 - 15;
+        let bright = if hashf(x, y, 3, 64) > 0.88 { 30 } else { 0 };
+        s.put(T_LEAVES, x, y, c(58 + n + depth + bright, 128 + n + depth + bright, 50 + n + depth));
     }}
-    // planks: four boards with seams and nails
+    // planks: four boards with seams, grain and nails
     for y in 0..16 { for x in 0..16 {
         let board = y / 4; let off = (hash3(board, 0, 0, 71) % 16) as i32;
         let seam = y % 4 == 3 || (x + off) % 16 == 0;
-        let n = (hashf(x, y, 0, 72) * 14.0) as i32 - 7 + (board % 2) * 6;
+        let grain = if (x + (hash3(board, 1, 0, 73) % 3) as i32) % 7 == 0 { -10 } else { 0 };
+        let n = (hashf(x, y, 0, 72) * 14.0) as i32 - 7 + (board % 2) * 6 + grain;
         s.put(T_PLANKS, x, y, if seam { c(112, 82, 50) } else { c(172 + n, 134 + n, 84 + n) });
     }}
+    // nail heads
+    for i in 0..4 { let nx = (hash3(i, 2, 0, 74) % 14 + 1) as i32; s.put(T_PLANKS, nx, i * 4 + 1, c(90, 86, 94)); }
+    // basalt: dark volcanic with columnar streaks
     s.noise(T_BASALT, (56, 52, 60), 10, 81);
+    for i in 0..4 { let x = (hash3(i, 0, 1, 82) % 14 + 1) as i32; for y in 0..16 { if (y + (hash3(x, i, 0, 83) % 3) as i32) % 5 == 0 { s.put(T_BASALT, x, y, c(40, 36, 46)); } } }
+    for i in 0..3 { let x = (hash3(i, 2, 1, 84) % 16) as i32; let y = (hash3(i, 3, 1, 84) % 16) as i32; s.put(T_BASALT, x, y, c(76, 70, 82)); }
     // gravel: mixed pebbles
     for y in 0..16 { for x in 0..16 {
         let h = hashf(x / 2, y / 2, 0, 91); let n = (hashf(x, y, 1, 92) * 20.0) as i32;
         let col = if h < 0.33 { c(110 + n, 104 + n, 100 + n) } else if h < 0.66 { c(140 + n, 132 + n, 126 + n) } else { c(92 + n, 86 + n, 84 + n) };
         s.put(T_GRAVEL, x, y, col);
     }}
+    // sand: warm yellow with wind ripples
     s.noise(T_SAND, (218, 204, 152), 9, 101);
+    for y in 0..16 { for x in 0..16 { let wave = ((x as f32 * 0.6 + y as f32 * 0.4).sin() * 8.0) as i32; if wave > 5 { let p = s.get(T_SAND, x, y); s.put(T_SAND, x, y, c(p.0 as i32 + 8, p.1 as i32 + 6, p.2 as i32 + 4)); } } }
+    for i in 0..4 { let x = (hash3(i, 1, 3, 102) % 16) as i32; let y = (hash3(i, 2, 3, 102) % 16) as i32; s.put(T_SAND, x, y, c(198, 184, 132)); }
 
     // ---- item icons (tile 16 + item id) ----
     let blade = [('k', K), ('W', c(196, 190, 222)), ('b', c(112, 98, 148)), ('g', c(70, 62, 92)), ('h', c(92, 64, 44)), ('H', c(132, 96, 64))];
