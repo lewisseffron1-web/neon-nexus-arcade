@@ -1,7 +1,10 @@
     /* =========================================================
-       5c. GAMES: free, open-source browser games hosted on this site (oss/<game>/).
-       Each runs in a sandboxed frame with no access to the site's logins or storage.
-       Their saves are kept here, per game, through postMessage.
+       5c. GAMES: two sources.
+       - Free, open-source browser games hosted on this site (oss/<game>/). Each runs in a
+         sandboxed frame with no access to the site's logins or storage. Their saves are kept
+         here, per game, through postMessage.
+       - The html5games.com catalogue: free games Famobi offers for other sites to embed,
+         played from play.famobi.com. The list is loaded from /games/html5games.json.
     ========================================================= */
     const OSS_GAMES = [
       { id: '2048', title: '2048', cat: 'Puzzle', entry: 'index.html', by: 'Gabriele Cirulli', lic: 'MIT', src: 'https://github.com/gabrielecirulli/2048', desc: 'Slide the numbered tiles and join matching ones to reach the 2048 tile.', how: 'Arrow keys or swipe to slide every tile.' },
@@ -27,23 +30,48 @@
       { id: 'follow-me', title: 'Follow Me!', cat: 'Puzzle', entry: 'index.html', by: 'gamedolphin', lic: 'MIT', src: 'https://github.com/gamedolphin/follow_me_JavaScript_simon_clone', desc: 'A memory game: watch the colour pattern, then repeat it.', how: 'Double-tap to start, then click the colours in order.' },
       { id: 'onslaught-arena', title: 'Onslaught! Arena', cat: 'Action', entry: 'index.html', by: 'Lost Decade Games', lic: 'GPL', src: 'https://github.com/lostdecade/onslaught_arena', desc: 'Fight off hordes of classic medieval monsters in a fast arcade arena.', how: 'The game shows its controls when it starts.' },
       { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
-    ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '' }));
+    ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '', oss: true,
+      groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
     const OSS_BY_ID = Object.fromEntries(OSS_GAMES.map(g => [g.id, g]));
-    const GAME_CATS = ['All', ...[...new Set(OSS_GAMES.map(g => g.cat))]];
-    const Games = { cat: 'All', q: '', total: 0, list: [], current: null };
+    let ALL_GAMES = OSS_GAMES.slice();
+    let GAME_BY_ID = { ...OSS_BY_ID };
+    let GAME_CATS = ['All', 'Open source'];
+    const GAMES_PAGE = 60;
+    const Games = { cat: 'All', q: '', total: 0, list: [], current: null, shown: GAMES_PAGE, h5: 'idle' };
+    const H5_PLAY = 'https://play.famobi.com/', H5_THUMB = 'https://img.cdn.famobi.com/portal/html5games/images/tmp/180/';
+    function loadH5Catalog() {
+      if (Games.h5 === 'loading' || Games.h5 === 'ready') return;
+      Games.h5 = 'loading';
+      fetch('/games/html5games.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+        const groups = j.groups || [];
+        const h5 = (j.games || []).filter(a => Array.isArray(a) && /^[a-z0-9-]+$/.test(a[1] || '')).map(([title, slug, thumb, idx, desc]) => {
+          const gs = (idx || []).map(i => groups[i]).filter(Boolean);
+          return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: gs,
+            url: H5_PLAY + slug + '/A1000-10', thumb: thumb ? H5_THUMB + encodeURIComponent(thumb) : '', desc: String(desc || ''), by: 'Famobi', w: 16, h: 9, tags: '', h5: true };
+        });
+        ALL_GAMES = [...h5, ...OSS_GAMES];
+        GAME_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
+        GAME_CATS = ['All', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
+        Games.h5 = 'ready';
+      }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); });
+    }
+    function retryH5() { Games.h5 = 'idle'; loadH5Catalog(); renderGames(); }
     // only keep games that still exist (older saves may list games from the old catalogue)
-    const keepOss = list => list.map(g => OSS_BY_ID[g && g.id]).filter(Boolean);
-    function gameRecent() { return keepOss(store.json('nx_games_recent', [])); }
-    function gameFavs() { return keepOss(store.json('nx_games_favs', [])); }
-    function gameIsFav(id) { return gameFavs().some(g => g.id === id); }
+    const keepGames = list => list.map(g => GAME_BY_ID[g && g.id]).filter(Boolean);
+    function gameRecent() { return keepGames(store.json('nx_games_recent', [])); }
+    function gameFavs() { return keepGames(store.json('nx_games_favs', [])); }
+    function gameIsFav(id) { return store.json('nx_games_favs', []).some(g => g && g.id === id); }
+    // saved id lists: until the catalogue has loaded, keep ids we don't know yet
+    function gameIdList(key) { const raw = store.json(key, []).filter(x => x && typeof x.id === 'string'); return Games.h5 === 'ready' ? raw.filter(x => GAME_BY_ID[x.id]) : raw; }
 
     function loadGames() {
-      let list = OSS_GAMES;
-      if (Games.cat !== 'All') list = list.filter(g => g.cat === Games.cat);
-      if (Games.q) { const words = Games.q.toLowerCase().split(/\s+/); list = list.filter(g => { const h = (g.title + ' ' + g.cat + ' ' + g.desc + ' ' + g.by).toLowerCase(); return words.every(w => h.includes(w)); }); }
-      Games.list = list; Games.total = list.length;
+      let list = ALL_GAMES;
+      if (Games.cat !== 'All') list = list.filter(g => g.groups.includes(Games.cat));
+      if (Games.q) { const words = Games.q.toLowerCase().split(/\s+/); list = list.filter(g => { const h = (g.title + ' ' + g.groups.join(' ') + ' ' + g.desc + ' ' + g.by).toLowerCase(); return words.every(w => h.includes(w)); }); }
+      Games.list = list; Games.total = list.length; Games.shown = GAMES_PAGE;
       renderGames();
     }
+    function moreGames() { Games.shown += GAMES_PAGE * 2; renderGames(); }
     function gameTileHtml(g, from) {
       return `<button class="game-tile" onclick="openGame('${from}', '${escapeHtml(g.id)}')" title="${escapeHtml(g.title)}">
         <span class="gt-img"><img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" onerror="this.remove()"><span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
@@ -64,13 +92,16 @@
       gameSources.list = Games.list;
       const heading = Games.q ? `Results for “${escapeHtml(Games.q)}”` : Games.cat === 'All' ? 'All games' : escapeHtml(Games.cat) + ' games';
       html += `<div class="row between games-row-head"><div class="h2">${heading}</div><span class="muted mono" style="font-size:12px">${Games.total} game${Games.total === 1 ? '' : 's'}</span></div>`;
-      html += Games.list.length ? `<div class="games-grid">${Games.list.map(g => gameTileHtml(g, 'list')).join('')}</div>` : `<div class="empty">No games match that. Try another word.</div>`;
-      html += `<div class="muted" style="font-size:12px;text-align:center;margin-top:18px">Every game here is free, open-source software, hosted on this site. Credits and licences are on each game’s page.</div>`;
+      if (Games.h5 === 'loading' || Games.h5 === 'idle') html += `<div class="muted" style="font-size:12.5px;margin:0 2px 12px"><span class="spinner" style="width:14px;height:14px;vertical-align:-2px"></span> Loading 660 more games…</div>`;
+      if (Games.h5 === 'failed') html += `<div class="row" style="gap:10px;margin:0 2px 12px"><span class="muted" style="font-size:12.5px">The html5games.com games didn’t load.</span><button class="btn sm" onclick="retryH5()">Try again</button></div>`;
+      html += Games.list.length ? `<div class="games-grid">${Games.list.slice(0, Games.shown).map(g => gameTileHtml(g, 'list')).join('')}</div>` : `<div class="empty">No games match that. Try another word.</div>`;
+      if (Games.list.length > Games.shown) html += `<div style="text-align:center;margin-top:16px"><button class="btn" onclick="moreGames()">Show more games <span class="muted mono" style="font-size:12px">(${Games.list.length - Games.shown} left)</span></button></div>`;
+      html += `<div class="muted" style="font-size:12px;text-align:center;margin-top:18px">Free games from <a href="https://html5games.com" target="_blank" rel="noopener noreferrer">html5games.com</a> (by Famobi, with their ads), plus free, open-source games hosted on this site. Credits are on each game’s page.</div>`;
       box.innerHTML = html;
     }
     function setGameCat(c) { Games.cat = c; loadGames(); }
     function openGame(from, id) {
-      const g = (gameSources[from] || []).find(x => x.id === id) || OSS_BY_ID[id];
+      const g = (gameSources[from] || []).find(x => x.id === id) || GAME_BY_ID[id];
       if (g) playGame(g);
     }
     // per-game saves, kept in this browser (and synced with the account like other settings)
@@ -82,14 +113,16 @@
       try { const s = JSON.stringify(e.data.data); if (s.length < 60000) localStorage.setItem(ossSaveKey(g.id), s); } catch (err) {}
     });
     function playGame(g) {
-      g = OSS_BY_ID[g.id] || g;
+      g = GAME_BY_ID[g.id] || g;
       Games.current = g;
-      const recent = gameRecent().filter(x => x.id !== g.id); recent.unshift(g); store.setJson('nx_games_recent', recent.slice(0, 24).map(x => ({ id: x.id })));
+      const recent = gameIdList('nx_games_recent').filter(x => x.id !== g.id); recent.unshift({ id: g.id }); store.setJson('nx_games_recent', recent.slice(0, 24).map(x => ({ id: x.id })));
       $('games-browse-wrap').classList.add('hidden');
       $('game-view').classList.remove('hidden');
       $('gv-title').textContent = g.title;
       $('gv-cat').textContent = g.cat;
-      $('gv-desc').innerHTML = `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made by ${escapeHtml(g.by)} · ${escapeHtml(g.lic)} licence · <a href="${escapeHtml(g.src)}" target="_blank" rel="noopener noreferrer">source code</a></span>`;
+      $('gv-desc').innerHTML = g.oss
+        ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made by ${escapeHtml(g.by)} · ${escapeHtml(g.lic)} licence · <a href="${escapeHtml(g.src)}" target="_blank" rel="noopener noreferrer">source code</a></span>`
+        : `${escapeHtml(g.desc || 'A free browser game.')}<br><span class="muted" style="font-size:12px">Free game from <a href="https://html5games.com" target="_blank" rel="noopener noreferrer">html5games.com</a>, run by Famobi. Any ads inside the game come from them.</span>`;
       $('gv-how').textContent = g.how || 'Follow the instructions inside the game.';
       $('gv-how-wrap').classList.toggle('hidden', !g.how);
       updateGameFavBtn();
@@ -98,17 +131,25 @@
       stage.style.setProperty('--arn', (g.w / g.h).toFixed(4));
       stage.innerHTML = `<div class="gv-loading"><span class="spinner"></span><span>Loading ${escapeHtml(g.title)}…</span></div>`;
       const f = document.createElement('iframe');
-      const saved = ossSaved(g.id);
-      f.src = g.url + (Object.keys(saved).length ? '#nxs=' + encodeURIComponent(JSON.stringify(saved)) : '');
       f.title = g.title;
       f.allow = 'autoplay; fullscreen; gamepad';
       f.setAttribute('allowfullscreen', '');
-      // no allow-same-origin: the game can't see this site's storage or logins
-      f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
-      f.setAttribute('referrerpolicy', 'no-referrer');
+      if (g.oss) {
+        const saved = ossSaved(g.id);
+        f.src = g.url + (Object.keys(saved).length ? '#nxs=' + encodeURIComponent(JSON.stringify(saved)) : '');
+        // no allow-same-origin: the game can't see this site's storage or logins
+        f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
+        f.setAttribute('referrerpolicy', 'no-referrer');
+      } else {
+        // a game on Famobi's own site: it keeps its own saves there, and can't steer this page away
+        f.src = g.url;
+        f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms');
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      }
       f.onload = () => { stage.querySelector('.gv-loading')?.remove(); try { f.focus(); } catch (e) {} };
       stage.appendChild(f);
-      const more = OSS_GAMES.filter(x => x.cat === g.cat && x.id !== g.id).slice(0, 8);
+      const pool = ALL_GAMES.filter(x => x.cat === g.cat && x.id !== g.id);
+      const more = pool.sort(() => Math.random() - .5).slice(0, 8);
       gameSources.more = more;
       $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the games for more.</div>';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -130,9 +171,9 @@
     }
     function toggleGameFav() {
       const g = Games.current; if (!g) return;
-      let favs = gameFavs();
+      let favs = gameIdList('nx_games_favs');
       if (favs.some(x => x.id === g.id)) { favs = favs.filter(x => x.id !== g.id); showToast('Removed from favourites'); }
-      else { favs.unshift(g); showToast('Added to favourites'); }
+      else { favs.unshift({ id: g.id }); showToast('Added to favourites'); }
       store.setJson('nx_games_favs', favs.slice(0, 100).map(x => ({ id: x.id })));
       updateGameFavBtn();
     }
@@ -143,4 +184,4 @@
       $('games-search-form').addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); Games.q = $('games-search').value.trim(); loadGames(); });
     }
     let gamesStarted = false;
-    function onGamesTab() { if (!gamesStarted) { gamesStarted = true; loadGames(); } else if (!Games.current) renderGames(); }
+    function onGamesTab() { loadH5Catalog(); if (!gamesStarted) { gamesStarted = true; loadGames(); } else if (!Games.current) renderGames(); }

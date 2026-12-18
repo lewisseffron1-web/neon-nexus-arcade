@@ -41,7 +41,7 @@
         () => { switchMainTab('chess'); setChessMode(Math.random() < 0.5 ? 'bot' : 'puzzle'); },
         () => {
           switchMainTab('games');
-          const tryPlay = (n = 0) => { if (Games.list.length) playGame(Games.list[Math.floor(Math.random() * Games.list.length)]); else if (n < 20) setTimeout(() => tryPlay(n + 1), 400); };
+          const tryPlay = (n = 0) => { if (Games.list.length && (Games.h5 === 'ready' || Games.h5 === 'failed' || n >= 12)) playGame(Games.list[Math.floor(Math.random() * Games.list.length)]); else if (n < 20) setTimeout(() => tryPlay(n + 1), 400); };
           tryPlay();
         }
       ];
