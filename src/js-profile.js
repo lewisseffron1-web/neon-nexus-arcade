@@ -129,7 +129,7 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;

@@ -55,7 +55,13 @@ pub fn face_tile(b: u8, face: usize) -> u32 {
     }
 }
 
-pub struct World { pub b: Vec<u8> }
+pub struct World { pub b: Vec<u8>, pub map: u32 }
+
+pub const MAP_ISLAND: u32 = 0;
+pub const MAP_FLAT: u32 = 1;
+pub const MAP_CLIFFS: u32 = 2;
+pub const MAP_PIT: u32 = 3;
+pub const MAP_NAMES: [&str; 4] = ["Floating Island", "Flat Field", "Cliffs", "Sword Pit"];
 
 pub const CENTER: V3 = v3(24.0, 9.0, 24.0);
 pub const FLOOR_Y: f32 = 9.0;
@@ -83,8 +89,37 @@ impl World {
         if d < 10.8 { 8 } else if d < 13.0 { 9 } else if d < 15.2 { 10 } else if d < 17.3 { 12 } else if d < 19.3 { 14 } else if d < 22.6 { 17 } else { -1 }
     }
 
-    pub fn arena(seed: u32) -> World {
-        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize] };
+    pub fn new(map: u32, seed: u32) -> World {
+        let mut w = match map { MAP_FLAT | MAP_PIT => Self::flat(map, seed), _ => Self::arena(seed) };
+        w.map = map.min(3);
+        if map == MAP_CLIFFS { w.cliffs(seed); }
+        w
+    }
+    /// Flat field (40x40), or a small walled pit for sword fights.
+    fn flat(map: u32, seed: u32) -> World {
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map };
+        let half = if map == MAP_PIT { 9 } else { 20 };
+        for z in 24 - half..24 + half { for x in 24 - half..24 + half {
+            for y in 3..=8 { w.set(x, y, z, if y == 8 { GRASS } else if y >= 6 { DIRT } else { STONE }); }
+            let edge = x == 24 - half || x == 24 + half - 1 || z == 24 - half || z == 24 + half - 1;
+            if map == MAP_PIT && edge { for y in 9..13 { w.set(x, y, z, if hashf(x, y, z, seed) < 0.35 { MOSSY } else { COBBLE }); } }
+            else if hashf(x, 8, z, seed ^ 0x6a55) < if map == MAP_PIT { 0.03 } else { 0.08 } { w.set(x, 9, z, PLANT); }
+        }}
+        w
+    }
+    /// The island with a tall stone mountain in the middle: climb it, jump off and glide.
+    fn cliffs(&mut self, seed: u32) {
+        for z in 0..WZ { for x in 0..WX {
+            let dx = x as f32 + 0.5 - CENTER.x; let dz = z as f32 + 0.5 - CENTER.z;
+            let d = (dx * dx + dz * dz).sqrt() + (hashf(x, 3, z, seed) - 0.5) * 1.2;
+            if d > 8.0 { continue; }
+            let top = (9.0 + (8.0 - d) * 3.4).min(WY as f32 - 3.0) as i32;
+            for y in 8..=top { self.set(x, y, z, if y == top { GRASS } else if y > top - 2 { DIRT } else { STONE }); }
+            if self.get(x, top + 1, z) == AIR && hashf(x, top, z, seed) < 0.2 { self.set(x, top + 1, z, PLANT); }
+        }}
+    }
+    fn arena(seed: u32) -> World {
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map: MAP_ISLAND };
         for z in 0..WZ { for x in 0..WX {
             let top = Self::column_top(x, z, seed);
             if top < 0 { continue; }

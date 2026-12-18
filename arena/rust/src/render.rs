@@ -14,7 +14,8 @@ pub struct View {
     pub fov_mul: f32,
     pub bob: bool,
     pub screen_shake: bool,
-    pub view_mode: u32, // 0 first person, 1 behind, 2 in front
+    pub view_mode: u32, // 0 first person, 1 behind, 2 in front, 3 replay camera circling you
+    pub orbit: (f32, f32, f32), // replay camera yaw, pitch, distance
     pub fog: f32,
     pub masks: Vec<[u16; 16]>,
 }
@@ -22,7 +23,7 @@ pub struct View {
 impl View {
     pub fn new(atlas: &[u8]) -> View {
         let masks = (0..N_ITEMS as u32).map(|id| tile_mask(atlas, 16 + id)).collect();
-        View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, screen_shake: true, view_mode: 0, fog: 64.0, masks }
+        View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, screen_shake: true, view_mode: 0, orbit: (0.6, 0.35, 6.0), fog: 64.0, masks }
     }
 }
 
@@ -61,7 +62,11 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
     let fov = (fov_deg * v.fov_mul).to_radians().min(2.6);
 
     let mut cam = eye; let mut target = eye + look;
-    if v.view_mode == 1 || v.view_mode == 2 {
+    if v.view_mode == 3 {
+        let d = look_dir(v.orbit.0, v.orbit.1);
+        let dist = g.world.raycast(eye, -d, v.orbit.2).map(|h| (h.0 - 0.2).max(0.5)).unwrap_or(v.orbit.2);
+        cam = eye - d * dist; target = eye;
+    } else if v.view_mode == 1 || v.view_mode == 2 {
         let dir = if v.view_mode == 1 { -look } else { look };
         let dist = g.world.raycast(eye, dir, 4.0).map(|h| (h.0 - 0.2).max(0.3)).unwrap_or(4.0);
         cam = eye + dir * dist; target = eye;

@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: true, dummies: 3 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: true, dummies: 3, map: 0 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -254,6 +254,8 @@
     return keys.has(code);
   }
   addEventListener('keydown', e => {
+    if (replayOn) { if (e.code === 'Escape' || e.code === 'KeyP') stopReplay(); e.preventDefault(); return; }
+    if (e.code === 'KeyP' && !menuOpen && !invOpen && !rebinding && mode >= 0) { startReplay(); return; }
     if (e.code === 'Escape') {
       e.preventDefault();
       if (rebinding) { rebinding = null; renderControls(); }
@@ -281,7 +283,7 @@
   document.addEventListener('fullscreenchange', () => { const b = $('btn-full'); if (b) b.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; if (!document.fullscreenElement) { try { navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch (e) {} } });
   const glc = $('gl');
   glc.addEventListener('mousedown', e => {
-    if (menuOpen) return;
+    if (menuOpen || replayOn) return;
     if (!locked) { lock(); return; }
     const code = 'Mouse' + e.button;
     keys.add(code); press(code); e.preventDefault();
@@ -300,29 +302,35 @@
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === glc;
     if (locked) { $('click-hint').classList.add('hidden'); }
-    else { keys.clear(); if (!invOpen && !menuOpen) showMenu('main'); }
+    else { keys.clear(); if (!invOpen && !menuOpen && !replayOn) showMenu('main'); }
   });
 
   // ---------------------------------------------------------------- menus
   let mode = -1, menuWhich = 'main';
-  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles' };
+  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Online 1v1' };
   function showMenu(which) {
-    menuOpen = true; menuWhich = which; ex.action(6, 1);
+    menuOpen = true; menuWhich = which; if (mode !== 4) ex.action(6, 1); // online can't pause
     $('menu').classList.remove('hidden');
     $('menu').classList.toggle('mc', !!MC_TITLES[which]);
     $('mc-title').classList.toggle('hidden', !MC_TITLES[which]); $('mc-title').textContent = MC_TITLES[which] || '';
-    for (const id of ['main', 'settings', 'controls', 'help', 'profiles']) $('menu-' + id).classList.toggle('hidden', id !== which);
+    for (const id of ['main', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
     $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
     document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('on', +b.dataset.d === S.difficulty));
+    document.querySelectorAll('#maps button').forEach(b => b.classList.toggle('on', +b.dataset.map === S.map));
     if (which === 'settings') renderSettings();
     if (which === 'controls') renderControls();
     if (which === 'profiles') renderProfiles();
   }
   function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); ex.action(6, 0); lock(); }
   function buildMenus() {
-    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
+    document.querySelectorAll('#maps button').forEach(b => b.onclick = () => { if (mode === 4) { toast('The room maker picks the map online'); return; } S.map = +b.dataset.map; save('settings', S); applySettings(); showMenu('main'); });
+    $('btn-online').onclick = () => { showMenu('online'); $('on-name').value = $('on-name').value || (authTok() && authTok().name) || ''; };
+    $('on-create').onclick = () => netConnect('');
+    $('on-join').onclick = () => netConnect($('on-code').value);
+    $('btn-replay').onclick = () => startReplay();
+    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
     document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu('main'); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
     $('btn-resume').onclick = () => { hideMenu(); };
     $('btn-settings').onclick = () => showMenu('settings');
@@ -448,6 +456,8 @@
       row.append(saveB, delB); box.appendChild(row);
     }
     const tip = document.createElement('div'); tip.className = 'prof-note'; tip.textContent = 'Tip: open your inventory (E) in a match, move items where you like, then press "Save this slot layout".'; box.appendChild(tip);
+    leaderboardHtml('arenasmash', 'Best smash (vs bot or player)', ' dmg').then(el => box.appendChild(el));
+    leaderboardHtml('arenafast', 'Fastest win vs Hard bot', 's').then(el => box.appendChild(el));
     const list = document.createElement('div'); list.textContent = 'Loading profiles…'; box.appendChild(list);
     try {
       const { profiles } = await papi('/api/arena/profiles');
@@ -488,13 +498,14 @@
     for (const k of Object.keys(B)) if (B[k] === code && k !== act) B[k] = '';
     B[act] = code; save('binds', B); renderControls();
   }
-  let sentArmor = null, sentDummies = null;
+  let sentArmor = null, sentDummies = null, sentMap = null;
   function applySettings() {
     if (!ex) return;
     ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0); ex.set_option(8, S.screenShake ? 1 : 0);
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
     if (sentDummies !== S.dummies) { sentDummies = S.dummies; ex.set_option(9, S.dummies); }
+    if (sentMap !== S.map && mode !== 4) { sentMap = S.map; ex.set_option(10, S.map); }
     if (master) master.gain.value = S.volume / 100 * 0.5;
     $('gl').style.filter = S.brightness !== 100 ? `brightness(${S.brightness / 100})` : '';
     resize();
@@ -611,7 +622,7 @@
   }
 
   // ---------------------------------------------------------------- events from Rust
-  const who = i => i === 0 ? 'You' : (mode === 0 ? 'Dummy' : 'Bot');
+  const who = i => i === 0 ? 'You' : mode === 4 ? (net.opp || 'Opponent') : (mode === 0 ? 'Dummy' : 'Bot');
   const evlog = [];
   function handleEvents() {
     const n = ex.events_len(); if (!n) return;
@@ -634,7 +645,7 @@
         case 12: sfx('swing'); break;
         case 13: sfx('throw'); break;
         case 14: if (a > 0) { banner(String(a), 'Get ready', 900); sfx('beep'); } else { banner('FIGHT!', '', 700, '#b9f27c'); sfx('go'); } break;
-        case 15: { const won = a === 0; banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds', 2600, won ? '#b9f27c' : '#ff7b7b'); sfx(won ? 'win' : 'lose'); break; }
+        case 15: { const won = a === 0; banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds · P to watch the replay', 2600, won ? '#b9f27c' : '#ff7b7b'); sfx(won ? 'win' : 'lose'); roundOver(won); break; }
         case 16: sfx('fall'); break;
         case 17: sfx('xp'); break;
         case 18: sfx('burst'); break;
@@ -648,6 +659,7 @@
   // ---------------------------------------------------------------- HUD (2D canvas)
   const hud = $('hud').getContext('2d');
   const HEART = ['..XX.XX..', '.XxxXxxX.', 'XxwxxxxxX', 'XxxxxxxxX', 'XxxxxxxxX', '.XxxxxxX.', '..XxxxX..', '...XxX...', '....X....'];
+  const FOOD = ['.....XXX.', '....XxxwX', '...XxxxxX', '...XxxxxX', '..XXxxxX.', '.XwXXXX..', 'XwX......', '.XX......', '.........'];
   const SHIELD = ['XXXXXXXXX', 'XwxxxxxxX', 'XxxxxxxxX', 'XxxxxxxxX', '.XxxxxxX.', '.XxxxxxX.', '..XxxxX..', '...XxX...', '....X....'];
   function pix(map, x, y, s, fill, part, outline = '#1a0c10', hi = 'rgba(255,255,255,.75)') {
     for (let r = 0; r < map.length; r++) for (let c = 0; c < map[r].length; c++) {
@@ -662,11 +674,23 @@
     if (cw <= 0.05) return null;
     return [(cx / cw * 0.5 + 0.5) * hud.canvas.width, (1 - (cy / cw * 0.5 + 0.5)) * hud.canvas.height, cw];
   }
+  // effect icons (8x8, drawn here): sword, arrow, heart with a plus, golden heart
+  const FX_ICONS = {
+    strength: ['......XX', '.....XwX', '....XxX.', 'X..XxX..', '.XXxX...', '..XX....', '.XxXX...', 'XX..X...'],
+    speed: ['...XX...', '..XwwX..', '.XxxxxX.', 'XXXxxXXX', '..XxxX..', '..XxxX..', '..XxxX..', '..XXXX..'],
+    regen: ['.XX..XX.', 'XxwXXxxX', 'XxxxxxxX', 'XxxwwxxX', '.XxwwxX.', '..XxxX..', '...XX...', '........'],
+    absorb: ['.XX..XX.', 'XwxXXxxX', 'XxxxxxxX', 'XxxxxxxX', '.XxxxxX.', '..XxxX..', '...XX...', '........'],
+  };
+  let lastFx = [];
+  const fmtShort = t => { const s = Math.ceil(t / 20); return s >= 60 ? Math.floor(s / 60) + 'm' : s + 's'; };
   const fmtTime = t => { const s = Math.ceil(t / 20); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   let fpsShow = 0, fpsFrames = 0, fpsT = 0, vignette = null;
+  let lastH = null;
   function drawHud(h, inv, mats) {
+    lastH = h;
     const W = hud.canvas.width, H = hud.canvas.height;
     hud.clearRect(0, 0, W, H);
+    if (replayOn) return;
     hud.imageSmoothingEnabled = false;
     if (S.vignette) {
       if (!vignette || vignette.w !== W || vignette.h !== H) {
@@ -721,7 +745,7 @@
         const p = project(mats, L[k], L[k + 1], L[k + 2]); if (!p) continue;
         const fs = Math.max(10, Math.min(18, 140 / p[2])) * gs / 2 + 6;
         hud.font = `bold ${fs}px ui-monospace, monospace`;
-        const name = L[k + 6] ? 'Dummy' : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
+        const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
         const hp = `${(L[k + 3] / 2).toFixed(1)}❤${L[k + 4] > 0 ? ' +' + (L[k + 4] / 2).toFixed(0) : ''}${L[k + 6] ? '' : '  totems ' + (L[k + 7] | 0)}`;
         const w = Math.max(hud.measureText(name).width, hud.measureText(hp).width) + 12;
         hud.fillStyle = 'rgba(0,0,0,.4)'; hud.fillRect(p[0] - w / 2, p[1] - fs * 2.4, w, fs * 2.3);
@@ -766,8 +790,16 @@
     const xy = hy - 7 * gs;
     hud.fillStyle = 'rgba(0,0,0,.6)'; hud.fillRect(hx, xy, hbW, 4 * gs); hud.fillStyle = '#7ddf3c'; hud.fillRect(hx, xy, hbW * Math.min(1, xpProg), 4 * gs);
     if (level > 0) { hud.font = `bold ${8 * gs}px ui-monospace, monospace`; hud.fillStyle = '#000'; hud.fillText(level, W / 2 + gs, xy - gs); hud.fillStyle = '#9dff5a'; hud.fillText(level, W / 2, xy - 2 * gs); }
-    // hearts, absorption and armour
-    const hs = gs, hrow = xy - 11 * gs, shake = health <= 4 ? 1 : 0;
+    // hunger on the right (drumsticks fill from the right), saturation as a gold rim, exhaustion as a faint bar
+    const food = h[50], sat = h[51], exh = h[52], frow = xy - 11 * gs;
+    hud.fillStyle = 'rgba(255,255,255,.18)'; hud.fillRect(hx + hbW - 80 * gs * Math.min(1, exh / 4), frow + 9 * gs, 80 * gs * Math.min(1, exh / 4), gs);
+    for (let k = 0; k < 10; k++) {
+      const v = food - k * 2, sv = sat - k * 2;
+      const shakeF = food <= 0 && Math.floor(now / 50) % 3 === 0 ? gs : 0;
+      pix(FOOD, hx + hbW - (k + 1) * 8 * gs, frow + shakeF, gs, '#c57a3c', v >= 2 ? 1 : v >= 1 ? 0.5 : 0, sv >= 1 ? '#ffd23a' : '#1a0c10');
+    }
+    // hearts and absorption on the left, armour above them
+    const hs = gs, hrow = frow, shake = health <= 4 ? 1 : 0;
     const regen = h[22] > 0;
     for (let k = 0; k < 10; k++) {
       const v = health - k * 2; const part = v >= 2 ? 1 : v >= 1 ? 0.5 : 0;
@@ -775,24 +807,31 @@
       pix(HEART, hx + k * 8 * hs, hrow + bob, hs, '#e8262e', part, hurt > 0 && Math.floor(now / 80) % 2 ? '#fff' : '#1a0c10');
     }
     for (let k = 0; k < Math.ceil(absorb / 2) && k < 10; k++) { const v = absorb - k * 2; pix(HEART, hx + k * 8 * hs, hrow - 10 * gs, hs, '#f3c82f', v >= 2 ? 1 : 0.5); }
-    if (armor > 0) for (let k = 0; k < 10; k++) { const v = armor - k * 2; pix(SHIELD, hx + hbW - (10 - k) * 8 * hs, hrow, hs, '#c6c3d6', v >= 2 ? 1 : v >= 1 ? 0.5 : 0, '#26222e'); }
+    const arow = hrow - (absorb > 0 ? 20 : 10) * gs;
+    if (armor > 0) for (let k = 0; k < 10; k++) { const v = armor - k * 2; pix(SHIELD, hx + k * 8 * hs, arow, hs, '#c6c3d6', v >= 2 ? 1 : v >= 1 ? 0.5 : 0, '#26222e'); }
     // effects
     const fx = [];
-    if (h[18] > 0) fx.push(['Strength ' + ROMAN[h[18]], h[19], '#ff6b6b']);
-    if (h[20] > 0) fx.push(['Speed ' + ROMAN[h[20]], h[21], '#7cc8ff']);
-    if (h[22] > 0) fx.push(['Regeneration ' + ROMAN[h[22]], h[23], '#ff9ce6']);
-    if (h[24] > 0) fx.push(['Absorption', h[24], '#ffd75a']);
-    hud.textAlign = 'right'; hud.font = `bold ${7 * gs}px ui-monospace, monospace`;
-    fx.forEach(([n, t, c], i) => { const y = 14 * gs + i * 11 * gs; hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(W - 100 * gs, y - 8 * gs, 96 * gs, 10 * gs); hud.fillStyle = c; hud.fillText(`${n}  ${fmtTime(t)}`, W - 7 * gs, y); });
+    if (h[18] > 0) fx.push(['Strength ' + ROMAN[h[18]], h[19], '#ff6b6b', FX_ICONS.strength]);
+    if (h[20] > 0) fx.push(['Speed ' + ROMAN[h[20]], h[21], '#7cc8ff', FX_ICONS.speed]);
+    if (h[22] > 0) fx.push(['Regeneration ' + ROMAN[h[22]], h[23], '#ff9ce6', FX_ICONS.regen]);
+    if (h[24] > 0) fx.push(['Absorption', h[24], '#ffd75a', FX_ICONS.absorb]);
+    hud.textAlign = 'center';
+    fx.forEach(([n, t, c, icon], i) => {
+      const bx = W - (i + 1) * 26 * gs, by = 3 * gs, sz = 24 * gs;
+      hud.fillStyle = '#2b2b2b'; hud.fillRect(bx, by, sz, sz); hud.strokeStyle = t < 200 && Math.floor(now / 250) % 2 ? '#fff' : '#5ac8d8'; hud.lineWidth = gs; hud.strokeRect(bx + gs / 2, by + gs / 2, sz - gs, sz - gs);
+      pix(icon, bx + 3 * gs, by + 2 * gs, 2 * gs, c, 1, '#111', 'rgba(255,255,255,.8)');
+      hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#000'; hud.fillText(fmtShort(t), bx + sz / 2 + gs / 2, by + sz - gs / 2); hud.fillStyle = '#ddd'; hud.fillText(fmtShort(t), bx + sz / 2, by + sz - gs);
+    });
+    lastFx = fx;
     // score / round
     hud.textAlign = 'center';
-    if (mode === 1 || mode === 2) {
+    if (mode === 1 || mode === 2 || mode === 4) {
       hud.font = `bold ${8 * gs}px ui-monospace, monospace`;
-      const txt = `You ${h[14]} – ${h[15]} Bot`;
+      const txt = `You ${h[14]} – ${h[15]} ${mode === 4 ? (net.opp || 'Opponent') : 'Bot'}`;
       const w = hud.measureText(txt).width + 16 * gs; hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 12 * gs);
       hud.fillStyle = '#fff'; hud.fillText(txt, W / 2, 13 * gs);
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#ddd';
-      hud.fillText(`Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`, W / 2, 24 * gs);
+      hud.fillText(mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`, W / 2, 24 * gs);
     } else if (mode === 0) {
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = 'rgba(0,0,0,.45)'; const t = `Practice dummy · total damage ${h[36].toFixed(1)} · R refills your kit`; const w = hud.measureText(t).width + 12 * gs; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 10 * gs); hud.fillStyle = '#fff'; hud.fillText(t, W / 2, 11 * gs);
     }
@@ -818,6 +857,107 @@
     if (s.count > 1) { hud.textAlign = 'right'; hud.font = `bold ${7 * gs}px ui-monospace, monospace`; hud.fillStyle = '#3f3f3f'; hud.fillText(s.count, x + size + gs * 1.5, y + size + gs * 1.5); hud.fillStyle = '#fff'; hud.fillText(s.count, x + size + gs / 2, y + size + gs / 2); hud.textAlign = 'center'; }
   }
 
+  // ---------------------------------------------------------------- effects list in the inventory
+  function iconCanvas(map, color) {
+    const c = document.createElement('canvas'); c.width = 8; c.height = 8; const x = c.getContext('2d');
+    map.forEach((row, r) => [...row].forEach((ch, k) => { if (ch === '.') return; x.fillStyle = ch === 'X' ? '#111' : ch === 'w' ? '#fff' : color; x.fillRect(k, r, 1, 1); }));
+    return c;
+  }
+  let fxSig = '';
+  function renderEffects() {
+    const sig = lastFx.map(f => f[0] + fmtTime(f[1])).join('|'); if (sig === fxSig) return; fxSig = sig;
+    const box = $('inv-effects'); box.innerHTML = '';
+    for (const [n, t, c, icon] of lastFx) {
+      const row = document.createElement('div'); row.className = 'fx-row';
+      const txt = document.createElement('div'); txt.innerHTML = `<b></b><i></i>`; txt.firstChild.textContent = n; txt.lastChild.textContent = fmtTime(t);
+      row.append(iconCanvas(icon, c), txt); box.appendChild(row);
+    }
+  }
+
+  // ---------------------------------------------------------------- round stats and leaderboards
+  let statsTimer = 0;
+  function roundOver(won) {
+    const h = lastH; if (!h) return;
+    const rows = [['Hits landed', h[53]], ['Critical hits', h[54]], ['Smashes', h[55]], ['Best smash', h[56].toFixed(1)], ['Highest smash fall', h[57].toFixed(1) + ' blocks'], ['Damage dealt', h[36].toFixed(1)], ['Damage taken', h[58].toFixed(1)], ['Totems you popped', h[29] | 0], ['Fight time', (h[59] / 20).toFixed(1) + 's']];
+    $('stats').innerHTML = `<div class="st-h">Round stats · P to watch the replay</div><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+    $('stats').classList.remove('hidden'); clearTimeout(statsTimer); statsTimer = setTimeout(() => $('stats').classList.add('hidden'), 3400);
+    if (won && (mode === 1 || mode === 2) && h[43] === 2) submitScore('arenafast', Math.max(3, Math.round(h[59] / 20)));
+  }
+  let bestSmash = +(localStorage.getItem(STORE + 'bestSmash') || 0), smashSent = 0;
+  function trackBest() {
+    // best smash counts only against a fighting bot or a real player (dummies can't fight back)
+    if (!lastH || !(mode === 1 || mode === 2 || mode === 4)) return;
+    const v = Math.round(lastH[56]);
+    if (v > bestSmash && performance.now() - smashSent > 3000) { bestSmash = v; smashSent = performance.now(); try { localStorage.setItem(STORE + 'bestSmash', v); } catch (e) {} toast(`New best smash: ${v}!`); submitScore('arenasmash', Math.min(400, v)); }
+  }
+  function submitScore(board, value) { if (authTok()) papi('/api/score', { method: 'POST', body: { board, value } }).catch(() => {}); }
+  async function leaderboardHtml(board, title, unit) {
+    try {
+      const j = await papi('/api/leaderboard?board=' + board);
+      const rows = j.top.slice(0, 10).map(r => `<div class="prof-row"><b></b><span>${r.value}${unit}</span></div>`);
+      const box = document.createElement('div'); box.innerHTML = `<div class="mc-head">${title}</div>` + (rows.join('') || '<div class="prof-note">No scores yet.</div>');
+      j.top.slice(0, 10).forEach((r, k) => { box.querySelectorAll('b')[k].textContent = `#${r.rank} ${r.name}`; });
+      return box;
+    } catch (e) { const d = document.createElement('div'); d.className = 'prof-note'; d.textContent = title + ': needs the online site.'; return d; }
+  }
+
+  // ---------------------------------------------------------------- replay of the last 10 seconds
+  let replayOn = false, rpPos = 0, rpN = 0, rpPlay = true, rpSpeed = 1, rpFromMenu = false, orbit = [0.6, 0.35, 6], dragging = null;
+  function startReplay() {
+    if (mode === 4) { toast('No replays in online matches (the fight keeps going)'); return; }
+    rpN = ex.replay_start(); if (!rpN) { toast('Nothing to replay yet'); return; }
+    replayOn = true; rpPos = 0; rpPlay = true; rpFromMenu = menuOpen;
+    $('menu').classList.add('hidden'); menuOpen = false; $('stats').classList.add('hidden');
+    $('rp-seek').max = rpN - 1; $('replay').classList.remove('hidden'); $('click-hint').classList.add('hidden');
+    orbit = [lastH ? lastH[48] + 2.4 : 0.6, 0.35, 6]; ex.replay_orbit(...orbit);
+    document.exitPointerLock();
+  }
+  function stopReplay() { replayOn = false; ex.replay_stop(); $('replay').classList.add('hidden'); if (rpFromMenu) showMenu('main'); }
+  function replayTick(dt) {
+    if (rpPlay) { rpPos += dt / 50 * rpSpeed; if (rpPos >= rpN - 1) { rpPos = rpN - 1; rpPlay = false; $('rp-play').textContent = 'Play'; } }
+    ex.replay_seek(rpPos | 0); $('rp-seek').value = rpPos | 0; $('rp-time').textContent = ((rpPos - rpN) / 20).toFixed(1) + 's';
+  }
+  $('rp-play').onclick = () => { if (rpPos >= rpN - 1) rpPos = 0; rpPlay = !rpPlay; $('rp-play').textContent = rpPlay ? 'Pause' : 'Play'; };
+  $('rp-seek').oninput = () => { rpPos = +$('rp-seek').value; rpPlay = false; $('rp-play').textContent = 'Play'; };
+  $('rp-speed').onclick = () => { rpSpeed = rpSpeed === 1 ? 0.25 : rpSpeed === 0.25 ? 0.5 : 1; $('rp-speed').textContent = rpSpeed + 'x'; };
+  $('rp-exit').onclick = stopReplay;
+  $('gl').addEventListener('mousedown', e => { if (replayOn) dragging = [e.clientX, e.clientY]; });
+  addEventListener('mouseup', () => { dragging = null; });
+  addEventListener('mousemove', e => { if (!replayOn || !dragging) return; orbit[0] -= (e.clientX - dragging[0]) * 0.01; orbit[1] = Math.max(-1.3, Math.min(1.3, orbit[1] + (e.clientY - dragging[1]) * 0.01)); dragging = [e.clientX, e.clientY]; ex.replay_orbit(...orbit); });
+  addEventListener('wheel', e => { if (replayOn) { orbit[2] = Math.max(2, Math.min(20, orbit[2] * (e.deltaY > 0 ? 1.1 : 0.9))); ex.replay_orbit(...orbit); } }, { passive: true });
+
+  // ---------------------------------------------------------------- online 1v1 (WebSocket to the site's server, which passes messages on)
+  const net = { ws: null, opp: '', live: false, lastSend: 0 };
+  function netStatus(t) { $('on-status').textContent = t; }
+  function netClose() { if (net.ws) { const w = net.ws; net.ws = null; try { w.close(); } catch (e) {} } net.live = false; net.opp = ''; }
+  function netConnect(code) {
+    netClose();
+    const name = $('on-name').value.trim() || 'Player';
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()));
+    net.ws = ws; netStatus('Connecting…');
+    const begin = m => {
+      ex.set_option(10, m); mode = 4; sendLayout(); ex.start(4, S.difficulty); net.live = true;
+      chatLog.length = 0; toast(`Fighting ${net.opp}! Win the round by taking them down.`); hideMenu(); audio();
+    };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'error') netStatus(m.error);
+      else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend. Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
+      else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
+      else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
+      else if (m.t === 's' && Array.isArray(m.s) && net.live) { new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(m.s.slice(0, 24).map(Number)); ex.net_recv(0); }
+      else if (m.t === 'e' && Array.isArray(m.e) && net.live) { new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(m.e.slice(0, 8).map(Number)); ex.net_recv(1); }
+      else if (m.t === 'leave') { toast(`${net.opp || 'Your opponent'} left the match`); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
+    };
+    ws.onclose = () => { if (net.ws === ws) { netStatus('Disconnected. Online 1v1 works on the live site.'); if (net.live) { toast('Connection lost'); mode = 0; ex.start(0, S.difficulty); showMenu('main'); } net.ws = null; net.live = false; } };
+  }
+  function netTick(now) {
+    if (mode !== 4 || !net.live || !net.ws || net.ws.readyState !== 1) return;
+    const n = ex.net_take(); const out = f32(ex.net_out_ptr(), n);
+    for (let k = 24; k + 8 <= n; k += 8) net.ws.send(JSON.stringify({ t: 'e', e: Array.from(out.subarray(k, k + 8)) }));
+    if (now - net.lastSend >= 50) { net.lastSend = now; net.ws.send(JSON.stringify({ t: 's', s: Array.from(out.subarray(0, 24), v => Math.round(v * 1000) / 1000) })); }
+  }
+
   // ---------------------------------------------------------------- main loop
   let last = performance.now();
   function loop(now) {
@@ -829,6 +969,9 @@
     ex.set_input(inputBits());
     ex.step(dt);
     handleEvents();
+    if (replayOn) replayTick(dt);
+    netTick(now);
+    trackBest();
     const c = $('gl');
     ex.frame(c.width / c.height, S.fov);
     // world mesh (rebuilt by Rust when smooth lighting changes)
@@ -861,8 +1004,8 @@
     const h = f32(ex.hud_ptr(), 64).slice();
     const inv = u32(ex.inv_ptr(), (SLOTS + 1) * 2).slice();
     drawHud(h, inv, mats);
-    if (invOpen) { renderInventory(inv); $('inv-stats').innerHTML = `Armour ${h[2]}<br>Health ${(h[0] / 2).toFixed(1)}❤<br>Level ${h[3]}`; }
-    if (!menuOpen && !locked && !invOpen) $('click-hint').classList.remove('hidden');
+    if (invOpen) { renderEffects(); renderInventory(inv); $('inv-stats').innerHTML = `Armour ${h[2]}<br>Health ${(h[0] / 2).toFixed(1)}❤<br>Level ${h[3]}`; }
+    if (!menuOpen && !locked && !invOpen && !replayOn) $('click-hint').classList.remove('hidden');
   }
 
   // used by the automated tests

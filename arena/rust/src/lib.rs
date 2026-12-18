@@ -26,6 +26,10 @@ pub struct State {
     pub acc: f32,
     pub ao: bool,
     pub defs: String,
+    /// replay: which recorded tick is showing, and the view mode to go back to
+    pub replay: Option<(usize, u32)>,
+    pub net_out: Vec<f32>,
+    pub net_in: [f32; 32],
 }
 
 static mut S: Option<State> = None;
@@ -48,10 +52,10 @@ fn defs_json() -> String {
     let world_mesh = mesh::build_world(&game.world, true);
     let atlas = tex::build().px;
     let view = render::View::new(&atlas);
-    unsafe { S = Some(State { game, view, world_mesh, world_ver: 1, atlas, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json() }); }
+    unsafe { S = Some(State { game, view, world_mesh, world_ver: 1, atlas, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json(), replay: None, net_out: vec![], net_in: [0.0; 32] }); }
 }
 
-#[no_mangle] pub extern "C" fn start(mode: u32, difficulty: u32) { let s = st(); s.game.start(mode, difficulty); s.acc = 0.0; }
+#[no_mangle] pub extern "C" fn start(mode: u32, difficulty: u32) { let s = st(); s.replay = None; s.game.paused = false; s.game.start(mode, difficulty); s.acc = 0.0; }
 
 /// Run the simulation for this many milliseconds (at 20 ticks a second). Returns ticks run.
 #[no_mangle] pub extern "C" fn step(ms: f32) -> u32 {
@@ -102,7 +106,7 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn inv_hotkey(slot: u32, target: u32) { let p = &mut st().game.players[0]; items::hotkey(&mut p.inv, slot as usize, target as usize); }
 #[no_mangle] pub extern "C" fn inv_close() { let p = &mut st().game.players[0]; let mut cur = p.cursor; items::close(&mut p.inv, &mut cur); p.cursor = cur; }
 
-/// 9 number of practice dummies (1-5)
+/// 9 number of practice dummies (1-5), 10 map (0 island, 1 flat, 2 cliffs, 3 sword pit)
 /// 1 smooth lighting, 2 particles, 3 dummy armour, 4 dummy strafes, 5 render distance, 6 view bobbing, 7 camera view (0/1/2), 8 screen shake
 #[no_mangle] pub extern "C" fn set_option(key: u32, val: f32) {
     let s = st();
@@ -115,6 +119,11 @@ fn defs_json() -> String {
         6 => { s.view.bob = val != 0.0; }
         7 => { s.view.view_mode = (val as u32) % 3; }
         8 => { s.view.screen_shake = val != 0.0; }
+        10 => {
+            // map: rebuild the world and restart the current mode on it
+            let m = (val as u32).min(3);
+            if m != s.game.world.map { s.game.world = world::World::new(m, (s.game.rng.0 % 100000) | 1); s.world_mesh = mesh::build_world(&s.game.world, s.ao); s.world_ver += 1; let (md, d) = (s.game.mode, s.game.difficulty); s.game.start(md, d); }
+        }
         9 => { s.game.dummies = (val as usize).clamp(1, 5); if s.game.mode == MODE_DUMMY { let d = s.game.difficulty; s.game.start(MODE_DUMMY, d); } }
         _ => {}
     }
@@ -124,7 +133,16 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn frame(aspect: f32, fov_deg: f32) {
     let s = st();
     let alpha = if s.game.paused { 1.0 } else { (s.acc / 50.0).clamp(0.0, 1.0) };
-    render::frame(&s.game, &mut s.view, alpha, aspect, fov_deg);
+    if let Some((k, _)) = s.replay {
+        // draw a recorded tick instead of the live game
+        if let Some((pl, pr)) = s.game.rec.get(k).cloned() {
+            let live = (core::mem::replace(&mut s.game.players, pl), core::mem::replace(&mut s.game.projs, pr));
+            let saved = s.view.view_mode; s.view.view_mode = 3;
+            render::frame(&s.game, &mut s.view, 1.0, aspect, fov_deg);
+            s.view.view_mode = saved;
+            s.game.players = live.0; s.game.projs = live.1;
+        }
+    } else { render::frame(&s.game, &mut s.view, alpha, aspect, fov_deg); }
     let g = &s.game;
     let me = &g.players[0];
     let h = &mut s.hud;
@@ -143,6 +161,10 @@ fn defs_json() -> String {
     ];
     h[..48].copy_from_slice(&vals);
     h[48] = me.yaw; h[49] = me.pitch;
+    let st_ = me.stats;
+    let tail = [me.food, me.sat, me.exh, st_.hits as f32, st_.crits as f32, st_.smashes as f32, st_.best_smash, st_.best_fall, st_.taken, g.round_t as f32, g.world.map as f32,
+        g.rec.len() as f32, s.replay.map_or(-1.0, |r| r.0 as f32), opp.map_or(0.0, |o| o.stats.hits as f32)];
+    h[50..64].copy_from_slice(&tail);
     for i in 0..SLOTS { let pk = me.inv[i].pack(); s.inv[i * 2] = pk[0]; s.inv[i * 2 + 1] = pk[1]; }
     let pk = me.cursor.pack(); s.inv[SLOTS * 2] = pk[0]; s.inv[SLOTS * 2 + 1] = pk[1];
 }
@@ -168,4 +190,33 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn set_layout(slot: u32, id: u32, ench: u32) {
     let l = &mut st().game.layout;
     if slot == 255 { *l = [(0, 0); 41]; } else if (slot as usize) < 41 { l[slot as usize] = (id as u8, ench); }
+}
+
+/// Replay of the last 10 seconds. start: pause and show the oldest recorded tick (returns how many
+/// ticks there are); seek: show tick k; orbit: camera angle and distance; stop: back to the game.
+#[no_mangle] pub extern "C" fn replay_start() -> u32 { let s = st(); if s.game.rec.is_empty() { return 0; } s.replay = Some((0, s.view.view_mode)); s.game.paused = true; s.game.rec.len() as u32 }
+#[no_mangle] pub extern "C" fn replay_seek(k: u32) { let s = st(); if let Some(r) = s.replay.as_mut() { r.0 = (k as usize).min(s.game.rec.len().saturating_sub(1)); } }
+#[no_mangle] pub extern "C" fn replay_orbit(yaw: f32, pitch: f32, dist: f32) { st().view.orbit = (yaw, pitch.clamp(-1.4, 1.4), dist.clamp(2.0, 20.0)); }
+#[no_mangle] pub extern "C" fn replay_stop() { let s = st(); s.replay = None; s.game.paused = false; }
+
+/// Online: your state (24 floats) followed by messages (8 floats each) to send. Clears the messages.
+#[no_mangle] pub extern "C" fn net_take() -> u32 {
+    let s = st(); s.net_out.clear();
+    if s.game.players.is_empty() { return 0; }
+    s.game.net_mine(&mut s.net_out); s.net_out.extend_from_slice(&s.game.net_events); s.game.net_events.clear();
+    s.net_out.len() as u32
+}
+#[no_mangle] pub extern "C" fn net_out_ptr() -> *const f32 { st().net_out.as_ptr() }
+#[no_mangle] pub extern "C" fn net_in_ptr() -> *mut f32 { st().net_in.as_mut_ptr() }
+/// Online: the browser wrote a message from the opponent into net_in. kind 0 = state, else an 8-float message.
+#[no_mangle] pub extern "C" fn net_recv(kind: u32) {
+    let s = st(); let m = s.net_in;
+    if kind == 0 { s.game.net_state(&m[..24]); return; }
+    let v = |a: usize| v3(m[a], m[a + 1], m[a + 2]);
+    match m[0] as u32 {
+        1 => s.game.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), (m[5] as u32) & 1 != 0, (m[5] as u32) & 2 != 0),
+        2 => s.game.net_throw(m[1] as u8, v(2), v(5)),
+        3 => s.game.net_died(),
+        _ => {}
+    }
 }

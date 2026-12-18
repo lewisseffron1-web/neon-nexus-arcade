@@ -17,7 +17,8 @@ pub const STRENGTH: u8 = 13;
 pub const SPEED: u8 = 14;
 pub const XP: u8 = 15;
 pub const ROCKET: u8 = 16;
-pub const N_ITEMS: usize = 17;
+pub const STEAK: u8 = 17;
+pub const N_ITEMS: usize = 18;
 
 // enchantments
 pub const SHARPNESS: usize = 0;
@@ -52,6 +53,7 @@ pub const DEFS: [Def; N_ITEMS] = [
     d("Splash Speed Potion", 1, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("XP Bottle", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("Rocket", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Steak", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
 ];
 
 pub fn def(id: u8) -> &'static Def { &DEFS[(id as usize).min(N_ITEMS - 1)] }
@@ -115,6 +117,7 @@ pub fn mace_kit() -> Inv {
     inv[MAIN + 18] = Stack::new(ROCKET, 64);
     inv[MAIN + 19] = Stack::new(XP, 64);
     inv[MAIN + 20] = Stack::new(APPLE, 64);
+    inv[MAIN + 22] = Stack::new(STEAK, 64);
     inv[MAIN + 21] = Stack::new(AXE, 1).with(SHARPNESS, 5).with(UNBREAKING, 3).with(MENDING, 1);
     inv
 }
@@ -127,6 +130,7 @@ pub fn sword_kit() -> Inv {
     inv[2] = Stack::new(APPLE, 12);
     inv[3] = Stack::new(SPEED, 1);
     inv[4] = Stack::new(STRENGTH, 1);
+    inv[5] = Stack::new(STEAK, 64);
     inv
 }
 
