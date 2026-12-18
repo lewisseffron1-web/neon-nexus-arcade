@@ -35,7 +35,7 @@
     // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
     const OWN_GAMES = [
       { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'Neon Nexus',
-        desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Warp Pearls and Wind Charges, pop Revive Totems, and fight bots or a practice dummy.',
+        desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Ender Pearls and Wind Charges, pop Totems of Undying, and fight bots or a practice dummy.',
         how: 'Click the game to lock the mouse. WASD to move, Space to jump, Ctrl to sprint, left click to hit, right click to use, E for the inventory, Esc for the menu. Computer only.' }
     ];
     const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
@@ -92,7 +92,7 @@
       if (Games.cat === 'All' && !Games.q) {
         const recent = gameRecent(), favs = gameFavs();
         gameSources.recent = recent; gameSources.favs = favs;
-        html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Warp Pearls, Wind Charges and Revive Totems. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
+        html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Ender Pearls, Wind Charges and Totems of Undying. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
         if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
         if (favs.length) html += `<div class="row between games-row-head"><div class="h2">Your favourites</div></div><div class="games-strip">${favs.slice(0, 24).map(g => gameTileHtml(g, 'favs')).join('')}</div>`;
       }

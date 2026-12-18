@@ -114,3 +114,38 @@ pub fn icon_plane(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, tint:
     let w = [xf.apply(p[0]), xf.apply(p[1]), xf.apply(p[2]), xf.apply(p[3])];
     m.quad(w, tile, UV_FULL, [tint; 4], false);
 }
+
+/// Which pixels of each 16x16 tile are solid, one bit per pixel (bit u of row v).
+pub fn tile_mask(atlas: &[u8], tile: u32) -> [u16; 16] {
+    let mut out = [0u16; 16];
+    for v in 0..16 { for u in 0..16 {
+        let x = (tile % 16) as usize * 16 + u; let y = (tile / 16) as usize * 16 + v;
+        if atlas[(y * 256 + x) * 4 + 3] >= 102 { out[v] |= 1 << u; }
+    }}
+    out
+}
+
+/// An item icon as a solid sprite one pixel thick: front, back, and an edge face wherever a solid
+/// pixel borders an empty one (how held items look in block games).
+pub fn icon_solid(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, mask: &[u16; 16], tint: Rgba) {
+    let px = size / 16.0; let h = size * 0.5; let th = px * 0.5;
+    for x in [th, -th] {
+        let p = [center + v3(x, h, -h), center + v3(x, h, h), center + v3(x, -h, h), center + v3(x, -h, -h)];
+        m.quad([xf.apply(p[0]), xf.apply(p[1]), xf.apply(p[2]), xf.apply(p[3])], tile, UV_FULL, [tint; 4], false);
+    }
+    let solid = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] & (1 << u) != 0;
+    let shade = |s: f32| (tint.0 * s, tint.1 * s, tint.2 * s, tint.3);
+    for v in 0..16i32 { for u in 0..16i32 {
+        if !solid(u, v) { continue; }
+        let uv = [((u as f32 + 0.5) / 16.0, (v as f32 + 0.5) / 16.0); 4];
+        let (z0, z1) = (-h + u as f32 * px, -h + (u + 1) as f32 * px);
+        let (y0, y1) = (h - v as f32 * px, h - (v + 1) as f32 * px);
+        let mut face = |a: V3, b: V3, c: V3, d: V3, s: f32| {
+            m.quad([xf.apply(center + a), xf.apply(center + b), xf.apply(center + c), xf.apply(center + d)], tile, uv, [shade(s); 4], false);
+        };
+        if !solid(u - 1, v) { face(v3(th, y0, z0), v3(-th, y0, z0), v3(-th, y1, z0), v3(th, y1, z0), 0.72); }
+        if !solid(u + 1, v) { face(v3(th, y0, z1), v3(-th, y0, z1), v3(-th, y1, z1), v3(th, y1, z1), 0.72); }
+        if !solid(u, v - 1) { face(v3(th, y0, z0), v3(th, y0, z1), v3(-th, y0, z1), v3(-th, y0, z0), 0.9); }
+        if !solid(u, v + 1) { face(v3(th, y1, z0), v3(th, y1, z1), v3(-th, y1, z1), v3(-th, y1, z0), 0.6); }
+    }}
+}

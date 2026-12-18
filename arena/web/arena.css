@@ -60,7 +60,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .slot .dur { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; background: #000; pointer-events: none; }
 .slot .dur i { display: block; height: 2px; }
 .slot.ghost::after { content: attr(data-ghost); position: absolute; font-size: 9px; color: #5c5c5c; }
-.slot.glint img { filter: drop-shadow(0 0 2px #c58cff); }
+.slot.glint { position: relative; overflow: hidden; }
+.slot.glint img { filter: drop-shadow(0 0 3px #c58cff); }
+.slot.glint::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 30%, rgba(197,140,255,.35) 46%, rgba(255,255,255,.25) 50%, rgba(197,140,255,.35) 54%, transparent 70%); background-size: 200% 200%; animation: glintSweep 2.4s ease-in-out infinite; z-index: 1; pointer-events: none; }
+@keyframes glintSweep { 0%,100% { background-position: 150% 150%; } 50% { background-position: -50% -50%; } }
 #cursor-item { position: fixed; pointer-events: none; width: 32px; height: 32px; transform: translate(-16px, -16px); z-index: 30; }
 #tooltip { position: fixed; z-index: 31; pointer-events: none; background: rgba(16,0,16,.94); border: 2px solid #2b0a5c; border-radius: 3px; padding: 6px 9px; font-size: 13px; line-height: 1.45; color: #fff; max-width: 280px; }
 #tooltip .ench { color: #a8a8a8; }

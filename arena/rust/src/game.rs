@@ -637,6 +637,27 @@ impl Game {
             if kind == WIND { self.spawn(at, 1, (0.85, 0.95, 1.0), crate::tex::T_PUFF, 0.02, 0.02, 0.0, 6.0); }
         }
         for (k, at, who, n) in impacts { self.impact(k, at, who, n); }
+        // a wind charge bursts when it passes close to another projectile, so it can push a pearl mid-air
+        for k in 0..self.projs.len() {
+            let pk = &self.projs[k];
+            if !pk.alive || pk.kind != WIND || pk.age < 2 { continue; }
+            let mut hit: Option<V3> = None;
+            for j in 0..self.projs.len() {
+                let pj = &self.projs[j];
+                if j == k || !pj.alive { continue; }
+                // first moment this tick the two come within reach of each other, so the burst
+                // happens on the side the charge came from and knocks the pearl along its path
+                const R: f32 = 1.0;
+                let r0 = pk.prev - pj.prev; let dv = (pk.pos - pk.prev) - (pj.pos - pj.prev);
+                let (a, b, c) = (dv.dot(dv), r0.dot(dv), r0.dot(r0) - R * R);
+                let t = if c <= 0.0 { Some(0.0) } else if a < 1e-6 { None } else {
+                    let disc = b * b - a * c;
+                    if disc < 0.0 { None } else { let t = (-b - disc.sqrt()) / a; if (0.0..=1.0).contains(&t) { Some(t) } else { None } }
+                };
+                if let Some(t) = t { hit = Some(pk.prev + (pk.pos - pk.prev) * t); break; }
+            }
+            if let Some(at) = hit { self.projs[k].alive = false; self.wind_burst(at, k); }
+        }
         self.projs.retain(|p| p.alive);
     }
 

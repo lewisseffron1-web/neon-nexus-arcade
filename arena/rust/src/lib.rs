@@ -46,7 +46,9 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn init(seed: u32) {
     let game = Game::new(seed.max(1));
     let world_mesh = mesh::build_world(&game.world, true);
-    unsafe { S = Some(State { game, view: render::View::new(), world_mesh, world_ver: 1, atlas: tex::build().px, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json() }); }
+    let atlas = tex::build().px;
+    let view = render::View::new(&atlas);
+    unsafe { S = Some(State { game, view, world_mesh, world_ver: 1, atlas, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json() }); }
 }
 
 #[no_mangle] pub extern "C" fn start(mode: u32, difficulty: u32) { let s = st(); s.game.start(mode, difficulty); s.acc = 0.0; }
@@ -100,7 +102,7 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn inv_hotkey(slot: u32, target: u32) { let p = &mut st().game.players[0]; items::hotkey(&mut p.inv, slot as usize, target as usize); }
 #[no_mangle] pub extern "C" fn inv_close() { let p = &mut st().game.players[0]; let mut cur = p.cursor; items::close(&mut p.inv, &mut cur); p.cursor = cur; }
 
-/// 1 smooth lighting, 2 particles, 3 dummy armour, 4 dummy strafes, 5 render distance, 6 view bobbing, 7 camera view (0/1/2)
+/// 1 smooth lighting, 2 particles, 3 dummy armour, 4 dummy strafes, 5 render distance, 6 view bobbing, 7 camera view (0/1/2), 8 screen shake
 #[no_mangle] pub extern "C" fn set_option(key: u32, val: f32) {
     let s = st();
     match key {
@@ -111,6 +113,7 @@ fn defs_json() -> String {
         5 => { s.view.fog = val.clamp(16.0, 200.0); }
         6 => { s.view.bob = val != 0.0; }
         7 => { s.view.view_mode = (val as u32) % 3; }
+        8 => { s.view.screen_shake = val != 0.0; }
         _ => {}
     }
 }

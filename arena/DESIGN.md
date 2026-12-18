@@ -60,18 +60,18 @@ Rendering and simulation run separately. The simulation runs at 20 ticks a secon
 
 | Item | Based on | Behaviour |
 |---|---|---|
-| Warp Pearl ×16 | (like an ender pearl) | Thrown at speed 1.5 with gravity 0.03. On landing it teleports you and deals 5 damage. 1 s cooldown. Has a real hitbox: it can hit players, including you once it has left your body (**pearl catching** resets your fall). Wind bursts push it. |
+| Ender Pearl ×16 | | Thrown at speed 1.5 with gravity 0.03. On landing it teleports you and deals 5 damage. 1 s cooldown. Has a real hitbox: it can hit players, including you once it has left your body (**pearl catching** resets your fall). Wind charges push pearls mid-air (projectile-projectile collision). |
 | Wind Charge ×64 | | Thrown at speed 1.5 with no gravity. It bursts on impact (radius 2.4) and launches everyone near it, which is how you wind-jump about 7 blocks. A direct hit deals 1 damage. 0.5 s cooldown. Resets fall distance. Fall damage afterwards only counts from below the burst height. |
-| Revive Totem | (like a totem) | In the main or off hand when a hit would kill you: you go to 1 HP, all effects clear, then Regeneration II 45 s and Absorption II 5 s. |
+| Totem of Undying | | In the main or off hand when a hit would kill you: you go to 1 HP, all effects clear, then Regeneration II 45 s and Absorption II 5 s. |
 | Golden Apple | | 1.6 s to eat. Gives Regeneration II 5 s and Absorption (4 HP) 2 min. |
 | Strength Potion (splash) | | Strength II (+6 damage) for 90 s, shorter the further you are from the splash. |
 | Speed Potion (splash) | | Swiftness II for 90 s. |
 | XP Bottle | | 3 to 11 XP. **Mending** repairs 2 durability per XP. |
-| Glider Wings | (like an elytra) | Worn in the chest slot. Jump while falling to glide, using elytra-style glide physics. Swap to the chestplate mid-air (right-click it) to dive and smash. |
+| Elytra | | Worn in the chest slot. Jump while falling to glide, using elytra-style glide physics. Swap to the chestplate mid-air (right-click it) to dive and smash. |
 | Rocket | | Speed boost while gliding. |
-| Shadowsteel armour | (like netherite) | Protection IV, Unbreaking III and Mending. The boots also have Feather Falling IV. |
+| Netherite armour | | Protection IV, Unbreaking III and Mending. The boots also have Feather Falling IV. |
 
-**Smash kit hotbar:** Sword (Sharpness V) · Breach IV mace · Density V + Wind Burst III mace · Wind Charges · Warp Pearls · Golden Apples · Revive Totem · XP Bottles · Strength Potion. The off hand holds a Revive Totem. Backpack: more totems, pearls, potions, wings and rockets.
+**Smash kit hotbar:** Sword (Sharpness V) · Breach IV mace · Density V + Wind Burst III mace · Wind Charges · Ender Pearls · Golden Apples · Totem of Undying · XP Bottles · Strength Potion. The off hand holds a Totem of Undying. Backpack: more totems, pearls, potions, elytra and rockets.
 
 **Sword kit:** Blade, axe, armour and apples.
 
