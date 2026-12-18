@@ -88,3 +88,25 @@ fn wind_charge_straight_down() {
         g.events.clear();
     }
 }
+
+#[test]
+fn wind_charge_pushes_pearl_midair() {
+    let mut g = Game::new(9); g.start(MODE_FREE, 1); settle(&mut g);
+    let base = g.players[0].pos + v3(0.0, 6.0, 0.0);
+    let pearl = Proj { kind: PEARL, pos: base, prev: base, vel: v3(0.0, 0.2, 0.0), owner: 0, age: 5, left_owner: true, alive: true };
+    let from = base + v3(0.0, 0.0, -4.0);
+    let wind = Proj { kind: WIND, pos: from, prev: from, vel: v3(0.0, 0.0, 1.5), owner: 0, age: 5, left_owner: true, alive: true };
+    g.projs.push(pearl); g.projs.push(wind);
+    let mut burst = false;
+    for _ in 0..6 {
+        g.step();
+        for e in g.events.chunks(6) { if e[0] == EV_WIND { burst = true; println!("burst at {:?}, pearl started at {:?}", &e[1..4], base); } }
+        g.events.clear();
+        if burst { break; }
+    }
+    assert!(burst, "the wind charge should burst next to the pearl");
+    let p = g.projs.iter().find(|p| p.kind == PEARL).expect("pearl still flying");
+    println!("pearl velocity after the burst {:?}", p.vel);
+    assert!(p.vel.z > 0.5, "the pearl should be knocked along the wind charge's path");
+    assert!(g.projs.iter().all(|p| p.kind != WIND));
+}

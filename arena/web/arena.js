@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -35,7 +35,8 @@
 
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol;
+  let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime;
+  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
   uniform mat4 uMat; uniform vec3 uCam;
@@ -44,29 +45,105 @@
   const FS = `#version 300 es
   precision mediump float;
   in vec2 vUv; in vec4 vCol; in float vDist;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform float uTime;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
     if (t.a < 0.4) discard;
+    float a = vCol.a;
     vec3 c = t.rgb * vCol.rgb;
+    if (a > 1.5) {
+      // enchantment glint: two purple streaks sliding across the item at different angles
+      a -= 2.0;
+      vec2 l = fract(vUv * 16.0);
+      float s1 = fract((l.x + l.y) * 0.5 - uTime * 0.32);
+      float s2 = fract((l.x * 0.35 - l.y) * 0.5 - uTime * 0.21);
+      float b = pow(1.0 - abs(s1 - 0.5) * 2.0, 7.0) + pow(1.0 - abs(s2 - 0.5) * 2.0, 9.0) * 0.7;
+      c += vec3(0.45, 0.2, 0.8) * (0.09 + b * 0.95);
+    }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
-    o = vec4(mix(c, uFogCol, f), vCol.a * t.a);
+    o = vec4(mix(c, uFogCol, f), a * t.a);
   }`;
-  const SKY = [0.55, 0.75, 0.96];
+  // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
+  const SKY_VS = `#version 300 es
+  in vec2 p; out vec2 vP;
+  void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
+  const SKY_FS = `#version 300 es
+  precision highp float;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor;
+  out vec4 o;
+  float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
+  bool cloud(vec2 c) { return hash(c) * 0.55 + hash(floor(c / 4.0)) * 0.45 > 0.62; }
+  void main() {
+    vec4 w = uInv * vec4(vP, 1.0, 1.0);
+    vec3 d = normalize(w.xyz / w.w - uCam);
+    vec3 zen = vec3(0.27, 0.49, 0.92);
+    vec3 col = d.y > 0.0 ? mix(uHor, zen, pow(clamp(d.y * 1.4, 0.0, 1.0), 0.7)) : mix(uHor, uHor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
+    vec3 sd = normalize(vec3(0.32, 0.88, 0.36));
+    float sdot = dot(d, sd);
+    if (sdot > 0.0) {
+      vec3 su = normalize(cross(sd, vec3(0.0, 0.0, 1.0))); vec3 sv = cross(su, sd);
+      vec2 q = vec2(dot(d, su), dot(d, sv)) / sdot;
+      float m = max(abs(q.x), abs(q.y));
+      if (m < 0.075) col = mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 1.0, 0.92), step(m, 0.05));
+      col += vec3(1.0, 0.9, 0.6) * pow(sdot, 48.0) * 0.3;
+    }
+    if (d.y > 0.02) {
+      float t = (92.0 - uCam.y) / d.y;
+      vec2 cp = uCam.xz + d.xz * t + vec2(uTime * 0.9, 0.0);
+      vec2 g = cp / 12.0; vec2 cell = floor(g);
+      if (cloud(cell)) {
+        float fade = 1.0 - smoothstep(250.0, 900.0, t);
+        vec2 fr = fract(g);
+        // shade only the outside edge of each cloud, not the seams between its cells
+        float e = 1.0;
+        if (!cloud(cell + vec2(-1.0, 0.0))) e = min(e, fr.x);
+        if (!cloud(cell + vec2(1.0, 0.0))) e = min(e, 1.0 - fr.x);
+        if (!cloud(cell + vec2(0.0, -1.0))) e = min(e, fr.y);
+        if (!cloud(cell + vec2(0.0, 1.0))) e = min(e, 1.0 - fr.y);
+        vec3 cc = mix(vec3(0.84, 0.87, 0.93), vec3(1.0), smoothstep(0.0, 0.07, e));
+        col = mix(col, cc, 0.82 * fade);
+      }
+    }
+    o = vec4(col, 1.0);
+  }`;
+  const SKY = [0.68, 0.82, 0.99];
   function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
   function initGL() {
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime');
     gl.uniform3fv(uFogCol, SKY);
+    skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
+    gl.useProgram(skyProg);
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime');
+    gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
+    skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
+    const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const pl = gl.getAttribLocation(skyProg, 'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+    gl.useProgram(prog);
     worldBuf = gl.createBuffer(); dynBuf = gl.createBuffer();
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), 256 * 256 * 4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  function invert4(m) {
+    const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = m;
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11;
+    const b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30;
+    const b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (!det) return null; det = 1 / det;
+    return new Float32Array([
+      (a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det, (a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+      (a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det, (a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+      (a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det, (a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+      (a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det, (a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det,
+    ]);
   }
   function bindAttribs(buf) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -216,6 +293,8 @@
     ['ao', 'Smooth lighting', 'check'],
     ['particles', 'Particles', 'check'],
     ['bob', 'View bobbing', 'check'],
+    ['screenShake', 'Screen shake when hit', 'check'],
+    ['vignette', 'Vignette', 'check'],
     ['fps', 'Show FPS', 'check'],
     ['sens', 'Mouse sensitivity', 'range', 20, 300, 5, v => v + '%'],
     ['invert', 'Invert mouse', 'check'],
@@ -280,7 +359,7 @@
   let sentArmor = null;
   function applySettings() {
     if (!ex) return;
-    ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0);
+    ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0); ex.set_option(8, S.screenShake ? 1 : 0);
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
     if (master) master.gain.value = S.volume / 100 * 0.5;
@@ -451,11 +530,19 @@
     return [(cx / cw * 0.5 + 0.5) * hud.canvas.width, (1 - (cy / cw * 0.5 + 0.5)) * hud.canvas.height, cw];
   }
   const fmtTime = t => { const s = Math.ceil(t / 20); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  let fpsShow = 0, fpsFrames = 0, fpsT = 0;
+  let fpsShow = 0, fpsFrames = 0, fpsT = 0, vignette = null;
   function drawHud(h, inv, mats) {
     const W = hud.canvas.width, H = hud.canvas.height;
     hud.clearRect(0, 0, W, H);
     hud.imageSmoothingEnabled = false;
+    if (S.vignette) {
+      if (!vignette || vignette.w !== W || vignette.h !== H) {
+        const g = hud.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.32)');
+        vignette = { w: W, h: H, g };
+      }
+      hud.fillStyle = vignette.g; hud.fillRect(0, 0, W, H);
+    }
     const gs = S.gui || Math.max(1, Math.min(4, Math.floor(Math.min(W / 320, H / 240))));
     const health = h[0], absorb = h[1], armor = h[2], level = h[3], xpProg = h[4], sel = h[5], charge = h[6], pearlCd = h[7], windCd = h[8], useProg = h[9], fall = h[10];
     const state = h[12], mode = h[17], alive = h[26], hurt = h[25];
@@ -578,9 +665,19 @@
     }
     if (S.fps) { hud.textAlign = 'left'; hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#fff'; hud.fillText(`${fpsShow} fps · speed ${h[34].toFixed(1)} b/s · fall ${fall.toFixed(1)}`, 6 * gs, 10 * gs); }
   }
+  let glintPhase = 0;
   function drawStack(s, x, y, size, gs, selIdx, pearlCd, windCd) {
     if (!s.id || !s.count) return;
     drawIcon(hud, s.id, x, y, size);
+    if (s.ench.some(v => v > 0)) {
+      hud.save(); hud.globalCompositeOperation = 'lighter';
+      const t = (glintPhase % 3000) / 3000;
+      const off = (t * 2.5 - 0.75) * size;
+      const grad = hud.createLinearGradient(x + off, y + off, x + off + size * 0.5, y + off + size * 0.5);
+      grad.addColorStop(0, 'rgba(197,140,255,0)'); grad.addColorStop(0.4, 'rgba(197,140,255,0.18)'); grad.addColorStop(0.5, 'rgba(255,255,255,0.14)'); grad.addColorStop(0.6, 'rgba(197,140,255,0.18)'); grad.addColorStop(1, 'rgba(197,140,255,0)');
+      hud.fillStyle = grad; hud.fillRect(x, y, size, size);
+      hud.restore();
+    }
     const cd = s.id === 9 ? pearlCd : s.id === 10 ? windCd : 0;
     if (cd > 0) { hud.fillStyle = 'rgba(255,255,255,.45)'; hud.fillRect(x, y + size * (1 - cd), size, size * cd); }
     const dmax = defs.items[s.id].dur;
@@ -593,6 +690,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(250, now - last); last = now;
+    glintPhase = now;
     fpsFrames++; if (now - fpsT > 500) { fpsShow = Math.round(fpsFrames * 1000 / (now - fpsT)); fpsFrames = 0; fpsT = now; }
     resize();
     ex.set_input(inputBits());
@@ -606,6 +704,14 @@
     const mats = f32(ex.mats_ptr(), 48).slice();
     gl.viewport(0, 0, c.width, c.height);
     gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const skyInv = invert4(mats.subarray(0, 16));
+    if (skyInv) {
+      gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
+    }
+    gl.uniform1f(uTime, (now / 1000) % 100);
     gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
     const dl = ex.dyn_len(), hand = ex.hand_start(), total = dl / 9;

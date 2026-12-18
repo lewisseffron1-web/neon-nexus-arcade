@@ -163,24 +163,24 @@ pub fn build() -> Sheet {
 
     // ---- item icons (tile 16 + item id) ----
     let blade = [('k', K), ('W', c(196, 190, 222)), ('b', c(112, 98, 148)), ('g', c(70, 62, 92)), ('h', c(92, 64, 44)), ('H', c(132, 96, 64))];
-    // 1 mace: wooden handle, heavy spiked metal head
+    // 1 mace: wooden handle, heavy flanged metal head with spikes
     s.art(17, &[
         "................",
-        "..........s.....",
-        "........kkkk.s..",
-        "......skMMMMk...",
-        ".......kMWmmMk..",
-        "......kMWmmmMks.",
-        "......kMmmmmMk..",
-        ".......kMmmMk...",
-        "......s.kkkks...",
+        "..........sks...",
+        ".........kMMMk..",
+        ".......skMWWMks.",
+        "......skMMmmMMks",
+        ".......kMmWWmMk.",
+        "......skMMmmMMks",
+        ".......skMWWMks.",
+        ".........kMMMk..",
+        "........s.kkk...",
         ".......kHk......",
         "......kHhk......",
         ".....kHhk.......",
         "....kHhk........",
-        "...kHhk.........",
-        "..kddk..........",
-        "...kk...........",
+        "...kddk.........",
+        "....kk..........",
     ], &[('k', K), ('M', c(150, 150, 168)), ('m', c(96, 96, 114)), ('W', c(220, 220, 235)), ('s', c(200, 200, 214)), ('h', c(92, 64, 44)), ('H', c(140, 102, 66)), ('d', c(60, 52, 70))]);
     // 2 sword
     s.art(18, &[

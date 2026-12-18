@@ -13,12 +13,25 @@ pub struct View {
     pub labels: Vec<f32>,
     pub fov_mul: f32,
     pub bob: bool,
+    pub screen_shake: bool,
     pub view_mode: u32, // 0 first person, 1 behind, 2 in front
     pub fog: f32,
+    pub masks: Vec<[u16; 16]>,
 }
 
 impl View {
-    pub fn new() -> View { View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, view_mode: 0, fog: 64.0 } }
+    pub fn new(atlas: &[u8]) -> View {
+        let masks = (0..N_ITEMS as u32).map(|id| tile_mask(atlas, 16 + id)).collect();
+        View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, screen_shake: true, view_mode: 0, fog: 64.0, masks }
+    }
+}
+
+/// Vertex alpha above 2 tells the shader to draw the enchantment glint.
+fn glint(s: &Stack) -> f32 { if !s.is_empty() && s.ench.iter().any(|&e| e > 0) { 3.0 } else { 1.0 } }
+
+fn held_item(m: &mut Mesh, xf: &Xf, center: V3, size: f32, s: &Stack, masks: &[[u16; 16]]) {
+    let id = (s.id as usize).min(masks.len() - 1);
+    icon_solid(m, xf, center, size, 16 + s.id as u32, &masks[id], (1.0, 1.0, 1.0, glint(s)));
 }
 
 fn ilerp(a: V3, b: V3, t: f32) -> V3 { a.lerp(b, t) }
@@ -55,7 +68,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
     }
     // camera tilt when hurt (stronger shake for bigger hits)
     let mut up = v3(0.0, 1.0, 0.0);
-    if me.hurt > 0 {
+    if me.hurt > 0 && v.screen_shake {
         let t = (me.hurt as f32 - alpha) / 10.0;
         let intensity = 0.14 + (me.last_dmg / 20.0).min(0.5) * 0.12;
         let roll = (t * core::f32::consts::PI).sin() * intensity;
@@ -78,7 +91,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
     for (i, p) in g.players.iter().enumerate() {
         if !p.alive { continue; }
         if i == 0 && v.view_mode == 0 { continue; }
-        draw_player(&mut v.mesh, p, alpha);
+        draw_player(&mut v.mesh, p, alpha, &v.masks);
         if i != 0 {
             let at = ilerp(p.prev, p.pos, alpha) + v3(0.0, 2.15, 0.0);
             v.labels.extend_from_slice(&[at.x, at.y, at.z, p.health, p.absorption, p.pops as f32, if p.dummy { 1.0 } else { 0.0 }, p.count(TOTEM) as f32]);
@@ -97,12 +110,12 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         v.mesh.billboard(at, cam_right, cam_up, size, pa.tile, (pa.col.0, pa.col.1, pa.col.2, life.min(0.9) + 0.1));
     }
     v.hand_start = v.mesh.count();
-    if v.view_mode == 0 && me.alive { draw_hand(&mut v.mesh, me, alpha); }
+    if v.view_mode == 0 && me.alive { draw_hand(&mut v.mesh, me, alpha, &v.masks); }
 }
 
 fn tint_of(p: &Player, base: (f32, f32, f32)) -> (f32, f32, f32) { if p.hurt > 0 { (base.0, base.1 * 0.45, base.2 * 0.45) } else { base } }
 
-pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32) {
+pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
     let pos = p.prev.lerp(p.pos, alpha);
     let body_yaw = lerp_angle(p.prev_body_yaw, p.body_yaw, alpha);
     let yaw = lerp_angle(p.prev_yaw, p.yaw, alpha);
@@ -124,18 +137,18 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32) {
         let leg = body.child(v3(2.0 * side, 12.0, if p.sneaking { 3.0 } else { 0.0 }), if glide { M3::rot_x(1.35) } else { M3::rot_x(a) });
         let leg = if glide { torso.child(v3(2.0 * side, 0.0, 0.0), M3::ident()) } else { leg };
         cuboid(m, &leg, v3(-2.0, -12.0, -2.0), v3(2.0, 0.0, 2.0), [T_PANTS, T_SHOES, T_PANTS, T_PANTS, T_PANTS, T_PANTS], skin, 1.0);
-        if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_ARMOR; 6], tint_of(p, w), 1.0); }
-        if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_ARMOR; 6], tint_of(p, (0.9, 0.9, 0.95)), 1.0); }
+        if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_ARMOR; 6], tint_of(p, w), glint(&p.inv[ARMOR + 2])); }
+        if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_ARMOR; 6], tint_of(p, (0.9, 0.9, 0.95)), glint(&p.inv[ARMOR + 3])); }
     }
     // torso
     cuboid(m, &torso, v3(-4.0, 0.0, -2.0), v3(4.0, 12.0, 2.0), [T_SHIRT; 6], shirt, 1.0);
     let chest = p.inv[ARMOR + 1];
-    if !chest.is_empty() && chest.id == CHESTPLATE { cuboid(m, &torso, v3(-4.5, -0.3, -2.5), v3(4.5, 12.4, 2.5), [T_ARMOR; 6], tint_of(p, w), 1.0); }
+    if !chest.is_empty() && chest.id == CHESTPLATE { cuboid(m, &torso, v3(-4.5, -0.3, -2.5), v3(4.5, 12.4, 2.5), [T_ARMOR; 6], tint_of(p, w), glint(&chest)); }
     if chest.id == WINGS {
         let spread = if glide { 1.15 } else { 0.25 };
         for side in [-1.0f32, 1.0] {
             let wing = torso.child(v3(1.5 * side, 11.5, -2.4), M3::rot_z(-spread * side).mul(&M3::rot_x(if glide { 0.2 } else { 0.3 })));
-            cuboid(m, &wing, v3(if side < 0.0 { -10.0 } else { 0.0 }, -20.0, -0.5), v3(if side < 0.0 { 0.0 } else { 10.0 }, 0.0, 0.5), [T_WINGS; 6], (0.95, 0.95, 1.0), 1.0);
+            cuboid(m, &wing, v3(if side < 0.0 { -10.0 } else { 0.0 }, -20.0, -0.5), v3(if side < 0.0 { 0.0 } else { 10.0 }, 0.0, 0.5), [T_WINGS; 6], (0.95, 0.95, 1.0), glint(&chest));
         }
     }
     // arms
@@ -150,18 +163,18 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32) {
         }
         let arm = torso.child(v3(6.0 * side, 10.0, 0.0), M3::rot_x(a).mul(&M3::rot_z(roll + 0.05 * side)));
         cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
-        if chest.id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], tint_of(p, w), 1.0); }
+        if chest.id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], tint_of(p, w), glint(&chest)); }
         let item = if side < 0.0 { p.held() } else { p.inv[OFFHAND] };
-        if !item.is_empty() { icon_plane(m, &arm, v3(0.0, -11.0, 5.0), 11.0, 16 + item.id as u32, (1.0, 1.0, 1.0, 1.0)); }
+        if !item.is_empty() { held_item(m, &arm, v3(0.0, -11.0, 5.0), 11.0, &item, masks); }
     }
     // head
     let head = torso.child(v3(0.0, 12.0, 0.0), M3::rot_y(wrap_angle(yaw - body_yaw)).mul(&M3::rot_x(if glide { -1.0 } else { pitch - sneak })));
     cuboid(m, &head, v3(-4.0, 0.0, -4.0), v3(4.0, 8.0, 4.0), [T_HAIR, T_SKIN, T_HEAD_SIDE, T_HEAD_SIDE, T_FACE, T_HEAD_BACK], skin, 1.0);
-    if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_ARMOR, T_ARMOR, T_ARMOR, T_ARMOR, T_HELM_FRONT, T_ARMOR], tint_of(p, w), 1.0); }
+    if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_ARMOR, T_ARMOR, T_ARMOR, T_ARMOR, T_HELM_FRONT, T_ARMOR], tint_of(p, w), glint(&p.inv[ARMOR])); }
 }
 
 /// First-person arm and held item, in camera space.
-fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32) {
+fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
     let swing_t = if p.swing > 0 { 1.0 - (p.swing as f32 - alpha).max(0.0) / 6.0 } else { 0.0 };
     let sw = (swing_t * core::f32::consts::PI).sin();
     let sw2 = (swing_t.sqrt() * core::f32::consts::PI).sin();
@@ -175,14 +188,14 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32) {
     let skin = tint_of(p, (1.0, 1.0, 1.0));
     let held = p.held();
     cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
-    if p.inv[ARMOR + 1].id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], skin, 1.0); }
+    if p.inv[ARMOR + 1].id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], skin, glint(&p.inv[ARMOR + 1])); }
     if !held.is_empty() {
         let item = Xf { origin: base + v3(-0.04, 0.12, -0.12), rot: M3::rot_y(-1.25 - sw * 0.5).mul(&M3::rot_z(0.15 + sw2 * 0.1)), scale: 1.0 };
-        icon_plane(m, &item, V3::default(), 0.3, 16 + held.id as u32, (1.0, 1.0, 1.0, 1.0));
+        held_item(m, &item, V3::default(), 0.3, &held, masks);
     }
     let off = p.inv[OFFHAND];
     if !off.is_empty() {
         let item = Xf { origin: v3(-0.44, -0.4, -0.78) + bob, rot: M3::rot_y(1.2).mul(&M3::rot_z(-0.1)), scale: 1.0 };
-        icon_plane(m, &item, V3::default(), 0.2, 16 + off.id as u32, (1.0, 1.0, 1.0, 1.0));
+        held_item(m, &item, V3::default(), 0.2, &off, masks);
     }
 }
