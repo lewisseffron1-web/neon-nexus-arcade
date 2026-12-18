@@ -788,6 +788,7 @@ const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, ches
 // added to each game page so games that save scores still work: saves go to the parent page.
 const OSS_ROOT = path.join(__dirname, 'oss');
 let H5_CATALOG = null;
+const ARENA_FILES = { 'index.html': 'text/html; charset=utf-8', 'arena.js': 'text/javascript; charset=utf-8', 'arena.css': 'text/css; charset=utf-8', 'arena.wasm': 'application/wasm', 'thumb.jpg': 'image/jpeg' };
 const OSS_TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.bmp': 'image/bmp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.tmx': 'application/xml', '.fnt': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.glsl': 'text/plain; charset=utf-8', '.obj': 'text/plain; charset=utf-8', '.mtl': 'text/plain; charset=utf-8' };
 const OSS_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
 const OSS_SHIM = `<script>(function(){var slug=(location.pathname.split('/')[2]||'');var d={};try{var m=/[#&]nxs=([^&]*)/.exec(location.hash);if(m){d=JSON.parse(decodeURIComponent(m[1]))||{};history.replaceState(null,'',location.pathname+location.search);}}catch(e){}var t=null;function save(){clearTimeout(t);t=setTimeout(function(){try{parent.postMessage({nxOss:slug,data:d},'*')}catch(e){}},300)}function mk(o,persist){return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null},setItem:function(k,v){o[String(k)]=String(v);if(persist)save()},removeItem:function(k){delete o[String(k)];if(persist)save()},clear:function(){for(var k in o)delete o[k];if(persist)save()},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}var L=mk(d,true),S=mk({},false);try{Object.defineProperty(window,'localStorage',{value:L,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:S,configurable:true})}catch(e){}var ck='';try{Object.defineProperty(document,'cookie',{get:function(){return ck},set:function(v){var p=String(v).split(';')[0];var n=p.split('=')[0].trim();var rest=ck.split('; ').filter(function(x){return x&&x.split('=')[0]!==n});rest.push(p.trim());ck=rest.join('; ')},configurable:true})}catch(e){}try{var OI=window.Image;var NI=function(w,h){var i=arguments.length>1?new OI(w,h):arguments.length?new OI(w):new OI();i.crossOrigin='anonymous';return i};NI.prototype=OI.prototype;window.Image=NI;var ce=document.createElement;document.createElement=function(t){var e=ce.apply(document,arguments);if(/^(img|video)$/i.test(String(t)))e.crossOrigin='anonymous';return e}}catch(e){}})();</script>`;
@@ -846,6 +847,22 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if ((req.method === 'GET' || req.method === 'HEAD') && (pathname === '/arena' || pathname.startsWith('/arena/'))) {
+      // Block Arena: the Rust game (arena/web). Only these files are served.
+      if (pathname === '/arena') { res.writeHead(301, { Location: '/arena/' }); return res.end(); }
+      const name = pathname === '/arena/' ? 'index.html' : pathname.slice('/arena/'.length);
+      const type = ARENA_FILES[name];
+      if (!type) return json(res, 404, { ok: false, error: 'Not found.' });
+      return fs.readFile(path.join(__dirname, 'arena', 'web', name), (err, data) => {
+        if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+        const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'" };
+        const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && name !== 'index.html' && name !== 'thumb.jpg';
+        const body = gz ? zlib.gzipSync(data) : data;
+        if (gz) { head['Content-Encoding'] = 'gzip'; head['Vary'] = 'Accept-Encoding'; }
+        res.writeHead(200, head);
+        res.end(req.method === 'HEAD' ? undefined : body);
+      });
+    }
     if (req.method === 'GET' && pathname === '/games/html5games.json') {
       // the html5games.com (Famobi) catalogue: read once, kept zipped in memory
       if (!H5_CATALOG) {

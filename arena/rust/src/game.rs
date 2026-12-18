@@ -1,0 +1,762 @@
+//! The simulation: player movement, combat, items, projectiles and rounds. Runs at 20 ticks a second.
+use crate::bot::Bot;
+use crate::items::*;
+use crate::math::*;
+use crate::world::*;
+
+pub const HW: f32 = 0.3;
+pub const PH: f32 = 1.8;
+pub const EYE: f32 = 1.62;
+pub const SNEAK_EYE: f32 = 1.27;
+pub const REACH: f32 = 3.0;
+
+// game modes
+pub const MODE_DUMMY: u32 = 0;
+pub const MODE_MACE_BOT: u32 = 1;
+pub const MODE_SWORD_BOT: u32 = 2;
+pub const MODE_FREE: u32 = 3;
+
+// events sent to the browser: [kind, x, y, z, a, b]
+pub const EV_HIT: f32 = 1.0;      // a = damage, b = target index
+pub const EV_SMASH: f32 = 2.0;    // a = damage, b = fall distance
+pub const EV_CRIT: f32 = 3.0;
+pub const EV_TOTEM: f32 = 4.0;    // b = player
+pub const EV_PEARL: f32 = 5.0;
+pub const EV_WIND: f32 = 6.0;
+pub const EV_EAT: f32 = 7.0;
+pub const EV_SPLASH: f32 = 8.0;   // a = potion id
+pub const EV_DEATH: f32 = 9.0;    // b = player
+pub const EV_LEVEL: f32 = 10.0;
+pub const EV_BREAK: f32 = 11.0;   // a = item id, b = player
+pub const EV_SWING: f32 = 12.0;
+pub const EV_THROW: f32 = 13.0;   // a = item id
+pub const EV_COUNT: f32 = 14.0;   // a = seconds left (0 = fight)
+pub const EV_ROUND: f32 = 15.0;   // a = winner
+pub const EV_FALL: f32 = 16.0;    // a = damage
+pub const EV_XP: f32 = 17.0;
+pub const EV_BURST: f32 = 18.0;   // wind burst from a mace smash
+pub const EV_ROCKET: f32 = 19.0;
+pub const EV_GLIDE: f32 = 20.0;
+pub const EV_EQUIP: f32 = 21.0;
+pub const EV_DUMMY_RESET: f32 = 22.0;
+pub const EV_NOPE: f32 = 23.0;    // on cooldown
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Kind { Melee, Fall, Pearl, Wind, Void }
+
+#[derive(Clone, Copy, Default)]
+pub struct Input { pub fwd: f32, pub strafe: f32, pub jump: bool, pub sneak: bool, pub sprint: bool, pub use_held: bool }
+
+#[derive(Clone, Copy, Default)]
+pub struct Fx { pub strength: (u8, u32), pub speed: (u8, u32), pub regen: (u8, u32), pub absorb: u32 }
+
+#[derive(Clone)]
+pub struct Player {
+    pub pos: V3, pub prev: V3, pub vel: V3,
+    pub yaw: f32, pub pitch: f32, pub prev_yaw: f32, pub prev_pitch: f32, pub body_yaw: f32, pub prev_body_yaw: f32,
+    pub on_ground: bool, pub sneaking: bool, pub sprinting: bool, pub sprint_lock: bool, pub gliding: bool,
+    pub fall: f32, pub launch_y: Option<f32>,
+    pub health: f32, pub absorption: f32, pub fx: Fx,
+    pub hurt: u32, pub invul: u32, pub last_dmg: f32, pub hit_at: u64,
+    pub since_swing: u32, pub swing: u32, pub use_ticks: u32, pub using: bool, pub use_cd: u32,
+    pub cd_pearl: u32, pub cd_wind: u32,
+    pub inv: Inv, pub sel: usize, pub cursor: Stack,
+    pub xp_level: u32, pub xp_points: u32, pub alive: bool,
+    pub walk: f32, pub prev_walk: f32, pub regen_t: u32, pub jump_cd: u32, pub rocket: u32, pub glide_t: u32,
+    pub input: Input, pub prev_jump: bool, pub prev_sprint_key: bool,
+    pub want_attack: bool,
+    pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32),
+    pub combo: u32, pub dealt_total: f32,
+}
+
+impl Player {
+    pub fn new(pos: V3, yaw: f32, color: (f32, f32, f32)) -> Player {
+        Player {
+            pos, prev: pos, vel: V3::default(), yaw, pitch: 0.0, prev_yaw: yaw, prev_pitch: 0.0, body_yaw: yaw, prev_body_yaw: yaw,
+            on_ground: false, sneaking: false, sprinting: false, sprint_lock: false, gliding: false, fall: 0.0, launch_y: None,
+            health: 20.0, absorption: 0.0, fx: Fx::default(), hurt: 0, invul: 0, last_dmg: 0.0, hit_at: 0,
+            since_swing: 100, swing: 0, use_ticks: 0, using: false, use_cd: 0, cd_pearl: 0, cd_wind: 0,
+            inv: [Stack::default(); SLOTS], sel: 0, cursor: Stack::default(), xp_level: 0, xp_points: 0, alive: true,
+            walk: 0.0, prev_walk: 0.0, regen_t: 0, jump_cd: 0, rocket: 0, glide_t: 0,
+            input: Input::default(), prev_jump: false, prev_sprint_key: false, want_attack: false,
+            bot: None, dummy: false, pops: 0, color, combo: 0, dealt_total: 0.0,
+        }
+    }
+    pub fn eye(&self) -> V3 { self.pos + v3(0.0, if self.sneaking { SNEAK_EYE } else { EYE }, 0.0) }
+    pub fn height(&self) -> f32 { if self.sneaking { 1.5 } else { PH } }
+    pub fn hitbox(&self) -> Aabb { Aabb::player(self.pos, HW, self.height()) }
+    pub fn look(&self) -> V3 { look_dir(self.yaw, self.pitch) }
+    pub fn held(&self) -> Stack { self.inv[self.sel] }
+    pub fn ench(&self, slot: usize, e: usize) -> u8 { if self.inv[slot].is_empty() { 0 } else { self.inv[slot].ench[e] } }
+    pub fn count(&self, id: u8) -> u32 { self.inv.iter().take(CRAFT).filter(|s| s.id == id).map(|s| s.count as u32).sum::<u32>() }
+    pub fn armor_pieces(&self) -> usize { (0..4).filter(|&k| { let s = self.inv[ARMOR + k]; !s.is_empty() && def(s.id).armor > 0.0 }).count() }
+    pub fn armor_points(&self) -> f32 { (0..4).map(|k| { let s = self.inv[ARMOR + k]; if s.is_empty() { 0.0 } else { def(s.id).armor } }).sum() }
+    pub fn period(&self) -> f32 { 20.0 / def(self.held().id).speed }
+    pub fn charge(&self) -> f32 { clamp((self.since_swing as f32 + 0.5) / self.period(), 0.0, 1.0) }
+}
+
+pub struct Proj { pub kind: u8, pub pos: V3, pub prev: V3, pub vel: V3, pub owner: usize, pub age: u32, pub left_owner: bool, pub alive: bool }
+pub struct Particle { pub pos: V3, pub prev: V3, pub vel: V3, pub life: f32, pub max: f32, pub col: (f32, f32, f32), pub size: f32, pub tile: u32, pub grav: f32 }
+
+pub struct Game {
+    pub world: World,
+    pub players: Vec<Player>,
+    pub projs: Vec<Proj>,
+    pub parts: Vec<Particle>,
+    pub events: Vec<f32>,
+    pub rng: Rng,
+    pub tick: u64,
+    pub mode: u32,
+    pub difficulty: u32,
+    pub state: u32, // 0 countdown, 1 fight, 2 round over
+    pub state_t: u32,
+    pub score: [u32; 2],
+    pub winner: i32,
+    pub particles_on: bool,
+    pub dummy_armor: bool,
+    pub dummy_moves: bool,
+    pub paused: bool,
+}
+
+const SPAWN0: V3 = v3(24.0, FLOOR_Y, 15.0);
+const SPAWN1: V3 = v3(24.0, FLOOR_Y, 33.0);
+
+impl Game {
+    pub fn new(seed: u32) -> Game {
+        let mut g = Game {
+            world: World::arena(seed), players: vec![], projs: vec![], parts: vec![], events: vec![], rng: Rng(seed | 1),
+            tick: 0, mode: MODE_DUMMY, difficulty: 1, state: 1, state_t: 0, score: [0, 0], winner: -1,
+            particles_on: true, dummy_armor: true, dummy_moves: false, paused: false,
+        };
+        g.start(MODE_DUMMY, 1);
+        g
+    }
+
+    pub fn ev(&mut self, kind: f32, p: V3, a: f32, b: f32) { self.events.extend_from_slice(&[kind, p.x, p.y, p.z, a, b]); }
+
+    pub fn start(&mut self, mode: u32, difficulty: u32) {
+        self.mode = mode; self.difficulty = difficulty.min(2); self.score = [0, 0];
+        self.players.clear();
+        self.players.push(Player::new(SPAWN0, 0.0, (0.25, 0.55, 0.95)));
+        if mode != MODE_FREE {
+            let mut b = Player::new(SPAWN1, core::f32::consts::PI, (0.95, 0.32, 0.3));
+            b.bot = Some(Bot::new(self.difficulty));
+            b.dummy = mode == MODE_DUMMY;
+            self.players.push(b);
+        }
+        self.reset_round();
+    }
+
+    pub fn reset_round(&mut self) {
+        self.projs.clear();
+        let mode = self.mode;
+        for i in 0..self.players.len() {
+            let (pos, yaw) = if i == 0 { (SPAWN0, 0.0) } else { (SPAWN1, core::f32::consts::PI) };
+            let color = self.players[i].color; let bot = self.players[i].bot.clone(); let dummy = self.players[i].dummy;
+            let mut p = Player::new(pos, yaw, color);
+            p.bot = bot.map(|mut b| { b.reset(); b }); p.dummy = dummy;
+            p.inv = if mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
+            if p.dummy {
+                p.inv = [Stack::default(); SLOTS];
+                if self.dummy_armor { armor_set(&mut p.inv); }
+            }
+            p.sel = 0;
+            self.players[i] = p;
+        }
+        if mode == MODE_MACE_BOT || mode == MODE_SWORD_BOT { self.state = 0; self.state_t = 60; self.ev(EV_COUNT, V3::default(), 3.0, 0.0); }
+        else { self.state = 1; self.state_t = 0; }
+    }
+
+    /// Practice: refill the kit without moving anyone.
+    pub fn refill(&mut self, i: usize) {
+        if self.mode == MODE_MACE_BOT || self.mode == MODE_SWORD_BOT { return; }
+        let p = &mut self.players[i];
+        p.inv = if self.mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
+        p.cursor = Stack::default(); p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default();
+    }
+
+    // ------------------------------------------------------------------ tick
+    pub fn step(&mut self) {
+        self.tick += 1;
+        for p in self.players.iter_mut() { p.prev = p.pos; p.prev_yaw = p.yaw; p.prev_pitch = p.pitch; p.prev_body_yaw = p.body_yaw; p.prev_walk = p.walk; }
+        for p in self.parts.iter_mut() { p.prev = p.pos; }
+        for i in 0..self.players.len() { if self.players[i].bot.is_some() { crate::bot::think(self, i); } }
+        let frozen = self.state == 0;
+        for i in 0..self.players.len() {
+            if !self.players[i].alive { continue; }
+            if frozen { let p = &mut self.players[i]; p.input = Input::default(); p.want_attack = false; }
+            self.player_tick(i);
+        }
+        self.update_projs();
+        self.update_parts();
+        self.rounds();
+    }
+
+    fn rounds(&mut self) {
+        match self.state {
+            0 => {
+                if self.state_t > 0 { self.state_t -= 1; }
+                if self.state_t % 20 == 0 { let s = (self.state_t / 20) as f32; self.ev(EV_COUNT, V3::default(), s, 0.0); }
+                if self.state_t == 0 { self.state = 1; }
+            }
+            2 => { if self.state_t > 0 { self.state_t -= 1; } else { self.reset_round(); } }
+            _ => {}
+        }
+    }
+
+    fn player_tick(&mut self, i: usize) {
+        // timers and effects
+        {
+            let p = &mut self.players[i];
+            p.since_swing = p.since_swing.saturating_add(1);
+            if p.swing > 0 { p.swing -= 1; }
+            if p.hurt > 0 { p.hurt -= 1; }
+            if p.invul > 0 { p.invul -= 1; }
+            if p.cd_pearl > 0 { p.cd_pearl -= 1; }
+            if p.cd_wind > 0 { p.cd_wind -= 1; }
+            if p.jump_cd > 0 { p.jump_cd -= 1; }
+            if p.use_cd > 0 { p.use_cd -= 1; }
+            let fx = &mut p.fx;
+            if fx.strength.1 > 0 { fx.strength.1 -= 1; if fx.strength.1 == 0 { fx.strength.0 = 0; } }
+            if fx.speed.1 > 0 { fx.speed.1 -= 1; if fx.speed.1 == 0 { fx.speed.0 = 0; } }
+            if fx.absorb > 0 { fx.absorb -= 1; if fx.absorb == 0 { p.absorption = 0.0; } }
+            if fx.regen.1 > 0 {
+                let interval = (50u32 >> (fx.regen.0.max(1) - 1)).max(1);
+                if fx.regen.1 % interval == 0 && p.health < 20.0 { p.health = (p.health + 1.0).min(20.0); }
+                fx.regen.1 -= 1; if fx.regen.1 == 0 { fx.regen.0 = 0; }
+            }
+            p.regen_t += 1;
+            if p.regen_t >= 80 { p.regen_t = 0; if p.health < 20.0 { p.health = (p.health + 1.0).min(20.0); } }
+            if p.dummy && !p.alive { p.alive = true; }
+        }
+        if self.players[i].want_attack { self.players[i].want_attack = false; self.attack(i); }
+        self.use_items(i);
+        self.physics(i);
+        // the void
+        if self.players[i].pos.y < -24.0 && self.players[i].alive {
+            if self.players[i].dummy || self.mode == MODE_DUMMY || self.mode == MODE_FREE {
+                let p = &mut self.players[i];
+                p.pos = if i == 0 { SPAWN0 } else { SPAWN1 }; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0; p.gliding = false;
+                let pos = p.pos; self.ev(EV_DEATH, pos, 1.0, i as f32);
+            } else { self.kill(i); }
+        }
+    }
+
+    // ------------------------------------------------------------------ movement
+    fn physics(&mut self, i: usize) {
+        let tick = self.tick;
+        let world = &self.world;
+        let p = &mut self.players[i];
+        let inp = p.input;
+        p.sneaking = inp.sneak && !p.gliding;
+        // sprinting: a sprint hit locks sprint until you let go of forward or press sprint again (W-tap / S-tap)
+        if p.sprint_lock && (inp.fwd <= 0.0 || (inp.sprint && !p.prev_sprint_key)) { p.sprint_lock = false; }
+        let can_sprint = inp.fwd > 0.5 && !p.sneaking && !p.using && !p.sprint_lock;
+        if !can_sprint { p.sprinting = false; } else if inp.sprint { p.sprinting = true; }
+        p.prev_sprint_key = inp.sprint;
+        // gliding starts with a jump press in the air while wearing wings
+        let jump_edge = inp.jump && !p.prev_jump;
+        p.prev_jump = inp.jump;
+        let wings = p.inv[ARMOR + 1];
+        let wings_ok = wings.id == WINGS && wings.used + 1 < def(WINGS).dur;
+        if jump_edge && !p.on_ground && !p.gliding && wings_ok && p.vel.y < 0.1 { p.gliding = true; p.glide_t = 0; }
+        if p.gliding && !wings_ok { p.gliding = false; }
+
+        if p.gliding {
+            let look = look_dir(p.yaw, p.pitch);
+            let hlook = look.hlen(); let hvel = p.vel.hlen();
+            let cp = p.pitch.cos(); let sq = cp * cp;
+            p.vel.y += -0.08 + sq * 0.06;
+            if p.vel.y < 0.0 && hlook > 0.0 { let ya = p.vel.y * -0.1 * sq; p.vel.y += ya; p.vel.x += look.x * ya / hlook; p.vel.z += look.z * ya / hlook; }
+            if p.pitch < 0.0 && hlook > 0.0 { let ya = hvel * -p.pitch.sin() * 0.04; p.vel.y += ya * 3.2; p.vel.x -= look.x * ya / hlook; p.vel.z -= look.z * ya / hlook; }
+            if hlook > 0.0 { p.vel.x += (look.x / hlook * hvel - p.vel.x) * 0.1; p.vel.z += (look.z / hlook * hvel - p.vel.z) * 0.1; }
+            p.vel.x *= 0.99; p.vel.y *= 0.98; p.vel.z *= 0.99;
+            if p.rocket > 0 { p.rocket -= 1; p.vel += look * 0.1 + (look * 1.5 - p.vel) * 0.5; }
+            p.glide_t += 1;
+            if p.glide_t % 20 == 0 { let unb = p.inv[ARMOR + 1].ench[UNBREAKING]; if unb == 0 || (hash3(tick as i32, i as i32, 3, 9) % (unb as u32 + 1)) == 0 { p.inv[ARMOR + 1].used += 1; } }
+        } else {
+            let mut speed = 0.1 * if p.sprinting { 1.3 } else { 1.0 } * (1.0 + 0.2 * p.fx.speed.0 as f32);
+            if p.sneaking { speed *= 0.3; }
+            if p.using { speed *= 0.2; }
+            let accel = if p.on_ground { speed } else if p.sprinting { 0.026 } else { 0.02 };
+            let (mut f, mut s) = (inp.fwd, inp.strafe);
+            if p.sneaking || p.using { /* already slowed */ }
+            let l = (f * f + s * s).sqrt(); if l > 1.0 { f /= l; s /= l; }
+            p.vel += (fwd_h(p.yaw) * f + right_h(p.yaw) * s) * accel;
+            if inp.jump && p.on_ground && p.jump_cd == 0 {
+                p.vel.y = 0.42;
+                if p.sprinting { p.vel += fwd_h(p.yaw) * 0.2; }
+                p.jump_cd = 10;
+                // jump reset: jumping right as a hit lands takes some of the knockback out
+                if p.hit_at > 0 && tick - p.hit_at <= 2 { p.vel.x *= 0.6; p.vel.z *= 0.6; p.hit_at = 0; }
+            }
+        }
+
+        // move, axis by axis
+        let old = p.pos;
+        let h = p.height();
+        let mut d = p.vel;
+        if p.sneaking && p.on_ground {
+            // don't walk off edges while sneaking
+            let support = |pos: V3| world.box_hits(Aabb::player(pos - v3(0.0, 0.6, 0.0), HW, 0.5));
+            if !support(p.pos + v3(d.x, 0.0, 0.0)) { d.x = 0.0; p.vel.x = 0.0; }
+            if !support(p.pos + v3(d.x, 0.0, d.z)) { d.z = 0.0; p.vel.z = 0.0; }
+        }
+        let hit_y = world.move_axis(&mut p.pos, HW, h, 1, d.y);
+        let hit_x = world.move_axis(&mut p.pos, HW, h, 0, d.x);
+        let hit_z = world.move_axis(&mut p.pos, HW, h, 2, d.z);
+        let was_ground = p.on_ground;
+        p.on_ground = hit_y && d.y < 0.0;
+        if hit_y { p.vel.y = 0.0; }
+        if hit_x { p.vel.x = 0.0; if p.gliding { p.gliding = false; } }
+        if hit_z { p.vel.z = 0.0; if p.gliding { p.gliding = false; } }
+        let moved = p.pos - old;
+        if p.on_ground { p.walk += moved.hlen(); }
+        if moved.y < 0.0 && !p.on_ground { p.fall += -moved.y; }
+        if p.gliding && p.vel.y > -0.5 { p.fall = 1.0; }
+        let mut land_dmg = 0.0;
+        if p.on_ground {
+            if !was_ground && p.fall > 0.0 {
+                let dist = match p.launch_y { Some(ly) => (ly - p.pos.y).max(0.0).min(p.fall), None => p.fall };
+                land_dmg = (dist - 3.0).ceil().max(0.0);
+            }
+            p.fall = 0.0; p.launch_y = None; p.gliding = false;
+        }
+        if !p.gliding {
+            p.vel.y = (p.vel.y - 0.08) * 0.98;
+            let fr = if p.on_ground { 0.546 } else { 0.91 };
+            p.vel.x *= fr; p.vel.z *= fr;
+        }
+        // body turns to follow the head and the walking direction
+        let mv = moved.hlen();
+        let mut target = p.body_yaw;
+        if mv > 0.01 { target = moved.x.atan2(moved.z); if wrap_angle(target - p.yaw).abs() > 1.7 { target = wrap_angle(target + core::f32::consts::PI); } }
+        let diff = wrap_angle(p.yaw - target);
+        if diff.abs() > 0.9 { target = p.yaw - diff.signum() * 0.9; }
+        p.body_yaw = lerp_angle(p.body_yaw, target, 0.35);
+        let lim = wrap_angle(p.yaw - p.body_yaw); if lim.abs() > 1.2 { p.body_yaw = p.yaw - lim.signum() * 1.2; }
+        let pos = p.pos;
+        if land_dmg > 0.0 { self.ev(EV_FALL, pos, land_dmg, i as f32); self.hurt(i, land_dmg, Kind::Fall, None, 0); }
+    }
+
+    // ------------------------------------------------------------------ items
+    fn use_items(&mut self, i: usize) {
+        let held = self.players[i].input.use_held;
+        if !held { let p = &mut self.players[i]; p.using = false; p.use_ticks = 0; return; }
+        let sel = self.players[i].sel;
+        let main = self.players[i].inv[sel];
+        let off = self.players[i].inv[OFFHAND];
+        let usable = |s: &Stack| matches!(s.id, PEARL | WIND | APPLE | STRENGTH | SPEED | XP | ROCKET | HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS);
+        let slot = if usable(&main) { sel } else if usable(&off) { OFFHAND } else { return; };
+        let s = self.players[i].inv[slot];
+        if s.id == APPLE {
+            let p = &mut self.players[i];
+            p.using = true; p.use_ticks += 1;
+            if p.use_ticks >= 32 {
+                p.use_ticks = 0; p.inv[slot].take_one();
+                p.fx.regen = (2, 100); p.fx.absorb = 2400; p.absorption = p.absorption.max(4.0);
+                let pos = p.eye(); self.ev(EV_EAT, pos, 0.0, i as f32);
+            }
+            return;
+        }
+        if self.players[i].use_cd > 0 { return; }
+        self.players[i].use_cd = 4;
+        let pos = self.players[i].eye();
+        match s.id {
+            PEARL => {
+                if self.players[i].cd_pearl > 0 { return; }
+                self.players[i].cd_pearl = 20; self.throw(i, PEARL, 1.5, 0.0); self.players[i].inv[slot].take_one();
+            }
+            WIND => {
+                if self.players[i].cd_wind > 0 { return; }
+                self.players[i].cd_wind = 10; self.throw(i, WIND, 1.5, 0.0); self.players[i].inv[slot].take_one();
+            }
+            STRENGTH | SPEED => { self.throw(i, s.id, 0.5, -0.35); self.players[i].inv[slot].take_one(); }
+            XP => { self.throw(i, XP, 0.7, -0.35); self.players[i].inv[slot].take_one(); }
+            ROCKET => {
+                if self.players[i].gliding { self.players[i].rocket = 22 + self.rng.int(8); self.players[i].inv[slot].take_one(); self.ev(EV_ROCKET, pos, 0.0, i as f32); }
+            }
+            HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS => {
+                // right-click armour (or wings) to swap it with what you're wearing
+                let a = ARMOR + def(s.id).slot as usize;
+                let p = &mut self.players[i];
+                let worn = p.inv[a]; p.inv[a] = s; p.inv[slot] = worn;
+                if s.id != WINGS { p.gliding = false; }
+                self.ev(EV_EQUIP, pos, s.id as f32, i as f32);
+            }
+            _ => {}
+        }
+        self.players[i].swing = 6;
+    }
+
+    fn throw(&mut self, i: usize, kind: u8, speed: f32, lift: f32) {
+        let p = &self.players[i];
+        let dir = look_dir(p.yaw, p.pitch + lift);
+        let mut vel = dir * speed;
+        vel.x += p.vel.x; vel.z += p.vel.z; if !p.on_ground { vel.y += p.vel.y; }
+        let pos = p.eye() - v3(0.0, 0.1, 0.0);
+        self.projs.push(Proj { kind, pos, prev: pos, vel, owner: i, age: 0, left_owner: false, alive: true });
+        self.ev(EV_THROW, pos, kind as f32, i as f32);
+    }
+
+    // ------------------------------------------------------------------ combat
+    /// What the crosshair is on: (player index, distance).
+    pub fn aim_target(&self, i: usize) -> Option<(usize, f32)> {
+        let p = &self.players[i];
+        let eye = p.eye(); let look = p.look();
+        let wall = self.world.raycast(eye, look, REACH + 1.0).map(|h| h.0).unwrap_or(f32::MAX);
+        let mut best: Option<(usize, f32)> = None;
+        for (j, o) in self.players.iter().enumerate() {
+            if j == i || !o.alive { continue; }
+            if let Some(t) = o.hitbox().ray(eye, look) { if t <= REACH && t < wall && best.map_or(true, |b| t < b.1) { best = Some((j, t)); } }
+        }
+        best
+    }
+
+    fn attack(&mut self, a: usize) {
+        if self.players[a].using { return; }
+        let target = self.aim_target(a);
+        let charge = self.players[a].charge();
+        self.players[a].since_swing = 0;
+        self.players[a].swing = 6;
+        let eye = self.players[a].eye();
+        match target {
+            Some((t, _)) => self.melee(a, t, charge),
+            None => self.ev(EV_SWING, eye, 0.0, a as f32),
+        }
+    }
+
+    fn melee(&mut self, a: usize, t: usize, charge: f32) {
+        let (held, strength, falling, sprint, fall, gliding, yaw) = {
+            let p = &self.players[a];
+            (p.held(), p.fx.strength.0, !p.on_ground && p.vel.y < 0.0 && p.fall > 0.0, p.sprinting, p.fall, p.gliding, p.yaw)
+        };
+        let d = def(held.id);
+        let mut dmg = (d.dmg + 3.0 * strength as f32) * (0.2 + charge * charge * 0.8);
+        let sharp = held.ench[SHARPNESS];
+        if sharp > 0 { dmg += (0.5 * sharp as f32 + 0.5) * charge; }
+        let crit = charge > 0.9 && falling && !sprint && !gliding;
+        if crit { dmg *= 1.5; }
+        let smash = held.id == MACE && fall > 1.5 && !gliding;
+        if smash {
+            let f = fall;
+            let bonus = if f <= 3.0 { 4.0 * f } else if f <= 8.0 { 12.0 + 2.0 * (f - 3.0) } else { 22.0 + (f - 8.0) };
+            dmg += bonus + 0.5 * held.ench[DENSITY] as f32 * f;
+        }
+        let breach = if held.id == MACE { held.ench[BREACH] } else { 0 };
+        let tpos = self.players[t].pos + v3(0.0, 1.0, 0.0);
+        let res = self.hurt(t, dmg, Kind::Melee, Some(a), breach);
+        let Some((dealt, full)) = res else { return; };
+        // knockback
+        if full && self.players[t].alive {
+            let kbres = 0.1 * self.players[t].armor_pieces() as f32;
+            let dir = fwd_h(yaw);
+            let tick = self.tick;
+            let tp = &mut self.players[t];
+            let k = 0.4 * (1.0 - kbres);
+            tp.vel.x = tp.vel.x * 0.5 + dir.x * k; tp.vel.z = tp.vel.z * 0.5 + dir.z * k;
+            if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
+            if sprint && charge > 0.9 {
+                let k2 = 0.5 * (1.0 - kbres);
+                tp.vel.x = tp.vel.x * 0.5 + dir.x * k2; tp.vel.z = tp.vel.z * 0.5 + dir.z * k2;
+                if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
+            }
+            if smash { tp.vel.x += dir.x * 0.3; tp.vel.z += dir.z * 0.3; tp.vel.y = tp.vel.y.max(0.25); }
+            tp.hit_at = tick;
+            if tp.gliding && smash { tp.gliding = false; }
+            if sprint && charge > 0.9 {
+                let ap = &mut self.players[a];
+                ap.vel.x *= 0.6; ap.vel.z *= 0.6; ap.sprinting = false; ap.sprint_lock = true;
+            }
+        }
+        {
+            let ap = &mut self.players[a];
+            ap.combo += 1; ap.dealt_total += dealt;
+        }
+        if crit { self.ev(EV_CRIT, tpos, dealt, t as f32); self.spawn(tpos, 10, (1.0, 1.0, 0.85), crate::tex::T_STAR, 0.12, 0.25, 0.02, 12.0); }
+        if smash {
+            self.ev(EV_SMASH, tpos, dealt, fall);
+            let ground = self.players[t].pos;
+            self.spawn(ground + v3(0.0, 0.2, 0.0), 26, (0.55, 0.42, 0.3), crate::tex::T_WHITE, 0.12, 0.35, 0.06, 18.0);
+            let ap = &mut self.players[a];
+            ap.fall = 0.0; ap.launch_y = None; ap.vel.y = 0.01;
+            let wb = held.ench[WIND_BURST];
+            if wb > 0 {
+                // wind burst: launch the attacker up
+                let launch = [0.0, 1.22, 1.52, 1.78][wb.min(3) as usize];
+                ap.vel.y = launch; ap.on_ground = false; ap.launch_y = Some(ap.pos.y);
+                let apos = ap.pos;
+                self.ev(EV_BURST, apos, wb as f32, a as f32);
+                self.spawn(apos + v3(0.0, 0.3, 0.0), 22, (0.9, 0.97, 1.0), crate::tex::T_RING, 0.3, 0.2, -0.01, 14.0);
+            }
+            // anyone else near the smash gets knocked away
+            let centre = self.players[t].pos;
+            for j in 0..self.players.len() {
+                if j == a || j == t || !self.players[j].alive { continue; }
+                let o = &mut self.players[j];
+                let off = o.pos - centre; let dist = off.len();
+                if dist < 3.5 { let dir = v3(off.x, 0.0, off.z).norm(); let k = (3.5 - dist) * 0.35 * (1.0 - 0.1 * o.armor_pieces() as f32); o.vel += dir * k + v3(0.0, 0.35, 0.0); }
+            }
+        }
+        if !crit && !smash { self.spawn(tpos, 4, (0.85, 0.85, 0.9), crate::tex::T_STAR, 0.08, 0.15, 0.02, 8.0); }
+        // weapon wear
+        let unb = held.ench[UNBREAKING];
+        if held.id != EMPTY && def(held.id).dur > 0 && (unb == 0 || self.rng.int(unb as u32 + 1) == 0) {
+            let sel = self.players[a].sel;
+            let ap = &mut self.players[a];
+            ap.inv[sel].used += if held.id == MACE || held.id == SWORD || held.id == AXE { 1 } else { 2 };
+            if ap.inv[sel].used >= def(held.id).dur { ap.inv[sel] = Stack::default(); let pos = ap.eye(); self.ev(EV_BREAK, pos, held.id as f32, a as f32); }
+        }
+    }
+
+    /// Deal damage. Returns (damage taken, whether it was a fresh hit that causes knockback).
+    pub fn hurt(&mut self, i: usize, amount: f32, kind: Kind, _src: Option<usize>, breach: u8) -> Option<(f32, bool)> {
+        if !self.players[i].alive || self.state == 2 { return None; }
+        let mut full = true;
+        let mut amt = amount;
+        {
+            let p = &mut self.players[i];
+            if kind == Kind::Melee || kind == Kind::Wind {
+                if p.invul > 10 {
+                    if amt <= p.last_dmg { return None; }
+                    full = false; let diff = amt - p.last_dmg; p.last_dmg = amt; amt = diff;
+                } else { p.last_dmg = amt; p.invul = 20; }
+            }
+            p.hurt = 10;
+        }
+        // armour
+        if kind == Kind::Melee || kind == Kind::Wind {
+            let p = &self.players[i];
+            let mut armor = 0.0; let mut tough = 0.0;
+            for k in 0..4 { let s = p.inv[ARMOR + k]; if !s.is_empty() { armor += def(s.id).armor; tough += def(s.id).tough; } }
+            if armor > 0.0 {
+                let red = clamp(armor - amt / (2.0 + tough / 4.0), armor * 0.2, 20.0) / 25.0 * (1.0 - 0.15 * breach as f32);
+                amt *= 1.0 - red;
+            }
+            let wear = (amount / 4.0).floor().max(1.0) as u16;
+            for k in 0..4 {
+                let s = self.players[i].inv[ARMOR + k];
+                if s.is_empty() || def(s.id).armor == 0.0 { continue; }
+                let unb = s.ench[UNBREAKING] as u32;
+                let take = unb == 0 || self.rng.f() < 0.6 + 0.4 / (unb as f32 + 1.0);
+                if take {
+                    let p = &mut self.players[i];
+                    p.inv[ARMOR + k].used = p.inv[ARMOR + k].used.saturating_add(wear);
+                    if p.inv[ARMOR + k].used >= def(s.id).dur { p.inv[ARMOR + k] = Stack::default(); let pos = p.eye(); self.ev(EV_BREAK, pos, s.id as f32, i as f32); }
+                }
+            }
+        }
+        // protection (and feather falling for falls and pearls)
+        if kind != Kind::Void {
+            let p = &self.players[i];
+            let mut epf = 0.0;
+            for k in 0..4 { let s = p.inv[ARMOR + k]; if !s.is_empty() { epf += s.ench[PROTECTION] as f32; if kind == Kind::Fall || kind == Kind::Pearl { epf += 3.0 * s.ench[FEATHER] as f32; } } }
+            amt *= 1.0 - epf.min(20.0) * 0.04;
+        }
+        let dealt = amt;
+        let p = &mut self.players[i];
+        let soak = p.absorption.min(amt); p.absorption -= soak; amt -= soak;
+        p.health -= amt;
+        let pos = p.pos + v3(0.0, 1.9, 0.0);
+        self.ev(EV_HIT, pos, dealt, i as f32);
+        if self.players[i].health <= 0.0 { self.lethal(i, kind); }
+        Some((dealt, full))
+    }
+
+    fn lethal(&mut self, i: usize, kind: Kind) {
+        let sel = self.players[i].sel;
+        let slot = if self.players[i].inv[sel].id == TOTEM { Some(sel) } else if self.players[i].inv[OFFHAND].id == TOTEM { Some(OFFHAND) } else { None };
+        if let (Some(s), true) = (slot, kind != Kind::Void) {
+            let p = &mut self.players[i];
+            p.inv[s].take_one();
+            p.health = 1.0; p.fx = Fx::default(); p.fx.regen = (2, 900); p.fx.absorb = 100; p.absorption = 8.0; p.pops += 1;
+            let pos = p.pos + v3(0.0, 1.0, 0.0);
+            self.ev(EV_TOTEM, pos, 0.0, i as f32);
+            self.spawn(pos, 40, (0.95, 0.85, 0.25), crate::tex::T_STAR, 0.35, 0.45, 0.03, 26.0);
+            self.spawn(pos, 30, (0.35, 0.9, 0.45), crate::tex::T_STAR, 0.35, 0.4, 0.03, 26.0);
+            return;
+        }
+        if self.players[i].dummy {
+            let p = &mut self.players[i];
+            p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default();
+            let pos = p.pos + v3(0.0, 1.0, 0.0);
+            self.ev(EV_DUMMY_RESET, pos, 0.0, i as f32);
+            return;
+        }
+        if self.mode == MODE_DUMMY || self.mode == MODE_FREE {
+            // practice: come straight back with a fresh kit
+            let pos = self.players[i].pos;
+            self.ev(EV_DEATH, pos, 0.0, i as f32);
+            let p = &mut self.players[i];
+            p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default(); p.pos = SPAWN0; p.prev = SPAWN0; p.vel = V3::default(); p.fall = 0.0;
+            p.inv = mace_kit();
+            return;
+        }
+        self.kill(i);
+    }
+
+    fn kill(&mut self, i: usize) {
+        if !self.players[i].alive || self.state == 2 { return; }
+        let pos = self.players[i].pos + v3(0.0, 1.0, 0.0);
+        self.players[i].alive = false; self.players[i].health = 0.0;
+        self.ev(EV_DEATH, pos, 0.0, i as f32);
+        self.spawn(pos, 30, (0.6, 0.6, 0.6), crate::tex::T_PUFF, 0.25, 0.2, -0.005, 20.0);
+        let winner = if i == 0 { 1 } else { 0 };
+        if winner < self.score.len() { self.score[winner] += 1; }
+        self.winner = winner as i32;
+        self.state = 2; self.state_t = 70;
+        self.ev(EV_ROUND, pos, winner as f32, 0.0);
+    }
+
+    // ------------------------------------------------------------------ projectiles
+    fn update_projs(&mut self) {
+        let mut impacts: Vec<(usize, V3, Option<usize>, V3)> = vec![];
+        for k in 0..self.projs.len() {
+            let pr = &self.projs[k];
+            if !pr.alive { continue; }
+            let seg = pr.vel; let len = seg.len();
+            if len < 1e-6 { continue; }
+            let dir = seg * (1.0 / len);
+            let mut best: Option<(f32, Option<usize>, V3)> = None;
+            if let Some((t, _pt, n)) = self.world.raycast(pr.pos, dir, len) { best = Some((t, None, n)); }
+            for (j, p) in self.players.iter().enumerate() {
+                if !p.alive || (j == pr.owner && !pr.left_owner) { continue; }
+                let bx = p.hitbox().grow(0.3);
+                if let Some(t) = bx.ray(pr.pos, dir) { if t <= len && best.map_or(true, |b| t < b.0) { best = Some((t, Some(j), -dir)); } }
+            }
+            if let Some((t, who, n)) = best { impacts.push((k, pr.pos + dir * t, who, n)); continue; }
+            let owner_box = self.players.get(pr.owner).map(|o| o.hitbox().grow(0.3));
+            let pr = &mut self.projs[k];
+            pr.prev = pr.pos; pr.pos += pr.vel; pr.age += 1;
+            let (drag, grav) = match pr.kind { PEARL => (0.99, 0.03), WIND => (1.0, 0.0), XP => (0.99, 0.07), _ => (0.99, 0.05) };
+            pr.vel *= drag; pr.vel.y -= grav;
+            if !pr.left_owner { if let Some(b) = owner_box { if !b.contains(pr.pos) { pr.left_owner = true; } } }
+            if pr.age > 200 || pr.pos.y < -40.0 { pr.alive = false; }
+            let (kind, age, at) = (pr.kind, pr.age, pr.pos);
+            if kind == PEARL && age % 2 == 0 { self.spawn(at, 1, (0.6, 0.35, 0.9), crate::tex::T_PUFF, 0.0, 0.02, 0.0, 8.0); }
+            if kind == WIND { self.spawn(at, 1, (0.85, 0.95, 1.0), crate::tex::T_PUFF, 0.02, 0.02, 0.0, 6.0); }
+        }
+        for (k, at, who, n) in impacts { self.impact(k, at, who, n); }
+        self.projs.retain(|p| p.alive);
+    }
+
+    fn impact(&mut self, k: usize, at: V3, who: Option<usize>, n: V3) {
+        let (kind, owner, vel) = { let p = &mut self.projs[k]; p.alive = false; p.pos = at; (p.kind, p.owner, p.vel) };
+        match kind {
+            PEARL => {
+                if owner >= self.players.len() || !self.players[owner].alive { return; }
+                let mut dest = match who {
+                    Some(j) => v3(at.x, self.players[j].pos.y, at.z),
+                    None => if n.y > 0.5 { at + v3(0.0, 0.01, 0.0) } else if n.y < -0.5 { at - v3(0.0, PH + 0.05, 0.0) } else { v3(at.x + n.x * 0.31, at.y - 0.4, at.z + n.z * 0.31) },
+                };
+                // find room for the player's body
+                for _ in 0..12 { if !self.world.box_hits(Aabb::player(dest, HW, PH)) { break; } dest.y += 0.25; }
+                let from = self.players[owner].pos;
+                {
+                    let p = &mut self.players[owner];
+                    p.pos = dest; p.prev = dest; p.fall = 0.0; p.launch_y = None; p.gliding = false;
+                }
+                self.ev(EV_PEARL, dest, 0.0, owner as f32);
+                self.spawn(from + v3(0.0, 1.0, 0.0), 16, (0.55, 0.3, 0.85), crate::tex::T_PUFF, 0.3, 0.12, 0.0, 14.0);
+                self.spawn(dest + v3(0.0, 1.0, 0.0), 16, (0.55, 0.3, 0.85), crate::tex::T_PUFF, 0.3, 0.12, 0.0, 14.0);
+                self.hurt(owner, 5.0, Kind::Pearl, None, 0);
+            }
+            WIND => {
+                if let Some(j) = who { self.hurt(j, 1.0, Kind::Wind, Some(owner), 0); }
+                let p = at - vel.norm() * 0.05;
+                self.wind_burst(p, k);
+            }
+            STRENGTH | SPEED => {
+                for j in 0..self.players.len() {
+                    if !self.players[j].alive { continue; }
+                    let c = self.players[j].pos + v3(0.0, 0.9, 0.0);
+                    let d = (c - at).len();
+                    if d < 4.0 {
+                        let f = if Some(j) == who { 1.0 } else { 1.0 - d / 4.0 * 0.75 };
+                        let ticks = (1800.0 * f) as u32;
+                        let fx = &mut self.players[j].fx;
+                        if kind == STRENGTH { if ticks > fx.strength.1 || fx.strength.0 < 2 { fx.strength = (2, ticks); } }
+                        else if ticks > fx.speed.1 || fx.speed.0 < 2 { fx.speed = (2, ticks); }
+                    }
+                }
+                let col = if kind == STRENGTH { (0.85, 0.2, 0.25) } else { (0.4, 0.75, 0.98) };
+                self.ev(EV_SPLASH, at, kind as f32, owner as f32);
+                self.spawn(at, 30, col, crate::tex::T_PUFF, 0.25, 0.18, 0.02, 16.0);
+            }
+            XP => {
+                let amount = 3 + self.rng.int(9);
+                // the XP goes to whoever is nearest the bottle
+                let mut best = None; let mut bd = 3.5f32;
+                for (j, p) in self.players.iter().enumerate() { if !p.alive { continue; } let d = (p.pos + v3(0.0, 0.9, 0.0) - at).len(); if d < bd { bd = d; best = Some(j); } }
+                self.spawn(at, 14, (0.5, 0.95, 0.35), crate::tex::T_STAR, 0.2, 0.2, 0.03, 18.0);
+                if let Some(j) = best { self.give_xp(j, amount); }
+                self.ev(EV_XP, at, amount as f32, owner as f32);
+            }
+            _ => {}
+        }
+    }
+
+    pub fn wind_burst(&mut self, at: V3, skip_proj: usize) {
+        const R: f32 = 2.4;
+        const POWER: f32 = 1.75;
+        for j in 0..self.players.len() {
+            let p = &mut self.players[j];
+            if !p.alive { continue; }
+            let c = p.pos + v3(0.0, 0.9, 0.0);
+            let off = c - at; let d = off.len();
+            if d >= R { continue; }
+            let dir = if d < 1e-3 { v3(0.0, 1.0, 0.0) } else { off * (1.0 / d) };
+            p.vel += dir * ((1.0 - d / R) * POWER);
+            p.on_ground = false; p.fall = 0.0; p.launch_y = Some(at.y);
+        }
+        for (k, pr) in self.projs.iter_mut().enumerate() {
+            if k == skip_proj || !pr.alive { continue; }
+            let off = pr.pos - at; let d = off.len();
+            if d < R { pr.vel += off.norm() * ((1.0 - d / R) * POWER * 0.8); }
+        }
+        self.ev(EV_WIND, at, 0.0, 0.0);
+        self.spawn(at, 18, (0.92, 0.97, 1.0), crate::tex::T_RING, 0.35, 0.15, -0.005, 12.0);
+        self.spawn(at, 10, (0.85, 0.93, 1.0), crate::tex::T_PUFF, 0.25, 0.25, 0.0, 10.0);
+    }
+
+    pub fn give_xp(&mut self, j: usize, amount: u32) {
+        let mut left = amount;
+        // mending repairs worn gear first: 2 durability per point
+        while left > 0 {
+            let p = &self.players[j];
+            let mut cands: Vec<usize> = vec![];
+            for s in [p.sel, OFFHAND, ARMOR, ARMOR + 1, ARMOR + 2, ARMOR + 3] { let st = p.inv[s]; if !st.is_empty() && st.ench[MENDING] > 0 && st.used > 0 { cands.push(s); } }
+            if cands.is_empty() { break; }
+            let s = cands[self.rng.int(cands.len() as u32) as usize];
+            let st = &mut self.players[j].inv[s]; st.used = st.used.saturating_sub(2); left -= 1;
+        }
+        self.players[j].xp_points += left;
+        loop {
+            let p = &mut self.players[j];
+            let need = xp_need(p.xp_level);
+            if p.xp_points >= need { p.xp_points -= need; p.xp_level += 1; let pos = p.pos; self.ev(EV_LEVEL, pos, 0.0, j as f32); } else { break; }
+        }
+    }
+
+    // ------------------------------------------------------------------ particles
+    pub fn spawn(&mut self, at: V3, n: u32, col: (f32, f32, f32), tile: u32, spread: f32, speed: f32, grav: f32, life: f32) {
+        if !self.particles_on { return; }
+        for _ in 0..n {
+            let r = &mut self.rng;
+            let off = v3(r.range(-1.0, 1.0), r.range(-1.0, 1.0), r.range(-1.0, 1.0)) * spread;
+            let vel = v3(r.range(-1.0, 1.0), r.range(-0.4, 1.0), r.range(-1.0, 1.0)).norm() * (speed * r.range(0.3, 1.0));
+            let l = life * r.range(0.6, 1.2);
+            let pos = at + off;
+            let size = if tile == crate::tex::T_RING { 0.45 } else { r.range(0.07, 0.16) };
+            self.parts.push(Particle { pos, prev: pos, vel, life: l, max: l, col, size, tile, grav });
+        }
+        if self.parts.len() > 1500 { let extra = self.parts.len() - 1500; self.parts.drain(0..extra); }
+    }
+
+    fn update_parts(&mut self) {
+        for p in self.parts.iter_mut() { p.pos += p.vel; p.vel *= 0.9; p.vel.y -= p.grav; p.life -= 1.0; }
+        self.parts.retain(|p| p.life > 0.0);
+    }
+}
+
+pub fn xp_need(level: u32) -> u32 { if level < 16 { 2 * level + 7 } else if level < 31 { 5 * level - 38 } else { 9 * level - 158 } }

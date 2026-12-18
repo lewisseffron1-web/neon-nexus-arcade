@@ -32,10 +32,16 @@
       { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
     ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '', oss: true,
       groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
-    const OSS_BY_ID = Object.fromEntries(OSS_GAMES.map(g => [g.id, g]));
-    let ALL_GAMES = OSS_GAMES.slice();
+    // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
+    const OWN_GAMES = [
+      { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'Neon Nexus',
+        desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Warp Pearls and Wind Charges, pop Revive Totems, and fight bots or a practice dummy.',
+        how: 'Click the game to lock the mouse. WASD to move, Space to jump, Ctrl to sprint, left click to hit, right click to use, E for the inventory, Esc for the menu. Computer only.' }
+    ];
+    const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
+    let ALL_GAMES = [...OWN_GAMES, ...OSS_GAMES];
     let GAME_BY_ID = { ...OSS_BY_ID };
-    let GAME_CATS = ['All', 'Open source'];
+    let GAME_CATS = ['All', 'Made here', 'Open source'];
     const GAMES_PAGE = 60;
     const Games = { cat: 'All', q: '', total: 0, list: [], current: null, shown: GAMES_PAGE, h5: 'idle' };
     const H5_PLAY = 'https://play.famobi.com/', H5_THUMB = 'https://img.cdn.famobi.com/portal/html5games/images/tmp/180/';
@@ -49,9 +55,9 @@
           return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: gs,
             url: H5_PLAY + slug + '/A1000-10', thumb: thumb ? H5_THUMB + encodeURIComponent(thumb) : '', desc: String(desc || ''), by: 'Famobi', w: 16, h: 9, tags: '', h5: true };
         });
-        ALL_GAMES = [...h5, ...OSS_GAMES];
+        ALL_GAMES = [...OWN_GAMES, ...h5, ...OSS_GAMES];
         GAME_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
-        GAME_CATS = ['All', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
+        GAME_CATS = ['All', 'Made here', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
         Games.h5 = 'ready';
       }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); });
     }
@@ -86,6 +92,7 @@
       if (Games.cat === 'All' && !Games.q) {
         const recent = gameRecent(), favs = gameFavs();
         gameSources.recent = recent; gameSources.favs = favs;
+        html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Warp Pearls, Wind Charges and Revive Totems. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
         if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
         if (favs.length) html += `<div class="row between games-row-head"><div class="h2">Your favourites</div></div><div class="games-strip">${favs.slice(0, 24).map(g => gameTileHtml(g, 'favs')).join('')}</div>`;
       }
@@ -120,7 +127,9 @@
       $('game-view').classList.remove('hidden');
       $('gv-title').textContent = g.title;
       $('gv-cat').textContent = g.cat;
-      $('gv-desc').innerHTML = g.oss
+      $('gv-desc').innerHTML = g.own
+        ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made for this site. Written in Rust and running as WebAssembly in your browser.</span>`
+        : g.oss
         ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made by ${escapeHtml(g.by)} · ${escapeHtml(g.lic)} licence · <a href="${escapeHtml(g.src)}" target="_blank" rel="noopener noreferrer">source code</a></span>`
         : `${escapeHtml(g.desc || 'A free browser game.')}<br><span class="muted" style="font-size:12px">Free game from <a href="https://html5games.com" target="_blank" rel="noopener noreferrer">html5games.com</a>, run by Famobi. Any ads inside the game come from them.</span>`;
       $('gv-how').textContent = g.how || 'Follow the instructions inside the game.';
@@ -134,7 +143,10 @@
       f.title = g.title;
       f.allow = 'autoplay; fullscreen; gamepad';
       f.setAttribute('allowfullscreen', '');
-      if (g.oss) {
+      if (g.own) {
+        // our own game, served from this site: it keeps its settings in this browser
+        f.src = g.url;
+      } else if (g.oss) {
         const saved = ossSaved(g.id);
         f.src = g.url + (Object.keys(saved).length ? '#nxs=' + encodeURIComponent(JSON.stringify(saved)) : '');
         // no allow-same-origin: the game can't see this site's storage or logins

@@ -647,6 +647,15 @@
     .games-row-head + .games-strip, .games-row-head + .games-grid { margin-bottom: 26px; }
     .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
     .games-grid.small { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .arena-feature { display: grid; grid-template-columns: minmax(220px, 46%) 1fr; width: 100%; text-align: left; margin: 0 0 26px; border-radius: 22px; overflow: hidden; background: var(--panel); border: 1px solid var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); transition: transform .18s, box-shadow .18s; }
+    .arena-feature:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -20px rgba(0,0,0,.85), 0 0 0 4px var(--accent-soft); }
+    .arena-feature img { width: 100%; height: 100%; min-height: 170px; object-fit: cover; display: block; }
+    .af-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 20px 24px; min-width: 0; }
+    .af-tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    .af-title { font-size: 24px; font-weight: 800; }
+    .af-desc { font-size: 13.5px; color: var(--muted, #9aa3b8); line-height: 1.5; }
+    .af-text .btn .ico { width: 14px; height: 14px; fill: currentColor; }
+    @media (max-width: 640px) { .arena-feature { grid-template-columns: 1fr; } .arena-feature img { min-height: 0; aspect-ratio: 16 / 9; } }
     .games-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(176px, 200px); gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
     .game-tile { display: flex; flex-direction: column; text-align: left; border-radius: 18px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); transition: transform .18s, border-color .18s, box-shadow .18s; min-width: 0; }
     .game-tile:hover { transform: translateY(-3px); border-color: var(--accent-line); box-shadow: 0 16px 34px -18px rgba(0,0,0,.8), 0 0 0 3px var(--accent-soft); }

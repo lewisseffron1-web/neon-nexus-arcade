@@ -1,0 +1,160 @@
+//! Block Arena: a blocky PvP practice arena, written in Rust for the browser.
+//! The browser shell (arena/web/arena.js) calls these functions and reads the buffers they point to.
+#![allow(static_mut_refs)]
+pub mod bot;
+pub mod game;
+pub mod items;
+pub mod math;
+pub mod mesh;
+pub mod render;
+pub mod tex;
+pub mod world;
+
+use game::*;
+use items::*;
+use math::*;
+
+pub struct State {
+    pub game: Game,
+    pub view: render::View,
+    pub world_mesh: Vec<f32>,
+    pub world_ver: u32,
+    pub atlas: Vec<u8>,
+    pub hud: [f32; 64],
+    pub inv: [u32; (SLOTS + 1) * 2],
+    pub events_out: Vec<f32>,
+    pub acc: f32,
+    pub ao: bool,
+    pub defs: String,
+}
+
+static mut S: Option<State> = None;
+fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
+
+fn defs_json() -> String {
+    let mut s = String::from("{\"items\":[");
+    for (i, d) in DEFS.iter().enumerate() {
+        if i > 0 { s.push(','); }
+        s.push_str(&format!("{{\"name\":\"{}\",\"stack\":{},\"dur\":{},\"armor\":{}}}", d.name, d.stack, d.dur, d.armor));
+    }
+    s.push_str("],\"ench\":[");
+    for (i, n) in ENCH_NAMES.iter().enumerate() { if i > 0 { s.push(','); } s.push_str(&format!("\"{}\"", n)); }
+    s.push_str("]}");
+    s
+}
+
+#[no_mangle] pub extern "C" fn init(seed: u32) {
+    let game = Game::new(seed.max(1));
+    let world_mesh = mesh::build_world(&game.world, true);
+    unsafe { S = Some(State { game, view: render::View::new(), world_mesh, world_ver: 1, atlas: tex::build().px, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json() }); }
+}
+
+#[no_mangle] pub extern "C" fn start(mode: u32, difficulty: u32) { let s = st(); s.game.start(mode, difficulty); s.acc = 0.0; }
+
+/// Run the simulation for this many milliseconds (at 20 ticks a second). Returns ticks run.
+#[no_mangle] pub extern "C" fn step(ms: f32) -> u32 {
+    let s = st();
+    s.events_out.clear();
+    if s.game.paused { return 0; }
+    s.acc += ms.min(250.0);
+    let mut n = 0;
+    while s.acc >= 50.0 { s.acc -= 50.0; s.game.step(); n += 1; }
+    s.events_out.extend_from_slice(&s.game.events); s.game.events.clear();
+    n
+}
+
+/// Mouse look in radians.
+#[no_mangle] pub extern "C" fn look(dyaw: f32, dpitch: f32) {
+    let p = &mut st().game.players[0];
+    p.yaw = wrap_angle(p.yaw + dyaw);
+    p.pitch = clamp(p.pitch + dpitch, -1.5705, 1.5705);
+}
+
+/// bits: 1 forward, 2 back, 4 left, 8 right, 16 jump, 32 sneak, 64 sprint, 128 use (right mouse held)
+#[no_mangle] pub extern "C" fn set_input(bits: u32) {
+    let p = &mut st().game.players[0];
+    let b = |k: u32| bits & k != 0;
+    p.input.fwd = (b(1) as i32 - b(2) as i32) as f32;
+    p.input.strafe = (b(8) as i32 - b(4) as i32) as f32;
+    p.input.jump = b(16); p.input.sneak = b(32); p.input.sprint = b(64); p.input.use_held = b(128);
+}
+
+/// 1 attack, 2 select hotbar slot (arg), 3 swap main hand and off hand, 4 refill kit, 5 scroll (arg = +1/-1), 6 pause (arg 1/0)
+#[no_mangle] pub extern "C" fn action(kind: u32, arg: i32) {
+    let s = st();
+    match kind {
+        1 => { if s.game.players[0].alive { s.game.players[0].want_attack = true; } }
+        2 => { let p = &mut s.game.players[0]; if (0..9).contains(&arg) && p.sel != arg as usize { p.sel = arg as usize; p.using = false; p.use_ticks = 0; } }
+        3 => { let p = &mut s.game.players[0]; let sel = p.sel; let a = p.inv[sel]; p.inv[sel] = p.inv[OFFHAND]; p.inv[OFFHAND] = a; }
+        4 => { s.game.refill(0); }
+        5 => { let p = &mut s.game.players[0]; p.sel = ((p.sel as i32 + arg).rem_euclid(9)) as usize; p.using = false; p.use_ticks = 0; }
+        6 => { s.game.paused = arg != 0; }
+        _ => {}
+    }
+}
+
+#[no_mangle] pub extern "C" fn inv_click(slot: u32, button: u32, shift: u32) {
+    let p = &mut st().game.players[0];
+    let mut cur = p.cursor; items::click(&mut p.inv, &mut cur, slot as usize, button, shift != 0); p.cursor = cur;
+}
+#[no_mangle] pub extern "C" fn inv_hotkey(slot: u32, target: u32) { let p = &mut st().game.players[0]; items::hotkey(&mut p.inv, slot as usize, target as usize); }
+#[no_mangle] pub extern "C" fn inv_close() { let p = &mut st().game.players[0]; let mut cur = p.cursor; items::close(&mut p.inv, &mut cur); p.cursor = cur; }
+
+/// 1 smooth lighting, 2 particles, 3 dummy armour, 4 dummy strafes, 5 render distance, 6 view bobbing, 7 camera view (0/1/2)
+#[no_mangle] pub extern "C" fn set_option(key: u32, val: f32) {
+    let s = st();
+    match key {
+        1 => { let on = val != 0.0; if on != s.ao { s.ao = on; s.world_mesh = mesh::build_world(&s.game.world, on); s.world_ver += 1; } }
+        2 => { s.game.particles_on = val != 0.0; if val == 0.0 { s.game.parts.clear(); } }
+        3 => { s.game.dummy_armor = val != 0.0; if s.game.mode == MODE_DUMMY { s.game.reset_round(); } }
+        4 => { s.game.dummy_moves = val != 0.0; }
+        5 => { s.view.fog = val.clamp(16.0, 200.0); }
+        6 => { s.view.bob = val != 0.0; }
+        7 => { s.view.view_mode = (val as u32) % 3; }
+        _ => {}
+    }
+}
+
+/// Build this frame's moving geometry and matrices, and fill the HUD and inventory buffers.
+#[no_mangle] pub extern "C" fn frame(aspect: f32, fov_deg: f32) {
+    let s = st();
+    let alpha = if s.game.paused { 1.0 } else { (s.acc / 50.0).clamp(0.0, 1.0) };
+    render::frame(&s.game, &mut s.view, alpha, aspect, fov_deg);
+    let g = &s.game;
+    let me = &g.players[0];
+    let h = &mut s.hud;
+    let opp = g.players.get(1);
+    let need = xp_need(me.xp_level) as f32;
+    let vals: [f32; 48] = [
+        me.health, me.absorption, me.armor_points(), me.xp_level as f32, me.xp_points as f32 / need, me.sel as f32, me.charge(),
+        me.cd_pearl as f32 / 20.0, me.cd_wind as f32 / 10.0, me.use_ticks as f32 / 32.0, me.fall, me.gliding as u32 as f32,
+        g.state as f32, g.state_t as f32, g.score[0] as f32, g.score[1] as f32, g.winner as f32, g.mode as f32,
+        me.fx.strength.0 as f32, me.fx.strength.1 as f32, me.fx.speed.0 as f32, me.fx.speed.1 as f32, me.fx.regen.0 as f32, me.fx.regen.1 as f32, me.fx.absorb as f32,
+        me.hurt as f32, me.alive as u32 as f32,
+        opp.map_or(0.0, |o| o.health), opp.map_or(0.0, |o| o.absorption), opp.map_or(0.0, |o| o.pops as f32), me.pops as f32, me.count(TOTEM) as f32,
+        me.sprinting as u32 as f32, me.on_ground as u32 as f32, me.vel.hlen() * 20.0, g.aim_target(0).is_some() as u32 as f32, me.dealt_total,
+        me.pos.x, me.pos.y, me.pos.z, me.vel.y, opp.map_or(0.0, |o| o.count(TOTEM) as f32), opp.map_or(0.0, |o| o.alive as u32 as f32),
+        g.difficulty as f32, s.view.hand_start as f32, s.view.mesh.count() as f32, g.tick as f32, me.combo as f32,
+    ];
+    h[..48].copy_from_slice(&vals);
+    h[48] = me.yaw; h[49] = me.pitch;
+    for i in 0..SLOTS { let pk = me.inv[i].pack(); s.inv[i * 2] = pk[0]; s.inv[i * 2 + 1] = pk[1]; }
+    let pk = me.cursor.pack(); s.inv[SLOTS * 2] = pk[0]; s.inv[SLOTS * 2 + 1] = pk[1];
+}
+
+#[no_mangle] pub extern "C" fn world_ptr() -> *const f32 { st().world_mesh.as_ptr() }
+#[no_mangle] pub extern "C" fn world_len() -> u32 { st().world_mesh.len() as u32 }
+#[no_mangle] pub extern "C" fn world_version() -> u32 { st().world_ver }
+#[no_mangle] pub extern "C" fn dyn_ptr() -> *const f32 { st().view.mesh.v.as_ptr() }
+#[no_mangle] pub extern "C" fn dyn_len() -> u32 { st().view.mesh.v.len() as u32 }
+#[no_mangle] pub extern "C" fn hand_start() -> u32 { st().view.hand_start as u32 }
+#[no_mangle] pub extern "C" fn mats_ptr() -> *const f32 { st().view.mats.as_ptr() }
+#[no_mangle] pub extern "C" fn atlas_ptr() -> *const u8 { st().atlas.as_ptr() }
+#[no_mangle] pub extern "C" fn hud_ptr() -> *const f32 { st().hud.as_ptr() }
+#[no_mangle] pub extern "C" fn inv_ptr() -> *const u32 { st().inv.as_ptr() }
+#[no_mangle] pub extern "C" fn events_ptr() -> *const f32 { st().events_out.as_ptr() }
+#[no_mangle] pub extern "C" fn events_len() -> u32 { st().events_out.len() as u32 }
+#[no_mangle] pub extern "C" fn labels_ptr() -> *const f32 { st().view.labels.as_ptr() }
+#[no_mangle] pub extern "C" fn labels_len() -> u32 { st().view.labels.len() as u32 }
+#[no_mangle] pub extern "C" fn defs_ptr() -> *const u8 { st().defs.as_ptr() }
+#[no_mangle] pub extern "C" fn defs_len() -> u32 { st().defs.len() as u32 }

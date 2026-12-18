@@ -1,0 +1,184 @@
+//! Builds everything that moves each frame (players, items, projectiles, particles, the first-person hand)
+//! plus the camera matrices.
+use crate::game::*;
+use crate::items::*;
+use crate::math::*;
+use crate::mesh::*;
+use crate::tex::*;
+
+pub struct View {
+    pub mesh: Mesh,
+    pub hand_start: usize,
+    pub mats: [f32; 48],
+    pub labels: Vec<f32>,
+    pub fov_mul: f32,
+    pub bob: bool,
+    pub view_mode: u32, // 0 first person, 1 behind, 2 in front
+    pub fog: f32,
+}
+
+impl View {
+    pub fn new() -> View { View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, view_mode: 0, fog: 64.0 } }
+}
+
+fn ilerp(a: V3, b: V3, t: f32) -> V3 { a.lerp(b, t) }
+
+pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
+    v.mesh.v.clear(); v.labels.clear();
+    let me = &g.players[0];
+    let pos = ilerp(me.prev, me.pos, alpha);
+    let yaw = lerp_angle(me.prev_yaw, me.yaw, alpha);
+    let pitch = me.prev_pitch + (me.pitch - me.prev_pitch) * alpha;
+    let mut eye = pos + v3(0.0, if me.sneaking { SNEAK_EYE } else { EYE }, 0.0);
+    let look = look_dir(yaw, pitch);
+    // walking bob
+    let walk = me.prev_walk + (me.walk - me.prev_walk) * alpha;
+    let speed = (me.walk - me.prev_walk).min(0.35) / 0.35;
+    if v.bob && v.view_mode == 0 && me.on_ground {
+        let ph = walk * core::f32::consts::PI * 1.25;
+        eye += right_h(yaw) * (ph.sin() * 0.04 * speed);
+        eye.y += -(ph.cos().abs()) * 0.05 * speed;
+    }
+    // field of view widens with sprint and speed
+    let mut want = 1.0;
+    if me.sprinting { want *= 1.12; }
+    if me.fx.speed.0 > 0 { want *= 1.0 + 0.05 * me.fx.speed.0 as f32; }
+    if me.gliding { want *= 1.08; }
+    v.fov_mul += (want - v.fov_mul) * 0.12;
+    let fov = (fov_deg * v.fov_mul).to_radians().min(2.6);
+
+    let mut cam = eye; let mut target = eye + look;
+    if v.view_mode == 1 || v.view_mode == 2 {
+        let dir = if v.view_mode == 1 { -look } else { look };
+        let dist = g.world.raycast(eye, dir, 4.0).map(|h| (h.0 - 0.2).max(0.3)).unwrap_or(4.0);
+        cam = eye + dir * dist; target = eye;
+    }
+    // camera tilt when hurt
+    let mut up = v3(0.0, 1.0, 0.0);
+    if me.hurt > 0 {
+        let t = (me.hurt as f32 - alpha) / 10.0;
+        let roll = (t * core::f32::consts::PI).sin() * 0.12;
+        let fwd = (target - cam).norm(); let right = fwd.cross(up).norm();
+        up = up * roll.cos() + right * roll.sin();
+    }
+    let proj = perspective(fov, aspect, 0.05, 220.0);
+    let view = look_at(cam, target, up);
+    let vp = mul(&proj, &view);
+    v.mats[..16].copy_from_slice(&vp);
+    let hand = perspective(70f32.to_radians(), aspect, 0.01, 10.0);
+    v.mats[16..32].copy_from_slice(&hand);
+    v.mats[32] = cam.x; v.mats[33] = cam.y; v.mats[34] = cam.z; v.mats[35] = v.fog;
+    let fwd = (target - cam).norm(); let cam_right = fwd.cross(v3(0.0, 1.0, 0.0)).norm(); let cam_up = cam_right.cross(fwd).norm();
+
+    // players
+    for (i, p) in g.players.iter().enumerate() {
+        if !p.alive { continue; }
+        if i == 0 && v.view_mode == 0 { continue; }
+        draw_player(&mut v.mesh, p, alpha);
+        if i != 0 {
+            let at = ilerp(p.prev, p.pos, alpha) + v3(0.0, 2.15, 0.0);
+            v.labels.extend_from_slice(&[at.x, at.y, at.z, p.health, p.absorption, p.pops as f32, if p.dummy { 1.0 } else { 0.0 }, p.count(TOTEM) as f32]);
+        }
+    }
+    // projectiles: shown as their item icon, facing the camera
+    for pr in &g.projs {
+        let at = ilerp(pr.prev, pr.pos, alpha);
+        v.mesh.billboard(at, cam_right, cam_up, 0.22, 16 + pr.kind as u32, (1.0, 1.0, 1.0, 1.0));
+    }
+    // particles
+    for pa in &g.parts {
+        let at = ilerp(pa.prev, pa.pos, alpha);
+        let life = (pa.life / pa.max).clamp(0.0, 1.0);
+        let size = if pa.tile == T_RING { pa.size * (1.0 + (1.0 - life) * 2.5) } else { pa.size };
+        v.mesh.billboard(at, cam_right, cam_up, size, pa.tile, (pa.col.0, pa.col.1, pa.col.2, life.min(0.9) + 0.1));
+    }
+    v.hand_start = v.mesh.count();
+    if v.view_mode == 0 && me.alive { draw_hand(&mut v.mesh, me, alpha); }
+}
+
+fn tint_of(p: &Player, base: (f32, f32, f32)) -> (f32, f32, f32) { if p.hurt > 0 { (base.0, base.1 * 0.45, base.2 * 0.45) } else { base } }
+
+pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32) {
+    let pos = p.prev.lerp(p.pos, alpha);
+    let body_yaw = lerp_angle(p.prev_body_yaw, p.body_yaw, alpha);
+    let yaw = lerp_angle(p.prev_yaw, p.yaw, alpha);
+    let pitch = p.prev_pitch + (p.pitch - p.prev_pitch) * alpha;
+    let walk = p.prev_walk + (p.walk - p.prev_walk) * alpha;
+    let amt = ((p.walk - p.prev_walk) * 4.0).min(1.0);
+    let swing_leg = (walk * 2.6).sin() * 0.9 * amt;
+    let s = 1.8 / 32.0;
+    let body = Xf { origin: pos, rot: M3::rot_y(body_yaw), scale: s };
+    let w = (1.0, 1.0, 1.0);
+    let shirt = tint_of(p, p.color);
+    let skin = tint_of(p, w);
+    let sneak = if p.sneaking { 0.45 } else { 0.0 };
+    let glide = p.gliding;
+    let torso = body.child(v3(0.0, 12.0, 0.0), if glide { M3::rot_x(1.35) } else { M3::rot_x(sneak) });
+    // legs
+    for side in [-1.0f32, 1.0] {
+        let a = if glide { 0.0 } else { swing_leg * side };
+        let leg = body.child(v3(2.0 * side, 12.0, if p.sneaking { 3.0 } else { 0.0 }), if glide { M3::rot_x(1.35) } else { M3::rot_x(a) });
+        let leg = if glide { torso.child(v3(2.0 * side, 0.0, 0.0), M3::ident()) } else { leg };
+        cuboid(m, &leg, v3(-2.0, -12.0, -2.0), v3(2.0, 0.0, 2.0), [T_PANTS, T_SHOES, T_PANTS, T_PANTS, T_PANTS, T_PANTS], skin, 1.0);
+        if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_ARMOR; 6], tint_of(p, w), 1.0); }
+        if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_ARMOR; 6], tint_of(p, (0.9, 0.9, 0.95)), 1.0); }
+    }
+    // torso
+    cuboid(m, &torso, v3(-4.0, 0.0, -2.0), v3(4.0, 12.0, 2.0), [T_SHIRT; 6], shirt, 1.0);
+    let chest = p.inv[ARMOR + 1];
+    if !chest.is_empty() && chest.id == CHESTPLATE { cuboid(m, &torso, v3(-4.5, -0.3, -2.5), v3(4.5, 12.4, 2.5), [T_ARMOR; 6], tint_of(p, w), 1.0); }
+    if chest.id == WINGS {
+        let spread = if glide { 1.15 } else { 0.25 };
+        for side in [-1.0f32, 1.0] {
+            let wing = torso.child(v3(1.5 * side, 11.5, -2.4), M3::rot_z(-spread * side).mul(&M3::rot_x(if glide { 0.2 } else { 0.3 })));
+            cuboid(m, &wing, v3(if side < 0.0 { -10.0 } else { 0.0 }, -20.0, -0.5), v3(if side < 0.0 { 0.0 } else { 10.0 }, 0.0, 0.5), [T_WINGS; 6], (0.95, 0.95, 1.0), 1.0);
+        }
+    }
+    // arms
+    let swing_t = if p.swing > 0 { 1.0 - (p.swing as f32 - alpha).max(0.0) / 6.0 } else { 0.0 };
+    for side in [-1.0f32, 1.0] {
+        let mut a = if glide { 0.0 } else { -swing_leg * side * 0.8 };
+        let mut roll = 0.0;
+        if side < 0.0 {
+            if p.swing > 0 { a = -(swing_t * core::f32::consts::PI).sin() * 1.6 - 0.3; roll = (swing_t * core::f32::consts::PI).sin() * 0.3; }
+            else if p.using { a = -1.1; }
+            else if !p.held().is_empty() { a = a * 0.5 - 0.3; }
+        }
+        let arm = torso.child(v3(6.0 * side, 10.0, 0.0), M3::rot_x(a).mul(&M3::rot_z(roll + 0.05 * side)));
+        cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
+        if chest.id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], tint_of(p, w), 1.0); }
+        let item = if side < 0.0 { p.held() } else { p.inv[OFFHAND] };
+        if !item.is_empty() { icon_plane(m, &arm, v3(0.0, -11.0, 5.0), 11.0, 16 + item.id as u32, (1.0, 1.0, 1.0, 1.0)); }
+    }
+    // head
+    let head = torso.child(v3(0.0, 12.0, 0.0), M3::rot_y(wrap_angle(yaw - body_yaw)).mul(&M3::rot_x(if glide { -1.0 } else { pitch - sneak })));
+    cuboid(m, &head, v3(-4.0, 0.0, -4.0), v3(4.0, 8.0, 4.0), [T_HAIR, T_SKIN, T_HEAD_SIDE, T_HEAD_SIDE, T_FACE, T_HEAD_BACK], skin, 1.0);
+    if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_ARMOR, T_ARMOR, T_ARMOR, T_ARMOR, T_HELM_FRONT, T_ARMOR], tint_of(p, w), 1.0); }
+}
+
+/// First-person arm and held item, in camera space.
+fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32) {
+    let swing_t = if p.swing > 0 { 1.0 - (p.swing as f32 - alpha).max(0.0) / 6.0 } else { 0.0 };
+    let sw = (swing_t * core::f32::consts::PI).sin();
+    let sw2 = (swing_t.sqrt() * core::f32::consts::PI).sin();
+    let walk = p.prev_walk + (p.walk - p.prev_walk) * alpha;
+    let amt = ((p.walk - p.prev_walk) * 3.0).min(1.0);
+    let bob = v3((walk * 4.0).sin() * 0.012 * amt, -(walk * 8.0).sin().abs() * 0.012 * amt, 0.0);
+    let eat = if p.using { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 1.6).sin().abs() * 0.03, 0.12) } else { V3::default() };
+    let base = v3(0.36, -0.42, -0.62) + bob + eat + v3(-sw2 * 0.18, sw * 0.12 - sw2 * 0.05, -sw * 0.14);
+    let rot = M3::rot_y(-0.35 - sw * 0.6).mul(&M3::rot_x(-1.35 + sw * 0.7)).mul(&M3::rot_z(-0.1));
+    let arm = Xf { origin: base, rot, scale: 1.0 / 26.0 };
+    let skin = tint_of(p, (1.0, 1.0, 1.0));
+    let held = p.held();
+    cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
+    if p.inv[ARMOR + 1].id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], skin, 1.0); }
+    if !held.is_empty() {
+        let item = Xf { origin: base + v3(-0.04, 0.12, -0.12), rot: M3::rot_y(-1.25 - sw * 0.4).mul(&M3::rot_z(0.15)), scale: 1.0 };
+        icon_plane(m, &item, V3::default(), 0.3, 16 + held.id as u32, (1.0, 1.0, 1.0, 1.0));
+    }
+    let off = p.inv[OFFHAND];
+    if !off.is_empty() {
+        let item = Xf { origin: v3(-0.44, -0.4, -0.78) + bob, rot: M3::rot_y(1.2).mul(&M3::rot_z(-0.1)), scale: 1.0 };
+        icon_plane(m, &item, V3::default(), 0.2, 16 + off.id as u32, (1.0, 1.0, 1.0, 1.0));
+    }
+}
