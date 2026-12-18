@@ -102,6 +102,7 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn inv_hotkey(slot: u32, target: u32) { let p = &mut st().game.players[0]; items::hotkey(&mut p.inv, slot as usize, target as usize); }
 #[no_mangle] pub extern "C" fn inv_close() { let p = &mut st().game.players[0]; let mut cur = p.cursor; items::close(&mut p.inv, &mut cur); p.cursor = cur; }
 
+/// 9 number of practice dummies (1-5)
 /// 1 smooth lighting, 2 particles, 3 dummy armour, 4 dummy strafes, 5 render distance, 6 view bobbing, 7 camera view (0/1/2), 8 screen shake
 #[no_mangle] pub extern "C" fn set_option(key: u32, val: f32) {
     let s = st();
@@ -114,6 +115,7 @@ fn defs_json() -> String {
         6 => { s.view.bob = val != 0.0; }
         7 => { s.view.view_mode = (val as u32) % 3; }
         8 => { s.view.screen_shake = val != 0.0; }
+        9 => { s.game.dummies = (val as usize).clamp(1, 5); if s.game.mode == MODE_DUMMY { let d = s.game.difficulty; s.game.start(MODE_DUMMY, d); } }
         _ => {}
     }
 }
@@ -161,3 +163,9 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn labels_len() -> u32 { st().view.labels.len() as u32 }
 #[no_mangle] pub extern "C" fn defs_ptr() -> *const u8 { st().defs.as_ptr() }
 #[no_mangle] pub extern "C" fn defs_len() -> u32 { st().defs.len() as u32 }
+
+/// Saved kit layout: the item (id and packed enchantments, as in the inventory buffer) wanted in slot 0-40. Slot 255 clears it.
+#[no_mangle] pub extern "C" fn set_layout(slot: u32, id: u32, ench: u32) {
+    let l = &mut st().game.layout;
+    if slot == 255 { *l = [(0, 0); 41]; } else if (slot as usize) < 41 { l[slot as usize] = (id as u8, ench); }
+}

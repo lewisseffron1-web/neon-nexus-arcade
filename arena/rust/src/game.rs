@@ -63,7 +63,7 @@ pub struct Player {
     pub inv: Inv, pub sel: usize, pub cursor: Stack,
     pub xp_level: u32, pub xp_points: u32, pub alive: bool,
     pub walk: f32, pub prev_walk: f32, pub regen_t: u32, pub jump_cd: u32, pub rocket: u32, pub glide_t: u32,
-    pub input: Input, pub prev_jump: bool, pub prev_sprint_key: bool,
+    pub input: Input, pub prev_jump: bool, pub prev_sprint_key: bool, pub prev_use: bool,
     pub want_attack: bool,
     pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32),
     pub combo: u32, pub dealt_total: f32,
@@ -78,7 +78,7 @@ impl Player {
             since_swing: 100, swing: 0, use_ticks: 0, using: false, use_cd: 0, cd_pearl: 0, cd_wind: 0,
             inv: [Stack::default(); SLOTS], sel: 0, cursor: Stack::default(), xp_level: 0, xp_points: 0, alive: true,
             walk: 0.0, prev_walk: 0.0, regen_t: 0, jump_cd: 0, rocket: 0, glide_t: 0,
-            input: Input::default(), prev_jump: false, prev_sprint_key: false, want_attack: false,
+            input: Input::default(), prev_jump: false, prev_sprint_key: false, prev_use: false, want_attack: false,
             bot: None, dummy: false, pops: 0, color, combo: 0, dealt_total: 0.0,
         }
     }
@@ -115,18 +115,28 @@ pub struct Game {
     pub particles_on: bool,
     pub dummy_armor: bool,
     pub dummy_moves: bool,
+    pub dummies: usize,
+    /// (item id, packed enchantments) wanted in each slot of a fresh kit (the player's saved layout); id 0 = no preference
+    pub layout: [(u8, u32); 41],
     pub paused: bool,
 }
 
 const SPAWN0: V3 = v3(24.0, FLOOR_Y, 15.0);
 const SPAWN1: V3 = v3(24.0, FLOOR_Y, 33.0);
 
+/// Where player i starts: you at one end, the others in a row at the other end.
+pub fn spawn_of(i: usize, n: usize) -> (V3, f32) {
+    if i == 0 { return (SPAWN0, 0.0); }
+    let off = (i as f32 - 1.0 - (n as f32 - 2.0) / 2.0) * 3.0;
+    (SPAWN1 + v3(off, 0.0, 0.0), core::f32::consts::PI)
+}
+
 impl Game {
     pub fn new(seed: u32) -> Game {
         let mut g = Game {
             world: World::arena(seed), players: vec![], projs: vec![], parts: vec![], events: vec![], rng: Rng(seed | 1),
             tick: 0, mode: MODE_DUMMY, difficulty: 1, state: 1, state_t: 0, score: [0, 0], winner: -1,
-            particles_on: true, dummy_armor: true, dummy_moves: false, paused: false,
+            particles_on: true, dummy_armor: true, dummy_moves: false, dummies: 1, layout: [(0, 0); 41], paused: false,
         };
         g.start(MODE_DUMMY, 1);
         g
@@ -138,7 +148,8 @@ impl Game {
         self.mode = mode; self.difficulty = difficulty.min(2); self.score = [0, 0];
         self.players.clear();
         self.players.push(Player::new(SPAWN0, 0.0, (0.25, 0.55, 0.95)));
-        if mode != MODE_FREE {
+        let others = match mode { MODE_FREE => 0, MODE_DUMMY => self.dummies.clamp(1, 5), _ => 1 };
+        for _ in 0..others {
             let mut b = Player::new(SPAWN1, core::f32::consts::PI, (0.95, 0.32, 0.3));
             b.bot = Some(Bot::new(self.difficulty));
             b.dummy = mode == MODE_DUMMY;
@@ -151,11 +162,12 @@ impl Game {
         self.projs.clear();
         let mode = self.mode;
         for i in 0..self.players.len() {
-            let (pos, yaw) = if i == 0 { (SPAWN0, 0.0) } else { (SPAWN1, core::f32::consts::PI) };
+            let (pos, yaw) = spawn_of(i, self.players.len());
             let color = self.players[i].color; let bot = self.players[i].bot.clone(); let dummy = self.players[i].dummy;
             let mut p = Player::new(pos, yaw, color);
             p.bot = bot.map(|mut b| { b.reset(); b }); p.dummy = dummy;
             p.inv = if mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
+            if i == 0 { arrange(&mut p.inv, &self.layout); }
             if p.dummy {
                 p.inv = [Stack::default(); SLOTS];
                 if self.dummy_armor { armor_set(&mut p.inv); }
@@ -172,6 +184,7 @@ impl Game {
         if self.mode == MODE_MACE_BOT || self.mode == MODE_SWORD_BOT { return; }
         let p = &mut self.players[i];
         p.inv = if self.mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
+        if i == 0 { arrange(&mut p.inv, &self.layout); }
         p.cursor = Stack::default(); p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default();
     }
 
@@ -235,8 +248,8 @@ impl Game {
         // the void
         if self.players[i].pos.y < -24.0 && self.players[i].alive {
             if self.players[i].dummy || self.mode == MODE_DUMMY || self.mode == MODE_FREE {
-                let p = &mut self.players[i];
-                p.pos = if i == 0 { SPAWN0 } else { SPAWN1 }; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0; p.gliding = false;
+                let n = self.players.len(); let p = &mut self.players[i];
+                p.pos = spawn_of(i, n).0; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0; p.gliding = false;
                 let pos = p.pos; self.ev(EV_DEATH, pos, 1.0, i as f32);
             } else { self.kill(i); }
         }
@@ -259,7 +272,7 @@ impl Game {
         p.prev_jump = inp.jump;
         let wings = p.inv[ARMOR + 1];
         let wings_ok = wings.id == WINGS && wings.used + 1 < def(WINGS).dur;
-        if jump_edge && !p.on_ground && !p.gliding && wings_ok && p.vel.y < 0.1 { p.gliding = true; p.glide_t = 0; }
+        if jump_edge && !p.on_ground && !p.gliding && wings_ok { p.gliding = true; p.glide_t = 0; }
         if p.gliding && !wings_ok { p.gliding = false; }
 
         if p.gliding {
@@ -302,6 +315,7 @@ impl Game {
             if !support(p.pos + v3(d.x, 0.0, 0.0)) { d.x = 0.0; p.vel.x = 0.0; }
             if !support(p.pos + v3(d.x, 0.0, d.z)) { d.z = 0.0; p.vel.z = 0.0; }
         }
+        let speed_before = p.vel.hlen(); let was_gliding = p.gliding;
         let hit_y = world.move_axis(&mut p.pos, HW, h, 1, d.y);
         let hit_x = world.move_axis(&mut p.pos, HW, h, 0, d.x);
         let hit_z = world.move_axis(&mut p.pos, HW, h, 2, d.z);
@@ -310,6 +324,8 @@ impl Game {
         if hit_y { p.vel.y = 0.0; }
         if hit_x { p.vel.x = 0.0; if p.gliding { p.gliding = false; } }
         if hit_z { p.vel.z = 0.0; if p.gliding { p.gliding = false; } }
+        // flying into a wall with wings hurts: lost speed (blocks a tick) x 10 - 3, like the real game
+        let crash = if was_gliding && (hit_x || hit_z) { ((speed_before - p.vel.hlen()) * 10.0 - 3.0).max(0.0) } else { 0.0 };
         let moved = p.pos - old;
         if p.on_ground { p.walk += moved.hlen(); }
         if moved.y < 0.0 && !p.on_ground { p.fall += -moved.y; }
@@ -337,11 +353,14 @@ impl Game {
         let lim = wrap_angle(p.yaw - p.body_yaw); if lim.abs() > 1.2 { p.body_yaw = p.yaw - lim.signum() * 1.2; }
         let pos = p.pos;
         if land_dmg > 0.0 { self.ev(EV_FALL, pos, land_dmg, i as f32); self.hurt(i, land_dmg, Kind::Fall, None, 0); }
+        if crash > 0.0 { self.ev(EV_FALL, pos, crash, i as f32); self.hurt(i, crash, Kind::Fall, None, 0); }
     }
 
     // ------------------------------------------------------------------ items
     fn use_items(&mut self, i: usize) {
         let held = self.players[i].input.use_held;
+        let use_edge = held && !self.players[i].prev_use;
+        self.players[i].prev_use = held;
         if !held { let p = &mut self.players[i]; p.using = false; p.use_ticks = 0; return; }
         let sel = self.players[i].sel;
         let main = self.players[i].inv[sel];
@@ -377,6 +396,7 @@ impl Game {
                 if self.players[i].gliding { self.players[i].rocket = 22 + self.rng.int(8); self.players[i].inv[slot].take_one(); self.ev(EV_ROCKET, pos, 0.0, i as f32); }
             }
             HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS => {
+                if !use_edge { return; }
                 // right-click armour (or wings) to swap it with what you're wearing
                 let a = ARMOR + def(s.id).slot as usize;
                 let p = &mut self.players[i];
@@ -391,7 +411,10 @@ impl Game {
 
     fn throw(&mut self, i: usize, kind: u8, speed: f32, lift: f32) {
         let p = &self.players[i];
-        let dir = look_dir(p.yaw, p.pitch + lift);
+        // like the real game: the upward tilt only changes the vertical part, the horizontal part keeps
+        // the real pitch, so a potion thrown straight up goes up instead of flipping over backwards
+        let flat = look_dir(p.yaw, p.pitch);
+        let dir = v3(flat.x, -(p.pitch + lift).sin(), flat.z).norm();
         let mut vel = dir * speed;
         vel.x += p.vel.x; vel.z += p.vel.z; if !p.on_ground { vel.y += p.vel.y; }
         let pos = p.eye() - v3(0.0, 0.1, 0.0);
@@ -589,7 +612,7 @@ impl Game {
             self.ev(EV_DEATH, pos, 0.0, i as f32);
             let p = &mut self.players[i];
             p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default(); p.pos = SPAWN0; p.prev = SPAWN0; p.vel = V3::default(); p.fall = 0.0;
-            p.inv = mace_kit();
+            p.inv = mace_kit(); arrange(&mut p.inv, &self.layout);
             return;
         }
         self.kill(i);
@@ -641,22 +664,26 @@ impl Game {
         for k in 0..self.projs.len() {
             let pk = &self.projs[k];
             if !pk.alive || pk.kind != WIND || pk.age < 2 { continue; }
-            let mut hit: Option<V3> = None;
+            let mut hit: Option<(V3, usize)> = None;
             for j in 0..self.projs.len() {
                 let pj = &self.projs[j];
                 if j == k || !pj.alive { continue; }
                 // first moment this tick the two come within reach of each other, so the burst
                 // happens on the side the charge came from and knocks the pearl along its path
-                const R: f32 = 1.0;
+                let r = if pj.kind == PEARL { 1.5 } else { 1.0 };
                 let r0 = pk.prev - pj.prev; let dv = (pk.pos - pk.prev) - (pj.pos - pj.prev);
-                let (a, b, c) = (dv.dot(dv), r0.dot(dv), r0.dot(r0) - R * R);
+                let (a, b, c) = (dv.dot(dv), r0.dot(dv), r0.dot(r0) - r * r);
                 let t = if c <= 0.0 { Some(0.0) } else if a < 1e-6 { None } else {
                     let disc = b * b - a * c;
                     if disc < 0.0 { None } else { let t = (-b - disc.sqrt()) / a; if (0.0..=1.0).contains(&t) { Some(t) } else { None } }
                 };
-                if let Some(t) = t { hit = Some(pk.prev + (pk.pos - pk.prev) * t); break; }
+                if let Some(t) = t { hit = Some((pk.prev + (pk.pos - pk.prev) * t, j)); break; }
             }
-            if let Some(at) = hit { self.projs[k].alive = false; self.wind_burst(at, k); }
+            if let Some((at, j)) = hit {
+                self.projs[k].alive = false;
+                if self.projs[j].kind == PEARL { self.impact(j, at, None, v3(0.0, 1.0, 0.0)); }
+                self.wind_burst(at, k);
+            }
         }
         self.projs.retain(|p| p.alive);
     }
@@ -781,3 +808,21 @@ impl Game {
 }
 
 pub fn xp_need(level: u32) -> u32 { if level < 16 { 2 * level + 7 } else if level < 31 { 5 * level - 38 } else { 9 * level - 158 } }
+
+/// Put a fresh kit's stacks into the slots a saved layout asks for; anything left over fills the gaps.
+pub fn arrange(inv: &mut [Stack; SLOTS], layout: &[(u8, u32); 41]) {
+    if layout.iter().all(|x| x.0 == 0) { return; }
+    let mut pool: Vec<(usize, Stack)> = (0..41).filter(|&k| !inv[k].is_empty()).map(|k| (k, inv[k])).collect();
+    for s in inv[..41].iter_mut() { *s = Stack::default(); }
+    // same item with the same enchantments first, then the same item at all
+    for exact in [true, false] {
+        for (slot, &(id, ench)) in layout.iter().enumerate() {
+            if id == 0 || !inv[slot].is_empty() { continue; }
+            if let Some(k) = pool.iter().position(|(_, s)| s.id == id && (!exact || s.pack()[1] == ench)) { inv[slot] = pool.remove(k).1; }
+        }
+    }
+    // the rest go back where the kit had them, or the first free inventory slot
+    for (home, s) in pool {
+        if let Some(e) = core::iter::once(home).chain(0..36).find(|&k| inv[k].is_empty()) { inv[e] = s; }
+    }
+}

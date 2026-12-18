@@ -45,6 +45,14 @@ impl Sheet {
             self.put(tile, x, y, c(base.0 + d, base.1 + d, base.2 + d));
         }}
     }
+    /// fill a tile from a palette: thresholds split a clumpy hash into shade bands (pal.len() = th.len() + 1)
+    fn shades(&mut self, tile: u32, pal: &[C], seed: u32, th: &[f32]) {
+        for y in 0..16 { for x in 0..16 {
+            let v = hashf(x, y, tile as i32, seed) * 0.7 + hashf(x / 2, y / 2, tile as i32, seed ^ 5) * 0.3;
+            let k = th.iter().take_while(|&&t| v > t).count();
+            self.put(tile, x, y, pal[k]);
+        }}
+    }
     fn art(&mut self, tile: u32, rows: &[&str], pal: &[(char, C)]) {
         for (y, row) in rows.iter().enumerate() {
             for (x, ch) in row.chars().enumerate() {
@@ -61,35 +69,43 @@ pub fn build() -> Sheet {
     let mut s = Sheet { px: vec![0; SIZE * SIZE * 4] };
     use crate::world::*;
     // ---- blocks ----
-    // grass top: a warm meadow green with darker clumps and blade streaks
-    s.noise(T_GRASS_TOP, (98, 166, 66), 16, 11);
-    for i in 0..22 { let x = (hash3(i, 1, 0, 3) % 16) as i32; let y = (hash3(i, 2, 0, 3) % 16) as i32; s.put(T_GRASS_TOP, x, y, c(74, 134, 48)); s.put(T_GRASS_TOP, x, y + 1, c(82, 146, 54)); }
-    for i in 0..8 { let x = (hash3(i, 5, 0, 4) % 16) as i32; let y = (hash3(i, 6, 0, 4) % 16) as i32; s.put(T_GRASS_TOP, x, y, c(128, 192, 86)); }
-    // blade-like vertical streaks
-    for i in 0..6 { let x = (hash3(i, 7, 0, 5) % 16) as i32; for dy in 0..3 { let y = (hash3(i, 8, dy, 5) % 14) as i32; let n = (hashf(x, y + dy, 2, 6) * 16.0) as i32; s.put(T_GRASS_TOP, x, y + dy, c(68 + n, 142 + n, 42 + n)); } }
-    // tiny flower specks
-    for i in 0..3 { let x = (hash3(i, 9, 0, 7) % 16) as i32; let y = (hash3(i, 10, 0, 7) % 16) as i32; let col = if i % 2 == 0 { c(220, 200, 80) } else { c(200, 100, 110) }; s.put(T_GRASS_TOP, x, y, col); }
-    // dirt: brown with pebbles and root streaks
-    s.noise(T_DIRT, (132, 94, 64), 14, 21);
-    for i in 0..14 { let x = (hash3(i, 1, 0, 9) % 16) as i32; let y = (hash3(i, 2, 0, 9) % 16) as i32; let l = if i % 2 == 0 { 30 } else { -28 }; s.put(T_DIRT, x, y, c(132 + l, 94 + l, 64 + l)); }
-    // scattered darker patches and embedded pebbles
-    for i in 0..6 { let x = (hash3(i, 3, 1, 10) % 14 + 1) as i32; let y = (hash3(i, 4, 1, 10) % 14 + 1) as i32; s.put(T_DIRT, x, y, c(100, 72, 48)); s.put(T_DIRT, x + 1, y, c(104, 76, 50)); }
-    // thin root lines
-    for i in 0..3 { let x0 = (hash3(i, 5, 2, 11) % 12) as i32; let y = (hash3(i, 6, 2, 11) % 16) as i32; for dx in 0..4 { s.put(T_DIRT, x0 + dx, y, c(88, 60, 36)); } }
-    // grass side: dirt with a ragged grass lip
+    // Blocky "pixel noise" look: every pixel is one of a few set shades, picked by a hash with a
+    // little clumping, so tiles read crisp from far away. All drawn here, no image files.
+    // grass top: meadow green in five shades
+    let gpal = [c(78, 128, 52), c(92, 148, 60), c(106, 164, 70), c(120, 178, 80), c(136, 192, 92)];
+    s.shades(T_GRASS_TOP, &gpal, 11, &[0.12, 0.30, 0.62, 0.88]);
+    // dirt: brown, with dark and light specks
+    let dpal = [c(94, 66, 44), c(118, 84, 58), c(134, 96, 67), c(150, 110, 78), c(170, 128, 92)];
+    s.shades(T_DIRT, &dpal, 21, &[0.10, 0.34, 0.74, 0.92]);
+    // grass side: dirt under a green lip that hangs down unevenly
     for y in 0..16 { for x in 0..16 { let p = s.get(T_DIRT, x, y); s.put(T_GRASS_SIDE, x, y, p); } }
     for x in 0..16 {
-        let depth = 2 + (hash3(x, 0, 0, 77) % 3) as i32 + if x % 5 == 2 { 1 } else { 0 };
-        for y in 0..depth { let n = (hashf(x, y, 1, 5) * 24.0) as i32 - 12; s.put(T_GRASS_SIDE, x, y, c(96 + n, 162 + n, 64 + n)); }
-        s.put(T_GRASS_SIDE, x, depth, c(70, 118, 46));
+        let hang = 3 + (hash3(x, 0, 0, 77) % 3) as i32 + if hash3(x, 1, 0, 77) % 4 == 0 { 2 } else { 0 };
+        for y in 0..hang { s.put(T_GRASS_SIDE, x, y, s.get(T_GRASS_TOP, x, y)); }
+        // darker tip where grass meets dirt
+        s.put(T_GRASS_SIDE, x, hang - 1, gpal[0]);
     }
-    // stone: cool grey with soft streaks, cracks and mineral flecks
-    s.noise(T_STONE, (126, 126, 131), 12, 31);
-    for i in 0..5 { let y = (hash3(i, 0, 1, 31) % 16) as i32; let x0 = (hash3(i, 1, 1, 31) % 12) as i32; for x in x0..x0 + 3 + (i % 3) { s.put(T_STONE, x, y, c(104, 104, 110)); } }
-    // crack lines
-    for i in 0..3 { let x0 = (hash3(i, 2, 1, 32) % 12) as i32; let y0 = (hash3(i, 3, 1, 32) % 12) as i32; for d in 0..4 { let dy = if i % 2 == 0 { d } else { 0 }; let dx = if i % 2 == 0 { 0 } else { d }; s.put(T_STONE, x0 + dx, y0 + dy, c(88, 88, 94)); } }
-    // lighter mineral specks
-    for i in 0..5 { let x = (hash3(i, 4, 1, 33) % 16) as i32; let y = (hash3(i, 5, 1, 33) % 16) as i32; s.put(T_STONE, x, y, c(156, 154, 162)); }
+    // stone: grey in four shades with soft darker smears running sideways
+    let spal = [c(104, 104, 104), c(116, 116, 116), c(126, 126, 126), c(140, 140, 140)];
+    s.shades(T_STONE, &spal, 31, &[0.14, 0.42, 0.86]);
+    for i in 0..7 {
+        let y = (hash3(i, 0, 1, 31) % 16) as i32; let x0 = (hash3(i, 1, 1, 31) % 16) as i32;
+        let len = 2 + (hash3(i, 2, 1, 31) % 4) as i32;
+        for d in 0..len { s.put(T_STONE, (x0 + d) % 16, y, spal[0]); if d > 0 && d < len - 1 { s.put(T_STONE, (x0 + d) % 16, (y + 1) % 16, spal[1]); } }
+    }
+    // tall grass: thin blades of different heights, see-through between them
+    for b in 0..9 {
+        let x0 = 1 + (b * 7 + (hash3(b, 0, 0, 13) % 3) as i32) % 14;
+        let top = 2 + (hash3(b, 1, 0, 13) % 8) as i32;
+        let lean = if hash3(b, 2, 0, 13) % 2 == 0 { 1 } else { -1 };
+        for y in top..16 {
+            let x = x0 + if y < top + 4 { lean * ((top + 4 - y) / 2) } else { 0 };
+            let t = (y - top) as f32 / (16 - top) as f32;
+            let col = if t < 0.2 { gpal[4] } else if t < 0.55 { gpal[3] } else if t < 0.8 { gpal[2] } else { gpal[1] };
+            s.put(T_PLANT, x, y, col);
+            if y > top + 3 && b % 3 == 0 { s.put(T_PLANT, x + 1, y, gpal[1]); }
+        }
+    }
     // cobble: rounded stones (nearest-seed cells), darker gaps
     let cells: Vec<(i32, i32)> = (0..11).map(|i| ((hash3(i, 0, 2, 41) % 16) as i32, (hash3(i, 1, 2, 41) % 16) as i32)).collect();
     let cobble = |s: &mut Sheet, tile: u32, moss: bool| {

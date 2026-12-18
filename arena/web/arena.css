@@ -22,7 +22,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .mbtn.primary { background: linear-gradient(#5aa65f, #3d7f43); margin-bottom: 10px; }
 .mbtn.small { font-size: 13px; padding: 8px; }
 .mbtn.active { outline: 2px solid #b9f27c; }
-.mrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.mrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
 .seg { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: #a9b2c6; }
 .seg span { width: 40px; }
 .seg button { flex: 1; appearance: none; font: inherit; font-size: 13px; padding: 7px; border-radius: 4px; border: 2px solid #11151f; background: #3a3f4d; color: #ddd; cursor: pointer; }
@@ -69,3 +69,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 #tooltip .ench { color: #a8a8a8; }
 #tooltip .dur { color: #8f8f8f; font-size: 12px; }
 .inv-help { margin-top: 10px; font-size: 11px; color: #555; max-width: 380px; }
+
+/* Minecraft-style options screens: dark backdrop, two columns of grey buttons and sliders, Done at the bottom */
+#menu.mc { background: rgba(0,0,0,.62); }
+#menu.mc .menu-card { width: min(640px, 96vw); background: none; border: 0; box-shadow: none; padding: 12px; }
+#menu.mc .menu-title, #menu.mc .menu-sub { display: none; }
+.mc-title { text-align: center; font-size: 18px; margin: 4px 0 14px; text-shadow: 2px 2px 0 #3f3f3f; }
+.mc-head { grid-column: 1 / -1; text-align: center; font-size: 14px; color: #e0e0e0; margin: 10px 0 2px; text-shadow: 2px 2px 0 #3f3f3f; }
+.mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.mcb, .mcs { position: relative; height: 34px; background: #6f6f6f; border: 2px solid #000; box-shadow: inset 2px 2px 0 #a8a8a8, inset -2px -2px 0 #4a4a4a; color: #fff; font: inherit; font-size: 14px; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer; display: flex; align-items: center; justify-content: center; appearance: none; }
+.mcb:hover, .mcs:hover { border-color: #fff; }
+.mcs { background: #2c2c2c; box-shadow: none; }
+.mcs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mcs .knob { position: absolute; top: 0; bottom: 0; width: 14px; background: #8b8b8b; border: 2px solid #000; box-shadow: inset 2px 2px 0 #c6c6c6, inset -2px -2px 0 #555; pointer-events: none; }
+.mcs span { position: relative; pointer-events: none; }
+#menu.mc #btn-back { display: block; width: 50%; margin: 16px auto 0; height: 36px; background: #6f6f6f; border: 2px solid #000; box-shadow: inset 2px 2px 0 #a8a8a8, inset -2px -2px 0 #4a4a4a; border-radius: 0; font-size: 14px; }
+#menu.mc #btn-back:hover { border-color: #fff; }
+#menu.mc .set-row { border: 0; }
+.prof-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(0,0,0,.35); margin-bottom: 4px; font-size: 13px; }
+.prof-row b { flex: 1; }
+.prof-row .mcb { width: 90px; height: 28px; font-size: 13px; }
+.prof-note { font-size: 12px; color: #ccc; text-align: center; margin: 8px 0; }

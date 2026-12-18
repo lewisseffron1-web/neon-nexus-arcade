@@ -49,6 +49,15 @@ pub fn build_world(w: &World, ao: bool) -> Vec<f32> {
     for y in 0..WY { for z in 0..WZ { for x in 0..WX {
         let b = w.get(x, y, z);
         if b == AIR { continue; }
+        if b == PLANT {
+            // two crossed planes; alpha 1.25 on the top corners tells the shader to let them sway
+            let (fx, fz) = (x as f32, z as f32); let (y0, y1) = (y as f32, y as f32 + 0.9);
+            let lo = (0.86, 0.86, 0.86, 1.0); let hi = (1.0, 1.0, 1.0, 1.25);
+            for (a, c) in [((0.15, 0.15), (0.85, 0.85)), ((0.15, 0.85), (0.85, 0.15))] {
+                m.quad([v3(fx + a.0, y1, fz + a.1), v3(fx + c.0, y1, fz + c.1), v3(fx + c.0, y0, fz + c.1), v3(fx + a.0, y0, fz + a.1)], T_PLANT, UV_FULL, [hi, hi, lo, lo], false);
+            }
+            continue;
+        }
         for (f, (n, corners)) in FACES.iter().enumerate() {
             let (nx, ny, nz) = (x + n[0], y + n[1], z + n[2]);
             let nb = w.get(nx, ny, nz);
