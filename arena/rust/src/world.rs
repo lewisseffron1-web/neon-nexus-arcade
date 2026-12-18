@@ -17,6 +17,8 @@ pub const BASALT: u8 = 8;
 pub const GRAVEL: u8 = 9;
 pub const MOSSY: u8 = 10;
 pub const SAND: u8 = 11;
+/// tall grass: drawn as two crossed planes, nothing collides with it
+pub const PLANT: u8 = 12;
 
 // texture sheet tiles for blocks (row 0)
 pub const T_GRASS_TOP: u32 = 0;
@@ -32,6 +34,7 @@ pub const T_BASALT: u32 = 9;
 pub const T_GRAVEL: u32 = 10;
 pub const T_MOSSY: u32 = 11;
 pub const T_SAND: u32 = 12;
+pub const T_PLANT: u32 = 13;
 
 /// face: 0 top, 1 bottom, 2..5 sides
 pub fn face_tile(b: u8, face: usize) -> u32 {
@@ -47,6 +50,7 @@ pub fn face_tile(b: u8, face: usize) -> u32 {
         GRAVEL => T_GRAVEL,
         MOSSY => T_MOSSY,
         SAND => T_SAND,
+        PLANT => T_PLANT,
         _ => T_STONE,
     }
 }
@@ -66,8 +70,8 @@ impl World {
         if x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ { return; }
         self.b[Self::idx(x, y, z)] = v;
     }
-    pub fn solid(&self, x: i32, y: i32, z: i32) -> bool { self.get(x, y, z) != AIR }
-    pub fn opaque(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != LEAVES }
+    pub fn solid(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != PLANT }
+    pub fn opaque(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != LEAVES && b != PLANT }
 
     /// Terrace height for a column, or -1 for no ground (void).
     fn column_top(x: i32, z: i32, seed: u32) -> i32 {
@@ -110,6 +114,13 @@ impl World {
                 else if p < 0.025 { w.set(x, 8, z, DIRT); }
             }
         }}
+        // tufts of tall grass: thick on the terraces, sparse on the fighting floor
+        for z in 0..WZ { for x in 0..WX { for y in 1..WY - 1 {
+            if w.get(x, y, z) != GRASS || w.get(x, y + 1, z) != AIR { continue; }
+            let dx = x as f32 + 0.5 - CENTER.x; let dz = z as f32 + 0.5 - CENTER.z;
+            let chance = if (dx * dx + dz * dz).sqrt() < 10.0 { 0.06 } else { 0.22 };
+            if hashf(x, y, z, seed ^ 0x6a55) < chance { w.set(x, y + 1, z, PLANT); }
+        }}}
         // two stone towers for smash dives
         for &(tx, tz) in &[(24 - 12, 24), (24 + 11, 24)] {
             let base = Self::column_top(tx, tz, seed).max(9);

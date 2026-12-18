@@ -90,23 +90,81 @@ fn wind_charge_straight_down() {
 }
 
 #[test]
-fn wind_charge_pushes_pearl_midair() {
+fn wind_charge_pops_pearl_and_launches_owner() {
     let mut g = Game::new(9); g.start(MODE_FREE, 1); settle(&mut g);
     let base = g.players[0].pos + v3(0.0, 6.0, 0.0);
     let pearl = Proj { kind: PEARL, pos: base, prev: base, vel: v3(0.0, 0.2, 0.0), owner: 0, age: 5, left_owner: true, alive: true };
     let from = base + v3(0.0, 0.0, -4.0);
     let wind = Proj { kind: WIND, pos: from, prev: from, vel: v3(0.0, 0.0, 1.5), owner: 0, age: 5, left_owner: true, alive: true };
     g.projs.push(pearl); g.projs.push(wind);
-    let mut burst = false;
+    let mut popped = false;
     for _ in 0..6 {
         g.step();
-        for e in g.events.chunks(6) { if e[0] == EV_WIND { burst = true; println!("burst at {:?}, pearl started at {:?}", &e[1..4], base); } }
+        if g.events.chunks(6).any(|e| e[0] == EV_PEARL) { popped = true; }
         g.events.clear();
-        if burst { break; }
+        if popped { break; }
     }
-    assert!(burst, "the wind charge should burst next to the pearl");
-    let p = g.projs.iter().find(|p| p.kind == PEARL).expect("pearl still flying");
-    println!("pearl velocity after the burst {:?}", p.vel);
-    assert!(p.vel.z > 0.5, "the pearl should be knocked along the wind charge's path");
-    assert!(g.projs.iter().all(|p| p.kind != WIND));
+    assert!(popped, "the wind charge should pop the pearl");
+    assert!(g.projs.is_empty());
+    let p = &g.players[0];
+    println!("owner at {:?} vel {:?} (pearl was at {:?})", p.pos, p.vel, base);
+    assert!((p.pos.y - base.y).abs() < 1.5, "owner arrives where the pearl was");
+    assert!(p.vel.y > 0.6, "and the burst throws them up");
+}
+
+#[test]
+fn projectile_paths() {
+    // wind charges fly dead straight, pearls drop
+    let mut g = Game::new(3); g.start(MODE_FREE, 1); settle(&mut g);
+    let at = g.players[0].pos + v3(0.0, 20.0, 0.0);
+    g.projs.push(Proj { kind: WIND, pos: at, prev: at, vel: v3(0.0, 0.0, 1.5), owner: 9, age: 5, left_owner: true, alive: true });
+    g.projs.push(Proj { kind: PEARL, pos: at + v3(2.0, 0.0, 0.0), prev: at, vel: v3(0.0, 0.0, 1.5), owner: 9, age: 5, left_owner: true, alive: true });
+    for _ in 0..8 { g.step(); }
+    let w = g.projs.iter().find(|p| p.kind == WIND).unwrap(); let pe = g.projs.iter().find(|p| p.kind == PEARL).unwrap();
+    assert!((w.pos.y - at.y).abs() < 1e-4 && (w.vel.len() - 1.5).abs() < 1e-4);
+    assert!(pe.pos.y < at.y - 0.5);
+}
+
+#[test]
+fn dummies_and_layout() {
+    let mut g = Game::new(5); g.dummies = 3; g.start(MODE_DUMMY, 1);
+    assert_eq!(g.players.len(), 4);
+    let xs: Vec<f32> = g.players[1..].iter().map(|p| p.pos.x).collect();
+    assert!(xs[0] != xs[1] && xs[1] != xs[2]);
+    // saved layout: mace in slot 8
+    let dens = mace_kit()[2].pack()[1]; g.layout[8] = (MACE, dens); g.start(MODE_MACE_BOT, 1);
+    assert_eq!(g.players[0].inv[8].id, MACE);
+    assert_eq!(g.players[0].inv[8].ench[WIND_BURST], 1);
+    assert_eq!(g.players[0].inv.iter().filter(|s| s.id == MACE).count(), 2);
+}
+
+#[test]
+fn elytra_on_and_off_midair() {
+    let mut g = Game::new(4); g.start(MODE_FREE, 1); settle(&mut g);
+    let wings = (0..41).find(|&k| g.players[0].inv[k].id == WINGS).unwrap();
+    g.players[0].inv.swap(3, wings); g.players[0].sel = 3;
+    g.players[0].pos.y += 30.0; g.players[0].vel.y = 0.3; // going UP still lets you open them
+    let use_ = |g: &mut Game, on: bool| { g.players[0].input.use_held = on; g.step(); };
+    use_(&mut g, true); for _ in 0..8 { use_(&mut g, true); } // held: swaps once only
+    assert_eq!(g.players[0].inv[ARMOR + 1].id, WINGS);
+    use_(&mut g, false);
+    g.players[0].input.jump = true; g.step(); g.players[0].input.jump = false;
+    assert!(g.players[0].gliding, "jump in the air opens the wings");
+    g.players[0].pitch = 0.3; for _ in 0..20 { g.step(); }
+    assert!(g.players[0].vel.hlen() > 0.3);
+    use_(&mut g, true); // chestplate back on mid-air
+    assert!(!g.players[0].gliding && g.players[0].inv[ARMOR + 1].id == CHESTPLATE);
+    use_(&mut g, false); for _ in 0..15 { g.step(); }
+    assert!(g.players[0].fall > 1.5, "falling again, ready to smash: {}", g.players[0].fall);
+}
+
+#[test]
+fn potion_thrown_straight_up_never_goes_backwards() {
+    let mut g = Game::new(6); g.start(MODE_FREE, 1); settle(&mut g);
+    let p = &mut g.players[0]; p.pitch = -1.5705; p.yaw = 0.0;
+    let si = (0..41).find(|&k| p.inv[k].id == STRENGTH).unwrap(); p.inv.swap(0, si); p.sel = 0;
+    p.input.use_held = true; g.step(); g.players[0].input.use_held = false;
+    let pr = g.projs.iter().find(|q| q.kind == STRENGTH).expect("thrown");
+    println!("potion vel {:?}", pr.vel);
+    assert!(pr.vel.y > 0.4 && pr.vel.z > -0.05, "goes up, not backwards");
 }

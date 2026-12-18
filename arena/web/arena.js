@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: true, dummies: 3 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -35,17 +35,22 @@
 
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime;
+  let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime, uShade, uCamF, uSkyShade;
   let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
-  uniform mat4 uMat; uniform vec3 uCam;
-  out vec2 vUv; out vec4 vCol; out float vDist;
-  void main() { gl_Position = uMat * vec4(aPos, 1.0); vUv = aUv; vCol = aCol; vDist = length(aPos - uCam); }`;
+  uniform mat4 uMat; uniform vec3 uCam; uniform float uTime;
+  out vec2 vUv; out vec4 vCol; out float vDist; out vec3 vW;
+  void main() {
+    vec3 p = aPos; vec4 c = aCol;
+    // alpha 1.25 marks the tops of grass plants: let them sway in the wind
+    if (c.a > 1.1 && c.a < 1.5) { c.a = 1.0; float w = uTime * 1.7 + p.x * 0.6 + p.z * 0.45; p.x += sin(w) * 0.07; p.z += cos(w * 0.8) * 0.05; }
+    gl_Position = uMat * vec4(p, 1.0); vUv = aUv; vCol = c; vDist = length(p - uCam); vW = p;
+  }`;
   const FS = `#version 300 es
   precision mediump float;
-  in vec2 vUv; in vec4 vCol; in float vDist;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform float uTime;
+  in vec2 vUv; in vec4 vCol; in float vDist; in vec3 vW;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
@@ -62,7 +67,20 @@
       c += vec3(0.45, 0.2, 0.8) * (0.09 + b * 0.95);
     }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
-    o = vec4(mix(c, uFogCol, f), a * t.a);
+    vec3 fogc = uFogCol;
+    if (uShade > 0.5) {
+      // shaders: warm sunlight, cool shade, richer colour, soft haze that glows toward the sun, filmic tone curve
+      float lum = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(vec3(lum), c, 1.22);
+      c *= mix(vec3(0.78, 0.86, 1.08), vec3(1.12, 1.03, 0.88), smoothstep(0.12, 0.6, lum));
+      c *= 1.05;
+      c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+      vec3 vd = normalize(vW - uCamF);
+      float sunAmt = pow(max(dot(vd, normalize(vec3(0.32, 0.88, 0.36) * vec3(1.0, 0.25, 1.0))), 0.0), 6.0);
+      fogc = mix(vec3(0.74, 0.83, 0.95), vec3(1.0, 0.86, 0.64), sunAmt * 0.8);
+      if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * 0.008)) * 0.38);
+    }
+    o = vec4(mix(c, fogc, f), a * t.a);
   }`;
   // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
   const SKY_VS = `#version 300 es
@@ -70,9 +88,12 @@
   void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
   const SKY_FS = `#version 300 es
   precision highp float;
-  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor;
-  out vec4 o;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade;
   float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
+  float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { v += vn(p) * a; p = p * 2.03 + 7.1; a *= 0.5; } return v; }
+  out vec4 o;
   bool cloud(vec2 c) { return hash(c) * 0.55 + hash(floor(c / 4.0)) * 0.45 > 0.62; }
   void main() {
     vec4 w = uInv * vec4(vP, 1.0, 1.0);
@@ -87,6 +108,19 @@
       float m = max(abs(q.x), abs(q.y));
       if (m < 0.075) col = mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 1.0, 0.92), step(m, 0.05));
       col += vec3(1.0, 0.9, 0.6) * pow(sdot, 48.0) * 0.3;
+    }
+    if (uShade > 0.5) {
+      // warm glow near the sun, soft fluffy clouds lit from the sun side
+      col = mix(col, vec3(1.0, 0.88, 0.66), pow(max(sdot, 0.0), 5.0) * 0.45);
+      if (d.y > 0.02) {
+        float t = (110.0 - uCam.y) / d.y;
+        vec2 cp = (uCam.xz + d.xz * t) / 90.0 + vec2(uTime * 0.006, 0.0);
+        float n = fbm(cp); float cov = smoothstep(0.48, 0.72, n);
+        float lit = clamp(0.65 + (fbm(cp + vec2(0.05, 0.05) * sd.xz) - n) * -6.0, 0.4, 1.15);
+        vec3 cc = mix(vec3(0.66, 0.7, 0.8), vec3(1.0, 0.96, 0.9), lit);
+        col = mix(col, cc, cov * (1.0 - smoothstep(300.0, 1400.0, t)) * 0.95);
+      }
+      o = vec4(col, 1.0); return;
     }
     if (d.y > 0.02) {
       float t = (92.0 - uCam.y) / d.y;
@@ -113,11 +147,11 @@
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uCamF = gl.getUniformLocation(prog, 'uCamF');
     gl.uniform3fv(uFogCol, SKY);
     skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
     gl.useProgram(skyProg);
-    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime');
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade');
     gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
     skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
     const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -219,7 +253,14 @@
     return keys.has(code);
   }
   addEventListener('keydown', e => {
-    if (e.code === 'Escape') { if (rebinding) { rebinding = null; renderControls(); } else if (invOpen) closeInventory(); return; }
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (rebinding) { rebinding = null; renderControls(); }
+      else if (invOpen) closeInventory();
+      else if (menuOpen) { if (menuWhich !== 'main') showMenu('main'); else if (mode >= 0) hideMenu(); }
+      else { document.exitPointerLock(); showMenu('main'); }
+      return;
+    }
     const was = keys.has(e.code);
     keys.add(e.code);
     if (!was && e.code === B.forward) tapSprint = performance.now() - fwdUpAt < 300;
@@ -262,73 +303,150 @@
   });
 
   // ---------------------------------------------------------------- menus
-  let mode = -1;
+  let mode = -1, menuWhich = 'main';
+  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles' };
   function showMenu(which) {
-    menuOpen = true; ex.action(6, 1);
+    menuOpen = true; menuWhich = which; ex.action(6, 1);
     $('menu').classList.remove('hidden');
-    for (const id of ['main', 'settings', 'controls', 'help']) $('menu-' + id).classList.toggle('hidden', id !== which);
+    $('menu').classList.toggle('mc', !!MC_TITLES[which]);
+    $('mc-title').classList.toggle('hidden', !MC_TITLES[which]); $('mc-title').textContent = MC_TITLES[which] || '';
+    for (const id of ['main', 'settings', 'controls', 'help', 'profiles']) $('menu-' + id).classList.toggle('hidden', id !== which);
     $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
     document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('on', +b.dataset.d === S.difficulty));
     if (which === 'settings') renderSettings();
     if (which === 'controls') renderControls();
+    if (which === 'profiles') renderProfiles();
   }
   function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); ex.action(6, 0); lock(); }
   function buildMenus() {
-    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = +b.dataset.mode; ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
+    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
     document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu('main'); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
     $('btn-resume').onclick = () => { hideMenu(); };
     $('btn-settings').onclick = () => showMenu('settings');
     $('btn-controls').onclick = () => showMenu('controls');
     $('btn-help').onclick = () => showMenu('help');
+    $('btn-profiles').onclick = () => showMenu('profiles');
+    $('btn-save-layout').onclick = saveLayout;
     $('btn-full').onclick = goFullscreen;
     $('btn-back').onclick = () => showMenu('main');
   }
+  // [key, label, type, ...]: 'head' starts a section; 'range' min max step format; 'check'; 'cycle' [[value, text]]
+  const ONOFF = v => v ? 'ON' : 'OFF';
   const SETTING_ROWS = [
-    ['fov', 'Field of view', 'range', 50, 110, 1, v => v + '°'],
-    ['render', 'Render distance', 'range', 24, 160, 4, v => v + ' blocks'],
+    [null, 'Video Settings', 'head'],
+    ['shaders', 'Shaders', 'check'],
+    ['render', 'Render Distance', 'range', 24, 160, 4, v => v + ' blocks'],
+    ['ao', 'Smooth Lighting', 'check'],
+    ['fov', 'FOV', 'range', 50, 110, 1, v => v === 70 ? 'Normal' : String(v)],
+    ['gui', 'GUI Scale', 'cycle', [[0, 'Auto'], [1, '1'], [2, '2'], [3, '3'], [4, '4']]],
+    ['brightness', 'Brightness', 'range', 50, 150, 5, v => v === 100 ? 'Moody' : v > 100 ? 'Bright +' + (v - 100) + '%' : (v - 100) + '%'],
+    ['particles', 'Particles', 'check', v => v ? 'All' : 'Minimal'],
     ['res', 'Resolution', 'range', 40, 100, 5, v => v + '%'],
-    ['gui', 'GUI scale', 'select', [['0', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]],
-    ['ao', 'Smooth lighting', 'check'],
-    ['particles', 'Particles', 'check'],
-    ['bob', 'View bobbing', 'check'],
-    ['screenShake', 'Screen shake when hit', 'check'],
+    ['bob', 'View Bobbing', 'check'],
+    ['screenShake', 'Hurt Shake', 'check'],
     ['vignette', 'Vignette', 'check'],
     ['fps', 'Show FPS', 'check'],
-    ['sens', 'Mouse sensitivity', 'range', 20, 300, 5, v => v + '%'],
-    ['invert', 'Invert mouse', 'check'],
-    ['toggleSprint', 'Toggle sprint', 'check'],
-    ['toggleSneak', 'Toggle sneak', 'check'],
-    ['brightness', 'Brightness', 'range', 50, 150, 5, v => v + '%'],
-    ['volume', 'Sound volume', 'range', 0, 100, 5, v => v + '%'],
-    ['dummyArmor', 'Dummy wears armour', 'check'],
-    ['dummyMoves', 'Dummy strafes', 'check'],
+    [null, 'Mouse, Keys and Sound', 'head'],
+    ['sens', 'Sensitivity', 'range', 20, 300, 5, v => v + '%'],
+    ['invert', 'Invert Mouse', 'check'],
+    ['toggleSprint', 'Sprint', 'check', v => v ? 'Toggle' : 'Hold'],
+    ['toggleSneak', 'Sneak', 'check', v => v ? 'Toggle' : 'Hold'],
+    ['volume', 'Volume', 'range', 0, 100, 5, v => v ? v + '%' : 'OFF'],
+    [null, 'Practice Dummies', 'head'],
+    ['dummies', 'Dummies', 'range', 1, 5, 1, v => String(v)],
+    ['dummyArmor', 'Dummy Armour', 'check'],
+    ['dummyMoves', 'Dummy Strafes', 'check'],
   ];
   function renderSettings() {
     const box = $('menu-settings'); box.innerHTML = '';
+    const grid = document.createElement('div'); grid.className = 'mc-grid'; box.appendChild(grid);
     for (const [key, label, type, a, b, step, fmt] of SETTING_ROWS) {
-      const row = document.createElement('div'); row.className = 'set-row';
-      const lab = document.createElement('label'); lab.textContent = label; row.appendChild(lab);
+      if (type === 'head') { const h = document.createElement('div'); h.className = 'mc-head'; h.textContent = label; grid.appendChild(h); continue; }
       if (type === 'range') {
-        const inp = document.createElement('input'); inp.type = 'range'; inp.min = a; inp.max = b; inp.step = step; inp.value = S[key];
-        const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(S[key]);
-        inp.oninput = () => { S[key] = +inp.value; val.textContent = fmt(S[key]); applySettings(); save('settings', S); };
-        row.append(inp, val);
-      } else if (type === 'check') {
-        const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!S[key];
-        inp.onchange = () => { S[key] = inp.checked; applySettings(); save('settings', S); };
-        row.appendChild(inp);
+        const wrap = document.createElement('label'); wrap.className = 'mcs';
+        const inp = document.createElement('input'); inp.type = 'range'; inp.min = a; inp.max = b; inp.step = step; inp.value = S[key]; inp.setAttribute('aria-label', label);
+        const knob = document.createElement('i'); knob.className = 'knob';
+        const txt = document.createElement('span');
+        const show = () => { txt.textContent = label + ': ' + fmt(S[key]); knob.style.left = `calc(${(S[key] - a) / (b - a) * 100}% - ${(S[key] - a) / (b - a) * 14}px)`; };
+        inp.oninput = () => { S[key] = +inp.value; show(); applySettings(); save('settings', S); };
+        show(); wrap.append(inp, knob, txt); grid.appendChild(wrap);
       } else {
-        const sel = document.createElement('select'); for (const [v, t] of a) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
-        sel.value = String(S[key]); sel.onchange = () => { S[key] = +sel.value; save('settings', S); };
-        row.appendChild(sel);
+        const btn = document.createElement('button'); btn.className = 'mcb';
+        const text = () => type === 'check' ? label + ': ' + (a ? a(S[key]) : ONOFF(S[key])) : label + ': ' + (a.find(o => o[0] === S[key]) || a[0])[1];
+        btn.textContent = text();
+        btn.onclick = () => {
+          if (type === 'check') S[key] = !S[key];
+          else { const k = a.findIndex(o => o[0] === S[key]); S[key] = a[(k + 1) % a.length][0]; }
+          btn.textContent = text(); applySettings(); save('settings', S); sfx('click');
+        };
+        grid.appendChild(btn);
       }
-      box.appendChild(row);
     }
-    const reset = document.createElement('button'); reset.className = 'mbtn small'; reset.style.marginTop = '10px'; reset.textContent = 'Reset settings';
+    const reset = document.createElement('button'); reset.className = 'mcb'; reset.style.marginTop = '10px'; reset.textContent = 'Reset to defaults';
     reset.onclick = () => { S = { ...DEFAULT_SETTINGS, difficulty: S.difficulty }; save('settings', S); applySettings(); renderSettings(); };
     box.appendChild(reset);
+  }
+
+  // ---------------------------------------------------------------- kit layouts and public profiles
+  let layouts = load('layouts', {});
+  const kitName = () => mode === 2 ? 'sword' : 'mace';
+  function sendLayout() {
+    ex.set_layout(255, 0, 0);
+    const l = layouts[mode === 2 ? 'sword' : 'mace'];
+    if (l) l.forEach(([id, en], k) => ex.set_layout(k, id, en >>> 0));
+  }
+  function saveLayout() {
+    if (mode < 0) return;
+    const inv = u32(ex.inv_ptr(), (SLOTS + 1) * 2);
+    layouts[kitName()] = Array.from({ length: 41 }, (_, k) => [inv[k * 2] & 255, inv[k * 2 + 1] >>> 0]);
+    save('layouts', layouts); sendLayout(); toast(`Saved your ${kitName()} kit layout. New kits use it.`); sfx('level');
+  }
+  const authTok = () => { try { const a = JSON.parse(localStorage.getItem('nx_auth')); return a && a.token ? a : null; } catch (e) { return null; } };
+  async function papi(path, opts = {}) {
+    const a = authTok();
+    const r = await fetch(path, { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.token } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Server error (' + r.status + ')');
+    return j;
+  }
+  function applyProfile(p) {
+    const keep = { difficulty: S.difficulty };
+    S = { ...DEFAULT_SETTINGS, ...p.settings, ...keep }; save('settings', S);
+    if (p.binds && Object.keys(p.binds).length) { B = { ...DEFAULT_BINDS, ...p.binds }; save('binds', B); }
+    if (p.layouts) { layouts = { ...p.layouts }; save('layouts', layouts); sendLayout(); }
+    sentArmor = null; applySettings();
+    toast(`Loaded ${p.name}'s profile. Kit layout applies to your next kit (press R in practice).`);
+  }
+  async function renderProfiles() {
+    const box = $('menu-profiles'); box.innerHTML = '';
+    const me = authTok();
+    const note = document.createElement('div'); note.className = 'prof-note';
+    note.textContent = me ? `Signed in as ${me.name || 'you'}. Saving shares your settings, keys and kit layouts with everyone.` : 'Sign in on the main LS Arcade page to share your own profile. Anyone can load one.';
+    box.appendChild(note);
+    if (me) {
+      const row = document.createElement('div'); row.className = 'mc-grid';
+      const saveB = document.createElement('button'); saveB.className = 'mcb'; saveB.textContent = 'Save my profile (public)';
+      saveB.onclick = async () => { try { await papi('/api/arena/profile', { method: 'POST', body: { settings: S, binds: B, layouts } }); toast('Profile saved. Everyone can load it now.'); renderProfiles(); } catch (e) { toast(e.message); } };
+      const delB = document.createElement('button'); delB.className = 'mcb'; delB.textContent = 'Delete my profile';
+      delB.onclick = async () => { try { await papi('/api/arena/profile', { method: 'DELETE' }); toast('Profile deleted.'); renderProfiles(); } catch (e) { toast(e.message); } };
+      row.append(saveB, delB); box.appendChild(row);
+    }
+    const tip = document.createElement('div'); tip.className = 'prof-note'; tip.textContent = 'Tip: open your inventory (E) in a match, move items where you like, then press "Save this slot layout".'; box.appendChild(tip);
+    const list = document.createElement('div'); list.textContent = 'Loading profiles…'; box.appendChild(list);
+    try {
+      const { profiles } = await papi('/api/arena/profiles');
+      list.textContent = profiles.length ? '' : 'No public profiles yet. Be the first!';
+      for (const pr of profiles) {
+        const r = document.createElement('div'); r.className = 'prof-row';
+        const n = document.createElement('b'); n.textContent = pr.name + "'s profile";
+        const when = document.createElement('span'); when.textContent = new Date(pr.at).toLocaleDateString();
+        const lb = document.createElement('button'); lb.className = 'mcb'; lb.textContent = 'Load';
+        lb.onclick = async () => { try { const { profile } = await papi('/api/arena/profile?name=' + encodeURIComponent(pr.name)); applyProfile(profile); } catch (e) { toast(e.message); } };
+        r.append(n, when, lb); list.appendChild(r);
+      }
+    } catch (e) { list.textContent = 'Profiles need the online site: ' + e.message; }
   }
   function keyLabel(code) {
     if (!code) return '—';
@@ -356,12 +474,13 @@
     for (const k of Object.keys(B)) if (B[k] === code && k !== act) B[k] = '';
     B[act] = code; save('binds', B); renderControls();
   }
-  let sentArmor = null;
+  let sentArmor = null, sentDummies = null;
   function applySettings() {
     if (!ex) return;
     ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0); ex.set_option(8, S.screenShake ? 1 : 0);
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
+    if (sentDummies !== S.dummies) { sentDummies = S.dummies; ex.set_option(9, S.dummies); }
     if (master) master.gain.value = S.volume / 100 * 0.5;
     $('gl').style.filter = S.brightness !== 100 ? `brightness(${S.brightness / 100})` : '';
     resize();
@@ -707,12 +826,12 @@
     const skyInv = invert4(mats.subarray(0, 16));
     if (skyInv) {
       gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
-      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
     }
     gl.uniform1f(uTime, (now / 1000) % 100);
-    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1);
+    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
     const dl = ex.dyn_len(), hand = ex.hand_start(), total = dl / 9;
     if (total) {
@@ -721,7 +840,7 @@
       if (hand > 0) gl.drawArrays(gl.TRIANGLES, 0, hand);
       if (total > hand) {
         gl.clear(gl.DEPTH_BUFFER_BIT);
-        gl.uniformMatrix4fv(uMat, false, mats.subarray(16, 32)); gl.uniform1f(uFogOn, 0);
+        gl.uniformMatrix4fv(uMat, false, mats.subarray(16, 32)); gl.uniform1f(uFogOn, 0); gl.uniform3f(uCamF, 0, 0, 0);
         gl.drawArrays(gl.TRIANGLES, hand, total - hand);
       }
     }

@@ -98,7 +98,7 @@ pub fn mace_kit() -> Inv {
     armor_set(&mut inv);
     inv[0] = sword();
     inv[1] = Stack::new(MACE, 1).with(BREACH, 4).with(UNBREAKING, 3).with(MENDING, 1);
-    inv[2] = Stack::new(MACE, 1).with(DENSITY, 5).with(WIND_BURST, 3).with(UNBREAKING, 3).with(MENDING, 1);
+    inv[2] = Stack::new(MACE, 1).with(DENSITY, 5).with(WIND_BURST, 1).with(UNBREAKING, 3).with(MENDING, 1);
     inv[3] = Stack::new(WIND, 64);
     inv[4] = Stack::new(PEARL, 16);
     inv[5] = Stack::new(APPLE, 64);

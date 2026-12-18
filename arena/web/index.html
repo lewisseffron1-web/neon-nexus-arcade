@@ -24,6 +24,7 @@
     <div id="inv-main" class="inv-grid"></div>
     <div id="inv-hot" class="inv-grid hot"></div>
     <div class="inv-help">Left click: pick up / place · Right click: half / one · Shift-click: move · 1-9 over a slot: swap to hotbar · F: swap to off hand · E: close</div>
+    <button class="mbtn small" id="btn-save-layout" style="margin-top:8px">Save this slot layout for my kit</button>
   </div>
   <div id="cursor-item"></div>
   <div id="tooltip" class="hidden"></div>
@@ -34,7 +35,7 @@
     <div class="menu-title">BLOCK<span>ARENA</span></div>
     <div class="menu-sub">Mace PvP practice · written in Rust</div>
     <div id="menu-main">
-      <button class="mbtn primary hidden" id="btn-resume">Back to the fight</button>
+      <button class="mbtn primary hidden" id="btn-resume">Back to Game</button>
       <div class="mgroup">
         <button class="mbtn" data-mode="1">Mace kit vs bot</button>
         <button class="mbtn" data-mode="2">Sword kit vs bot</button>
@@ -42,24 +43,27 @@
         <button class="mbtn" data-mode="3">Free roam</button>
       </div>
       <div class="seg" id="diff"><span>Bot</span><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
-      <div class="mrow"><button class="mbtn small" id="btn-settings">Settings</button><button class="mbtn small" id="btn-controls">Controls</button><button class="mbtn small" id="btn-help">How to play</button><button class="mbtn small" id="btn-full">Fullscreen</button></div>
+      <div class="mrow"><button class="mbtn small" id="btn-settings">Settings</button><button class="mbtn small" id="btn-controls">Controls</button><button class="mbtn small" id="btn-profiles">Profiles</button><button class="mbtn small" id="btn-help">How to play</button><button class="mbtn small" id="btn-full">Fullscreen</button></div>
+      <div class="menu-note">Esc opens and closes this menu. In fullscreen it stays fullscreen (hold Esc to leave).</div>
       <div class="menu-note">Careful: browsers close the tab on <b>Ctrl+W</b>. Play <b>fullscreen</b> to lock the keys, or <b>double-tap W</b> to sprint instead of holding Ctrl.</div>
       <div class="menu-note">Online 1v1 against a friend is coming next.</div>
     </div>
+    <div id="mc-title" class="mc-title hidden"></div>
     <div id="menu-settings" class="hidden"></div>
+    <div id="menu-profiles" class="hidden"></div>
     <div id="menu-controls" class="hidden"></div>
     <div id="menu-help" class="hidden">
       <div class="help">
         <p><b>Mace smash:</b> fall more than 1.5 blocks and hit with a mace. Bonus damage: +4 per block for the first 3, +2 per block up to 8, then +1. <b>Density</b> adds 0.5 per block per level, <b>Breach</b> makes armour 15% weaker per level, and <b>Wind Burst</b> launches you back up after a smash.</p>
         <p><b>Wind Charge:</b> throw it at your feet to jump about 7 blocks, then fall onto them with the mace. It pushes everything nearby, pearls included.</p>
-        <p><b>Ender Pearl:</b> teleports you where it lands. It has a hitbox: it can hit players, including you once it has left you. Catch your own pearl to cancel a fall. Wind charges push pearls mid-air.</p>
+        <p><b>Ender Pearl:</b> teleports you where it lands. It has a hitbox: it can hit players, including you once it has left you. Catch your own pearl to cancel a fall. <b>Pearl catch:</b> throw a pearl, then hit it with a wind charge: the pearl pops, you land where it was and the burst throws you up.</p>
         <p><b>Totem of Undying:</b> keep one in your off hand. When it saves you, swap a new one in fast (press F with a totem selected, or use the inventory).</p>
-        <p><b>Elytra:</b> wear them (right-click them), jump while falling to glide, and use rockets to boost. Right-click your chestplate mid-air to swap back and dive into a smash.</p>
+        <p><b>Elytra:</b> wear them (right-click them), jump while falling to glide, and use rockets to boost. Right-click your chestplate mid-air to swap back and dive into a smash. You can put wings on mid-air too, even going up. Flying into a wall at speed hurts.</p>
         <p><b>Sword:</b> sprint-hit for extra knockback. Then <b>W-tap</b> (let go of W and press it again) to sprint again for the next hit. Jump as you get hit (<b>jump reset</b>) to take less knockback. Hit while falling for a critical hit.</p>
         <p><b>XP Bottles</b> repair gear that has Mending. Press <b>R</b> in practice modes to refill your kit.</p>
       </div>
     </div>
-    <button class="mbtn small hidden" id="btn-back">Back</button>
+    <button class="mbtn small hidden" id="btn-back">Done</button>
   </div>
 </div>
 <div id="loading">Loading Block Arena…</div>
