@@ -20,11 +20,15 @@ export default {
   }
 };
 
+// Dashboard variables and secrets (like ADMIN_PASSWORD) reach the shared server code as process.env
+function copyEnv(env) { for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v; }
+
 const DROP = new Set(['content-length', 'connection', 'keep-alive', 'transfer-encoding']);
 
 export class Hub extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    copyEnv(env);
     host.restart = () => setTimeout(() => ctx.abort('Restarted from the admin page'), 600);
     ctx.blockConcurrencyWhile(async () => {
       if (!store.useRedis) {
@@ -39,6 +43,7 @@ export class Hub extends DurableObject {
   }
 
   fetch(request) {
+    copyEnv(this.env);
     return new Promise(resolve => {
       const url = new URL(request.url);
       const ip = request.headers.get('cf-connecting-ip') || '';
