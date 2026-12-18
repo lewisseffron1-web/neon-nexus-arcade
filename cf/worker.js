@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import app from '../server.js';
 import store from '../lib/store.js';
 import host from '../lib/host.js';
+import play from '../lib/play.js';
 
 export default {
   async fetch(request, env) {
@@ -22,6 +23,51 @@ export default {
 
 // Dashboard variables and secrets (like ADMIN_PASSWORD) reach the shared server code as process.env
 function copyEnv(env) { for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v; }
+
+// Block Arena online 1v1: two players per room, every message passed straight to the other one.
+// WebSockets cost far fewer free-plan requests than 20 HTTP posts a second.
+// shortcut: Cloudflare only (local node server.js has no WebSocket), rooms live in memory and end on a redeploy.
+const arenaRooms = new Map(); // code -> { socks: [ws], names: [] }
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function arenaSocket(request) {
+  if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+  const url = new URL(request.url);
+  const [client, ws] = Object.values(new WebSocketPair());
+  ws.accept();
+  const fail = msg => { ws.send(JSON.stringify({ t: 'error', error: msg })); ws.close(1000, 'bye'); return new Response(null, { status: 101, webSocket: client }); };
+  if (play.status.onlineOff) return fail(play.ONLINE_OFF);
+  const name = String(url.searchParams.get('name') || '').replace(/[^\w ]/g, '').trim().slice(0, 16) || 'Player';
+  let code = String(url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  let room;
+  if (!code) {
+    if (arenaRooms.size > 500) return fail('Too many rooms right now.');
+    do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); } while (arenaRooms.has(code));
+    room = { socks: [], names: [] }; arenaRooms.set(code, room);
+  } else {
+    room = arenaRooms.get(code);
+    if (!room) return fail('No room with that code.');
+    if (room.socks.length >= 2) return fail('That room is full.');
+  }
+  const seat = room.socks.length;
+  room.socks.push(ws); room.names.push(name);
+  const other = () => room.socks.find(s => s !== ws);
+  ws.send(JSON.stringify({ t: 'hello', code, seat, names: room.names }));
+  const o = other(); if (o) o.send(JSON.stringify({ t: 'join', name }));
+  let windowStart = Date.now(), count = 0;
+  ws.addEventListener('message', e => {
+    const now = Date.now(); if (now - windowStart > 1000) { windowStart = now; count = 0; }
+    if (++count > 80 || typeof e.data !== 'string' || e.data.length > 2048) return; // drop floods and junk
+    const to = other(); if (to) try { to.send(e.data); } catch (err) {}
+  });
+  const gone = () => {
+    const i = room.socks.indexOf(ws); if (i < 0) return;
+    room.socks.splice(i, 1); room.names.splice(i, 1);
+    const to = other(); if (to) try { to.send(JSON.stringify({ t: 'leave' })); } catch (err) {}
+    if (!room.socks.length) arenaRooms.delete(code);
+  };
+  ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+  return new Response(null, { status: 101, webSocket: client });
+}
 
 const DROP = new Set(['content-length', 'connection', 'keep-alive', 'transfer-encoding']);
 
@@ -44,6 +90,7 @@ export class Hub extends DurableObject {
 
   fetch(request) {
     copyEnv(this.env);
+    if (new URL(request.url).pathname === '/api/arena/ws') return arenaSocket(request);
     return new Promise(resolve => {
       const url = new URL(request.url);
       const ip = request.headers.get('cf-connecting-ip') || '';

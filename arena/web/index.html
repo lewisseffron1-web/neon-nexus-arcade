@@ -14,11 +14,12 @@
 <div id="click-hint" class="hidden">Click to play</div>
 
 <div id="inv" class="hidden">
+  <div id="inv-effects"></div>
   <div class="inv-panel">
     <div class="inv-top">
       <div class="inv-armor" id="inv-armor"></div>
       <div class="inv-me"><div class="inv-me-fig"></div><div id="inv-stats" class="inv-stats"></div></div>
-      <div class="inv-off"><div class="inv-label">Off hand</div><div id="inv-offhand"></div></div>
+      <div class="inv-off"><div id="inv-offhand"></div></div>
       <div class="inv-craft"><div class="inv-label">Crafting</div><div class="craft-row"><div id="inv-craft" class="craft-grid"></div><div class="craft-arrow">➜</div><div id="inv-result"></div></div></div>
     </div>
     <div id="inv-main" class="inv-grid"></div>
@@ -42,15 +43,25 @@
         <button class="mbtn" data-mode="0">Practice dummy</button>
         <button class="mbtn" data-mode="3">Free roam</button>
       </div>
+      <button class="mbtn" id="btn-online" style="margin-top:8px">Online 1v1 with a friend</button>
+      <div class="seg" id="maps"><span>Map</span><button data-map="0">Island</button><button data-map="1">Flat</button><button data-map="2">Cliffs</button><button data-map="3">Pit</button></div>
       <div class="seg" id="diff"><span>Bot</span><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
-      <div class="mrow"><button class="mbtn small" id="btn-settings">Settings</button><button class="mbtn small" id="btn-controls">Controls</button><button class="mbtn small" id="btn-profiles">Profiles</button><button class="mbtn small" id="btn-help">How to play</button><button class="mbtn small" id="btn-full">Fullscreen</button></div>
+      <div class="mrow"><button class="mbtn small" id="btn-settings">Settings</button><button class="mbtn small" id="btn-controls">Controls</button><button class="mbtn small" id="btn-profiles">Profiles</button><button class="mbtn small" id="btn-help">How to play</button><button class="mbtn small" id="btn-replay">Replay</button><button class="mbtn small" id="btn-full">Fullscreen</button></div>
       <div class="menu-note">Esc opens and closes this menu. In fullscreen it stays fullscreen (hold Esc to leave).</div>
       <div class="menu-note">Careful: browsers close the tab on <b>Ctrl+W</b>. Play <b>fullscreen</b> to lock the keys, or <b>double-tap W</b> to sprint instead of holding Ctrl.</div>
-      <div class="menu-note">Online 1v1 against a friend is coming next.</div>
     </div>
     <div id="mc-title" class="mc-title hidden"></div>
     <div id="menu-settings" class="hidden"></div>
     <div id="menu-profiles" class="hidden"></div>
+    <div id="menu-online" class="hidden">
+      <div class="mc-grid">
+        <input id="on-name" class="mc-in" maxlength="16" placeholder="Your name">
+        <button class="mcb" id="on-create">Create a room</button>
+        <input id="on-code" class="mc-in" maxlength="5" placeholder="Room code">
+        <button class="mcb" id="on-join">Join room</button>
+      </div>
+      <div id="on-status" class="prof-note">Make a room and send the code to a friend. You both get the mace kit on the map picked by whoever made the room.</div>
+    </div>
     <div id="menu-controls" class="hidden"></div>
     <div id="menu-help" class="hidden">
       <div class="help">
@@ -60,11 +71,18 @@
         <p><b>Totem of Undying:</b> keep one in your off hand. When it saves you, swap a new one in fast (press F with a totem selected, or use the inventory).</p>
         <p><b>Elytra:</b> wear them (right-click them), jump while falling to glide, and use rockets to boost. Right-click your chestplate mid-air to swap back and dive into a smash. You can put wings on mid-air too, even going up. Flying into a wall at speed hurts.</p>
         <p><b>Sword:</b> sprint-hit for extra knockback. Then <b>W-tap</b> (let go of W and press it again) to sprint again for the next hit. Jump as you get hit (<b>jump reset</b>) to take less knockback. Hit while falling for a critical hit.</p>
+        <p><b>Hunger:</b> sprinting, jumping, fighting and getting hit make you hungry. Saturation (the gold rim on the drumsticks) runs out first, then food. Full food with saturation heals you fast; at 3 drumsticks or less you can't sprint. Eat <b>steak</b> to fill up.</p>
+        <p><b>Replay:</b> press <b>P</b> (or the Replay button) to watch the last 10 seconds from any angle.</p>
         <p><b>XP Bottles</b> repair gear that has Mending. Press <b>R</b> in practice modes to refill your kit.</p>
       </div>
     </div>
     <button class="mbtn small hidden" id="btn-back">Done</button>
   </div>
+</div>
+<div id="stats" class="hidden"></div>
+<div id="replay" class="hidden">
+  <div class="rp-top">REPLAY · last 10 seconds · drag to turn the camera, scroll to zoom</div>
+  <div class="rp-bar"><button class="mcb" id="rp-play">Pause</button><input type="range" id="rp-seek" min="0" max="199" value="0"><span id="rp-time">0.0s</span><button class="mcb" id="rp-speed">1x</button><button class="mcb" id="rp-exit">Exit (Esc)</button></div>
 </div>
 <div id="loading">Loading Block Arena…</div>
 <script src="arena.js"></script>

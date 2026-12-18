@@ -15,6 +15,12 @@ pub const MODE_DUMMY: u32 = 0;
 pub const MODE_MACE_BOT: u32 = 1;
 pub const MODE_SWORD_BOT: u32 = 2;
 pub const MODE_FREE: u32 = 3;
+pub const MODE_ONLINE: u32 = 4;
+/// network messages this game sends to the other player (8 floats each)
+pub const NET_HIT: f32 = 1.0;
+pub const NET_THROW: f32 = 2.0;
+pub const NET_DIED: f32 = 3.0;
+pub const REPLAY_TICKS: usize = 200;
 
 // events sent to the browser: [kind, x, y, z, a, b]
 pub const EV_HIT: f32 = 1.0;      // a = damage, b = target index
@@ -42,7 +48,11 @@ pub const EV_DUMMY_RESET: f32 = 22.0;
 pub const EV_NOPE: f32 = 23.0;    // on cooldown
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Kind { Melee, Fall, Pearl, Wind, Void }
+pub enum Kind { Melee, Fall, Pearl, Wind, Void, Starve }
+
+/// What a player did this round, for the stats screen after it.
+#[derive(Clone, Copy, Default)]
+pub struct Stats { pub hits: u32, pub crits: u32, pub smashes: u32, pub best_smash: f32, pub best_fall: f32, pub taken: f32 }
 
 #[derive(Clone, Copy, Default)]
 pub struct Input { pub fwd: f32, pub strafe: f32, pub jump: bool, pub sneak: bool, pub sprint: bool, pub use_held: bool }
@@ -67,6 +77,11 @@ pub struct Player {
     pub want_attack: bool,
     pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32),
     pub combo: u32, pub dealt_total: f32,
+    /// hunger: food 0-20, saturation 0-food, exhaustion 0-4 (the real game's rules)
+    pub food: f32, pub sat: f32, pub exh: f32, pub food_t: u32,
+    /// the other player in an online match: moved only by messages, never by this game
+    pub puppet: bool, pub net_to: V3,
+    pub stats: Stats,
 }
 
 impl Player {
@@ -80,6 +95,7 @@ impl Player {
             walk: 0.0, prev_walk: 0.0, regen_t: 0, jump_cd: 0, rocket: 0, glide_t: 0,
             input: Input::default(), prev_jump: false, prev_sprint_key: false, prev_use: false, want_attack: false,
             bot: None, dummy: false, pops: 0, color, combo: 0, dealt_total: 0.0,
+            food: 20.0, sat: 5.0, exh: 0.0, food_t: 0, puppet: false, net_to: pos, stats: Stats::default(),
         }
     }
     pub fn eye(&self) -> V3 { self.pos + v3(0.0, if self.sneaking { SNEAK_EYE } else { EYE }, 0.0) }
@@ -95,6 +111,7 @@ impl Player {
     pub fn charge(&self) -> f32 { clamp((self.since_swing as f32 + 0.5) / self.period(), 0.0, 1.0) }
 }
 
+#[derive(Clone)]
 pub struct Proj { pub kind: u8, pub pos: V3, pub prev: V3, pub vel: V3, pub owner: usize, pub age: u32, pub left_owner: bool, pub alive: bool }
 pub struct Particle { pub pos: V3, pub prev: V3, pub vel: V3, pub life: f32, pub max: f32, pub col: (f32, f32, f32), pub size: f32, pub tile: u32, pub grav: f32 }
 
@@ -119,24 +136,31 @@ pub struct Game {
     /// (item id, packed enchantments) wanted in each slot of a fresh kit (the player's saved layout); id 0 = no preference
     pub layout: [(u8, u32); 41],
     pub paused: bool,
+    /// ticks fought this round
+    pub round_t: u32,
+    /// the last 10 seconds, one snapshot a tick, for the replay
+    pub rec: std::collections::VecDeque<(Vec<Player>, Vec<Proj>)>,
+    /// messages for the other player in an online match
+    pub net_events: Vec<f32>,
 }
 
 const SPAWN0: V3 = v3(24.0, FLOOR_Y, 15.0);
 const SPAWN1: V3 = v3(24.0, FLOOR_Y, 33.0);
 
-/// Where player i starts: you at one end, the others in a row at the other end.
-pub fn spawn_of(i: usize, n: usize) -> (V3, f32) {
-    if i == 0 { return (SPAWN0, 0.0); }
-    let off = (i as f32 - 1.0 - (n as f32 - 2.0) / 2.0) * 3.0;
-    (SPAWN1 + v3(off, 0.0, 0.0), core::f32::consts::PI)
+/// Where player i starts on this map: you at one end, the others in a row at the other end,
+/// standing on whatever ground is there.
+pub fn spawn_of(w: &World, i: usize, n: usize) -> (V3, f32) {
+    let (z0, z1) = match w.map { MAP_FLAT => (12.0, 36.0), MAP_CLIFFS => (9.0, 39.0), MAP_PIT => (18.0, 30.0), _ => (SPAWN0.z, SPAWN1.z) };
+    let (x, z, yaw) = if i == 0 { (24.5, z0, 0.0) } else { (24.5 + (i as f32 - 1.0 - (n as f32 - 2.0) / 2.0) * 3.0, z1, core::f32::consts::PI) };
+    (v3(x, w.ground_at(x, WY as f32 - 1.0, z), z), yaw)
 }
 
 impl Game {
     pub fn new(seed: u32) -> Game {
         let mut g = Game {
-            world: World::arena(seed), players: vec![], projs: vec![], parts: vec![], events: vec![], rng: Rng(seed | 1),
+            world: World::new(MAP_ISLAND, seed), players: vec![], projs: vec![], parts: vec![], events: vec![], rng: Rng(seed | 1),
             tick: 0, mode: MODE_DUMMY, difficulty: 1, state: 1, state_t: 0, score: [0, 0], winner: -1,
-            particles_on: true, dummy_armor: true, dummy_moves: false, dummies: 1, layout: [(0, 0); 41], paused: false,
+            particles_on: true, dummy_armor: true, dummy_moves: false, dummies: 1, layout: [(0, 0); 41], paused: false, round_t: 0, rec: Default::default(), net_events: vec![],
         };
         g.start(MODE_DUMMY, 1);
         g
@@ -151,7 +175,7 @@ impl Game {
         let others = match mode { MODE_FREE => 0, MODE_DUMMY => self.dummies.clamp(1, 5), _ => 1 };
         for _ in 0..others {
             let mut b = Player::new(SPAWN1, core::f32::consts::PI, (0.95, 0.32, 0.3));
-            b.bot = Some(Bot::new(self.difficulty));
+            if mode == MODE_ONLINE { b.puppet = true; } else { b.bot = Some(Bot::new(self.difficulty)); }
             b.dummy = mode == MODE_DUMMY;
             self.players.push(b);
         }
@@ -162,10 +186,11 @@ impl Game {
         self.projs.clear();
         let mode = self.mode;
         for i in 0..self.players.len() {
-            let (pos, yaw) = spawn_of(i, self.players.len());
+            let (pos, yaw) = spawn_of(&self.world, i, self.players.len());
             let color = self.players[i].color; let bot = self.players[i].bot.clone(); let dummy = self.players[i].dummy;
+            let puppet = self.players[i].puppet;
             let mut p = Player::new(pos, yaw, color);
-            p.bot = bot.map(|mut b| { b.reset(); b }); p.dummy = dummy;
+            p.bot = bot.map(|mut b| { b.reset(); b }); p.dummy = dummy; p.puppet = puppet;
             p.inv = if mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
             if i == 0 { arrange(&mut p.inv, &self.layout); }
             if p.dummy {
@@ -175,13 +200,14 @@ impl Game {
             p.sel = 0;
             self.players[i] = p;
         }
-        if mode == MODE_MACE_BOT || mode == MODE_SWORD_BOT { self.state = 0; self.state_t = 60; self.ev(EV_COUNT, V3::default(), 3.0, 0.0); }
+        self.round_t = 0; self.rec.clear();
+        if mode == MODE_MACE_BOT || mode == MODE_SWORD_BOT || mode == MODE_ONLINE { self.state = 0; self.state_t = 60; self.ev(EV_COUNT, V3::default(), 3.0, 0.0); }
         else { self.state = 1; self.state_t = 0; }
     }
 
     /// Practice: refill the kit without moving anyone.
     pub fn refill(&mut self, i: usize) {
-        if self.mode == MODE_MACE_BOT || self.mode == MODE_SWORD_BOT { return; }
+        if self.mode == MODE_MACE_BOT || self.mode == MODE_SWORD_BOT || self.mode == MODE_ONLINE { return; }
         let p = &mut self.players[i];
         p.inv = if self.mode == MODE_SWORD_BOT { sword_kit() } else { mace_kit() };
         if i == 0 { arrange(&mut p.inv, &self.layout); }
@@ -197,12 +223,16 @@ impl Game {
         let frozen = self.state == 0;
         for i in 0..self.players.len() {
             if !self.players[i].alive { continue; }
+            if self.players[i].puppet { self.puppet_tick(i); continue; }
             if frozen { let p = &mut self.players[i]; p.input = Input::default(); p.want_attack = false; }
             self.player_tick(i);
         }
         self.update_projs();
         self.update_parts();
         self.rounds();
+        if self.state == 1 { self.round_t += 1; }
+        if self.rec.len() >= REPLAY_TICKS { self.rec.pop_front(); }
+        self.rec.push_back((self.players.clone(), self.projs.clone()));
     }
 
     fn rounds(&mut self) {
@@ -238,10 +268,13 @@ impl Game {
                 if fx.regen.1 % interval == 0 && p.health < 20.0 { p.health = (p.health + 1.0).min(20.0); }
                 fx.regen.1 -= 1; if fx.regen.1 == 0 { fx.regen.0 = 0; }
             }
-            p.regen_t += 1;
-            if p.regen_t >= 80 { p.regen_t = 0; if p.health < 20.0 { p.health = (p.health + 1.0).min(20.0); } }
+            if p.dummy {
+                p.regen_t += 1;
+                if p.regen_t >= 80 { p.regen_t = 0; if p.health < 20.0 { p.health = (p.health + 1.0).min(20.0); } }
+            }
             if p.dummy && !p.alive { p.alive = true; }
         }
+        if !self.players[i].dummy { self.hunger(i); }
         if self.players[i].want_attack { self.players[i].want_attack = false; self.attack(i); }
         self.use_items(i);
         self.physics(i);
@@ -249,10 +282,31 @@ impl Game {
         if self.players[i].pos.y < -24.0 && self.players[i].alive {
             if self.players[i].dummy || self.mode == MODE_DUMMY || self.mode == MODE_FREE {
                 let n = self.players.len(); let p = &mut self.players[i];
-                p.pos = spawn_of(i, n).0; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0; p.gliding = false;
+                p.pos = spawn_of(&self.world, i, n).0; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0; p.gliding = false;
                 let pos = p.pos; self.ev(EV_DEATH, pos, 1.0, i as f32);
             } else { self.kill(i); }
         }
+    }
+
+    /// The real game's food rules: exhaustion eats saturation first, then food. Full food with
+    /// saturation heals fast (spending saturation), 18+ food heals slowly, empty food starves.
+    fn hunger(&mut self, i: usize) {
+        let mut starve = false;
+        {
+            let p = &mut self.players[i];
+            if p.exh >= 4.0 { p.exh -= 4.0; if p.sat > 0.0 { p.sat = (p.sat - 1.0).max(0.0); } else { p.food = (p.food - 1.0).max(0.0); } }
+            if p.food >= 20.0 && p.sat > 0.0 && p.health < 20.0 {
+                p.food_t += 1;
+                if p.food_t >= 10 { p.food_t = 0; let f = p.sat.min(6.0); p.health = (p.health + f / 6.0).min(20.0); p.exh += f; }
+            } else if p.food >= 18.0 && p.health < 20.0 {
+                p.food_t += 1;
+                if p.food_t >= 80 { p.food_t = 0; p.health = (p.health + 1.0).min(20.0); p.exh += 6.0; }
+            } else if p.food <= 0.0 {
+                p.food_t += 1;
+                if p.food_t >= 80 { p.food_t = 0; starve = p.health > 1.0; }
+            } else { p.food_t = 0; }
+        }
+        if starve { self.hurt(i, 1.0, Kind::Starve, None, 0); }
     }
 
     // ------------------------------------------------------------------ movement
@@ -264,7 +318,7 @@ impl Game {
         p.sneaking = inp.sneak && !p.gliding;
         // sprinting: a sprint hit locks sprint until you let go of forward or press sprint again (W-tap / S-tap)
         if p.sprint_lock && (inp.fwd <= 0.0 || (inp.sprint && !p.prev_sprint_key)) { p.sprint_lock = false; }
-        let can_sprint = inp.fwd > 0.5 && !p.sneaking && !p.using && !p.sprint_lock;
+        let can_sprint = inp.fwd > 0.5 && !p.sneaking && !p.using && !p.sprint_lock && (p.food > 6.0 || p.dummy); // too hungry to sprint at 3 drumsticks
         if !can_sprint { p.sprinting = false; } else if inp.sprint { p.sprinting = true; }
         p.prev_sprint_key = inp.sprint;
         // gliding starts with a jump press in the air while wearing wings
@@ -299,6 +353,7 @@ impl Game {
             if inp.jump && p.on_ground && p.jump_cd == 0 {
                 p.vel.y = 0.42;
                 if p.sprinting { p.vel += fwd_h(p.yaw) * 0.2; }
+                p.exh += if p.sprinting { 0.2 } else { 0.05 };
                 p.jump_cd = 10;
                 // jump reset: jumping right as a hit lands takes some of the knockback out
                 if p.hit_at > 0 && tick - p.hit_at <= 2 { p.vel.x *= 0.6; p.vel.z *= 0.6; p.hit_at = 0; }
@@ -328,6 +383,7 @@ impl Game {
         let crash = if was_gliding && (hit_x || hit_z) { ((speed_before - p.vel.hlen()) * 10.0 - 3.0).max(0.0) } else { 0.0 };
         let moved = p.pos - old;
         if p.on_ground { p.walk += moved.hlen(); }
+        if p.sprinting { p.exh += 0.1 * moved.hlen(); }
         if moved.y < 0.0 && !p.on_ground { p.fall += -moved.y; }
         if p.gliding && p.vel.y > -0.5 { p.fall = 1.0; }
         let mut land_dmg = 0.0;
@@ -365,15 +421,18 @@ impl Game {
         let sel = self.players[i].sel;
         let main = self.players[i].inv[sel];
         let off = self.players[i].inv[OFFHAND];
-        let usable = |s: &Stack| matches!(s.id, PEARL | WIND | APPLE | STRENGTH | SPEED | XP | ROCKET | HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS);
+        let usable = |s: &Stack| matches!(s.id, PEARL | WIND | APPLE | STEAK | STRENGTH | SPEED | XP | ROCKET | HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS);
         let slot = if usable(&main) { sel } else if usable(&off) { OFFHAND } else { return; };
         let s = self.players[i].inv[slot];
-        if s.id == APPLE {
+        if s.id == STEAK && self.players[i].food >= 20.0 { return; } // only golden apples can be eaten when full
+        if s.id == APPLE || s.id == STEAK {
             let p = &mut self.players[i];
             p.using = true; p.use_ticks += 1;
             if p.use_ticks >= 32 {
                 p.use_ticks = 0; p.inv[slot].take_one();
-                p.fx.regen = (2, 100); p.fx.absorb = 2400; p.absorption = p.absorption.max(4.0);
+                let (food, sat) = if s.id == STEAK { (8.0, 12.8) } else { (4.0, 9.6) };
+                p.food = (p.food + food).min(20.0); p.sat = (p.sat + sat).min(p.food);
+                if s.id == APPLE { p.fx.regen = (2, 100); p.fx.absorb = 2400; p.absorption = p.absorption.max(4.0); }
                 let pos = p.eye(); self.ev(EV_EAT, pos, 0.0, i as f32);
             }
             return;
@@ -419,6 +478,7 @@ impl Game {
         vel.x += p.vel.x; vel.z += p.vel.z; if !p.on_ground { vel.y += p.vel.y; }
         let pos = p.eye() - v3(0.0, 0.1, 0.0);
         self.projs.push(Proj { kind, pos, prev: pos, vel, owner: i, age: 0, left_owner: false, alive: true });
+        if self.mode == MODE_ONLINE && i == 0 { self.net_events.extend_from_slice(&[NET_THROW, kind as f32, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z]); }
         self.ev(EV_THROW, pos, kind as f32, i as f32);
     }
 
@@ -468,33 +528,29 @@ impl Game {
         }
         let breach = if held.id == MACE { held.ench[BREACH] } else { 0 };
         let tpos = self.players[t].pos + v3(0.0, 1.0, 0.0);
-        let res = self.hurt(t, dmg, Kind::Melee, Some(a), breach);
-        let Some((dealt, full)) = res else { return; };
-        // knockback
-        if full && self.players[t].alive {
-            let kbres = 0.1 * self.players[t].armor_pieces() as f32;
+        let strong = sprint && charge > 0.9;
+        let remote = self.players[t].puppet;
+        let (dealt, full) = if remote {
+            // online: their game applies the hit (armour, totems, knockback) when this message arrives
             let dir = fwd_h(yaw);
-            let tick = self.tick;
-            let tp = &mut self.players[t];
-            let k = 0.4 * (1.0 - kbres);
-            tp.vel.x = tp.vel.x * 0.5 + dir.x * k; tp.vel.z = tp.vel.z * 0.5 + dir.z * k;
-            if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
-            if sprint && charge > 0.9 {
-                let k2 = 0.5 * (1.0 - kbres);
-                tp.vel.x = tp.vel.x * 0.5 + dir.x * k2; tp.vel.z = tp.vel.z * 0.5 + dir.z * k2;
-                if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
-            }
-            if smash { tp.vel.x += dir.x * 0.3; tp.vel.z += dir.z * 0.3; tp.vel.y = tp.vel.y.max(0.25); }
-            tp.hit_at = tick;
-            if tp.gliding && smash { tp.gliding = false; }
-            if sprint && charge > 0.9 {
+            self.net_events.extend_from_slice(&[NET_HIT, dmg, breach as f32, dir.x, dir.z, strong as u32 as f32 + if smash { 2.0 } else { 0.0 }, 0.0, 0.0]);
+            (dmg, true)
+        } else {
+            let Some(r) = self.hurt(t, dmg, Kind::Melee, Some(a), breach) else { return; };
+            r
+        };
+        if full && self.players[t].alive {
+            if !remote { self.knock(t, fwd_h(yaw), strong, smash); }
+            if strong {
                 let ap = &mut self.players[a];
                 ap.vel.x *= 0.6; ap.vel.z *= 0.6; ap.sprinting = false; ap.sprint_lock = true;
             }
         }
         {
             let ap = &mut self.players[a];
-            ap.combo += 1; ap.dealt_total += dealt;
+            ap.combo += 1; ap.dealt_total += dealt; ap.exh += 0.1;
+            ap.stats.hits += 1; if crit { ap.stats.crits += 1; }
+            if smash { ap.stats.smashes += 1; ap.stats.best_smash = ap.stats.best_smash.max(dealt); ap.stats.best_fall = ap.stats.best_fall.max(fall); }
         }
         if crit { self.ev(EV_CRIT, tpos, dealt, t as f32); self.spawn(tpos, 10, (1.0, 1.0, 0.85), crate::tex::T_STAR, 0.12, 0.25, 0.02, 12.0); }
         if smash {
@@ -532,9 +588,49 @@ impl Game {
         }
     }
 
+    /// Knockback from a melee hit (shared with hits that arrive from an online opponent).
+    pub fn knock(&mut self, t: usize, dir: V3, strong: bool, smash: bool) {
+        let kbres = 0.1 * self.players[t].armor_pieces() as f32;
+        let tick = self.tick;
+        let tp = &mut self.players[t];
+        let k = 0.4 * (1.0 - kbres);
+        tp.vel.x = tp.vel.x * 0.5 + dir.x * k; tp.vel.z = tp.vel.z * 0.5 + dir.z * k;
+        if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
+        if strong {
+            let k2 = 0.5 * (1.0 - kbres);
+            tp.vel.x = tp.vel.x * 0.5 + dir.x * k2; tp.vel.z = tp.vel.z * 0.5 + dir.z * k2;
+            if tp.on_ground { tp.vel.y = (tp.vel.y * 0.5 + 0.4).min(0.4); }
+        }
+        if smash { tp.vel.x += dir.x * 0.3; tp.vel.z += dir.z * 0.3; tp.vel.y = tp.vel.y.max(0.25); }
+        tp.hit_at = tick;
+        if tp.gliding && smash { tp.gliding = false; }
+    }
+
+    /// A hit from the online opponent landed on you.
+    pub fn net_hit(&mut self, dmg: f32, breach: u8, dir: V3, strong: bool, smash: bool) {
+        if !dmg.is_finite() || self.players.len() < 2 { return; }
+        let dmg = dmg.clamp(0.0, 120.0);
+        let pos = self.players[0].pos + v3(0.0, 1.0, 0.0);
+        if smash { self.ev(EV_SMASH, pos, dmg, 0.0); }
+        if let Some((_, true)) = self.hurt(0, dmg, Kind::Melee, Some(1), breach.min(4)) {
+            if self.players[0].alive { self.knock(0, v3(dir.x, 0.0, dir.z).norm(), strong, smash); }
+        }
+    }
+
+    /// The online opponent moves only by their messages: glide toward where they said they are.
+    fn puppet_tick(&mut self, i: usize) {
+        let p = &mut self.players[i];
+        p.since_swing = p.since_swing.saturating_add(1);
+        if p.swing > 0 { p.swing -= 1; }
+        if p.hurt > 0 { p.hurt -= 1; }
+        let to = p.net_to - p.pos;
+        p.pos = if to.len() > 6.0 { p.net_to } else { p.pos + to * 0.5 };
+        p.net_to += p.vel; // keep moving between messages
+    }
+
     /// Deal damage. Returns (damage taken, whether it was a fresh hit that causes knockback).
     pub fn hurt(&mut self, i: usize, amount: f32, kind: Kind, _src: Option<usize>, breach: u8) -> Option<(f32, bool)> {
-        if !self.players[i].alive || self.state == 2 { return None; }
+        if !self.players[i].alive || self.state == 2 || self.players[i].puppet { return None; }
         let mut full = true;
         let mut amt = amount;
         {
@@ -546,6 +642,7 @@ impl Game {
                 } else { p.last_dmg = amt; p.invul = 20; }
             }
             p.hurt = 10;
+            if kind != Kind::Starve { p.exh += 0.1; }
         }
         // armour
         if kind == Kind::Melee || kind == Kind::Wind {
@@ -570,7 +667,7 @@ impl Game {
             }
         }
         // protection (and feather falling for falls and pearls)
-        if kind != Kind::Void {
+        if kind != Kind::Void && kind != Kind::Starve {
             let p = &self.players[i];
             let mut epf = 0.0;
             for k in 0..4 { let s = p.inv[ARMOR + k]; if !s.is_empty() { epf += s.ench[PROTECTION] as f32; if kind == Kind::Fall || kind == Kind::Pearl { epf += 3.0 * s.ench[FEATHER] as f32; } } }
@@ -578,6 +675,7 @@ impl Game {
         }
         let dealt = amt;
         let p = &mut self.players[i];
+        p.stats.taken += dealt;
         let soak = p.absorption.min(amt); p.absorption -= soak; amt -= soak;
         p.health -= amt;
         let pos = p.pos + v3(0.0, 1.9, 0.0);
@@ -611,7 +709,7 @@ impl Game {
             let pos = self.players[i].pos;
             self.ev(EV_DEATH, pos, 0.0, i as f32);
             let p = &mut self.players[i];
-            p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default(); p.pos = SPAWN0; p.prev = SPAWN0; p.vel = V3::default(); p.fall = 0.0;
+            p.health = 20.0; p.absorption = 0.0; p.fx = Fx::default(); p.pos = spawn_of(&self.world, 0, 1).0; p.prev = p.pos; p.vel = V3::default(); p.fall = 0.0;
             p.inv = mace_kit(); arrange(&mut p.inv, &self.layout);
             return;
         }
@@ -623,6 +721,7 @@ impl Game {
         let pos = self.players[i].pos + v3(0.0, 1.0, 0.0);
         self.players[i].alive = false; self.players[i].health = 0.0;
         self.ev(EV_DEATH, pos, 0.0, i as f32);
+        if self.mode == MODE_ONLINE && i == 0 { self.net_events.extend_from_slice(&[NET_DIED, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]); }
         self.spawn(pos, 30, (0.6, 0.6, 0.6), crate::tex::T_PUFF, 0.25, 0.2, -0.005, 20.0);
         let winner = if i == 0 { 1 } else { 0 };
         if winner < self.score.len() { self.score[winner] += 1; }
@@ -692,7 +791,7 @@ impl Game {
         let (kind, owner, vel) = { let p = &mut self.projs[k]; p.alive = false; p.pos = at; (p.kind, p.owner, p.vel) };
         match kind {
             PEARL => {
-                if owner >= self.players.len() || !self.players[owner].alive { return; }
+                if owner >= self.players.len() || !self.players[owner].alive || self.players[owner].puppet { return; }
                 let mut dest = match who {
                     Some(j) => v3(at.x, self.players[j].pos.y, at.z),
                     None => if n.y > 0.5 { at + v3(0.0, 0.01, 0.0) } else if n.y < -0.5 { at - v3(0.0, PH + 0.05, 0.0) } else { v3(at.x + n.x * 0.31, at.y - 0.4, at.z + n.z * 0.31) },
@@ -749,7 +848,7 @@ impl Game {
         const POWER: f32 = 1.75;
         for j in 0..self.players.len() {
             let p = &mut self.players[j];
-            if !p.alive { continue; }
+            if !p.alive || p.puppet { continue; }
             let c = p.pos + v3(0.0, 0.9, 0.0);
             let off = c - at; let d = off.len();
             if d >= R { continue; }
@@ -824,5 +923,51 @@ pub fn arrange(inv: &mut [Stack; SLOTS], layout: &[(u8, u32); 41]) {
     // the rest go back where the kit had them, or the first free inventory slot
     for (home, s) in pool {
         if let Some(e) = core::iter::once(home).chain(0..36).find(|&k| inv[k].is_empty()) { inv[e] = s; }
+    }
+}
+
+impl Game {
+    /// Online: take the opponent's latest state message (see lib.rs net_state for the layout).
+    pub fn net_state(&mut self, s: &[f32]) {
+        if self.mode != MODE_ONLINE || self.players.len() < 2 || s.len() < 24 || s.iter().any(|v| !v.is_finite()) { return; }
+        let ev_pos = self.players[1].pos + v3(0.0, 1.0, 0.0);
+        let mut popped = false;
+        {
+            let p = &mut self.players[1];
+            let c = |v: f32, lo: f32, hi: f32| v.clamp(lo, hi);
+            p.net_to = v3(c(s[0], -50.0, 100.0), c(s[1], -80.0, 200.0), c(s[2], -50.0, 100.0));
+            p.vel = v3(c(s[3], -4.0, 4.0), c(s[4], -4.0, 4.0), c(s[5], -4.0, 4.0));
+            p.yaw = s[6]; p.pitch = c(s[7], -1.6, 1.6); p.body_yaw = s[8];
+            let f = s[9] as u32;
+            p.on_ground = f & 1 != 0; p.sneaking = f & 2 != 0; p.sprinting = f & 4 != 0; p.gliding = f & 8 != 0; p.using = f & 16 != 0;
+            let alive = f & 32 != 0; if p.alive && !alive { p.alive = false; } else if alive && self.state != 2 { p.alive = true; }
+            let item = |id: f32, ench: f32| { let mut st = Stack::new((id as u8).min(N_ITEMS as u8 - 1), 1); for k in 0..N_ENCH { st.ench[k] = ((ench as u32 >> (k * 4)) & 15) as u8; } if st.id == EMPTY { Stack::default() } else { st } };
+            p.sel = 0; p.inv[0] = item(s[10], s[11]);
+            if s[12] as u32 > p.swing { p.swing = s[12] as u32; p.since_swing = 0; }
+            p.health = c(s[13], 0.0, 20.0); p.absorption = c(s[14], 0.0, 20.0);
+            if s[15] as u32 > p.pops { popped = true; } p.pops = s[15] as u32;
+            for k in 0..4 { p.inv[ARMOR + k] = item(s[16 + k], 0.0); }
+            p.inv[OFFHAND] = item(s[20], 0.0);
+            if s[21] as u32 > p.hurt { p.hurt = s[21] as u32; }
+            p.walk = s[22]; p.food = c(s[23], 0.0, 20.0);
+        }
+        if popped { self.ev(EV_TOTEM, ev_pos, 0.0, 1.0); self.spawn(ev_pos, 40, (0.95, 0.85, 0.25), crate::tex::T_STAR, 0.35, 0.45, 0.03, 26.0); }
+    }
+    /// Online: the opponent threw something; fly it here too, so it can hit you.
+    pub fn net_throw(&mut self, kind: u8, pos: V3, vel: V3) {
+        if self.mode != MODE_ONLINE || self.players.len() < 2 || !matches!(kind, PEARL | WIND | STRENGTH | SPEED | XP) || !(pos.len() + vel.len()).is_finite() || vel.len() > 6.0 { return; }
+        self.projs.push(Proj { kind, pos, prev: pos, vel, owner: 1, age: 0, left_owner: false, alive: true });
+    }
+    /// Online: the opponent died on their screen, so you win the round.
+    pub fn net_died(&mut self) { if self.mode == MODE_ONLINE && self.players.len() > 1 { self.kill(1); } }
+    /// Your state for the opponent: 24 floats in the layout net_state reads.
+    pub fn net_mine(&self, out: &mut Vec<f32>) {
+        let p = &self.players[0];
+        let h = p.held();
+        let flags = p.on_ground as u32 | (p.sneaking as u32) << 1 | (p.sprinting as u32) << 2 | (p.gliding as u32) << 3 | (p.using as u32) << 4 | (p.alive as u32) << 5;
+        out.extend_from_slice(&[p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z, p.yaw, p.pitch, p.body_yaw, flags as f32, h.id as f32, h.pack()[1] as f32,
+            p.swing as f32, p.health, p.absorption, p.pops as f32]);
+        for k in 0..4 { out.push(p.inv[ARMOR + k].id as f32); }
+        out.extend_from_slice(&[p.inv[OFFHAND].id as f32, p.hurt as f32, p.walk, p.food]);
     }
 }

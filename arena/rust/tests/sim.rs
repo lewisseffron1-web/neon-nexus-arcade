@@ -168,3 +168,76 @@ fn potion_thrown_straight_up_never_goes_backwards() {
     println!("potion vel {:?}", pr.vel);
     assert!(pr.vel.y > 0.4 && pr.vel.z > -0.05, "goes up, not backwards");
 }
+
+#[test]
+fn hunger_and_saturation() {
+    let mut g = Game::new(8); g.start(MODE_FREE, 1); settle(&mut g);
+    let p = &mut g.players[0];
+    assert_eq!((p.food, p.sat), (20.0, 5.0));
+    // exhaustion uses saturation first, then food
+    p.exh = 4.0; g.step(); assert_eq!((g.players[0].food, g.players[0].sat), (20.0, 4.0));
+    g.players[0].sat = 0.0; g.players[0].exh = 4.0; g.step(); assert_eq!(g.players[0].food, 19.0);
+    // full food + saturation heals fast and spends it
+    g.players[0].food = 20.0; g.players[0].sat = 6.0; g.players[0].health = 10.0;
+    for _ in 0..10 { g.step(); }
+    assert!(g.players[0].health >= 10.9 && g.players[0].exh > 5.0);
+    // too hungry to sprint
+    g.players[0].food = 6.0; g.players[0].input.fwd = 1.0; g.players[0].input.sprint = true; g.step();
+    assert!(!g.players[0].sprinting);
+    // steak: +8 food, +12.8 saturation (capped at food)
+    let k = (0..41).find(|&k| g.players[0].inv[k].id == STEAK).unwrap(); g.players[0].inv.swap(0, k); g.players[0].sel = 0;
+    g.players[0].input = Default::default(); g.players[0].input.use_held = true;
+    for _ in 0..33 { g.step(); }
+    assert_eq!(g.players[0].food, 14.0); assert!(g.players[0].sat <= 14.0 && g.players[0].sat > 10.0);
+}
+
+#[test]
+fn every_map_spawns_on_ground() {
+    for m in 0..4 {
+        let mut g = Game::new(3); g.world = arena::world::World::new(m, 3); g.start(MODE_MACE_BOT, 1);
+        for _ in 0..40 { g.step(); }
+        for p in &g.players { assert!(p.on_ground && p.pos.y > 5.0, "map {m} player at {:?}", p.pos); }
+    }
+}
+
+#[test]
+fn online_two_games_talk() {
+    let (mut a, mut b) = (Game::new(1), Game::new(2));
+    a.start(MODE_ONLINE, 1); b.start(MODE_ONLINE, 1);
+    for _ in 0..70 { a.step(); b.step(); }
+    let sync = |from: &mut Game, to: &mut Game| {
+        let mut v = vec![]; from.net_mine(&mut v); let ev: Vec<f32> = from.net_events.drain(..).collect(); to.net_state(&v);
+        for m in ev.chunks(8) { match m[0] as u32 { 1 => to.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), m[5] as u32 & 1 != 0, m[5] as u32 & 2 != 0), 2 => to.net_throw(m[1] as u8, v3(m[2], m[3], m[4]), v3(m[5], m[6], m[7])), 3 => to.net_died(), _ => {} } }
+    };
+    // b walks up to a's spot; a sees b arrive
+    let at = a.players[0].pos + v3(0.0, 0.0, 1.5); b.players[0].pos = at; b.players[0].yaw = core::f32::consts::PI;
+    for _ in 0..5 { sync(&mut b, &mut a); a.step(); b.step(); }
+    assert!((a.players[1].pos - at).len() < 1.0, "puppet followed: {:?}", a.players[1].pos);
+    // a hits b: b's own game takes the damage
+    a.players[0].yaw = 0.0; a.players[0].pitch = 0.2; a.players[0].sel = 0; a.players[0].since_swing = 100; a.players[0].want_attack = true; a.step();
+    let hp = b.players[0].health; sync(&mut a, &mut b); assert!(b.players[0].health < hp, "hit arrived");
+    assert!(a.players[1].health > 0.0); // a never changes b's health itself
+}
+
+#[test]
+fn replay_keeps_ten_seconds() {
+    let mut g = Game::new(2); g.start(MODE_FREE, 1);
+    for _ in 0..300 { g.step(); }
+    assert_eq!(g.rec.len(), REPLAY_TICKS);
+}
+
+#[test]
+fn hard_bot_does_elytra_dive() {
+    let mut g = Game::new(11); g.world = arena::world::World::new(arena::world::MAP_FLAT, 11); g.start(MODE_MACE_BOT, 2);
+    for _ in 0..70 { g.step(); }
+    let (mut glided, mut wings_off_midair) = (false, false);
+    for _ in 0..900 {
+        g.players[0].pos = v3(24.5, 9.0, 8.0); g.players[0].vel = V3::default(); // you stand far away
+        g.step();
+        let b = &g.players[1];
+        if b.gliding { glided = true; }
+        if glided && !b.gliding && !b.on_ground && b.inv[ARMOR + 1].id == CHESTPLATE { wings_off_midair = true; }
+        if wings_off_midair { break; }
+    }
+    assert!(glided && wings_off_midair, "glided {glided}, took wings off mid-air {wings_off_midair}");
+}

@@ -22,7 +22,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .mbtn.primary { background: linear-gradient(#5aa65f, #3d7f43); margin-bottom: 10px; }
 .mbtn.small { font-size: 13px; padding: 8px; }
 .mbtn.active { outline: 2px solid #b9f27c; }
-.mrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+.mrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
 .seg { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: #a9b2c6; }
 .seg span { width: 40px; }
 .seg button { flex: 1; appearance: none; font: inherit; font-size: 13px; padding: 7px; border-radius: 4px; border: 2px solid #11151f; background: #3a3f4d; color: #ddd; cursor: pointer; }
@@ -90,3 +90,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .prof-row b { flex: 1; }
 .prof-row .mcb { width: 90px; height: 28px; font-size: 13px; }
 .prof-note { font-size: 12px; color: #ccc; text-align: center; margin: 8px 0; }
+
+/* inventory closer to the real one: grey panel, black box for you, no labels but Crafting */
+#inv { gap: 6px; }
+.inv-panel { border-radius: 0; font-family: inherit; }
+.inv-top { grid-template-columns: auto 104px auto auto; gap: 4px 6px; }
+.inv-me { width: 104px; height: 140px; }
+.inv-off { align-self: end; }
+.inv-craft { margin-left: 18px; }
+.inv-label { color: #404040; font-size: 13px; }
+#inv-effects { display: flex; flex-direction: column; gap: 4px; align-self: flex-start; margin-top: 4px; }
+.fx-row { display: flex; align-items: center; gap: 8px; width: 190px; height: 44px; padding: 4px 8px; background: #303030; border: 2px solid #121212; box-shadow: inset 2px 2px 0 #555, inset -2px -2px 0 #1e1e1e; }
+.fx-row canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.fx-row b { display: block; font-weight: normal; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
+.fx-row i { font-style: normal; font-size: 12px; color: #9a9a9a; }
+/* round stats */
+#stats { position: fixed; left: 50%; top: 52%; transform: translateX(-50%); z-index: 8; background: rgba(0,0,0,.72); border: 2px solid #555; padding: 10px 14px; font-size: 13px; pointer-events: none; min-width: 300px; }
+#stats table { width: 100%; border-collapse: collapse; }
+#stats td { padding: 2px 8px; } #stats td:nth-child(n+2) { text-align: right; color: #ffd75a; }
+#stats .st-h { text-align: center; color: #ccc; margin-bottom: 6px; }
+/* replay */
+#replay { position: fixed; inset: auto 0 0 0; z-index: 25; padding: 10px; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+.rp-top { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.55); padding: 6px 12px; font-size: 13px; color: #f66; }
+.rp-bar { display: flex; gap: 8px; align-items: center; max-width: 760px; margin: 0 auto; }
+.rp-bar .mcb { width: auto; padding: 0 12px; height: 30px; font-size: 13px; }
+.rp-bar input { flex: 1; }
+.mc-in { height: 34px; background: #000; border: 2px solid #a0a0a0; color: #fff; font: inherit; font-size: 14px; padding: 0 8px; }
