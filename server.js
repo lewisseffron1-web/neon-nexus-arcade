@@ -856,13 +856,16 @@ function serveOssGame(req, res, pathname) {
   });
 }
 
-// Set MOVED_TO (e.g. https://ls-arcade.lewisseffron1.workers.dev) to send every visitor to the new home.
+// Set MOVED_TO (e.g. https://ls-arcade.lewisseffron1.workers.dev) and the old address shows a
+// "we've moved" page with the new link instead of the site.
 const MOVED_TO = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.MOVED_TO || '') ? process.env.MOVED_TO : '';
+const MOVED_HTML = MOVED_TO ? require('./lib/moved').movedPage(MOVED_TO) : '';
 
 async function handler(req, res) {
   if (MOVED_TO && req.url !== '/healthz') {
-    res.writeHead(301, { Location: MOVED_TO + (String(req.url || '/').startsWith('/') ? req.url : '/'), 'Cache-Control': 'public, max-age=86400' });
-    return res.end();
+    if (/^\/(api\/|events)/.test(String(req.url))) return json(res, 410, { ok: false, error: 'This site has moved to ' + MOVED_TO, moved: MOVED_TO });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" });
+    return res.end(req.method === 'HEAD' ? undefined : MOVED_HTML);
   }
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
