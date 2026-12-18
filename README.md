@@ -12,6 +12,7 @@ Then open http://localhost:3000 (or the `PORT` you set).
 
 ## What's inside
 
+- **Block Arena** (`arena/`, played at `/arena/` and from the top of the Games tab): an original blocky mace-PvP game written in Rust and compiled to WebAssembly. It has a mace kit (Density and Breach maces with Wind Burst, Wind Charges, Warp Pearls you can catch, Revive Totems, Golden Apples, Strength and Speed potions, XP Bottles with Mending, Shadowsteel armour, Glider Wings and Rockets) and a sword kit. You can fight bots on three levels, a practice dummy, or free roam. It also has an inventory with an off hand, graphics settings and key binds. Movement includes sprinting, W-tapping, strafing and jump resets. Computers only. The design notes are in `arena/DESIGN.md`.
 - **Games**: 661 free games from the html5games.com (Famobi) catalogue, played from Famobi's public embed links (`play.famobi.com/<game>/A1000-10`). The list lives in `catalog/html5games.json` (title, game slug, thumbnail, categories, short description) and is served at `/games/html5games.json` when the Games tab opens. These games come with Famobi's own ads. Plus 23 free, open-source browser games (2048, Hextris, Clumsy Bird, Particle Clicker, Coil, Sudoku and more) hosted on this site in `oss/`. Each game folder keeps its licence, and the game's page credits its makers and links to its source code. Games run in a locked-down frame with no access to the site's logins or storage, and their saves are kept per game in the browser.
 - **Songs** (in the Music Centre): the charts and any artist's top songs via Deezer (`/api/music`), playing 30-second previews in the player. **Full** plays the whole song in YouTube's embedded player. Set `YT_API_KEY` (a free YouTube Data API key) on the server to make finding full songs reliable; without it the page tries public search mirrors and falls back to the preview.
 - **Soundboard**: 56 synthesised sound-effect pads (no audio files) with keyboard keys, favourites, overlap and stop-all, plus your own recordings or uploads saved in the browser.
@@ -49,6 +50,8 @@ Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups rel
 ## Building
 
 `index.html` is generated from `src/`. Edit the files in `src/`, then run `node src/build.js index.html`.
+
+Block Arena: the game's code is in `arena/rust/`, and the page around it is in `arena/web/`. After changing the Rust code, run `arena/build.sh`. It needs Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`). It rebuilds `arena/web/arena.wasm`, which is committed, so Render doesn't need Rust. To run the tests: `cd arena/rust && cargo test --release`.
 
 ## Admin
 

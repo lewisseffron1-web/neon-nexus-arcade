@@ -1,0 +1,200 @@
+//! The block world: the grass arena with layered terraces, and block collision.
+use crate::math::*;
+
+pub const WX: i32 = 48;
+pub const WY: i32 = 40;
+pub const WZ: i32 = 48;
+
+pub const AIR: u8 = 0;
+pub const GRASS: u8 = 1;
+pub const DIRT: u8 = 2;
+pub const STONE: u8 = 3;
+pub const COBBLE: u8 = 4;
+pub const LOG: u8 = 5;
+pub const LEAVES: u8 = 6;
+pub const PLANKS: u8 = 7;
+pub const BASALT: u8 = 8;
+pub const GRAVEL: u8 = 9;
+pub const MOSSY: u8 = 10;
+pub const SAND: u8 = 11;
+
+// texture sheet tiles for blocks (row 0)
+pub const T_GRASS_TOP: u32 = 0;
+pub const T_GRASS_SIDE: u32 = 1;
+pub const T_DIRT: u32 = 2;
+pub const T_STONE: u32 = 3;
+pub const T_COBBLE: u32 = 4;
+pub const T_LOG_SIDE: u32 = 5;
+pub const T_LOG_TOP: u32 = 6;
+pub const T_LEAVES: u32 = 7;
+pub const T_PLANKS: u32 = 8;
+pub const T_BASALT: u32 = 9;
+pub const T_GRAVEL: u32 = 10;
+pub const T_MOSSY: u32 = 11;
+pub const T_SAND: u32 = 12;
+
+/// face: 0 top, 1 bottom, 2..5 sides
+pub fn face_tile(b: u8, face: usize) -> u32 {
+    match b {
+        GRASS => match face { 0 => T_GRASS_TOP, 1 => T_DIRT, _ => T_GRASS_SIDE },
+        DIRT => T_DIRT,
+        STONE => T_STONE,
+        COBBLE => T_COBBLE,
+        LOG => if face < 2 { T_LOG_TOP } else { T_LOG_SIDE },
+        LEAVES => T_LEAVES,
+        PLANKS => T_PLANKS,
+        BASALT => T_BASALT,
+        GRAVEL => T_GRAVEL,
+        MOSSY => T_MOSSY,
+        SAND => T_SAND,
+        _ => T_STONE,
+    }
+}
+
+pub struct World { pub b: Vec<u8> }
+
+pub const CENTER: V3 = v3(24.0, 9.0, 24.0);
+pub const FLOOR_Y: f32 = 9.0;
+
+impl World {
+    fn idx(x: i32, y: i32, z: i32) -> usize { ((y * WZ + z) * WX + x) as usize }
+    pub fn get(&self, x: i32, y: i32, z: i32) -> u8 {
+        if x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ { return AIR; }
+        self.b[Self::idx(x, y, z)]
+    }
+    pub fn set(&mut self, x: i32, y: i32, z: i32, v: u8) {
+        if x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ { return; }
+        self.b[Self::idx(x, y, z)] = v;
+    }
+    pub fn solid(&self, x: i32, y: i32, z: i32) -> bool { self.get(x, y, z) != AIR }
+    pub fn opaque(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != LEAVES }
+
+    /// Terrace height for a column, or -1 for no ground (void).
+    fn column_top(x: i32, z: i32, seed: u32) -> i32 {
+        let dx = x as f32 + 0.5 - CENTER.x; let dz = z as f32 + 0.5 - CENTER.z;
+        // gentle wobble so the rings look natural, not drawn with a compass
+        let ang = dz.atan2(dx);
+        let wob = (ang * 3.0 + (seed % 7) as f32).sin() * 0.55 + (ang * 7.0).cos() * 0.3 + (hashf(x, 0, z, seed) - 0.5) * 0.35;
+        let d = (dx * dx + dz * dz).sqrt() + wob;
+        if d < 10.8 { 8 } else if d < 13.0 { 9 } else if d < 15.2 { 10 } else if d < 17.3 { 12 } else if d < 19.3 { 14 } else if d < 22.6 { 17 } else { -1 }
+    }
+
+    pub fn arena(seed: u32) -> World {
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize] };
+        for z in 0..WZ { for x in 0..WX {
+            let top = Self::column_top(x, z, seed);
+            if top < 0 { continue; }
+            let dx = x as f32 + 0.5 - CENTER.x; let dz = z as f32 + 0.5 - CENTER.z;
+            let d = (dx * dx + dz * dz).sqrt();
+            // rounded underside of the floating island
+            let bottom = ((d - 9.0).max(0.0) * 0.55 + hashf(x, 1, z, seed) * 1.2) as i32;
+            for y in bottom..=top {
+                let depth = top - y;
+                let r = hashf(x, y, z, seed);
+                let b = if y == bottom && bottom <= 1 { BASALT }
+                    else if depth == 0 { GRASS }
+                    else if depth <= 2 + (r * 1.6) as i32 { DIRT }
+                    else if r < 0.05 { GRAVEL }
+                    else if r < 0.09 { COBBLE }
+                    else { STONE };
+                w.set(x, y, z, b);
+            }
+        }}
+        // a sandy patch and a gravel path on the fighting floor
+        for z in 0..WZ { for x in 0..WX {
+            let dx = x as f32 + 0.5 - CENTER.x; let dz = z as f32 + 0.5 - CENTER.z;
+            let d = (dx * dx + dz * dz).sqrt();
+            if d < 10.0 && w.get(x, 8, z) == GRASS {
+                let p = hashf(x, 8, z, seed ^ 99);
+                if (dx - 4.0).abs() < 1.6 && dz < -5.0 && p < 0.8 { w.set(x, 8, z, GRAVEL); }
+                else if p < 0.025 { w.set(x, 8, z, DIRT); }
+            }
+        }}
+        // two stone towers for smash dives
+        for &(tx, tz) in &[(24 - 12, 24), (24 + 11, 24)] {
+            let base = Self::column_top(tx, tz, seed).max(9);
+            for y in (base - 2)..(base + 6) { for ox in 0..2 { for oz in 0..2 {
+                let r = hashf(tx + ox, y, tz + oz, seed);
+                w.set(tx + ox, y, tz + oz, if r < 0.35 { MOSSY } else { COBBLE });
+            }}}
+            // planks platform on top
+            for ox in -1..3 { for oz in -1..3 { w.set(tx + ox, base + 6, tz + oz, PLANKS); } }
+        }
+        // four trees on the terraces
+        for i in 0..4 {
+            let a = core::f32::consts::FRAC_PI_4 + i as f32 * core::f32::consts::FRAC_PI_2;
+            let tx = (CENTER.x + a.cos() * 16.2) as i32; let tz = (CENTER.z + a.sin() * 16.2) as i32;
+            let base = Self::column_top(tx, tz, seed) + 1;
+            let h = 4 + (hash3(tx, 0, tz, seed) % 2) as i32;
+            for y in base..base + h { w.set(tx, y, tz, LOG); }
+            let top = base + h;
+            for y in (top - 2)..=(top + 1) {
+                let r: i32 = if y >= top { 1 } else { 2 };
+                for ox in -r..=r { for oz in -r..=r {
+                    if ox.abs() == r && oz.abs() == r && (y == top + 1 || hashf(tx + ox, y, tz + oz, seed) < 0.6) { continue; }
+                    if w.get(tx + ox, y, tz + oz) == AIR { w.set(tx + ox, y, tz + oz, LEAVES); }
+                }}
+            }
+        }
+        w
+    }
+
+    /// True if the box overlaps any solid block.
+    pub fn box_hits(&self, b: Aabb) -> bool {
+        let e = 1e-4;
+        let (x0, x1) = ((b.min.x + e).floor() as i32, (b.max.x - e).floor() as i32);
+        let (y0, y1) = ((b.min.y + e).floor() as i32, (b.max.y - e).floor() as i32);
+        let (z0, z1) = ((b.min.z + e).floor() as i32, (b.max.z - e).floor() as i32);
+        for y in y0..=y1 { for z in z0..=z1 { for x in x0..=x1 { if self.solid(x, y, z) { return true; } } } }
+        false
+    }
+
+    /// Move a player-sized box along one axis, stopping at blocks. Returns true if it hit something.
+    pub fn move_axis(&self, pos: &mut V3, hw: f32, h: f32, axis: usize, delta: f32) -> bool {
+        if delta == 0.0 { return false; }
+        let steps = (delta.abs() / 0.4).ceil().max(1.0) as i32;
+        let d = delta / steps as f32;
+        for _ in 0..steps {
+            let old = pos.get(axis);
+            pos.set(axis, old + d);
+            if self.box_hits(Aabb::player(*pos, hw, h)) {
+                let (lo_ext, hi_ext) = if axis == 1 { (0.0, h) } else { (hw, hw) };
+                let v = if d > 0.0 { (old + hi_ext + d).floor() - hi_ext - 1e-3 } else { (old - lo_ext + d).floor() + 1.0 + lo_ext + 1e-3 };
+                pos.set(axis, if d > 0.0 { v.max(old) } else { v.min(old) });
+                if self.box_hits(Aabb::player(*pos, hw, h)) { pos.set(axis, old); }
+                return true;
+            }
+        }
+        false
+    }
+
+    /// First block hit along a segment: (distance, point, face normal).
+    pub fn raycast(&self, o: V3, dir: V3, maxd: f32) -> Option<(f32, V3, V3)> {
+        let d = dir.norm();
+        let (mut x, mut y, mut z) = (o.x.floor() as i32, o.y.floor() as i32, o.z.floor() as i32);
+        let step = |v: f32| if v > 0.0 { 1 } else { -1 };
+        let (sx, sy, sz) = (step(d.x), step(d.y), step(d.z));
+        let inv = |v: f32| if v.abs() < 1e-9 { f32::MAX } else { 1.0 / v.abs() };
+        let (dx, dy, dz) = (inv(d.x), inv(d.y), inv(d.z));
+        let first = |p: f32, c: i32, s: i32, dd: f32| if dd == f32::MAX { f32::MAX } else if s > 0 { (c as f32 + 1.0 - p) * dd } else { (p - c as f32) * dd };
+        let (mut tx, mut ty, mut tz) = (first(o.x, x, sx, dx), first(o.y, y, sy, dy), first(o.z, z, sz, dz));
+        if self.solid(x, y, z) { return Some((0.0, o, -d)); }
+        let mut t;
+        loop {
+            let n;
+            if tx < ty && tx < tz { t = tx; x += sx; tx += dx; n = v3(-sx as f32, 0.0, 0.0); }
+            else if ty < tz { t = ty; y += sy; ty += dy; n = v3(0.0, -sy as f32, 0.0); }
+            else { t = tz; z += sz; tz += dz; n = v3(0.0, 0.0, -sz as f32); }
+            if t > maxd { return None; }
+            if self.solid(x, y, z) { return Some((t, o + d * t, n)); }
+        }
+    }
+
+    /// Ground height under a point (top of highest solid block at or below y), for spawn placement.
+    pub fn ground_at(&self, x: f32, y: f32, z: f32) -> f32 {
+        let (bx, bz) = (x.floor() as i32, z.floor() as i32);
+        let mut yy = (y.floor() as i32).min(WY - 1);
+        while yy >= 0 { if self.solid(bx, yy, bz) { return yy as f32 + 1.0; } yy -= 1; }
+        y
+    }
+}
