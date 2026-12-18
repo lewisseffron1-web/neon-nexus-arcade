@@ -27,6 +27,7 @@
     ex = inst.exports; mem = ex.memory;
     ex.init((Math.random() * 1e9) | 0);
     defs = JSON.parse(new TextDecoder().decode(new Uint8Array(mem.buffer, ex.defs_ptr(), ex.defs_len())));
+    S = { ...DEFAULT_SETTINGS, ...cleanSettings(S) };
     initGL(); initIcons(); applySettings(); buildInventory(); buildMenus();
     $('loading').remove();
     showMenu('main');
@@ -394,7 +395,7 @@
   const kitName = () => mode === 2 ? 'sword' : 'mace';
   function sendLayout() {
     ex.set_layout(255, 0, 0);
-    const l = layouts[mode === 2 ? 'sword' : 'mace'];
+    const l = layouts[kitName()];
     if (l) l.forEach(([id, en], k) => ex.set_layout(k, id, en >>> 0));
   }
   function saveLayout() {
@@ -411,9 +412,22 @@
     if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Server error (' + r.status + ')');
     return j;
   }
+  // only known settings, right type, inside the slider's range: a shared profile can't black out someone's screen
+  function cleanSettings(raw) {
+    const out = {};
+    for (const [k, v] of Object.entries(raw || {})) {
+      if (!(k in DEFAULT_SETTINGS) || typeof v !== typeof DEFAULT_SETTINGS[k]) continue;
+      const row = SETTING_ROWS.find(r => r[0] === k);
+      if (typeof v === 'number') {
+        if (!isFinite(v)) continue;
+        out[k] = row && row[2] === 'range' ? Math.min(row[4], Math.max(row[3], v)) : row && row[2] === 'cycle' ? (row[3].some(o => o[0] === v) ? v : DEFAULT_SETTINGS[k]) : v;
+      } else out[k] = v;
+    }
+    return out;
+  }
   function applyProfile(p) {
     const keep = { difficulty: S.difficulty };
-    S = { ...DEFAULT_SETTINGS, ...p.settings, ...keep }; save('settings', S);
+    S = { ...DEFAULT_SETTINGS, ...cleanSettings(p.settings), ...keep }; save('settings', S);
     if (p.binds && Object.keys(p.binds).length) { B = { ...DEFAULT_BINDS, ...p.binds }; save('binds', B); }
     if (p.layouts) { layouts = { ...p.layouts }; save('layouts', layouts); sendLayout(); }
     sentArmor = null; applySettings();
