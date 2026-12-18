@@ -53,13 +53,17 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         let dist = g.world.raycast(eye, dir, 4.0).map(|h| (h.0 - 0.2).max(0.3)).unwrap_or(4.0);
         cam = eye + dir * dist; target = eye;
     }
-    // camera tilt when hurt
+    // camera tilt when hurt (stronger shake for bigger hits)
     let mut up = v3(0.0, 1.0, 0.0);
     if me.hurt > 0 {
         let t = (me.hurt as f32 - alpha) / 10.0;
-        let roll = (t * core::f32::consts::PI).sin() * 0.12;
+        let intensity = 0.14 + (me.last_dmg / 20.0).min(0.5) * 0.12;
+        let roll = (t * core::f32::consts::PI).sin() * intensity;
         let fwd = (target - cam).norm(); let right = fwd.cross(up).norm();
         up = up * roll.cos() + right * roll.sin();
+        // slight downward pitch on big hits
+        let pitch_kick = t * (1.0 - t) * 0.08 * (me.last_dmg / 10.0).min(1.0);
+        cam.y -= pitch_kick; target.y -= pitch_kick;
     }
     let proj = perspective(fov, aspect, 0.05, 220.0);
     let view = look_at(cam, target, up);
@@ -140,7 +144,7 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32) {
         let mut a = if glide { 0.0 } else { -swing_leg * side * 0.8 };
         let mut roll = 0.0;
         if side < 0.0 {
-            if p.swing > 0 { a = -(swing_t * core::f32::consts::PI).sin() * 1.6 - 0.3; roll = (swing_t * core::f32::consts::PI).sin() * 0.3; }
+            if p.swing > 0 { a = -(swing_t * core::f32::consts::PI).sin() * 1.9 - 0.35; roll = (swing_t * core::f32::consts::PI).sin() * 0.4; }
             else if p.using { a = -1.1; }
             else if !p.held().is_empty() { a = a * 0.5 - 0.3; }
         }
@@ -163,17 +167,17 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32) {
     let sw2 = (swing_t.sqrt() * core::f32::consts::PI).sin();
     let walk = p.prev_walk + (p.walk - p.prev_walk) * alpha;
     let amt = ((p.walk - p.prev_walk) * 3.0).min(1.0);
-    let bob = v3((walk * 4.0).sin() * 0.012 * amt, -(walk * 8.0).sin().abs() * 0.012 * amt, 0.0);
+    let bob = v3((walk * 4.0).sin() * 0.014 * amt, -(walk * 8.0).sin().abs() * 0.014 * amt, 0.0);
     let eat = if p.using { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 1.6).sin().abs() * 0.03, 0.12) } else { V3::default() };
-    let base = v3(0.36, -0.42, -0.62) + bob + eat + v3(-sw2 * 0.18, sw * 0.12 - sw2 * 0.05, -sw * 0.14);
-    let rot = M3::rot_y(-0.35 - sw * 0.6).mul(&M3::rot_x(-1.35 + sw * 0.7)).mul(&M3::rot_z(-0.1));
+    let base = v3(0.36, -0.42, -0.62) + bob + eat + v3(-sw2 * 0.22, sw * 0.16 - sw2 * 0.06, -sw * 0.18);
+    let rot = M3::rot_y(-0.35 - sw * 0.75).mul(&M3::rot_x(-1.35 + sw * 0.85)).mul(&M3::rot_z(-0.1 - sw2 * 0.15));
     let arm = Xf { origin: base, rot, scale: 1.0 / 26.0 };
     let skin = tint_of(p, (1.0, 1.0, 1.0));
     let held = p.held();
     cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
     if p.inv[ARMOR + 1].id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], skin, 1.0); }
     if !held.is_empty() {
-        let item = Xf { origin: base + v3(-0.04, 0.12, -0.12), rot: M3::rot_y(-1.25 - sw * 0.4).mul(&M3::rot_z(0.15)), scale: 1.0 };
+        let item = Xf { origin: base + v3(-0.04, 0.12, -0.12), rot: M3::rot_y(-1.25 - sw * 0.5).mul(&M3::rot_z(0.15 + sw2 * 0.1)), scale: 1.0 };
         icon_plane(m, &item, V3::default(), 0.3, 16 + held.id as u32, (1.0, 1.0, 1.0, 1.0));
     }
     let off = p.inv[OFFHAND];
