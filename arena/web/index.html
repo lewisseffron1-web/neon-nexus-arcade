@@ -33,26 +33,36 @@
 
 <div id="menu">
   <div class="menu-card">
-    <div class="menu-title">BLOCK<span>ARENA</span></div>
-    <div class="menu-sub">Mace PvP practice · written in Rust</div>
+    <div id="title-logo"><canvas id="logo" width="700" height="130"></canvas><div id="splash"></div></div>
+    <div id="mc-title" class="mc-title hidden"></div>
     <div id="menu-main">
-      <button class="mbtn primary hidden" id="btn-resume">Back to Game</button>
-      <div class="mgroup">
-        <button class="mbtn" data-mode="1">Mace kit vs bot</button>
-        <button class="mbtn" data-mode="2">Sword kit vs bot</button>
-        <button class="mbtn" data-mode="0">Practice dummy</button>
-        <button class="mbtn" data-mode="3">Free roam</button>
-        <button class="mbtn" data-mode="5">2v2 with a bot ally</button>
-        <button class="mbtn" data-mode="6">Free-for-all (5 players)</button>
+      <div class="t-col">
+        <button class="mcb hidden" id="btn-resume">Back to Game</button>
+        <button class="mcb" id="btn-single">Singleplayer</button>
+        <button class="mcb" id="btn-online">Multiplayer</button>
+        <button class="mcb" id="btn-profiles">Profiles and Leaderboards</button>
+        <div class="t-row">
+          <button class="mcb sq" id="btn-help" title="How to play">?</button>
+          <button class="mcb" id="btn-settings">Options...</button>
+          <button class="mcb" id="btn-quit">Quit Game</button>
+          <button class="mcb sq" id="btn-controls" title="Controls">&#8801;</button>
+        </div>
+        <div class="t-row t-small"><button class="mcb" id="btn-replay">Replay</button><button class="mcb" id="btn-full">Fullscreen</button></div>
       </div>
-      <button class="mbtn" id="btn-online" style="margin-top:8px">Online 1v1 with a friend</button>
+      <div class="menu-note">Esc opens and closes this menu. Careful: browsers close the tab on <b>Ctrl+W</b>. Play <b>fullscreen</b> to lock the keys, or <b>double-tap W</b> to sprint.</div>
+    </div>
+    <div id="menu-play" class="hidden">
+      <div class="mc-grid">
+        <button class="mcb" data-mode="1">Mace kit vs bot</button>
+        <button class="mcb" data-mode="2">Sword kit vs bot</button>
+        <button class="mcb" data-mode="5">2v2 with a bot ally</button>
+        <button class="mcb" data-mode="6">Free-for-all (5 players)</button>
+        <button class="mcb" data-mode="0">Practice dummy</button>
+        <button class="mcb" data-mode="3">Free roam</button>
+      </div>
       <div class="seg" id="maps"><span>Map</span><button data-map="0">Island</button><button data-map="1">Flat</button><button data-map="2">Cliffs</button><button data-map="3">Pit</button></div>
       <div class="seg" id="diff"><span>Bot</span><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button></div>
-      <div class="mrow"><button class="mbtn small" id="btn-settings">Settings</button><button class="mbtn small" id="btn-controls">Controls</button><button class="mbtn small" id="btn-profiles">Profiles</button><button class="mbtn small" id="btn-help">How to play</button><button class="mbtn small" id="btn-replay">Replay</button><button class="mbtn small" id="btn-full">Fullscreen</button></div>
-      <div class="menu-note">Esc opens and closes this menu. In fullscreen it stays fullscreen (hold Esc to leave).</div>
-      <div class="menu-note">Careful: browsers close the tab on <b>Ctrl+W</b>. Play <b>fullscreen</b> to lock the keys, or <b>double-tap W</b> to sprint instead of holding Ctrl.</div>
     </div>
-    <div id="mc-title" class="mc-title hidden"></div>
     <div id="menu-settings" class="hidden"></div>
     <div id="menu-profiles" class="hidden"></div>
     <div id="menu-online" class="hidden">
@@ -92,6 +102,8 @@
   <div class="rp-top">REPLAY · last 10 seconds · drag to turn the camera, scroll to zoom</div>
   <div class="rp-bar"><button class="mcb" id="rp-play">Pause</button><input type="range" id="rp-seek" min="0" max="199" value="0"><span id="rp-time">0.0s</span><button class="mcb" id="rp-speed">1x</button><button class="mcb" id="rp-exit">Exit (Esc)</button></div>
 </div>
+<div id="t-ver" class="hidden">Block Arena 1.2 · written in Rust</div>
+<div id="t-copy" class="hidden">LS Arcade · not affiliated with Mojang</div>
 <div id="loading">Loading Block Arena…</div>
 <script src="arena.js"></script>
 </body>
