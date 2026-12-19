@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -491,6 +491,7 @@
     ['bob', 'View Bobbing', 'check'],
     ['screenShake', 'Hurt Shake', 'check'],
     ['vignette', 'Vignette', 'check'],
+    ['maxFps', 'Max Framerate', 'cycle', [[1, 'VSync (screen rate)'], [0, 'Unlimited']]],
     ['fps', 'Show FPS', 'check'],
     [null, 'Mouse, Keys and Sound', 'head'],
     ['sens', 'Sensitivity', 'range', 20, 300, 5, v => v + '%'],
@@ -908,7 +909,7 @@
       const L = f32(ex.labels_ptr(), ln);
       for (let k = 0; k < ln; k += 10) {
         const p = project(mats, L[k], L[k + 1], L[k + 2]); if (!p) continue;
-        const fs = Math.max(10, Math.min(18, 140 / p[2])) * gs / 2 + 6;
+        const fs = 6 * gs + 6; // one fixed size, near or far
         hud.font = `bold ${fs}px ui-monospace, monospace`;
         const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : mode === 7 ? (net.names[L[k + 9] - 1] || 'Player') : mode === 5 && L[k + 8] === 0 ? 'Ally · ' + ['Easy', 'Normal', 'Hard'][h[43]] : mode === 6 ? 'Bot ' + (L[k + 9] | 0) : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
         const hp = `${(L[k + 3] / 2).toFixed(1)}❤${L[k + 4] > 0 ? ' +' + (L[k + 4] / 2).toFixed(0) : ''}${L[k + 6] ? '' : '  totems ' + (L[k + 7] | 0)}`;
@@ -1195,8 +1196,13 @@
     const a = dayPhase * Math.PI * 2, sun = norm3([Math.cos(a) * 0.9, Math.sin(a), 0.4]);
     return { sun, sunset: Math.max(0, 1 - Math.abs(sun[1]) / 0.3), night: smooth(0.08, -0.22, sun[1]) };
   }
+  // Unlimited framerate: the next frame starts as soon as this one is done (a message, not the
+  // screen refresh), for less input delay. Hidden tabs go back to the screen rate.
+  const frameMsg = new MessageChannel();
+  frameMsg.port1.onmessage = () => loop(performance.now());
+  function nextFrame() { if (S.maxFps === 0 && !document.hidden) frameMsg.port2.postMessage(0); else requestAnimationFrame(loop); }
   function loop(now) {
-    requestAnimationFrame(loop);
+    nextFrame();
     const dt = Math.min(250, now - last); last = now;
     glintPhase = now;
     fpsFrames++; if (now - fpsT > 500) { fpsShow = Math.round(fpsFrames * 1000 / (now - fpsT)); fpsFrames = 0; fpsT = now; }
@@ -1246,6 +1252,6 @@
   }
 
   // used by the automated tests
-  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode, killcam: !!kc }), events: () => evlog.slice(), bits: () => inputBits() };
+  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode, killcam: !!kc, fps: fpsShow }), events: () => evlog.slice(), bits: () => inputBits() };
   boot().catch(err => { console.error(err); const l = $('loading'); if (l) l.textContent = 'Block Arena could not start: ' + err.message; });
 })();

@@ -57,6 +57,8 @@ Block Arena: the game's code is in `arena/rust/`, and the page around it is in `
 
 Open **Settings → Admin** (at the bottom) and sign in as `admin` with the password you set in Render.
 
+**Always admin on this network:** once signed in, press **🏠 Always admin on this network** on the admin page. From then on, any visit from that IP address signs in as admin by itself (remove it with ✕ next to the address). Anyone else on the same network gets admin too, so use it only on your own home network. It works only on the Cloudflare site, where Cloudflare supplies the visitor's IP; on Render the IP header could be faked, so it is off there.
+
 The admin dashboard can:
 
 - see who's online and what they're doing, each with a network ID and a partly hidden IP (full IPs are never shown)

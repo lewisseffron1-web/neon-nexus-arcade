@@ -9682,6 +9682,19 @@
         switchMainTab('admin'); showToast('Signed in as admin 🛡️');
       } catch (e) { msg.textContent = e.message; }
     }
+    // "Always admin on this network": the server checks this visitor's IP against the saved ones
+    async function adminAutoLogin() {
+      if (AdminAuth.get()) return;
+      try {
+        const r = await fetch('/api/admin/auto', { method: 'POST' }); const j = await r.json();
+        if (j && j.ok && j.token) { AdminAuth.set(j.token); showToast('Signed in as admin on your network 🛡️'); }
+      } catch (e) {}
+    }
+    async function adminAutoAdd() {
+      if (!confirm('Anyone on this network (same Wi-Fi or router) will be signed in as admin automatically. Only do this on your own home network. Continue?')) return;
+      try { await adminApi('auto-add', {}); showToast('This network now signs you in as admin'); loadAdmin(true); } catch (e) { showToast(e.message); }
+    }
+    async function adminAutoRemove(i) { try { await adminApi('auto-remove', { index: i }); loadAdmin(true); } catch (e) { showToast(e.message); } }
     async function adminSignOut() { try { await adminApi('logout', {}); } catch (e) {} AdminAuth.set(null); showToast('Signed out of admin'); }
 
     /* ---------- dashboard ---------- */
@@ -9700,6 +9713,10 @@
         <div class="admin-grid">
           <div class="panel pad stack">
             <div class="row between"><div class="h2">🛡️ Server</div><button class="btn ghost sm" onclick="adminSignOut()">Sign out of admin</button></div>
+            <div class="row wrap" style="gap:6px;align-items:center">
+              ${d.autoAvailable ? (d.autoHere ? '<span class="badge">✅ This network signs you in as admin</span>' : '<button class="btn sm" onclick="adminAutoAdd()">🏠 Always admin on this network</button>') : '<span class="muted" style="font-size:12px">Always-admin networks only work on the Cloudflare site.</span>'}
+              ${(d.autoIps || []).map((ip, i) => `<span class="badge mono">${escapeHtml(ip)} <a href="#" onclick="adminAutoRemove(${i});return false" title="Stop signing in automatically from this network">✕</a></span>`).join('')}
+            </div>
             <div class="grid-2">
               <div class="stat"><div class="k">Online now</div><div class="v">${d.people.length}</div></div>
               <div class="stat"><div class="k">Accounts</div><div class="v">${d.accounts}</div></div>
@@ -9950,6 +9967,7 @@
     function dismissAnnounce() { try { sessionStorage.setItem('nx_announce_dismissed', $('announce-full').dataset.key || ''); } catch (e) {} $('announce-bar').classList.add('hidden'); $('announce-full').classList.add('hidden'); }
     function initAdmin() {
       applyAdminUi();
+      if (serverAvailable) adminAutoLogin();
       if (serverAvailable) { fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); setInterval(() => { if (!document.hidden) fetchJson('/api/status', 6000).then(st => applySiteStatus(st)).catch(() => {}); }, 60000); }
       $('admin-login-form').addEventListener('submit', e => { e.preventDefault(); doAdminLogin(); });
     }
