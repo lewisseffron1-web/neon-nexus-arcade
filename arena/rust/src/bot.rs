@@ -183,10 +183,11 @@ pub fn think(g: &mut Game, i: usize) {
             if !mace_kit || p.on_ground { p.sel = if mace_kit && p.fall > 1.5 { hotbar_find(p, MACE).unwrap_or(sword) } else { sword }; }
             if mace_kit && p.fall > 1.5 { if let Some(k) = hotbar_find(p, MACE) { p.sel = k; } }
             bot.strafe_t = bot.strafe_t.saturating_sub(1);
-            if bot.strafe_t == 0 { bot.strafe = if r1 < 0.5 { -1.0 } else { 1.0 }; bot.strafe_t = 12 + (r2 * 30.0) as u32; }
+            if bot.strafe_t == 0 { bot.strafe = if r1 < 0.5 { -1.0 } else { 1.0 }; bot.strafe_t = 22 + (r2 * 40.0) as u32; }
             inp.fwd = if hd > 2.4 { 1.0 } else if hd < 1.6 { -0.6 } else { 1.0 };
             inp.sprint = true;
-            inp.strafe = if level == 0 { bot.strafe * 0.4 } else { bot.strafe };
+            // gentle side steps (full-speed strafing made bots too hard to hit), less while closing in
+            inp.strafe = bot.strafe * [0.3, 0.5, 0.75][level] * if hd > 5.0 { 0.4 } else { 1.0 };
             if p.combo != bot.last_combo { bot.last_combo = p.combo; if r2 < [0.1, 0.65, 0.95][level] { bot.wtap = 3 + (r3 * 3.0) as u32; } }
             if bot.wtap > 0 { bot.wtap -= 1; inp.fwd = 0.0; }
             let charge = p.charge();

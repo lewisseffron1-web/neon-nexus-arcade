@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: true, dummies: 3, map: 0 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -37,7 +37,7 @@
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime, uShade, uCamF, uSkyShade;
-  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime;
+  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
   uniform mat4 uMat; uniform vec3 uCam; uniform float uTime;
@@ -51,7 +51,7 @@
   const FS = `#version 300 es
   precision mediump float;
   in vec2 vUv; in vec4 vCol; in float vDist; in vec3 vW;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
@@ -69,6 +69,23 @@
     }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
     vec3 fogc = uFogCol;
+    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    if (uShade > 2.5) {
+      // Fabulous: real sun direction on every face (warm lit side, cool shade), shiny rippling water
+      vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+      vec3 toCam = normalize(uCamF - vW);
+      if (dot(n, toCam) < 0.0) n = -n;
+      float diff = max(dot(n, sd), 0.0);
+      c *= mix(vec3(0.74, 0.8, 0.98), vec3(1.14, 1.05, 0.9), diff);
+      if (a > 0.5 && a < 0.95 && n.y > 0.9) {
+        float rip = sin(vW.x * 3.1 + uTime * 2.0) * sin(vW.z * 2.7 - uTime * 1.6);
+        vec3 r = reflect(-toCam, normalize(n + vec3(rip * 0.04, 0.0, rip * 0.03)));
+        float fres = 0.25 + 0.6 * pow(1.0 - max(dot(n, toCam), 0.0), 3.0);
+        c = mix(c, mix(vec3(0.62, 0.78, 0.98), vec3(0.3, 0.5, 0.9), max(r.y, 0.0)), fres);
+        c += vec3(1.0, 0.92, 0.75) * pow(max(dot(r, sd), 0.0), 60.0) * 1.4;
+        a = min(a + fres * 0.25, 0.95);
+      }
+    }
     if (uShade > 0.5) {
       // shaders: warm sunlight, cool shade, richer colour, soft haze that glows toward the sun, filmic tone curve
       float lum = dot(c, vec3(0.299, 0.587, 0.114));
@@ -76,11 +93,16 @@
       c *= mix(vec3(0.78, 0.86, 1.08), vec3(1.12, 1.03, 0.88), smoothstep(0.12, 0.6, lum));
       c *= 1.05;
       c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-      vec3 vd = normalize(vW - uCamF);
-      float sunAmt = pow(max(dot(vd, normalize(vec3(0.32, 0.88, 0.36) * vec3(1.0, 0.25, 1.0))), 0.0), 6.0);
-      fogc = mix(vec3(0.74, 0.83, 0.95), vec3(1.0, 0.86, 0.64), sunAmt * 0.8);
-      if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * 0.008)) * 0.38);
+      if (uShade > 1.5) {
+        vec3 vd = normalize(vW - uCamF);
+        float sunAmt = pow(max(dot(vd, normalize(sd * vec3(1.0, 0.25, 1.0))), 0.0), 6.0);
+        fogc = mix(vec3(0.74, 0.83, 0.95), vec3(1.0, 0.86, 0.64), sunAmt * 0.8);
+        if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * (uShade > 2.5 ? 0.011 : 0.008))) * 0.38);
+      }
     }
+    // sunset (title screen): orange light and haze
+    c *= mix(vec3(1.0), vec3(1.08, 0.82, 0.68), uSunset * 0.7);
+    fogc = mix(fogc, vec3(1.0, 0.62, 0.38), uSunset * 0.8);
     o = vec4(mix(c, fogc, f), a * t.a);
   }`;
   // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
@@ -89,7 +111,7 @@
   void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
   const SKY_FS = `#version 300 es
   precision highp float;
-  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset;
   float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -99,18 +121,20 @@
   void main() {
     vec4 w = uInv * vec4(vP, 1.0, 1.0);
     vec3 d = normalize(w.xyz / w.w - uCam);
-    vec3 zen = vec3(0.27, 0.49, 0.92);
-    vec3 col = d.y > 0.0 ? mix(uHor, zen, pow(clamp(d.y * 1.4, 0.0, 1.0), 0.7)) : mix(uHor, uHor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
-    vec3 sd = normalize(vec3(0.32, 0.88, 0.36));
+    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    vec3 zen = mix(vec3(0.27, 0.49, 0.92), vec3(0.2, 0.22, 0.5), uSunset);
+    vec3 hor = mix(uHor, mix(vec3(0.95, 0.55, 0.45), vec3(1.0, 0.55, 0.2), pow(max(dot(normalize(d.xz + 1e-4), normalize(sd.xz)), 0.0), 2.0)), uSunset);
+    vec3 col = d.y > 0.0 ? mix(hor, zen, pow(clamp(d.y * (1.4 + uSunset * 1.2), 0.0, 1.0), 0.7)) : mix(hor, hor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
     float sdot = dot(d, sd);
     if (sdot > 0.0) {
       vec3 su = normalize(cross(sd, vec3(0.0, 0.0, 1.0))); vec3 sv = cross(su, sd);
       vec2 q = vec2(dot(d, su), dot(d, sv)) / sdot;
       float m = max(abs(q.x), abs(q.y));
-      if (m < 0.075) col = mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 1.0, 0.92), step(m, 0.05));
+      if (m < 0.075 + uSunset * 0.04) col = mix(mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 0.55, 0.2), uSunset), mix(vec3(1.0, 1.0, 0.92), vec3(1.0, 0.8, 0.45), uSunset), step(m, 0.05 + uSunset * 0.03));
       col += vec3(1.0, 0.9, 0.6) * pow(sdot, 48.0) * 0.3;
+      col += vec3(1.0, 0.5, 0.2) * pow(sdot, 6.0) * 0.5 * uSunset;
     }
-    if (uShade > 0.5) {
+    if (uShade > 1.5) {
       // warm glow near the sun, soft fluffy clouds lit from the sun side
       col = mix(col, vec3(1.0, 0.88, 0.66), pow(max(sdot, 0.0), 5.0) * 0.45);
       if (d.y > 0.02) {
@@ -119,6 +143,8 @@
         float n = fbm(cp); float cov = smoothstep(0.48, 0.72, n);
         float lit = clamp(0.65 + (fbm(cp + vec2(0.05, 0.05) * sd.xz) - n) * -6.0, 0.4, 1.15);
         vec3 cc = mix(vec3(0.66, 0.7, 0.8), vec3(1.0, 0.96, 0.9), lit);
+        cc = mix(cc, mix(vec3(0.55, 0.4, 0.5), vec3(1.0, 0.68, 0.45), lit), uSunset);
+        if (uShade > 2.5) col += vec3(1.0, 0.85, 0.6) * pow(max(sdot, 0.0), 3.0) * 0.12; // soft sun bloom
         col = mix(col, cc, cov * (1.0 - smoothstep(300.0, 1400.0, t)) * 0.95);
       }
       o = vec4(col, 1.0); return;
@@ -148,11 +174,11 @@
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uCamF = gl.getUniformLocation(prog, 'uCamF');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF');
     gl.uniform3fv(uFogCol, SKY);
     skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
     gl.useProgram(skyProg);
-    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade');
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset');
     gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
     skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
     const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -389,7 +415,7 @@
   const ONOFF = v => v ? 'ON' : 'OFF';
   const SETTING_ROWS = [
     [null, 'Video Settings', 'head'],
-    ['shaders', 'Shaders', 'check'],
+    ['shaders', 'Graphics', 'cycle', [[0, 'Off'], [1, 'Fast'], [2, 'Fancy'], [3, 'Fabulous!']]],
     ['render', 'Render Distance', 'range', 24, 160, 4, v => v + ' blocks'],
     ['ao', 'Smooth Lighting', 'check'],
     ['fov', 'FOV', 'range', 50, 110, 1, v => v === 70 ? 'Normal' : String(v)],
@@ -1088,12 +1114,12 @@
     const skyInv = invert4(mats.subarray(0, 16));
     if (skyInv) {
       gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
-      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders ? 1 : 0);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, mode < 0 ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
     }
     gl.uniform1f(uTime, (now / 1000) % 100);
-    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
+    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders); gl.uniform1f(uSunset, mode < 0 ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
     const dl = ex.dyn_len(), hand = ex.hand_start(), total = dl / 9;
     if (total) {

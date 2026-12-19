@@ -74,8 +74,8 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
     }
     if let Some(yaw) = v.pano {
         let (cx, cz) = (crate::world::WX as f32 / 2.0, crate::world::WZ as f32 / 2.0);
-        cam = v3(cx, g.world.ground_at(cx, crate::world::WY as f32, cz) + 4.5, cz);
-        target = cam + look_dir(yaw, 0.06 + (yaw * 0.7).sin() * 0.05);
+        cam = v3(cx, g.world.ground_at(cx, crate::world::WY as f32, cz) + 1.8, cz);
+        target = cam + look_dir(yaw, -0.1 + (yaw * 0.7).sin() * 0.04);
     }
     // camera tilt when hurt (stronger shake for bigger hits)
     let mut up = v3(0.0, 1.0, 0.0);
