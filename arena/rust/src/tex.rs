@@ -418,33 +418,54 @@ fn items(s: &mut Sheet) {
     }
 }
 
+/// Your own skin (from the skin maker) lives SKIN_OFF tiles after the shared one the bots use.
+pub const SKIN_OFF: u32 = 64;
+pub type Rgb = (i32, i32, i32);
+#[derive(Clone, Copy)]
+pub struct Skin { pub skin: Rgb, pub hair: Rgb, pub eyes: Rgb, pub shirt: Rgb, pub pants: Rgb, pub shoes: Rgb, pub style: u32 }
+pub const DEFAULT_SKIN: Skin = Skin { skin: (206, 156, 124), hair: (70, 48, 32), eyes: (46, 76, 150), shirt: (236, 236, 236), pants: (60, 64, 92), shoes: (48, 44, 50), style: 0 };
+fn sc(k: Rgb, f: f32) -> C { c((k.0 as f32 * f) as i32, (k.1 as f32 * f) as i32, (k.2 as f32 * f) as i32) }
+
+/// Skin, face, hair, shirt, sleeves, trousers and shoes. style: 0 short hair, 1 long hair, 2 buzz cut.
+pub fn body(s: &mut Sheet, o: u32, k: &Skin) {
+    let t = TS;
+    let (skin, face, hair_t, side, back) = (T_SKIN + o, T_FACE + o, T_HAIR + o, T_HEAD_SIDE + o, T_HEAD_BACK + o);
+    s.noise(skin, k.skin, 5, 111);
+    for y in 0..t { for x in 0..t { let p = s.get(skin, x, y); s.put(face, x, y, p); s.put(side, x, y, p); } }
+    for y in 0..t { for x in 0..t {
+        let n = (hashf(x, y / 2, 3, 1) * 16.0) as i32 - 8;
+        let base = if k.style == 2 { (k.skin.0 * 3 / 4 + k.hair.0 / 4, k.skin.1 * 3 / 4 + k.hair.1 / 4, k.skin.2 * 3 / 4 + k.hair.2 / 4) } else { k.hair };
+        let hair = c(base.0 + n, base.1 + n, base.2 + n);
+        s.put(hair_t, x, y, hair);
+        if k.style == 2 { continue; }
+        let fringe = 7 + (hash3(x / 3, 0, 0, 2) % 3) as i32;
+        let long = k.style == 1;
+        if y < fringe || (y < if long { 26 } else { 12 } && (x < 3 || x > 28)) { s.put(face, x, y, hair); }
+        if y < 10 || (y < if long { 28 } else { 16 } && x > 19) { s.put(side, x, y, hair); }
+        s.put(back, x, y, if y < 24 || long { hair } else { s.get(skin, x, y) });
+    }}
+    if k.style == 2 { for y in 0..t { for x in 0..t { let p = s.get(skin, x, y); s.put(back, x, y, if y < 6 { s.get(hair_t, x, y) } else { p }); } } }
+    for ex in [9.0f32, 23.0] {
+        s.fill(face, |x, y| ellipse(x, y, ex, 17.0, 3.0, 2.0), |_, _, _| c(250, 250, 250));
+        s.fill(face, |x, y| circle(x, y, ex + if ex < 16.0 { 0.8 } else { -0.8 }, 17.0, 1.5), |_, _, _| c(k.eyes.0, k.eyes.1, k.eyes.2));
+        s.fill(face, |x, y| seg(x, y, (ex - 3.0, 13.0), (ex + 3.0, 13.0), 0.7), |_, _, _| sc(k.hair, 1.1));
+    }
+    s.fill(face, |x, y| seg(x, y, (12.5, 25.0), (19.5, 25.0), 0.8), |_, _, _| c(k.skin.0 * 73 / 100, k.skin.1 * 59 / 100, k.skin.2 * 63 / 100));
+    s.fill(face, |x, y| seg(x, y, (16.0, 18.0), (16.5, 21.5), 0.8), |_, _, _| sc(k.skin, 0.9));
+    // the shared shirt is near-white so the team colour tints it
+    let (shirt, sleeve, pants, shoes) = (T_SHIRT + o, T_SLEEVE + o, T_PANTS + o, T_SHOES + o);
+    s.noise(shirt, k.shirt, 6, 121);
+    s.fill(shirt, |x, y| ellipse(x, y, 16.0, 0.0, 6.0, 3.5), |_, _, _| sc(k.shirt, 0.83));
+    for y in 0..t { for x in 0..t { let p = if y < 12 { s.get(shirt, x, y) } else { s.get(skin, x, y) }; s.put(sleeve, x, y, if y == 11 { sc(k.shirt, 0.85) } else { p }); } }
+    s.noise(pants, k.pants, 6, 131);
+    for y in 0..t { if y % 9 == 0 { for x in 0..t { s.put(pants, x, y, sc(k.pants, 0.87)); } } }
+    s.noise(shoes, k.shoes, 5, 141);
+}
+
 fn people(s: &mut Sheet) {
     let t = TS;
-    // skin, head and hair: a soft face with eyes, brows and a mouth
-    s.noise(T_SKIN, (206, 156, 124), 5, 111);
-    for y in 0..t { for x in 0..t { let p = s.get(T_SKIN, x, y); s.put(T_FACE, x, y, p); s.put(T_HEAD_SIDE, x, y, p); } }
-    for y in 0..t { for x in 0..t {
-        let n = (hashf(x, y / 2, 3, 1) * 16.0) as i32; let hair = c(70 + n, 48 + n, 32 + n);
-        s.put(T_HAIR, x, y, hair);
-        let fringe = 7 + (hash3(x / 3, 0, 0, 2) % 3) as i32;
-        if y < fringe || (y < 12 && (x < 3 || x > 28)) { s.put(T_FACE, x, y, hair); }
-        if y < 10 || (y < 16 && x > 19) { s.put(T_HEAD_SIDE, x, y, hair); }
-        s.put(T_HEAD_BACK, x, y, if y < 24 { hair } else { s.get(T_SKIN, x, y) });
-    }}
-    for ex in [9.0f32, 23.0] {
-        s.fill(T_FACE, |x, y| ellipse(x, y, ex, 17.0, 3.0, 2.0), |_, _, _| c(250, 250, 250));
-        s.fill(T_FACE, |x, y| circle(x, y, ex + if ex < 16.0 { 0.8 } else { -0.8 }, 17.0, 1.5), |_, _, _| c(46, 76, 150));
-        s.fill(T_FACE, |x, y| seg(x, y, (ex - 3.0, 13.0), (ex + 3.0, 13.0), 0.7), |_, _, _| c(80, 56, 38));
-    }
-    s.fill(T_FACE, |x, y| seg(x, y, (12.5, 25.0), (19.5, 25.0), 0.8), |_, _, _| c(150, 92, 78));
-    s.fill(T_FACE, |x, y| seg(x, y, (16.0, 18.0), (16.5, 21.5), 0.8), |_, _, _| c(186, 136, 106));
-    // shirt is near-white so the team colour tints it
-    s.noise(T_SHIRT, (236, 236, 236), 6, 121);
-    s.fill(T_SHIRT, |x, y| ellipse(x, y, 16.0, 0.0, 6.0, 3.5), |_, _, _| c(196, 196, 196));
-    for y in 0..t { for x in 0..t { let p = if y < 12 { s.get(T_SHIRT, x, y) } else { s.get(T_SKIN, x, y) }; s.put(T_SLEEVE, x, y, if y == 11 { c(200, 200, 200) } else { p }); } }
-    s.noise(T_PANTS, (60, 64, 92), 6, 131);
-    for y in 0..t { if y % 9 == 0 { for x in 0..t { s.put(T_PANTS, x, y, c(52, 56, 82)); } } }
-    s.noise(T_SHOES, (48, 44, 50), 5, 141);
+    body(s, 0, &DEFAULT_SKIN);
+    body(s, SKIN_OFF, &Skin { shirt: (60, 130, 224), ..DEFAULT_SKIN });
     // netherite plate: dark metal with a rim and rivets; the helmet front has an eye slit
     for y in 0..t { for x in 0..t {
         let n = (hashf(x, y, 0, 151) * 12.0) as i32 - 6;

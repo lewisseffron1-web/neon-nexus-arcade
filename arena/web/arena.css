@@ -138,3 +138,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 #menu.mc .seg button { background: #6f6f6f; border: 2px solid #000; border-radius: 0; box-shadow: inset 2px 2px 0 #a8a8a8, inset -2px -2px 0 #4a4a4a; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
 #menu.mc .seg button.on { background: #4f7f3f; box-shadow: inset 2px 2px 0 #7fb06a, inset -2px -2px 0 #2f4f25; }
 #menu.mc .seg button:hover { border-color: #fff; }
+
+.skin-wrap { display: flex; gap: 16px; align-items: center; justify-content: center; }
+#skin-prev { width: 150px; height: 240px; image-rendering: pixelated; background: rgba(0,0,0,.35); border: 2px solid #000; }
+#skin-opts { flex: 1; max-width: 340px; grid-template-columns: 1fr; }
+.skin-row { justify-content: space-between; padding: 0 10px; }
+.skin-row input { width: 44px; height: 22px; border: 1px solid #000; padding: 0; background: none; cursor: pointer; }

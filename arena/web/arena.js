@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: true, dummies: 3, map: 0 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -28,7 +28,7 @@
     ex.init((Math.random() * 1e9) | 0);
     defs = JSON.parse(new TextDecoder().decode(new Uint8Array(mem.buffer, ex.defs_ptr(), ex.defs_len())));
     S = { ...DEFAULT_SETTINGS, ...cleanSettings(S) };
-    initGL(); initIcons(); applySettings(); buildInventory(); buildMenus();
+    initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
     $('loading').remove();
     showMenu('main');
     requestAnimationFrame(loop);
@@ -37,7 +37,7 @@
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime, uShade, uCamF, uSkyShade;
-  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime;
+  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
   uniform mat4 uMat; uniform vec3 uCam; uniform float uTime;
@@ -51,7 +51,7 @@
   const FS = `#version 300 es
   precision mediump float;
   in vec2 vUv; in vec4 vCol; in float vDist; in vec3 vW;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
@@ -69,6 +69,23 @@
     }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
     vec3 fogc = uFogCol;
+    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    if (uShade > 2.5) {
+      // Fabulous: real sun direction on every face (warm lit side, cool shade), shiny rippling water
+      vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+      vec3 toCam = normalize(uCamF - vW);
+      if (dot(n, toCam) < 0.0) n = -n;
+      float diff = max(dot(n, sd), 0.0);
+      c *= mix(vec3(0.74, 0.8, 0.98), vec3(1.14, 1.05, 0.9), diff);
+      if (a > 0.5 && a < 0.95 && n.y > 0.9) {
+        float rip = sin(vW.x * 3.1 + uTime * 2.0) * sin(vW.z * 2.7 - uTime * 1.6);
+        vec3 r = reflect(-toCam, normalize(n + vec3(rip * 0.04, 0.0, rip * 0.03)));
+        float fres = 0.25 + 0.6 * pow(1.0 - max(dot(n, toCam), 0.0), 3.0);
+        c = mix(c, mix(vec3(0.62, 0.78, 0.98), vec3(0.3, 0.5, 0.9), max(r.y, 0.0)), fres);
+        c += vec3(1.0, 0.92, 0.75) * pow(max(dot(r, sd), 0.0), 60.0) * 1.4;
+        a = min(a + fres * 0.25, 0.95);
+      }
+    }
     if (uShade > 0.5) {
       // shaders: warm sunlight, cool shade, richer colour, soft haze that glows toward the sun, filmic tone curve
       float lum = dot(c, vec3(0.299, 0.587, 0.114));
@@ -76,11 +93,16 @@
       c *= mix(vec3(0.78, 0.86, 1.08), vec3(1.12, 1.03, 0.88), smoothstep(0.12, 0.6, lum));
       c *= 1.05;
       c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-      vec3 vd = normalize(vW - uCamF);
-      float sunAmt = pow(max(dot(vd, normalize(vec3(0.32, 0.88, 0.36) * vec3(1.0, 0.25, 1.0))), 0.0), 6.0);
-      fogc = mix(vec3(0.74, 0.83, 0.95), vec3(1.0, 0.86, 0.64), sunAmt * 0.8);
-      if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * 0.008)) * 0.38);
+      if (uShade > 1.5) {
+        vec3 vd = normalize(vW - uCamF);
+        float sunAmt = pow(max(dot(vd, normalize(sd * vec3(1.0, 0.25, 1.0))), 0.0), 6.0);
+        fogc = mix(vec3(0.74, 0.83, 0.95), vec3(1.0, 0.86, 0.64), sunAmt * 0.8);
+        if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * (uShade > 2.5 ? 0.011 : 0.008))) * 0.38);
+      }
     }
+    // sunset (title screen): orange light and haze
+    c *= mix(vec3(1.0), vec3(1.08, 0.82, 0.68), uSunset * 0.7);
+    fogc = mix(fogc, vec3(1.0, 0.62, 0.38), uSunset * 0.8);
     o = vec4(mix(c, fogc, f), a * t.a);
   }`;
   // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
@@ -89,7 +111,7 @@
   void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
   const SKY_FS = `#version 300 es
   precision highp float;
-  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset;
   float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -99,18 +121,20 @@
   void main() {
     vec4 w = uInv * vec4(vP, 1.0, 1.0);
     vec3 d = normalize(w.xyz / w.w - uCam);
-    vec3 zen = vec3(0.27, 0.49, 0.92);
-    vec3 col = d.y > 0.0 ? mix(uHor, zen, pow(clamp(d.y * 1.4, 0.0, 1.0), 0.7)) : mix(uHor, uHor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
-    vec3 sd = normalize(vec3(0.32, 0.88, 0.36));
+    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    vec3 zen = mix(vec3(0.27, 0.49, 0.92), vec3(0.2, 0.22, 0.5), uSunset);
+    vec3 hor = mix(uHor, mix(vec3(0.95, 0.55, 0.45), vec3(1.0, 0.55, 0.2), pow(max(dot(normalize(d.xz + 1e-4), normalize(sd.xz)), 0.0), 2.0)), uSunset);
+    vec3 col = d.y > 0.0 ? mix(hor, zen, pow(clamp(d.y * (1.4 + uSunset * 1.2), 0.0, 1.0), 0.7)) : mix(hor, hor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
     float sdot = dot(d, sd);
     if (sdot > 0.0) {
       vec3 su = normalize(cross(sd, vec3(0.0, 0.0, 1.0))); vec3 sv = cross(su, sd);
       vec2 q = vec2(dot(d, su), dot(d, sv)) / sdot;
       float m = max(abs(q.x), abs(q.y));
-      if (m < 0.075) col = mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 1.0, 0.92), step(m, 0.05));
+      if (m < 0.075 + uSunset * 0.04) col = mix(mix(vec3(1.0, 0.96, 0.7), vec3(1.0, 0.55, 0.2), uSunset), mix(vec3(1.0, 1.0, 0.92), vec3(1.0, 0.8, 0.45), uSunset), step(m, 0.05 + uSunset * 0.03));
       col += vec3(1.0, 0.9, 0.6) * pow(sdot, 48.0) * 0.3;
+      col += vec3(1.0, 0.5, 0.2) * pow(sdot, 6.0) * 0.5 * uSunset;
     }
-    if (uShade > 0.5) {
+    if (uShade > 1.5) {
       // warm glow near the sun, soft fluffy clouds lit from the sun side
       col = mix(col, vec3(1.0, 0.88, 0.66), pow(max(sdot, 0.0), 5.0) * 0.45);
       if (d.y > 0.02) {
@@ -119,6 +143,8 @@
         float n = fbm(cp); float cov = smoothstep(0.48, 0.72, n);
         float lit = clamp(0.65 + (fbm(cp + vec2(0.05, 0.05) * sd.xz) - n) * -6.0, 0.4, 1.15);
         vec3 cc = mix(vec3(0.66, 0.7, 0.8), vec3(1.0, 0.96, 0.9), lit);
+        cc = mix(cc, mix(vec3(0.55, 0.4, 0.5), vec3(1.0, 0.68, 0.45), lit), uSunset);
+        if (uShade > 2.5) col += vec3(1.0, 0.85, 0.6) * pow(max(sdot, 0.0), 3.0) * 0.12; // soft sun bloom
         col = mix(col, cc, cov * (1.0 - smoothstep(300.0, 1400.0, t)) * 0.95);
       }
       o = vec4(col, 1.0); return;
@@ -148,11 +174,11 @@
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uCamF = gl.getUniformLocation(prog, 'uCamF');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF');
     gl.uniform3fv(uFogCol, SKY);
     skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
     gl.useProgram(skyProg);
-    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade');
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset');
     gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
     skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
     const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -160,7 +186,7 @@
     gl.bindVertexArray(null);
     gl.useProgram(prog);
     worldBuf = gl.createBuffer(); dynBuf = gl.createBuffer();
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    const tex = gl.createTexture(); atlasTex = tex; gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -199,7 +225,46 @@
   // ---------------------------------------------------------------- icons (cut from Rust's texture sheet)
   const icons = [];
   const TILE = 32, ATLAS = TILE * 16; // texture sheet: 16x16 tiles of 32 pixels (matches tex.rs)
-  let sheetCanvas;
+  let sheetCanvas, atlasTex;
+  // ---------------------------------------------------------------- skin maker: colours and hair style, painted by Rust into your own skin tiles
+  const SKIN_DEFAULT = { skin: '#ce9c7c', hair: '#463020', eyes: '#2e4c96', shirt: '#3c82e0', pants: '#3c405c', shoes: '#302c32', style: 0 };
+  const SKIN_PARTS = [['skin', 'Skin'], ['hair', 'Hair'], ['eyes', 'Eyes'], ['shirt', 'Shirt'], ['pants', 'Trousers'], ['shoes', 'Shoes']];
+  let skin = { ...SKIN_DEFAULT, ...load('skin', {}) };
+  function applySkin() {
+    const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : 0;
+    ex.set_skin(...SKIN_PARTS.map(([k]) => hex(skin[k])), skin.style | 0);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ATLAS, ATLAS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
+    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4).slice();
+    sheetCanvas.getContext('2d').putImageData(new ImageData(src, ATLAS, ATLAS), 0, 0);
+  }
+  function drawSkinPreview() {
+    const c = $('skin-prev'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height);
+    const u = 10, ox = 20, part = (t, px, py, w, h) => x.drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, ox + px * u, py * u, w * u, h * u);
+    const O = 64; // SKIN_OFF in tex.rs
+    part(49 + O, 4, 0, 8, 8);                                         // face
+    part(51 + O, 4, 8, 8, 12);                                        // shirt
+    part(62 + O, 0, 8, 4, 12); part(62 + O, 12, 8, 4, 12);            // arms
+    part(52 + O, 4, 20, 4, 10); part(52 + O, 8, 20, 4, 10);           // legs
+    part(53 + O, 4, 30, 4, 2); part(53 + O, 8, 30, 4, 2);             // shoes
+  }
+  function renderSkin() {
+    const box = $('skin-opts'); box.innerHTML = '';
+    for (const [k, label] of SKIN_PARTS) {
+      const l = document.createElement('label'); l.className = 'mcb skin-row'; l.textContent = label + ' ';
+      const inp = document.createElement('input'); inp.type = 'color'; inp.value = skin[k];
+      inp.oninput = () => { skin[k] = inp.value; save('skin', skin); applySkin(); drawSkinPreview(); };
+      l.appendChild(inp); box.appendChild(l);
+    }
+    const st = document.createElement('button'); st.className = 'mcb';
+    const names = ['Short hair', 'Long hair', 'Buzz cut'];
+    st.textContent = 'Hair: ' + names[skin.style | 0];
+    st.onclick = () => { skin.style = ((skin.style | 0) + 1) % 3; save('skin', skin); applySkin(); renderSkin(); };
+    const rs = document.createElement('button'); rs.className = 'mcb'; rs.textContent = 'Reset';
+    rs.onclick = () => { skin = { ...SKIN_DEFAULT }; save('skin', skin); applySkin(); renderSkin(); };
+    box.append(st, rs);
+    drawSkinPreview();
+  }
   function initIcons() {
     sheetCanvas = document.createElement('canvas'); sheetCanvas.width = ATLAS; sheetCanvas.height = ATLAS;
     const cx = sheetCanvas.getContext('2d');
@@ -215,10 +280,10 @@
 
   // ---------------------------------------------------------------- inventory data
   const SLOTS = 46, OFFHAND = 40, ARMOR = 36, CRAFT = 41;
-  function stackAt(arr, i) { const a = arr[i * 2], e = arr[i * 2 + 1]; const id = a & 255, count = (a >> 8) & 255, used = a >>> 16; const ench = []; for (let k = 0; k < 8; k++) ench.push((e >>> (k * 4)) & 15); return { id, count, used, ench }; }
+  function stackAt(arr, i) { const a = arr[i * 2], e = arr[i * 2 + 1]; const id = a & 255, count = (a >> 8) & 255, used = a >>> 16; const ench = []; for (let k = 0; k < 10; k++) ench.push((e >>> (k * 3)) & 7); return { id, count, used, ench }; }
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   function itemName(s) { return defs.items[s.id] ? defs.items[s.id].name : ''; }
-  function enchLines(s) { const out = []; s.ench.forEach((l, k) => { if (l > 0) out.push(defs.ench[k] + (k === 7 ? '' : ' ' + ROMAN[l])); }); return out; }
+  function enchLines(s) { const out = []; s.ench.forEach((l, k) => { if (l > 0) out.push(defs.ench[k] + (k === 7 || k === 8 ? '' : ' ' + ROMAN[l])); }); return out; }
 
   // ---------------------------------------------------------------- input
   const keys = new Set();
@@ -310,7 +375,7 @@
 
   // ---------------------------------------------------------------- menus
   let mode = -1, menuWhich = 'main';
-  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Multiplayer', play: 'Singleplayer', help: 'How to Play' };
+  const MC_TITLES = { skin: 'Skin Maker', settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Multiplayer', play: 'Singleplayer', help: 'How to Play' };
   function showMenu(which) {
     menuOpen = true; menuWhich = which; if (mode !== 4 && mode !== 7) ex.action(6, 1); // online can't pause
     $('menu').classList.remove('hidden');
@@ -319,9 +384,10 @@
     $('title-logo').classList.toggle('hidden', !(mode < 0 && which === 'main'));
     $('t-ver').classList.toggle('hidden', mode >= 0); $('t-copy').classList.toggle('hidden', mode >= 0);
     $('btn-quit').textContent = mode >= 0 ? 'Quit to Title' : 'Quit Game';
+    $('btn-ranked').textContent = `Ranked vs bot · your rating ${rating}`;
     $('btn-replay').classList.toggle('hidden', mode < 0);
     $('mc-title').classList.toggle('hidden', !title); $('mc-title').textContent = title;
-    for (const id of ['main', 'play', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
+    for (const id of ['main', 'play', 'skin', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
     $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
@@ -330,6 +396,7 @@
     if (which === 'settings') renderSettings();
     if (which === 'controls') renderControls();
     if (which === 'profiles') renderProfiles();
+    if (which === 'skin') renderSkin();
   }
   function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); $('t-ver').classList.add('hidden'); $('t-copy').classList.add('hidden'); ex.panorama(0, 0); ex.action(6, 0); lock(); }
   function buildMenus() {
@@ -339,11 +406,13 @@
     $('on-join').onclick = () => netConnect($('on-code').value);
     $('on-watch').onclick = () => { if ($('on-code').value.trim()) netConnect($('on-code').value, true); else netStatus('Type the room code of the match you want to watch.'); };
     $('btn-replay').onclick = () => startReplay();
-    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
+    $('btn-ranked').onclick = () => { netClose(); ranked = true; mode = 1; sendLayout(); ex.start(1, 1); chatLog.length = 0; renderChat(); hideMenu(); audio(); toast(`Ranked: mace kit vs a Normal bot (rated ${BOT_RATING}). Your rating: ${rating}`); };
+    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); ranked = false; mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
     document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu(menuWhich); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
     $('btn-resume').onclick = () => { hideMenu(); };
     $('btn-single').onclick = () => showMenu('play');
-    $('btn-quit').onclick = () => { if (mode < 0) { location.href = '/'; return; } netClose(); mode = -1; ex.start(0, S.difficulty); showMenu('main'); };
+    $('btn-skin').onclick = () => showMenu('skin');
+    $('btn-quit').onclick = () => { if (mode < 0) { location.href = '/'; return; } netClose(); ranked = false; mode = -1; ex.start(0, S.difficulty); showMenu('main'); };
     drawLogo(); $('splash').textContent = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
     $('btn-settings').onclick = () => showMenu('settings');
     $('btn-controls').onclick = () => showMenu('controls');
@@ -389,7 +458,7 @@
   const ONOFF = v => v ? 'ON' : 'OFF';
   const SETTING_ROWS = [
     [null, 'Video Settings', 'head'],
-    ['shaders', 'Shaders', 'check'],
+    ['shaders', 'Graphics', 'cycle', [[0, 'Off'], [1, 'Fast'], [2, 'Fancy'], [3, 'Fabulous!']]],
     ['render', 'Render Distance', 'range', 24, 160, 4, v => v + ' blocks'],
     ['ao', 'Smooth Lighting', 'check'],
     ['fov', 'FOV', 'range', 50, 110, 1, v => v === 70 ? 'Normal' : String(v)],
@@ -502,6 +571,7 @@
     const tip = document.createElement('div'); tip.className = 'prof-note'; tip.textContent = 'Tip: open your inventory (E) in a match, move items where you like, then press "Save this slot layout".'; box.appendChild(tip);
     leaderboardHtml('arenasmash', 'Best smash (vs bot or player)', ' dmg').then(el => box.appendChild(el));
     leaderboardHtml('arenafast', 'Fastest win vs Hard bot', 's').then(el => box.appendChild(el));
+    leaderboardHtml('arenarank', 'Ranked: peak rating', '').then(el => box.appendChild(el));
     const list = document.createElement('div'); list.textContent = 'Loading profiles…'; box.appendChild(list);
     try {
       const { profiles } = await papi('/api/arena/profiles');
@@ -699,6 +769,7 @@
         case 15: {
           if (mode === 7) { banner(`${net.names[a] || 'Player'} wins the round`, 'Click to switch who you follow', 2600, '#b9f27c'); sfx('win'); break; }
           const won = a === 0; sfx(won ? 'win' : 'lose');
+          if (ranked && (mode === 1 || mode === 4)) rate(won, mode === 4 ? net.oppRating : BOT_RATING);
           if (!won && (mode === 1 || mode === 2 || mode === 5 || mode === 6) && performance.now() - myDeathT < 1500 && startKillcam()) { banner('YOU LOSE', '', 1200, '#ff7b7b'); break; }
           banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds · P to watch the replay', 2600, won ? '#b9f27c' : '#ff7b7b');
           roundOver(won); break;
@@ -894,7 +965,7 @@
       const w = hud.measureText(txt).width + 16 * gs; hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 12 * gs);
       hud.fillStyle = '#fff'; hud.fillText(txt, W / 2, 13 * gs);
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#ddd';
-      hud.fillText(mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`, W / 2, 24 * gs);
+      hud.fillText((mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`) + (ranked ? `   ·   Rating ${rating}` : ''), W / 2, 24 * gs);
     } else if (mode >= 5) {
       hud.font = `bold ${8 * gs}px ui-monospace, monospace`;
       const n0 = net.names[0] || 'Player 1', n1 = net.names[1] || 'Player 2';
@@ -1003,6 +1074,19 @@
   addEventListener('mousemove', e => { if (!replayOn || !dragging) return; orbit[0] -= (e.clientX - dragging[0]) * 0.01; orbit[1] = Math.max(-1.3, Math.min(1.3, orbit[1] + (e.clientY - dragging[1]) * 0.01)); dragging = [e.clientX, e.clientY]; ex.replay_orbit(...orbit); });
   addEventListener('wheel', e => { if (replayOn) { orbit[2] = Math.max(2, Math.min(20, orbit[2] * (e.deltaY > 0 ? 1.1 : 0.9))); ex.replay_orbit(...orbit); } }, { passive: true });
 
+  // ---------------------------------------------------------------- ranked: an Elo rating that moves after every ranked round
+  // shortcut: the rating is worked out in the browser and trusted like the other arena scores; move it to the server if cheating shows up
+  const BOT_RATING = 1000;
+  let ranked = false, rating = +(localStorage.getItem(STORE + 'rating') || 1000);
+  function rate(won, opp) {
+    const expect = 1 / (1 + Math.pow(10, (opp - rating) / 400));
+    const d = Math.round(24 * ((won ? 1 : 0) - expect));
+    rating = Math.max(0, Math.min(4000, rating + d));
+    try { localStorage.setItem(STORE + 'rating', rating); } catch (e) {}
+    toast(`Rating ${rating} (${d >= 0 ? '+' : ''}${d})`);
+    submitScore('arenarank', rating);
+  }
+
   // ---------------------------------------------------------------- kill cam: the last 3 seconds through your killer's eyes
   let kc = null; // { pos, end, name }
   function startKillcam() {
@@ -1025,7 +1109,8 @@
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()) + (watch ? '&watch=1' : ''));
     net.ws = ws; netStatus('Connecting…');
     const begin = m => {
-      ex.set_option(10, m); mode = 4; sendLayout(); ex.start(4, S.difficulty); net.live = true;
+      ex.set_option(10, m); mode = 4; ranked = true; net.oppRating = BOT_RATING; sendLayout(); ex.start(4, S.difficulty); net.live = true;
+      ws.send(JSON.stringify({ t: 'rank', r: rating }));
       chatLog.length = 0; toast(`Fighting ${net.opp}! Win the round by taking them down.`); hideMenu(); audio();
     };
     const watchBegin = m => {
@@ -1049,6 +1134,7 @@
       else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
       else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
       else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
+      else if (m.t === 'rank') net.oppRating = Math.max(0, Math.min(4000, +m.r || BOT_RATING));
       else if (m.t === 's' && Array.isArray(m.s) && net.live) { netIn(m.s, 24); ex.net_recv(0); }
       else if (m.t === 'e' && Array.isArray(m.e) && net.live) { netIn(m.e, 8); ex.net_recv(1); }
       else if (m.t === 'leave') { toast(`${net.opp || 'Your opponent'} left the match`); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
@@ -1088,12 +1174,12 @@
     const skyInv = invert4(mats.subarray(0, 16));
     if (skyInv) {
       gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
-      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders ? 1 : 0);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, mode < 0 ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
     }
     gl.uniform1f(uTime, (now / 1000) % 100);
-    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
+    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders); gl.uniform1f(uSunset, mode < 0 ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
     const dl = ex.dyn_len(), hand = ex.hand_start(), total = dl / 9;
     if (total) {

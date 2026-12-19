@@ -290,6 +290,21 @@ fn crossbow_loads_then_fires() {
 }
 
 #[test]
+fn multishot_fires_three_and_quick_charge_loads_fast() {
+    let mut g = duel(MODE_SWORD_BOT);
+    let arrows = g.players[0].count(ARROW);
+    g.players[0].sel = 8; g.players[0].pitch = 0.0; g.players[0].input.use_held = true;
+    for _ in 0..11 { g.step(); }
+    assert!(g.players[0].loaded, "Quick Charge III loads in 10 ticks");
+    g.players[0].input.use_held = false; g.step();
+    g.events.clear();
+    g.players[0].input.use_held = true; g.step();
+    let shot = g.events.chunks(6).filter(|e| e[0] == EV_THROW && e[4] == ARROW as f32).count();
+    assert_eq!(shot, 3, "three arrows");
+    assert_eq!(g.players[0].count(ARROW), arrows - 1, "only one arrow used");
+}
+
+#[test]
 fn water_saves_a_fall_and_webs_hold_you() {
     // fall from 20 blocks onto water placed at the landing spot
     let mut g = duel(MODE_SWORD_BOT);

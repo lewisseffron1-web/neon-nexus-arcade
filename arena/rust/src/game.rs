@@ -84,7 +84,7 @@ pub struct Player {
     pub walk: f32, pub prev_walk: f32, pub regen_t: u32, pub jump_cd: u32, pub rocket: u32, pub glide_t: u32,
     pub input: Input, pub prev_jump: bool, pub prev_sprint_key: bool, pub prev_use: bool,
     pub want_attack: bool,
-    pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32),
+    pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32), pub custom_skin: bool,
     pub combo: u32, pub dealt_total: f32,
     /// hunger: food 0-20, saturation 0-food, exhaustion 0-4 (the real game's rules)
     pub food: f32, pub sat: f32, pub exh: f32, pub food_t: u32,
@@ -108,7 +108,7 @@ impl Player {
             inv: [Stack::default(); SLOTS], sel: 0, cursor: Stack::default(), xp_level: 0, xp_points: 0, alive: true,
             walk: 0.0, prev_walk: 0.0, regen_t: 0, jump_cd: 0, rocket: 0, glide_t: 0,
             input: Input::default(), prev_jump: false, prev_sprint_key: false, prev_use: false, want_attack: false,
-            bot: None, dummy: false, pops: 0, color, combo: 0, dealt_total: 0.0,
+            bot: None, dummy: false, pops: 0, color, custom_skin: false, combo: 0, dealt_total: 0.0,
             food: 20.0, sat: 5.0, exh: 0.0, food_t: 0, puppet: false, net_to: pos, stats: Stats::default(),
             blocking: false, block_t: 0, shield_cd: 0, loaded: false, killer: None, team: 0,
         }
@@ -206,6 +206,7 @@ impl Game {
         self.mode = mode; self.difficulty = difficulty.min(2); self.score = [0, 0];
         self.players.clear();
         self.players.push(Player::new(SPAWN0, 0.0, (0.25, 0.55, 0.95)));
+        self.players[0].custom_skin = mode != MODE_SPECTATE; // you wear the skin from the skin maker
         let others = match mode { MODE_FREE => 0, MODE_DUMMY => self.dummies.clamp(1, 5), MODE_2V2 => 3, MODE_FFA => 4, MODE_SPECTATE => 2, _ => 1 };
         const FFA_COLS: [(f32, f32, f32); 4] = [(0.95, 0.32, 0.3), (0.95, 0.8, 0.25), (0.6, 0.35, 0.9), (0.3, 0.85, 0.45)];
         for k in 0..others {
@@ -505,14 +506,20 @@ impl Game {
                 p.loaded = false; p.using = false; p.use_ticks = 0;
                 p.inv[slot].used += 1;
                 if p.inv[slot].used >= def(CROSSBOW).dur { p.inv[slot] = Stack::default(); }
+                let multi = p.inv[slot].ench[MULTISHOT] > 0;
                 self.throw(i, ARROW, 3.15, 0.0);
+                if multi {
+                    // Multishot: two more arrows 10 degrees to each side, still one arrow used
+                    for side in [-0.1745f32, 0.1745] { let y = self.players[i].yaw; self.players[i].yaw = wrap_angle(y + side); self.throw(i, ARROW, 3.15, 0.0); self.players[i].yaw = y; }
+                }
                 self.players[i].swing = 3;
                 return;
             }
             // load: 25 ticks of holding, uses one arrow
             let Some(k) = (0..CRAFT).find(|&k| p.inv[k].id == ARROW && !p.inv[k].is_empty()) else { p.using = false; return; };
             p.using = true; p.use_ticks += 1;
-            if p.use_ticks >= 25 { p.use_ticks = 0; p.using = false; p.loaded = true; p.inv[k].take_one(); let pos = p.eye(); self.ev(EV_LOAD, pos, 0.0, i as f32); }
+            // Quick Charge takes 5 ticks off per level (1.25 s down to 0.5 s at III)
+            if p.use_ticks >= 25 - 5 * p.inv[slot].ench[QUICK_CHARGE].min(3) as u32 { p.use_ticks = 0; p.using = false; p.loaded = true; p.inv[k].take_one(); let pos = p.eye(); self.ev(EV_LOAD, pos, 0.0, i as f32); }
             return;
         }
         if matches!(s.id, COBWEB | WATER_BUCKET | BUCKET) {
@@ -705,7 +712,7 @@ impl Game {
         if smash {
             self.ev(EV_SMASH, tpos, dealt, fall);
             let ground = self.players[t].pos;
-            self.spawn(ground + v3(0.0, 0.2, 0.0), 26, (0.55, 0.42, 0.3), crate::tex::T_WHITE, 0.12, 0.35, 0.06, 18.0);
+            self.rubble(ground, fall);
             let ap = &mut self.players[a];
             ap.fall = 0.0; ap.launch_y = None; ap.vel.y = 0.01;
             let wb = held.ench[WIND_BURST];
@@ -1032,8 +1039,7 @@ impl Game {
             if d < R { pr.vel += off.norm() * ((1.0 - d / R) * POWER * 0.8); }
         }
         self.ev(EV_WIND, at, 0.0, 0.0);
-        self.spawn(at, 18, (0.92, 0.97, 1.0), crate::tex::T_RING, 0.35, 0.15, -0.005, 12.0);
-        self.spawn(at, 10, (0.85, 0.93, 1.0), crate::tex::T_PUFF, 0.25, 0.25, 0.0, 10.0);
+        self.gust(at);
     }
 
     pub fn give_xp(&mut self, j: usize, amount: u32) {
@@ -1056,6 +1062,43 @@ impl Game {
     }
 
     // ------------------------------------------------------------------ particles
+    /// Mace smash: chunks of the ground block fly up, plus a ring of dust rolling out along the ground.
+    fn rubble(&mut self, at: V3, fall: f32) {
+        if !self.particles_on { return; }
+        let b = self.world.get(at.x.floor() as i32, (at.y - 0.5).floor() as i32, at.z.floor() as i32);
+        let tile = if b == crate::world::AIR { crate::tex::T_WHITE } else { crate::world::face_tile(b, 2) };
+        let n = (18.0 + fall * 3.0).min(48.0) as u32;
+        for k in 0..n {
+            let r = &mut self.rng;
+            let a = k as f32 / n as f32 * core::f32::consts::TAU + r.range(-0.2, 0.2);
+            let out = r.range(0.08, 0.22) + fall.min(12.0) * 0.008;
+            let vel = v3(a.sin() * out, r.range(0.25, 0.55), a.cos() * out);
+            let pos = at + v3(a.sin() * 0.4, 0.15, a.cos() * 0.4); let l = r.range(16.0, 28.0);
+            self.parts.push(Particle { pos, prev: pos, vel, life: l, max: l, col: (1.0, 1.0, 1.0), size: r.range(0.1, 0.2), tile, grav: 0.06 });
+        }
+        for k in 0..24 {
+            let a = k as f32 / 24.0 * core::f32::consts::TAU; let r = &mut self.rng;
+            let pos = at + v3(0.0, 0.1, 0.0); let l = r.range(10.0, 16.0);
+            self.parts.push(Particle { pos, prev: pos, vel: v3(a.sin() * 0.32, 0.02, a.cos() * 0.32), life: l, max: l, col: (0.72, 0.66, 0.58), size: 0.3, tile: crate::tex::T_PUFF, grav: 0.0 });
+        }
+    }
+    /// Wind charge burst: a flat ring of air rushing out and a swirl spinning upward.
+    fn gust(&mut self, at: V3) {
+        if !self.particles_on { return; }
+        for k in 0..28 {
+            let a = k as f32 / 28.0 * core::f32::consts::TAU; let r = &mut self.rng;
+            let l = r.range(8.0, 12.0);
+            self.parts.push(Particle { pos: at, prev: at, vel: v3(a.sin() * 0.55, r.range(-0.03, 0.05), a.cos() * 0.55), life: l, max: l, col: (0.9, 0.96, 1.0), size: 0.28, tile: crate::tex::T_PUFF, grav: 0.0 });
+        }
+        for k in 0..18 {
+            let a = k as f32 * 0.9; let h = k as f32 * 0.06; let r = &mut self.rng;
+            let pos = at + v3(a.sin() * 0.6, h, a.cos() * 0.6); let l = r.range(10.0, 15.0);
+            // tangent to the circle plus a lift: the puffs swirl round and up
+            self.parts.push(Particle { pos, prev: pos, vel: v3(a.cos() * 0.22, 0.12, -a.sin() * 0.22), life: l, max: l, col: (0.82, 0.92, 1.0), size: 0.22, tile: crate::tex::T_PUFF, grav: -0.004 });
+        }
+        self.spawn(at, 6, (0.92, 0.97, 1.0), crate::tex::T_RING, 0.3, 0.12, 0.0, 9.0);
+    }
+
     pub fn spawn(&mut self, at: V3, n: u32, col: (f32, f32, f32), tile: u32, spread: f32, speed: f32, grav: f32, life: f32) {
         if !self.particles_on { return; }
         for _ in 0..n {
@@ -1112,7 +1155,7 @@ impl Game {
             let f = s[9] as u32;
             p.on_ground = f & 1 != 0; p.sneaking = f & 2 != 0; p.sprinting = f & 4 != 0; p.gliding = f & 8 != 0; p.using = f & 16 != 0; p.blocking = f & 64 != 0;
             let alive = f & 32 != 0; if p.alive && !alive { p.alive = false; } else if alive && self.state != 2 { p.alive = true; }
-            let item = |id: f32, ench: f32| { let mut st = Stack::new((id as u8).min(N_ITEMS as u8 - 1), 1); for k in 0..N_ENCH { st.ench[k] = ((ench as u32 >> (k * 4)) & 15) as u8; } if st.id == EMPTY { Stack::default() } else { st } };
+            let item = |id: f32, ench: f32| { let mut st = Stack::new((id as u8).min(N_ITEMS as u8 - 1), 1); for k in 0..N_ENCH { st.ench[k] = ((ench as u32 >> (k * 3)) & 7) as u8; } if st.id == EMPTY { Stack::default() } else { st } };
             p.sel = 0; p.inv[0] = item(s[10], s[11]);
             if s[12] as u32 > p.swing { p.swing = s[12] as u32; p.since_swing = 0; }
             p.health = c(s[13], 0.0, 20.0); p.absorption = c(s[14], 0.0, 20.0);
