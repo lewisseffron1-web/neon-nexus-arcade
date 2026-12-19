@@ -17,7 +17,7 @@ pub struct View {
     pub view_mode: u32, // 0 first person, 1 behind, 2 in front, 3 replay camera circling you
     pub orbit: (f32, f32, f32), // replay camera yaw, pitch, distance
     pub fog: f32,
-    pub masks: Vec<[u16; 16]>,
+    pub masks: Vec<Mask>,
 }
 
 impl View {
@@ -30,7 +30,7 @@ impl View {
 /// Vertex alpha above 2 tells the shader to draw the enchantment glint.
 fn glint(s: &Stack) -> f32 { if !s.is_empty() && s.ench.iter().any(|&e| e > 0) { 3.0 } else { 1.0 } }
 
-fn held_item(m: &mut Mesh, xf: &Xf, center: V3, size: f32, s: &Stack, masks: &[[u16; 16]]) {
+fn held_item(m: &mut Mesh, xf: &Xf, center: V3, size: f32, s: &Stack, masks: &[Mask]) {
     let id = (s.id as usize).min(masks.len() - 1);
     icon_solid(m, xf, center, size, 16 + s.id as u32, &masks[id], (1.0, 1.0, 1.0, glint(s)));
 }
@@ -99,7 +99,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         draw_player(&mut v.mesh, p, alpha, &v.masks);
         if i != 0 {
             let at = ilerp(p.prev, p.pos, alpha) + v3(0.0, 2.15, 0.0);
-            v.labels.extend_from_slice(&[at.x, at.y, at.z, p.health, p.absorption, p.pops as f32, if p.dummy { 1.0 } else { 0.0 }, p.count(TOTEM) as f32]);
+            v.labels.extend_from_slice(&[at.x, at.y, at.z, p.health, p.absorption, p.pops as f32, if p.dummy { 1.0 } else { 0.0 }, p.count(TOTEM) as f32, p.team as f32, i as f32]);
         }
     }
     // projectiles: shown as their item icon, facing the camera
@@ -120,7 +120,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
 
 fn tint_of(p: &Player, base: (f32, f32, f32)) -> (f32, f32, f32) { if p.hurt > 0 { (base.0, base.1 * 0.45, base.2 * 0.45) } else { base } }
 
-pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
+pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let pos = p.prev.lerp(p.pos, alpha);
     let body_yaw = lerp_angle(p.prev_body_yaw, p.body_yaw, alpha);
     let yaw = lerp_angle(p.prev_yaw, p.yaw, alpha);
@@ -166,6 +166,9 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
             else if p.using { a = -1.1; }
             else if !p.held().is_empty() { a = a * 0.5 - 0.3; }
         }
+        // shield up: that arm comes across the chest
+        let shield_side = if p.held().id == SHIELD { -1.0 } else { 1.0 };
+        if p.blocking && side == shield_side && p.swing == 0 { a = -0.95; roll = 0.45 * side; }
         let arm = torso.child(v3(6.0 * side, 10.0, 0.0), M3::rot_x(a).mul(&M3::rot_z(roll + 0.05 * side)));
         cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
         if chest.id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], tint_of(p, w), glint(&chest)); }
@@ -179,7 +182,7 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
 }
 
 /// First-person arm and held item, in camera space.
-fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
+fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let swing_t = if p.swing > 0 { 1.0 - (p.swing as f32 - alpha).max(0.0) / 6.0 } else { 0.0 };
     let sw = (swing_t * core::f32::consts::PI).sin();
     let sw2 = (swing_t.sqrt() * core::f32::consts::PI).sin();
@@ -200,7 +203,9 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[[u16; 16]]) {
     }
     let off = p.inv[OFFHAND];
     if !off.is_empty() {
-        let item = Xf { origin: v3(-0.44, -0.4, -0.78) + bob, rot: M3::rot_y(1.2).mul(&M3::rot_z(-0.1)), scale: 1.0 };
+        let up = p.blocking && off.id == SHIELD;
+        let item = if up { Xf { origin: v3(-0.24, -0.3, -0.55) + bob, rot: M3::rot_y(1.45), scale: 1.0 } }
+            else { Xf { origin: v3(-0.44, -0.4, -0.78) + bob, rot: M3::rot_y(1.2).mul(&M3::rot_z(-0.1)), scale: 1.0 } };
         held_item(m, &item, V3::default(), 0.2, &off, masks);
     }
 }

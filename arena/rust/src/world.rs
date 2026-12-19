@@ -19,6 +19,9 @@ pub const MOSSY: u8 = 10;
 pub const SAND: u8 = 11;
 /// tall grass: drawn as two crossed planes, nothing collides with it
 pub const PLANT: u8 = 12;
+/// placed by players during a round, cleared when it ends
+pub const WEB: u8 = 13;
+pub const WATER: u8 = 14;
 
 // texture sheet tiles for blocks (row 0)
 pub const T_GRASS_TOP: u32 = 0;
@@ -35,6 +38,8 @@ pub const T_GRAVEL: u32 = 10;
 pub const T_MOSSY: u32 = 11;
 pub const T_SAND: u32 = 12;
 pub const T_PLANT: u32 = 13;
+pub const T_WEB: u32 = 14;
+pub const T_WATER: u32 = 15;
 
 /// face: 0 top, 1 bottom, 2..5 sides
 pub fn face_tile(b: u8, face: usize) -> u32 {
@@ -51,11 +56,14 @@ pub fn face_tile(b: u8, face: usize) -> u32 {
         MOSSY => T_MOSSY,
         SAND => T_SAND,
         PLANT => T_PLANT,
+        WEB => T_WEB,
+        WATER => T_WATER,
         _ => T_STONE,
     }
 }
 
-pub struct World { pub b: Vec<u8>, pub map: u32 }
+/// `base` is the map as built; `dirty` tells the shell to rebuild the mesh after a block changed.
+pub struct World { pub b: Vec<u8>, pub map: u32, pub base: Vec<u8>, pub dirty: bool }
 
 pub const MAP_ISLAND: u32 = 0;
 pub const MAP_FLAT: u32 = 1;
@@ -76,8 +84,16 @@ impl World {
         if x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ { return; }
         self.b[Self::idx(x, y, z)] = v;
     }
-    pub fn solid(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != PLANT }
-    pub fn opaque(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != LEAVES && b != PLANT }
+    pub fn solid(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != PLANT && b != WEB && b != WATER }
+    pub fn opaque(&self, x: i32, y: i32, z: i32) -> bool { let b = self.get(x, y, z); b != AIR && b != LEAVES && b != PLANT && b != WEB && b != WATER }
+    /// Is any block of this kind inside the box?
+    pub fn box_has(&self, b: Aabb, kind: u8) -> bool {
+        let (x0, x1) = (b.min.x.floor() as i32, b.max.x.floor() as i32);
+        let (y0, y1) = (b.min.y.floor() as i32, b.max.y.floor() as i32);
+        let (z0, z1) = (b.min.z.floor() as i32, b.max.z.floor() as i32);
+        for y in y0..=y1 { for z in z0..=z1 { for x in x0..=x1 { if self.get(x, y, z) == kind { return true; } } } }
+        false
+    }
 
     /// Terrace height for a column, or -1 for no ground (void).
     fn column_top(x: i32, z: i32, seed: u32) -> i32 {
@@ -93,11 +109,21 @@ impl World {
         let mut w = match map { MAP_FLAT | MAP_PIT => Self::flat(map, seed), _ => Self::arena(seed) };
         w.map = map.min(3);
         if map == MAP_CLIFFS { w.cliffs(seed); }
+        w.base = w.b.clone();
         w
+    }
+    /// Put back the map as built (removes placed webs and water).
+    pub fn restore(&mut self) { if self.b != self.base { self.b.clone_from(&self.base); self.dirty = true; } }
+    /// Placed blocks: only webs and water, only into air (or swapping one for the other's removal).
+    pub fn place(&mut self, x: i32, y: i32, z: i32, v: u8) -> bool {
+        let here = self.get(x, y, z);
+        let ok = match v { WEB | WATER => here == AIR || here == PLANT, AIR => here == WEB || here == WATER, _ => false };
+        if ok && (0..WX).contains(&x) && (0..WY).contains(&y) && (0..WZ).contains(&z) { self.set(x, y, z, v); self.dirty = true; }
+        ok
     }
     /// Flat field (40x40), or a small walled pit for sword fights.
     fn flat(map: u32, seed: u32) -> World {
-        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map };
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map, base: vec![], dirty: false };
         let half = if map == MAP_PIT { 9 } else { 20 };
         for z in 24 - half..24 + half { for x in 24 - half..24 + half {
             for y in 3..=8 { w.set(x, y, z, if y == 8 { GRASS } else if y >= 6 { DIRT } else { STONE }); }
@@ -119,7 +145,7 @@ impl World {
         }}
     }
     fn arena(seed: u32) -> World {
-        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map: MAP_ISLAND };
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map: MAP_ISLAND, base: vec![], dirty: false };
         for z in 0..WZ { for x in 0..WX {
             let top = Self::column_top(x, z, seed);
             if top < 0 { continue; }
@@ -215,7 +241,9 @@ impl World {
     }
 
     /// First block hit along a segment: (distance, point, face normal).
-    pub fn raycast(&self, o: V3, dir: V3, maxd: f32) -> Option<(f32, V3, V3)> {
+    pub fn raycast(&self, o: V3, dir: V3, maxd: f32) -> Option<(f32, V3, V3)> { self.raycast_by(o, dir, maxd, |w, x, y, z| w.solid(x, y, z)) }
+    /// First block along a segment that `hit` accepts.
+    pub fn raycast_by(&self, o: V3, dir: V3, maxd: f32, hit: impl Fn(&World, i32, i32, i32) -> bool) -> Option<(f32, V3, V3)> {
         let d = dir.norm();
         let (mut x, mut y, mut z) = (o.x.floor() as i32, o.y.floor() as i32, o.z.floor() as i32);
         let step = |v: f32| if v > 0.0 { 1 } else { -1 };
@@ -224,7 +252,7 @@ impl World {
         let (dx, dy, dz) = (inv(d.x), inv(d.y), inv(d.z));
         let first = |p: f32, c: i32, s: i32, dd: f32| if dd == f32::MAX { f32::MAX } else if s > 0 { (c as f32 + 1.0 - p) * dd } else { (p - c as f32) * dd };
         let (mut tx, mut ty, mut tz) = (first(o.x, x, sx, dx), first(o.y, y, sy, dy), first(o.z, z, sz, dz));
-        if self.solid(x, y, z) { return Some((0.0, o, -d)); }
+        if hit(self, x, y, z) { return Some((0.0, o, -d)); }
         let mut t;
         loop {
             let n;
@@ -232,7 +260,7 @@ impl World {
             else if ty < tz { t = ty; y += sy; ty += dy; n = v3(0.0, -sy as f32, 0.0); }
             else { t = tz; z += sz; tz += dz; n = v3(0.0, 0.0, -sz as f32); }
             if t > maxd { return None; }
-            if self.solid(x, y, z) { return Some((t, o + d * t, n)); }
+            if hit(self, x, y, z) { return Some((t, o + d * t, n)); }
         }
     }
 

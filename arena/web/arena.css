@@ -55,7 +55,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .inv-grid.hot { margin-top: 10px; }
 .slot { width: 40px; height: 40px; background: #8b8b8b; border: 2px solid #373737; border-right-color: #fff; border-bottom-color: #fff; position: relative; display: flex; align-items: center; justify-content: center; }
 .slot:hover { background: #a9a9a9; }
-.slot img, #cursor-item img { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.slot img, #cursor-item img { width: 32px; height: 32px; image-rendering: auto; pointer-events: none; }
 .slot .cnt, #cursor-item .cnt { position: absolute; right: 1px; bottom: -1px; font-size: 13px; font-weight: 700; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; pointer-events: none; }
 .slot .dur { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 3px; background: #000; pointer-events: none; }
 .slot .dur i { display: block; height: 2px; }

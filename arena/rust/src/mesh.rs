@@ -2,6 +2,7 @@
 //! Vertex layout: x y z u v r g b a (9 floats).
 use crate::math::*;
 use crate::world::*;
+use crate::tex::{TS, SIZE};
 
 pub const STRIDE: usize = 9;
 pub type Rgba = (f32, f32, f32, f32);
@@ -49,6 +50,14 @@ pub fn build_world(w: &World, ao: bool) -> Vec<f32> {
     for y in 0..WY { for z in 0..WZ { for x in 0..WX {
         let b = w.get(x, y, z);
         if b == AIR { continue; }
+        if b == WEB {
+            let (fx, fz) = (x as f32, z as f32); let (y0, y1) = (y as f32, y as f32 + 1.0);
+            let c = (1.0, 1.0, 1.0, 1.0);
+            for (a, e) in [((0.0, 0.0), (1.0, 1.0)), ((0.0, 1.0), (1.0, 0.0))] {
+                m.quad([v3(fx + a.0, y1, fz + a.1), v3(fx + e.0, y1, fz + e.1), v3(fx + e.0, y0, fz + e.1), v3(fx + a.0, y0, fz + a.1)], T_WEB, UV_FULL, [c; 4], false);
+            }
+            continue;
+        }
         if b == PLANT {
             // two crossed planes; alpha 1.25 on the top corners tells the shader to let them sway
             let (fx, fz) = (x as f32, z as f32); let (y0, y1) = (y as f32, y as f32 + 0.9);
@@ -61,7 +70,7 @@ pub fn build_world(w: &World, ao: bool) -> Vec<f32> {
         for (f, (n, corners)) in FACES.iter().enumerate() {
             let (nx, ny, nz) = (x + n[0], y + n[1], z + n[2]);
             let nb = w.get(nx, ny, nz);
-            if w.opaque(nx, ny, nz) || (b == LEAVES && nb == LEAVES) { continue; }
+            if w.opaque(nx, ny, nz) || (b == LEAVES && nb == LEAVES) || (b == WATER && nb == WATER) { continue; }
             let tile = face_tile(b, f);
             let na = if n[0] != 0 { 0 } else if n[1] != 0 { 1 } else { 2 };
             let (ta, tb) = match na { 0 => (1, 2), 1 => (0, 2), _ => (0, 1) };
@@ -80,7 +89,8 @@ pub fn build_world(w: &World, ao: bool) -> Vec<f32> {
                 }
                 aov[k] = lvl;
                 let l = FACE_SHADE[f] * ao_light[lvl];
-                cols[k] = (l, l, l, 1.0);
+                cols[k] = (l, l, l, if b == WATER { 0.7 } else { 1.0 });
+                if b == WATER && c[1] > 0.5 { pts[k].y -= 0.12; }
             }
             let flip = aov[0] + aov[2] < aov[1] + aov[3];
             m.quad(pts, tile, UV_FULL, cols, flip);
@@ -124,29 +134,31 @@ pub fn icon_plane(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, tint:
     m.quad(w, tile, UV_FULL, [tint; 4], false);
 }
 
-/// Which pixels of each 16x16 tile are solid, one bit per pixel (bit u of row v).
-pub fn tile_mask(atlas: &[u8], tile: u32) -> [u16; 16] {
-    let mut out = [0u16; 16];
-    for v in 0..16 { for u in 0..16 {
-        let x = (tile % 16) as usize * 16 + u; let y = (tile / 16) as usize * 16 + v;
-        if atlas[(y * 256 + x) * 4 + 3] >= 102 { out[v] |= 1 << u; }
+/// Which pixels of a tile are solid, one bit per pixel (bit u of row v).
+pub type Mask = [u32; TS as usize];
+pub fn tile_mask(atlas: &[u8], tile: u32) -> Mask {
+    let n = TS as usize;
+    let mut out = [0u32; TS as usize];
+    for v in 0..n { for u in 0..n {
+        let x = (tile % 16) as usize * n + u; let y = (tile / 16) as usize * n + v;
+        if atlas[(y * SIZE + x) * 4 + 3] >= 102 { out[v] |= 1 << u; }
     }}
     out
 }
 
 /// An item icon as a solid sprite one pixel thick: front, back, and an edge face wherever a solid
 /// pixel borders an empty one (how held items look in block games).
-pub fn icon_solid(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, mask: &[u16; 16], tint: Rgba) {
-    let px = size / 16.0; let h = size * 0.5; let th = px * 0.5;
+pub fn icon_solid(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, mask: &Mask, tint: Rgba) {
+    let n = TS; let px = size / n as f32; let h = size * 0.5; let th = px * 0.5;
     for x in [th, -th] {
         let p = [center + v3(x, h, -h), center + v3(x, h, h), center + v3(x, -h, h), center + v3(x, -h, -h)];
         m.quad([xf.apply(p[0]), xf.apply(p[1]), xf.apply(p[2]), xf.apply(p[3])], tile, UV_FULL, [tint; 4], false);
     }
-    let solid = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] & (1 << u) != 0;
+    let solid = |u: i32, v: i32| (0..n).contains(&u) && (0..n).contains(&v) && mask[v as usize] & (1 << u) != 0;
     let shade = |s: f32| (tint.0 * s, tint.1 * s, tint.2 * s, tint.3);
-    for v in 0..16i32 { for u in 0..16i32 {
+    for v in 0..n { for u in 0..n {
         if !solid(u, v) { continue; }
-        let uv = [((u as f32 + 0.5) / 16.0, (v as f32 + 0.5) / 16.0); 4];
+        let uv = [((u as f32 + 0.5) / n as f32, (v as f32 + 0.5) / n as f32); 4];
         let (z0, z1) = (-h + u as f32 * px, -h + (u + 1) as f32 * px);
         let (y0, y1) = (h - v as f32 * px, h - (v + 1) as f32 * px);
         let mut face = |a: V3, b: V3, c: V3, d: V3, s: f32| {

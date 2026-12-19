@@ -18,7 +18,13 @@ pub const SPEED: u8 = 14;
 pub const XP: u8 = 15;
 pub const ROCKET: u8 = 16;
 pub const STEAK: u8 = 17;
-pub const N_ITEMS: usize = 18;
+pub const SHIELD: u8 = 18;
+pub const CROSSBOW: u8 = 19;
+pub const ARROW: u8 = 20;
+pub const COBWEB: u8 = 21;
+pub const WATER_BUCKET: u8 = 22;
+pub const BUCKET: u8 = 23;
+pub const N_ITEMS: usize = 24;
 
 // enchantments
 pub const SHARPNESS: usize = 0;
@@ -54,6 +60,12 @@ pub const DEFS: [Def; N_ITEMS] = [
     d("XP Bottle", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("Rocket", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("Steak", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Shield", 1, 336, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Crossbow", 1, 465, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Arrow", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Cobweb", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Water Bucket", 1, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Bucket", 1, 0, 1.0, 4.0, 0.0, 0.0, -1),
 ];
 
 pub fn def(id: u8) -> &'static Def { &DEFS[(id as usize).min(N_ITEMS - 1)] }
@@ -119,6 +131,10 @@ pub fn mace_kit() -> Inv {
     inv[MAIN + 20] = Stack::new(APPLE, 64);
     inv[MAIN + 22] = Stack::new(STEAK, 64);
     inv[MAIN + 21] = Stack::new(AXE, 1).with(SHARPNESS, 5).with(UNBREAKING, 3).with(MENDING, 1);
+    inv[MAIN + 23] = Stack::new(SHIELD, 1).with(UNBREAKING, 3).with(MENDING, 1);
+    inv[MAIN + 24] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3);
+    inv[MAIN + 25] = Stack::new(ARROW, 64);
+    inv[MAIN + 26] = Stack::new(COBWEB, 64);
     inv
 }
 
@@ -131,6 +147,11 @@ pub fn sword_kit() -> Inv {
     inv[3] = Stack::new(SPEED, 1);
     inv[4] = Stack::new(STRENGTH, 1);
     inv[5] = Stack::new(STEAK, 64);
+    inv[6] = Stack::new(WATER_BUCKET, 1);
+    inv[7] = Stack::new(COBWEB, 16);
+    inv[8] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3);
+    inv[MAIN] = Stack::new(ARROW, 64);
+    inv[OFFHAND] = Stack::new(SHIELD, 1).with(UNBREAKING, 3);
     inv
 }
 

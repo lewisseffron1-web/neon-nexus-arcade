@@ -161,7 +161,7 @@
     gl.useProgram(prog);
     worldBuf = gl.createBuffer(); dynBuf = gl.createBuffer();
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), 256 * 256 * 4));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -198,19 +198,20 @@
 
   // ---------------------------------------------------------------- icons (cut from Rust's texture sheet)
   const icons = [];
+  const TILE = 32, ATLAS = TILE * 16; // texture sheet: 16x16 tiles of 32 pixels (matches tex.rs)
   let sheetCanvas;
   function initIcons() {
-    sheetCanvas = document.createElement('canvas'); sheetCanvas.width = 256; sheetCanvas.height = 256;
+    sheetCanvas = document.createElement('canvas'); sheetCanvas.width = ATLAS; sheetCanvas.height = ATLAS;
     const cx = sheetCanvas.getContext('2d');
-    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), 256 * 256 * 4).slice();
-    cx.putImageData(new ImageData(src, 256, 256), 0, 0);
+    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4).slice();
+    cx.putImageData(new ImageData(src, ATLAS, ATLAS), 0, 0);
     for (let id = 0; id < defs.items.length; id++) {
-      const t = 16 + id, c = document.createElement('canvas'); c.width = 16; c.height = 16;
-      c.getContext('2d').drawImage(sheetCanvas, (t % 16) * 16, Math.floor(t / 16) * 16, 16, 16, 0, 0, 16, 16);
+      const t = 16 + id, c = document.createElement('canvas'); c.width = TILE; c.height = TILE;
+      c.getContext('2d').drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, 0, 0, TILE, TILE);
       icons[id] = c.toDataURL();
     }
   }
-  function drawIcon(ctx, id, x, y, size) { const t = 16 + id; ctx.drawImage(sheetCanvas, (t % 16) * 16, Math.floor(t / 16) * 16, 16, 16, x, y, size, size); }
+  function drawIcon(ctx, id, x, y, size) { const t = 16 + id; ctx.drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, x, y, size, size); }
 
   // ---------------------------------------------------------------- inventory data
   const SLOTS = 46, OFFHAND = 40, ARMOR = 36, CRAFT = 41;
@@ -285,6 +286,8 @@
   glc.addEventListener('mousedown', e => {
     if (menuOpen || replayOn) return;
     if (!locked) { lock(); return; }
+    if (mode === 7) { ex.spectate_switch(); sfx('click'); return; }
+    if (kc) return;
     const code = 'Mouse' + e.button;
     keys.add(code); press(code); e.preventDefault();
   });
@@ -309,7 +312,7 @@
   let mode = -1, menuWhich = 'main';
   const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Online 1v1' };
   function showMenu(which) {
-    menuOpen = true; menuWhich = which; if (mode !== 4) ex.action(6, 1); // online can't pause
+    menuOpen = true; menuWhich = which; if (mode !== 4 && mode !== 7) ex.action(6, 1); // online can't pause
     $('menu').classList.remove('hidden');
     $('menu').classList.toggle('mc', !!MC_TITLES[which]);
     $('mc-title').classList.toggle('hidden', !MC_TITLES[which]); $('mc-title').textContent = MC_TITLES[which] || '';
@@ -329,6 +332,7 @@
     $('btn-online').onclick = () => { showMenu('online'); $('on-name').value = $('on-name').value || (authTok() && authTok().name) || ''; };
     $('on-create').onclick = () => netConnect('');
     $('on-join').onclick = () => netConnect($('on-code').value);
+    $('on-watch').onclick = () => { if ($('on-code').value.trim()) netConnect($('on-code').value, true); else netStatus('Type the room code of the match you want to watch.'); };
     $('btn-replay').onclick = () => startReplay();
     document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
     document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu('main'); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
@@ -575,7 +579,7 @@
   let bannerTimer = 0;
   function banner(big, small, ms = 1400, color = '#fff') { $('banner').classList.remove('hidden'); $('banner-big').textContent = big; $('banner-big').style.color = color; $('banner-small').textContent = small || ''; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $('banner').classList.add('hidden'), ms); }
   const floats = [];
-  let totemFlashTime = 0;
+  let totemFlashTime = 0, myDeathT = -1e9;
 
   // ---------------------------------------------------------------- sound (made in code, no files)
   let actx, master;
@@ -595,14 +599,21 @@
   }
   function sfx(n) {
     switch (n) {
-      case 'hit': noise(0.12, 0.45, 900, 1); tone(140, 0.1, 'square', 0.12, -60); break;
+      case 'hit': noise(0.09, 0.6, 1100, 1.2); noise(0.16, 0.4, 250, 0.8); tone(160, 0.12, 'square', 0.14, -90); break;
       case 'hurt': noise(0.15, 0.4, 600, 1); tone(220, 0.15, 'sawtooth', 0.12, -120); break;
-      case 'crit': noise(0.12, 0.4, 2400, 2); tone(900, 0.08, 'triangle', 0.15, 300); break;
-      case 'smash': tone(70, 0.5, 'sine', 0.7, -40); noise(0.45, 0.6, 300, 0.6, 0, -200); noise(0.2, 0.3, 1800, 1); break;
+      case 'crit': noise(0.1, 0.5, 2800, 2); noise(0.18, 0.35, 600, 1); tone(1100, 0.1, 'triangle', 0.18, 500); break;
+      case 'block': noise(0.08, 0.6, 700, 3); tone(240, 0.12, 'square', 0.16, -80); tone(120, 0.15, 'sine', 0.3); break;
+      case 'shieldoff': noise(0.25, 0.6, 500, 1); tone(300, 0.3, 'sawtooth', 0.15, -250); noise(0.1, 0.4, 2000, 2, 0.05); break;
+      case 'load': noise(0.06, 0.3, 1600, 4); tone(500, 0.05, 'square', 0.08, 0, 0.0); noise(0.05, 0.35, 2600, 4, 0.12); break;
+      case 'shoot': noise(0.12, 0.45, 2200, 1.5, 0, -1200); tone(180, 0.1, 'square', 0.1, -80); break;
+      case 'arrow': noise(0.07, 0.5, 1300, 2); tone(90, 0.08, 'sine', 0.3); break;
+      case 'place': noise(0.12, 0.3, 900, 1.5); break;
+      case 'bucket': noise(0.4, 0.4, 1800, 0.8, 0, -1200); noise(0.25, 0.2, 4000, 1, 0.1); break;
+      case 'smash': tone(70, 0.6, 'sine', 0.9, -45); tone(45, 0.5, 'sine', 0.6, -20); noise(0.5, 0.7, 300, 0.6, 0, -200); noise(0.2, 0.45, 1800, 1); noise(0.08, 0.6, 5000, 1); break;
       case 'burst': noise(0.6, 0.5, 400, 0.7, 0, 1800); tone(180, 0.4, 'sine', 0.2, 400); break;
       case 'wind': noise(0.45, 0.45, 500, 0.6, 0, 1500); break;
       case 'pearl': tone(500, 0.25, 'sine', 0.25, 700); tone(1200, 0.2, 'triangle', 0.1, -500, 0.05); break;
-      case 'totem': [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.45, 'triangle', 0.18, 0, i * 0.06)); noise(0.5, 0.2, 3000, 1.5); break;
+      case 'totem': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.5, 'triangle', 0.2, 0, i * 0.05)); noise(0.6, 0.3, 3000, 1.5, 0, 2000); tone(130, 0.4, 'sine', 0.35, 200); break;
       case 'eat': for (let i = 0; i < 3; i++) noise(0.06, 0.25, 1500, 2, i * 0.08); tone(300, 0.18, 'sine', 0.1, -100, 0.25); break;
       case 'splash': noise(0.35, 0.4, 3500, 1.2); tone(1400, 0.1, 'triangle', 0.1, 400); break;
       case 'level': [784, 988, 1175].forEach((f, i) => tone(f, 0.3, 'triangle', 0.15, 0, i * 0.08)); break;
@@ -622,7 +633,7 @@
   }
 
   // ---------------------------------------------------------------- events from Rust
-  const who = i => i === 0 ? 'You' : mode === 4 ? (net.opp || 'Opponent') : (mode === 0 ? 'Dummy' : 'Bot');
+  const who = i => i === 0 ? 'You' : mode === 4 ? (net.opp || 'Opponent') : mode === 7 ? (net.names[i - 1] || 'Player') : mode === 5 && i === 1 ? 'Your ally' : mode === 6 ? 'Bot ' + i : (mode === 0 ? 'Dummy' : 'Bot');
   const evlog = [];
   function handleEvents() {
     const n = ex.events_len(); if (!n) return;
@@ -639,19 +650,30 @@
         case 6: sfx('wind'); break;
         case 7: sfx('eat'); break;
         case 8: sfx('splash'); break;
-        case 9: if (a === 1) toast(`${who(b)} fell into the void`); break;
+        case 9: if (a === 1) toast(`${who(b)} fell into the void`); if (b === 0) myDeathT = performance.now(); else if (mode >= 5) toast(`${who(b)} is out`); break;
         case 10: if (b === 0) sfx('level'); break;
         case 11: sfx('break'); toast(`${b === 0 ? 'Your' : who(b) + "'s"} ${defs.items[a] ? defs.items[a].name : 'item'} broke!`); break;
         case 12: sfx('swing'); break;
-        case 13: sfx('throw'); break;
+        case 13: sfx(a === 20 ? 'shoot' : 'throw'); break;
         case 14: if (a > 0) { banner(String(a), 'Get ready', 900); sfx('beep'); } else { banner('FIGHT!', '', 700, '#b9f27c'); sfx('go'); } break;
-        case 15: { const won = a === 0; banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds · P to watch the replay', 2600, won ? '#b9f27c' : '#ff7b7b'); sfx(won ? 'win' : 'lose'); roundOver(won); break; }
+        case 15: {
+          if (mode === 7) { banner(`${net.names[a] || 'Player'} wins the round`, 'Click to switch who you follow', 2600, '#b9f27c'); sfx('win'); break; }
+          const won = a === 0; sfx(won ? 'win' : 'lose');
+          if (!won && (mode === 1 || mode === 2 || mode === 5 || mode === 6) && performance.now() - myDeathT < 1500 && startKillcam()) { banner('YOU LOSE', '', 1200, '#ff7b7b'); break; }
+          banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds · P to watch the replay', 2600, won ? '#b9f27c' : '#ff7b7b');
+          roundOver(won); break;
+        }
         case 16: sfx('fall'); break;
         case 17: sfx('xp'); break;
         case 18: sfx('burst'); break;
         case 19: sfx('rocket'); break;
         case 21: sfx('equip'); break;
         case 22: toast('Dummy reset. Keep hitting!'); break;
+        case 24: sfx('block'); break;
+        case 25: sfx('shieldoff'); if (b === 0) toast('An axe knocked your shield down!'); break;
+        case 26: sfx('load'); break;
+        case 27: sfx(a === 14 ? 'bucket' : 'place'); break;
+        case 28: sfx('arrow'); if (a > 0) floats.push({ x, y, z, text: a.toFixed(0), t: performance.now(), col: '#ffdf6b' }); break;
       }
     }
   }
@@ -691,7 +713,8 @@
     const W = hud.canvas.width, H = hud.canvas.height;
     hud.clearRect(0, 0, W, H);
     if (replayOn) return;
-    hud.imageSmoothingEnabled = false;
+    if (kc) { hud.textAlign = 'center'; hud.font = 'bold 22px ui-monospace, monospace'; hud.fillStyle = 'rgba(0,0,0,.5)'; hud.fillRect(W / 2 - 170, 14, 340, 56); hud.fillStyle = '#ff7b7b'; hud.fillText('KILL CAM', W / 2, 38); hud.font = '14px ui-monospace, monospace'; hud.fillStyle = '#fff'; hud.fillText(`How ${who(h[76] | 0)} got you`, W / 2, 60); return; }
+    hud.imageSmoothingEnabled = true; hud.imageSmoothingQuality = "high";
     if (S.vignette) {
       if (!vignette || vignette.w !== W || vignette.h !== H) {
         const g = hud.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
@@ -741,11 +764,11 @@
     const ln = ex.labels_len();
     if (ln) {
       const L = f32(ex.labels_ptr(), ln);
-      for (let k = 0; k < ln; k += 8) {
+      for (let k = 0; k < ln; k += 10) {
         const p = project(mats, L[k], L[k + 1], L[k + 2]); if (!p) continue;
         const fs = Math.max(10, Math.min(18, 140 / p[2])) * gs / 2 + 6;
         hud.font = `bold ${fs}px ui-monospace, monospace`;
-        const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
+        const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : mode === 7 ? (net.names[L[k + 9] - 1] || 'Player') : mode === 5 && L[k + 8] === 0 ? 'Ally · ' + ['Easy', 'Normal', 'Hard'][h[43]] : mode === 6 ? 'Bot ' + (L[k + 9] | 0) : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
         const hp = `${(L[k + 3] / 2).toFixed(1)}❤${L[k + 4] > 0 ? ' +' + (L[k + 4] / 2).toFixed(0) : ''}${L[k + 6] ? '' : '  totems ' + (L[k + 7] | 0)}`;
         const w = Math.max(hud.measureText(name).width, hud.measureText(hp).width) + 12;
         hud.fillStyle = 'rgba(0,0,0,.4)'; hud.fillRect(p[0] - w / 2, p[1] - fs * 2.4, w, fs * 2.3);
@@ -832,8 +855,21 @@
       hud.fillStyle = '#fff'; hud.fillText(txt, W / 2, 13 * gs);
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#ddd';
       hud.fillText(mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`, W / 2, 24 * gs);
+    } else if (mode >= 5) {
+      hud.font = `bold ${8 * gs}px ui-monospace, monospace`;
+      const n0 = net.names[0] || 'Player 1', n1 = net.names[1] || 'Player 2';
+      const txt = mode === 5 ? `Your team ${h[14]} – ${h[15]} Bots` : mode === 6 ? `Free-for-all · wins ${h[14]} · bots won ${h[15]}` : `${n0} ${h[14]} – ${h[15]} ${n1}`;
+      const sub = mode === 5 ? `Enemies left ${h[67] | 0} · your team alive ${h[68] | 0}` : mode === 6 ? `Bots left ${h[67] | 0}` : `${n0} ${(h[70] / 2).toFixed(1)}❤ (${h[72] | 0} pops)   ${n1} ${(h[73] / 2).toFixed(1)}❤ (${h[75] | 0} pops) · watching ${h[69] === 2 ? n1 : n0}`;
+      const w = hud.measureText(txt).width + 16 * gs; hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 12 * gs);
+      hud.fillStyle = '#fff'; hud.fillText(txt, W / 2, 13 * gs);
+      hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#ddd'; hud.fillText(sub, W / 2, 24 * gs);
     } else if (mode === 0) {
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = 'rgba(0,0,0,.45)'; const t = `Practice dummy · total damage ${h[36].toFixed(1)} · R refills your kit`; const w = hud.measureText(t).width + 12 * gs; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 10 * gs); hud.fillStyle = '#fff'; hud.fillText(t, W / 2, 11 * gs);
+    }
+    if (h[66] || h[65] > 0 || h[64]) { // shield and crossbow state under the crosshair
+      hud.textAlign = 'center'; hud.font = `${5 * gs}px ui-monospace, monospace`;
+      hud.fillStyle = h[65] > 0 ? '#ff9b9b' : '#e8e8e8';
+      hud.fillText([h[66] ? 'Blocking' : '', h[65] > 0 ? `Shield down ${(h[65] / 20).toFixed(1)}s` : '', h[64] ? 'Crossbow loaded' : ''].filter(Boolean).join(' · '), W / 2, H / 2 + 16 * gs);
     }
     if (S.fps) { hud.textAlign = 'left'; hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#fff'; hud.fillText(`${fpsShow} fps · speed ${h[34].toFixed(1)} b/s · fall ${fall.toFixed(1)}`, 6 * gs, 10 * gs); }
   }
@@ -904,7 +940,8 @@
   // ---------------------------------------------------------------- replay of the last 10 seconds
   let replayOn = false, rpPos = 0, rpN = 0, rpPlay = true, rpSpeed = 1, rpFromMenu = false, orbit = [0.6, 0.35, 6], dragging = null;
   function startReplay() {
-    if (mode === 4) { toast('No replays in online matches (the fight keeps going)'); return; }
+    if (mode === 4 || mode === 7) { toast('No replays in online matches (the fight keeps going)'); return; }
+    if (kc) return;
     rpN = ex.replay_start(); if (!rpN) { toast('Nothing to replay yet'); return; }
     replayOn = true; rpPos = 0; rpPlay = true; rpFromMenu = menuOpen;
     $('menu').classList.add('hidden'); menuOpen = false; $('stats').classList.add('hidden');
@@ -926,30 +963,57 @@
   addEventListener('mousemove', e => { if (!replayOn || !dragging) return; orbit[0] -= (e.clientX - dragging[0]) * 0.01; orbit[1] = Math.max(-1.3, Math.min(1.3, orbit[1] + (e.clientY - dragging[1]) * 0.01)); dragging = [e.clientX, e.clientY]; ex.replay_orbit(...orbit); });
   addEventListener('wheel', e => { if (replayOn) { orbit[2] = Math.max(2, Math.min(20, orbit[2] * (e.deltaY > 0 ? 1.1 : 0.9))); ex.replay_orbit(...orbit); } }, { passive: true });
 
+  // ---------------------------------------------------------------- kill cam: the last 3 seconds through your killer's eyes
+  let kc = null; // { pos, end, name }
+  function startKillcam() {
+    const from = ex.killcam_start(60); if (from < 0) return false;
+    kc = { pos: from, end: from + 60 };
+    return true;
+  }
+  function killcamTick(dt) {
+    kc.pos += dt / 50; ex.replay_seek(kc.pos | 0);
+    if (kc.pos >= kc.end - 1) { kc = null; ex.replay_stop(); roundOver(false); }
+  }
+
   // ---------------------------------------------------------------- online 1v1 (WebSocket to the site's server, which passes messages on)
-  const net = { ws: null, opp: '', live: false, lastSend: 0 };
+  const net = { ws: null, opp: '', live: false, lastSend: 0, watch: false, names: [] };
   function netStatus(t) { $('on-status').textContent = t; }
-  function netClose() { if (net.ws) { const w = net.ws; net.ws = null; try { w.close(); } catch (e) {} } net.live = false; net.opp = ''; }
-  function netConnect(code) {
-    netClose();
+  function netClose() { if (net.ws) { const w = net.ws; net.ws = null; try { w.close(); } catch (e) {} } net.live = false; net.opp = ''; net.watch = false; }
+  function netConnect(code, watch) {
+    netClose(); net.watch = !!watch;
     const name = $('on-name').value.trim() || 'Player';
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()));
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()) + (watch ? '&watch=1' : ''));
     net.ws = ws; netStatus('Connecting…');
     const begin = m => {
       ex.set_option(10, m); mode = 4; sendLayout(); ex.start(4, S.difficulty); net.live = true;
       chatLog.length = 0; toast(`Fighting ${net.opp}! Win the round by taking them down.`); hideMenu(); audio();
     };
+    const watchBegin = m => {
+      ex.set_option(10, m); mode = 7; sendLayout(); ex.start(7, S.difficulty); net.live = true;
+      toast(`Watching ${net.names[0]} vs ${net.names[1]} · click to switch who you follow`); hideMenu(); audio();
+    };
+    const netIn = (arr, n) => new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(arr.slice(0, n).map(Number));
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
       if (m.t === 'error') netStatus(m.error);
-      else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend. Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
+      else if (net.watch) {
+        if (m.t === 'hello' || m.t === 'names') { net.names = (m.names || []).map(String); if (m.t === 'hello' && net.names.length === 2) watchBegin(Math.max(0, Math.min(3, m.map | 0))); else netStatus('Watching room ' + (m.code || '') + ' · waiting for the match to start…'); }
+        else if (m.t === 'w' && (m.s === 0 || m.s === 1) && m.m) {
+          const w = m.m;
+          if (w.t === 'map') watchBegin(Math.max(0, Math.min(3, w.m | 0)));
+          else if (w.t === 's' && Array.isArray(w.s) && net.live) { netIn(w.s, 24); ex.net_watch(m.s, 0); }
+          else if (w.t === 'e' && Array.isArray(w.e) && net.live) { netIn(w.e, 8); ex.net_watch(m.s, 1); }
+        }
+        else if (m.t === 'leave') { toast('The match ended'); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
+      }
+      else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
       else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
       else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
-      else if (m.t === 's' && Array.isArray(m.s) && net.live) { new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(m.s.slice(0, 24).map(Number)); ex.net_recv(0); }
-      else if (m.t === 'e' && Array.isArray(m.e) && net.live) { new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(m.e.slice(0, 8).map(Number)); ex.net_recv(1); }
+      else if (m.t === 's' && Array.isArray(m.s) && net.live) { netIn(m.s, 24); ex.net_recv(0); }
+      else if (m.t === 'e' && Array.isArray(m.e) && net.live) { netIn(m.e, 8); ex.net_recv(1); }
       else if (m.t === 'leave') { toast(`${net.opp || 'Your opponent'} left the match`); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
     };
-    ws.onclose = () => { if (net.ws === ws) { netStatus('Disconnected. Online 1v1 works on the live site.'); if (net.live) { toast('Connection lost'); mode = 0; ex.start(0, S.difficulty); showMenu('main'); } net.ws = null; net.live = false; } };
+    ws.onclose = () => { if (net.ws === ws) { netStatus('Disconnected. Online 1v1 works on the live site.'); if (net.live) { toast(net.watch ? 'Stopped watching' : 'Connection lost'); mode = 0; ex.start(0, S.difficulty); showMenu('main'); } net.ws = null; net.live = false; } };
   }
   function netTick(now) {
     if (mode !== 4 || !net.live || !net.ws || net.ws.readyState !== 1) return;
@@ -970,6 +1034,7 @@
     ex.step(dt);
     handleEvents();
     if (replayOn) replayTick(dt);
+    if (kc) killcamTick(dt);
     netTick(now);
     trackBest();
     const c = $('gl');
@@ -1001,7 +1066,7 @@
         gl.drawArrays(gl.TRIANGLES, hand, total - hand);
       }
     }
-    const h = f32(ex.hud_ptr(), 64).slice();
+    const h = f32(ex.hud_ptr(), 80).slice();
     const inv = u32(ex.inv_ptr(), (SLOTS + 1) * 2).slice();
     drawHud(h, inv, mats);
     if (invOpen) { renderEffects(); renderInventory(inv); $('inv-stats').innerHTML = `Armour ${h[2]}<br>Health ${(h[0] / 2).toFixed(1)}❤<br>Level ${h[3]}`; }
@@ -1009,6 +1074,6 @@
   }
 
   // used by the automated tests
-  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode }), events: () => evlog.slice(), bits: () => inputBits() };
+  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode, killcam: !!kc }), events: () => evlog.slice(), bits: () => inputBits() };
   boot().catch(err => { console.error(err); const l = $('loading'); if (l) l.textContent = 'Block Arena could not start: ' + err.message; });
 })();
