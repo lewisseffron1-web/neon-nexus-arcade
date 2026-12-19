@@ -241,10 +241,10 @@
 
   // ---------------------------------------------------------------- inventory data
   const SLOTS = 46, OFFHAND = 40, ARMOR = 36, CRAFT = 41;
-  function stackAt(arr, i) { const a = arr[i * 2], e = arr[i * 2 + 1]; const id = a & 255, count = (a >> 8) & 255, used = a >>> 16; const ench = []; for (let k = 0; k < 8; k++) ench.push((e >>> (k * 4)) & 15); return { id, count, used, ench }; }
+  function stackAt(arr, i) { const a = arr[i * 2], e = arr[i * 2 + 1]; const id = a & 255, count = (a >> 8) & 255, used = a >>> 16; const ench = []; for (let k = 0; k < 10; k++) ench.push((e >>> (k * 3)) & 7); return { id, count, used, ench }; }
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   function itemName(s) { return defs.items[s.id] ? defs.items[s.id].name : ''; }
-  function enchLines(s) { const out = []; s.ench.forEach((l, k) => { if (l > 0) out.push(defs.ench[k] + (k === 7 ? '' : ' ' + ROMAN[l])); }); return out; }
+  function enchLines(s) { const out = []; s.ench.forEach((l, k) => { if (l > 0) out.push(defs.ench[k] + (k === 7 || k === 8 ? '' : ' ' + ROMAN[l])); }); return out; }
 
   // ---------------------------------------------------------------- input
   const keys = new Set();

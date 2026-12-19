@@ -35,8 +35,10 @@ pub const PROTECTION: usize = 4;
 pub const FEATHER: usize = 5;
 pub const UNBREAKING: usize = 6;
 pub const MENDING: usize = 7;
-pub const N_ENCH: usize = 8;
-pub const ENCH_NAMES: [&str; N_ENCH] = ["Sharpness", "Density", "Breach", "Wind Burst", "Protection", "Feather Falling", "Unbreaking", "Mending"];
+pub const MULTISHOT: usize = 8;
+pub const QUICK_CHARGE: usize = 9;
+pub const N_ENCH: usize = 10;
+pub const ENCH_NAMES: [&str; N_ENCH] = ["Sharpness", "Density", "Breach", "Wind Burst", "Protection", "Feather Falling", "Unbreaking", "Mending", "Multishot", "Quick Charge"];
 
 pub struct Def { pub name: &'static str, pub stack: u8, pub dur: u16, pub dmg: f32, pub speed: f32, pub armor: f32, pub tough: f32, pub slot: i8 }
 const fn d(name: &'static str, stack: u8, dur: u16, dmg: f32, speed: f32, armor: f32, tough: f32, slot: i8) -> Def { Def { name, stack, dur, dmg, speed, armor, tough, slot } }
@@ -80,7 +82,7 @@ impl Stack {
     pub fn same_kind(&self, o: &Stack) -> bool { self.id == o.id && self.used == o.used && self.ench == o.ench }
     /// pack for the browser: [id | count<<8 | used<<16, ench nibbles]
     pub fn pack(&self) -> [u32; 2] {
-        let mut e = 0u32; for i in 0..N_ENCH { e |= ((self.ench[i] as u32) & 15) << (i * 4); }
+        let mut e = 0u32; for i in 0..N_ENCH { e |= ((self.ench[i] as u32) & 7) << (i * 3); } // 3 bits each: every level is 5 or less
         [self.id as u32 | (self.count as u32) << 8 | (self.used as u32) << 16, e]
     }
 }
@@ -132,7 +134,7 @@ pub fn mace_kit() -> Inv {
     inv[MAIN + 22] = Stack::new(STEAK, 64);
     inv[MAIN + 21] = Stack::new(AXE, 1).with(SHARPNESS, 5).with(UNBREAKING, 3).with(MENDING, 1);
     inv[MAIN + 23] = Stack::new(SHIELD, 1).with(UNBREAKING, 3).with(MENDING, 1);
-    inv[MAIN + 24] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3);
+    inv[MAIN + 24] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3).with(MULTISHOT, 1).with(QUICK_CHARGE, 3);
     inv[MAIN + 25] = Stack::new(ARROW, 64);
     inv[MAIN + 26] = Stack::new(COBWEB, 64);
     inv
@@ -149,7 +151,7 @@ pub fn sword_kit() -> Inv {
     inv[5] = Stack::new(STEAK, 64);
     inv[6] = Stack::new(WATER_BUCKET, 1);
     inv[7] = Stack::new(COBWEB, 16);
-    inv[8] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3);
+    inv[8] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3).with(MULTISHOT, 1).with(QUICK_CHARGE, 3);
     inv[MAIN] = Stack::new(ARROW, 64);
     inv[OFFHAND] = Stack::new(SHIELD, 1).with(UNBREAKING, 3);
     inv
