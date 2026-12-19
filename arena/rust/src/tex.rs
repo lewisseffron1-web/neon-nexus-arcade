@@ -413,6 +413,96 @@ pub fn build() -> Sheet {
         "...........k....",
     ], &[('k', K), ('b', c(110, 62, 34)), ('B', c(150, 88, 48)), ('r', c(196, 120, 80)), ('R', c(222, 156, 112)), ('W', c(236, 232, 220))]);
 
+    // 18 shield: planks in an iron rim with a centre boss
+    s.art(16 + crate::items::SHIELD as u32, &[
+        "...kkkkkkkkkk...",
+        "...kiiiiiiiik...",
+        "...kiwWwwWwik...",
+        "...kiwWwwWwik...",
+        "...kiwWwwWwik...",
+        "...kiwWIIWwik...",
+        "...kiwWIIWwik...",
+        "...kiwWwwWwik...",
+        "...kiwWwwWwik...",
+        "....kiwwwWik....",
+        "....kiwwwWik....",
+        ".....kiwWik.....",
+        "......kiik......",
+        ".......kk.......",
+    ], &[('k', K), ('i', c(150, 150, 160)), ('I', c(205, 205, 215)), ('w', c(150, 108, 62)), ('W', c(118, 82, 44))]);
+    // 19 crossbow: wooden stock, bow across the top, string
+    s.art(16 + crate::items::CROSSBOW as u32, &[
+        "................",
+        ".kkkk...........",
+        ".kiiwk..........",
+        ".kiwwsk.........",
+        ".kwwkwsk........",
+        "..kk.kwsk.......",
+        "......kwsk......",
+        ".......kwsk.....",
+        "........kwwk....",
+        ".........kwwk...",
+        "..........kwwk..",
+        "...........kwbk.",
+        "............kbk.",
+        ".............k..",
+    ], &[('k', K), ('i', c(160, 160, 170)), ('w', c(140, 98, 56)), ('s', c(220, 220, 210)), ('b', c(100, 70, 40))]);
+    // 20 arrow
+    s.art(16 + crate::items::ARROW as u32, &[
+        "................",
+        "...........kkk..",
+        "..........kIIk..",
+        ".........kIIk...",
+        "........kwkk....",
+        ".......kwk......",
+        "......kwk.......",
+        ".....kwk........",
+        "....kwk.........",
+        "..fkwk..........",
+        "..ffk...........",
+        ".fff.f..........",
+        "..f.............",
+    ], &[('k', K), ('I', c(190, 196, 204)), ('w', c(150, 110, 66)), ('f', c(236, 236, 236))]);
+    // cobweb (block tile 14 and the item 21): thin white threads, see-through between them
+    let web = [
+        "w......w......w.",
+        ".w.....w.....w..",
+        "..w....w....w...",
+        "...wwwwwwwww....",
+        "....w..w..w.....",
+        "....w..w..w.....",
+        ".....wwwwww.....",
+        "wwwwwww.wwwwwwww",
+        ".....wwwwww.....",
+        "....w..w..w.....",
+        "....w..w..w.....",
+        "...wwwwwwwww....",
+        "..w....w....w...",
+        ".w.....w.....w..",
+        "w......w......w.",
+        "................",
+    ];
+    for t in [T_WEB, 16 + crate::items::COBWEB as u32] { s.art(t, &web, &[('w', (235, 235, 240, 255))]); }
+    // water (block tile 15): blue ripples; the mesh makes it see-through
+    s.shades(T_WATER, &[c(40, 84, 200), c(52, 100, 214), c(66, 118, 226), c(96, 150, 240)], 77, &[0.35, 0.6, 0.85]);
+    // 22/23 bucket, with and without water
+    let bucket = [
+        "................",
+        "................",
+        "....kkkkkkkk....",
+        "...k........k...",
+        "..kiLLLLLLLLik..",
+        "..kiLLLLLLLLik..",
+        "..kiIiiiiiiIik..",
+        "...kiIiiiiIik...",
+        "...kiIiiiiIik...",
+        "....kiiiiiik....",
+        "....kiiiiiik....",
+        ".....kkkkkk.....",
+    ];
+    s.art(16 + crate::items::WATER_BUCKET as u32, &bucket, &[('k', K), ('i', c(150, 150, 160)), ('I', c(205, 205, 215)), ('L', c(60, 110, 220))]);
+    s.art(16 + crate::items::BUCKET as u32, &bucket, &[('k', K), ('i', c(150, 150, 160)), ('I', c(205, 205, 215)), ('L', c(70, 70, 80))]);
+
     // ---- player parts ----
     s.noise(T_SKIN, (206, 156, 124), 6, 111);
     for y in 0..16 { for x in 0..16 { let p = s.get(T_SKIN, x, y); s.put(T_FACE, x, y, p); s.put(T_HEAD_SIDE, x, y, p); } }

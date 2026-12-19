@@ -35,7 +35,10 @@ fn turn_to(p: &mut Player, yaw: f32, pitch: f32, speed: f32) {
 
 pub fn think(g: &mut Game, i: usize) {
     let tick = g.tick;
-    let target = (0..g.players.len()).find(|&j| j != i && g.players[j].alive);
+    // the nearest player on another team
+    let me = &g.players[i];
+    let target = (0..g.players.len()).filter(|&j| j != i && g.players[j].alive && g.players[j].team != me.team)
+        .min_by(|&a, &b| (g.players[a].pos - me.pos).len().total_cmp(&(g.players[b].pos - me.pos).len()));
     let state = g.state;
     let dummy_moves = g.dummy_moves;
     let r1 = g.rng.f(); let r2 = g.rng.f(); let r3 = g.rng.f();
@@ -188,7 +191,12 @@ pub fn think(g: &mut Game, i: usize) {
             if bot.wtap > 0 { bot.wtap -= 1; inp.fwd = 0.0; }
             let charge = p.charge();
             let need = [0.65, 0.9, 0.95][level];
-            if aimed == Some(t) && charge >= need && hd < 3.3 && r3 < [0.35, 0.8, 1.0][level] { p.want_attack = true; }
+            // their shield is up: Normal and Hard switch to the axe to knock it down
+            if tp.blocking && level > 0 && hd < 3.6 { if let Some(k) = hotbar_find(p, AXE) { p.sel = k; } }
+            // raise our own shield (off hand) when they're about to swing and ours isn't ready
+            let has_shield = p.inv[OFFHAND].id == SHIELD && p.shield_cd == 0;
+            if has_shield && level > 0 && hd < 3.4 && charge < 0.55 && tp.charge() > 0.85 && r2 < [0.0, 0.35, 0.6][level] { inp.use_held = true; inp.sprint = false; }
+            if aimed == Some(t) && charge >= need && hd < 3.3 && r3 < [0.35, 0.8, 1.0][level] && !inp.use_held { p.want_attack = true; }
             if aimed == Some(t) && mace_kit && p.fall > 1.5 { p.want_attack = true; }
             // jump for crits when the swing is nearly ready
             if level > 0 && p.on_ground && hd < 3.4 && charge > 0.7 && charge < 0.9 && r1 < 0.5 { inp.jump = true; inp.sprint = false; }

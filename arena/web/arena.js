@@ -741,11 +741,11 @@
     const ln = ex.labels_len();
     if (ln) {
       const L = f32(ex.labels_ptr(), ln);
-      for (let k = 0; k < ln; k += 8) {
+      for (let k = 0; k < ln; k += 10) {
         const p = project(mats, L[k], L[k + 1], L[k + 2]); if (!p) continue;
         const fs = Math.max(10, Math.min(18, 140 / p[2])) * gs / 2 + 6;
         hud.font = `bold ${fs}px ui-monospace, monospace`;
-        const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
+        const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : mode === 7 ? (net.names[L[k + 9] - 1] || 'Player') : mode === 5 && L[k + 8] === 0 ? 'Ally · ' + ['Easy', 'Normal', 'Hard'][h[43]] : mode === 6 ? 'Bot ' + (L[k + 9] | 0) : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
         const hp = `${(L[k + 3] / 2).toFixed(1)}❤${L[k + 4] > 0 ? ' +' + (L[k + 4] / 2).toFixed(0) : ''}${L[k + 6] ? '' : '  totems ' + (L[k + 7] | 0)}`;
         const w = Math.max(hud.measureText(name).width, hud.measureText(hp).width) + 12;
         hud.fillStyle = 'rgba(0,0,0,.4)'; hud.fillRect(p[0] - w / 2, p[1] - fs * 2.4, w, fs * 2.3);

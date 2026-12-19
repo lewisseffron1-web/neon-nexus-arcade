@@ -206,8 +206,8 @@ fn online_two_games_talk() {
     a.start(MODE_ONLINE, 1); b.start(MODE_ONLINE, 1);
     for _ in 0..70 { a.step(); b.step(); }
     let sync = |from: &mut Game, to: &mut Game| {
-        let mut v = vec![]; from.net_mine(&mut v); let ev: Vec<f32> = from.net_events.drain(..).collect(); to.net_state(&v);
-        for m in ev.chunks(8) { match m[0] as u32 { 1 => to.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), m[5] as u32 & 1 != 0, m[5] as u32 & 2 != 0), 2 => to.net_throw(m[1] as u8, v3(m[2], m[3], m[4]), v3(m[5], m[6], m[7])), 3 => to.net_died(), _ => {} } }
+        let mut v = vec![]; from.net_mine(&mut v); let ev: Vec<f32> = from.net_events.drain(..).collect(); to.net_state(&v, 1);
+        for m in ev.chunks(8) { match m[0] as u32 { 1 => to.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), m[5] as u32 & 1 != 0, m[5] as u32 & 2 != 0, m[6] as u8 == AXE), 2 => to.net_throw(m[1] as u8, v3(m[2], m[3], m[4]), v3(m[5], m[6], m[7]), 1), 3 => to.net_died(1), 4 => to.net_block(m[1], m[2], m[3], m[4]), _ => {} } }
     };
     // b walks up to a's spot; a sees b arrive
     let at = a.players[0].pos + v3(0.0, 0.0, 1.5); b.players[0].pos = at; b.players[0].yaw = core::f32::consts::PI;
@@ -240,4 +240,135 @@ fn hard_bot_does_elytra_dive() {
         if wings_off_midair { break; }
     }
     assert!(glided && wings_off_midair, "glided {glided}, took wings off mid-air {wings_off_midair}");
+}
+
+/// Two players face to face on flat ground, bots off: 0 at z 22, 1 at z 24.4 facing 0.
+fn duel(mode: u32) -> Game {
+    let mut g = Game::new(3); g.world = arena::world::World::new(arena::world::MAP_FLAT, 3); g.start(mode, 1);
+    for _ in 0..70 { g.step(); }
+    for p in g.players.iter_mut() { p.bot = None; p.input = Input::default(); }
+    g.players[0].pos = v3(24.5, 9.0, 22.0); g.players[0].yaw = 0.0; g.players[0].pitch = 0.25;
+    g.players[1].pos = v3(24.5, 9.0, 24.4); g.players[1].yaw = core::f32::consts::PI;
+    for p in g.players.iter_mut() { p.prev = p.pos; p.vel = V3::default(); }
+    settle(&mut g); g
+}
+
+#[test]
+fn shield_blocks_and_axe_knocks_it_down() {
+    let mut g = duel(MODE_SWORD_BOT);
+    assert_eq!(g.players[1].inv[OFFHAND].id, SHIELD);
+    g.players[1].input.use_held = true; for _ in 0..6 { g.step(); }
+    assert!(g.players[1].blocking, "shield up after 5 ticks");
+    let hp = g.players[1].health;
+    g.players[0].sel = 0; g.players[0].since_swing = 100; a_attack(&mut g);
+    assert_eq!(g.players[1].health, hp, "sword hit blocked");
+    g.players[1].input.use_held = true;
+    g.players[0].sel = 1; g.players[0].since_swing = 100; g.players[0].want_attack = true; g.step(); // axe
+    assert!(!g.players[1].blocking && g.players[1].shield_cd > 90, "axe disables the shield");
+    for _ in 0..12 { g.step(); }
+    assert!(!g.players[1].blocking, "stays down while disabled");
+    // hit from behind goes through
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[1].yaw = 0.0; g.players[1].input.use_held = true; for _ in 0..6 { g.step(); }
+    let hp = g.players[1].health; g.players[0].sel = 0; g.players[0].since_swing = 100; a_attack(&mut g);
+    assert!(g.players[1].health < hp, "shield doesn't cover your back");
+}
+
+#[test]
+fn crossbow_loads_then_fires() {
+    let mut g = duel(MODE_SWORD_BOT);
+    let arrows = g.players[0].count(ARROW);
+    g.players[0].sel = 8; g.players[0].pitch = 0.0; g.players[0].input.use_held = true;
+    for _ in 0..26 { g.step(); }
+    assert!(g.players[0].loaded && g.players[0].count(ARROW) == arrows - 1, "loaded with one arrow");
+    g.players[0].input.use_held = false; g.step();
+    let hp = g.players[1].health + g.players[1].absorption;
+    g.players[0].input.use_held = true; g.step(); g.players[0].input.use_held = false;
+    for _ in 0..5 { g.step(); }
+    assert!(!g.players[0].loaded);
+    assert!(g.players[1].health + g.players[1].absorption < hp, "arrow hit for {}", hp - g.players[1].health);
+}
+
+#[test]
+fn water_saves_a_fall_and_webs_hold_you() {
+    // fall from 20 blocks onto water placed at the landing spot
+    let mut g = duel(MODE_SWORD_BOT);
+    g.world.place(24, 9, 22, arena::world::WATER);
+    let p = &mut g.players[0]; p.pos = v3(24.5, 29.0, 22.5); p.prev = p.pos; p.vel = V3::default(); p.on_ground = false;
+    let hp = g.players[0].health;
+    for _ in 0..60 { g.step(); }
+    assert_eq!(g.players[0].health, hp, "no fall damage into water");
+    // placing water with the bucket, looking down
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[0].sel = 6; g.players[0].pitch = 1.5; g.players[0].input.use_held = true; g.step(); g.players[0].input.use_held = false;
+    assert_eq!(g.players[0].inv[6].id, BUCKET, "bucket emptied");
+    g.step(); g.players[0].input.use_held = true; g.step(); g.players[0].input.use_held = false;
+    assert_eq!(g.players[0].inv[6].id, WATER_BUCKET, "picked the water back up");
+    // a web: you hardly move through it, and the next round clears it
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[0].sel = 7; g.players[0].pitch = 1.0; g.players[0].input.use_held = true; g.step(); g.players[0].input.use_held = false;
+    assert!(g.world.b != g.world.base, "web placed");
+    let (x, z) = (24, 22);
+    g.world.place(x, 9, z, arena::world::WEB);
+    g.players[0].input = Input { fwd: 1.0, ..Default::default() };
+    let a = g.players[0].pos; for _ in 0..20 { g.step(); } let moved = (g.players[0].pos - a).hlen();
+    assert!(moved < 1.2, "web slows you: moved {moved}");
+    g.reset_round(); assert!(g.world.b == g.world.base, "round reset clears placed blocks");
+}
+
+#[test]
+fn two_v_two_needs_a_whole_team_down() {
+    let mut g = Game::new(5); g.start(MODE_2V2, 1);
+    assert_eq!(g.players.len(), 4);
+    assert_eq!((g.players[1].team, g.players[2].team, g.players[3].team), (0, 1, 1));
+    for _ in 0..70 { g.step(); }
+    g.players[2].health = 0.5; g.players[2].inv = [Stack::default(); SLOTS];
+    let hurt = g.hurt(2, 5.0, Kind::Fall, None, 0); assert!(hurt.is_some());
+    assert_eq!(g.state, 1, "one enemy down, round goes on");
+    g.players[3].health = 0.5; g.players[3].inv = [Stack::default(); SLOTS]; g.hurt(3, 5.0, Kind::Fall, None, 0);
+    assert_eq!((g.state, g.score[0]), (2, 1), "both enemies down: your team wins");
+    // your ally fights the enemies; nobody can hurt their own team
+    let mut g = Game::new(6); g.start(MODE_2V2, 2);
+    for _ in 0..600 { g.step(); g.players[0].pos = v3(24.5, 30.0, 10.0); g.players[0].vel = V3::default(); g.players[0].health = 20.0; }
+    assert!(g.players[1].stats.hits > 0, "ally landed hits");
+    let mut g = duel(MODE_2V2); g.players[1].team = 0;
+    let hp = g.players[1].health; g.players[0].sel = 0; g.players[0].since_swing = 100; a_attack(&mut g);
+    assert_eq!(g.players[1].health, hp, "no friendly fire");
+}
+
+#[test]
+fn free_for_all_last_one_standing() {
+    let mut g = Game::new(8); g.start(MODE_FFA, 1);
+    assert_eq!(g.players.len(), 5);
+    for _ in 0..70 { g.step(); }
+    for k in 1..4 { g.players[k].inv = [Stack::default(); SLOTS]; g.players[k].health = 0.5; g.hurt(k, 5.0, Kind::Fall, None, 0); assert_eq!(g.state, 1); }
+    g.players[4].inv = [Stack::default(); SLOTS]; g.players[4].health = 0.5; g.hurt(4, 5.0, Kind::Fall, None, 0);
+    assert_eq!((g.state, g.score[0]), (2, 1), "last one standing wins");
+    // bots really do fight each other
+    let mut g = Game::new(9); g.start(MODE_FFA, 2);
+    for _ in 0..800 { g.step(); g.players[0].pos = v3(24.5, 30.0, 24.5); g.players[0].vel = V3::default(); g.players[0].health = 20.0; }
+    let hits: u32 = g.players[1..].iter().map(|p| p.stats.hits).sum();
+    assert!(hits > 0, "bots hit each other");
+}
+
+#[test]
+fn killer_is_remembered_for_the_kill_cam() {
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[0].inv = [Stack::default(); SLOTS]; g.players[0].health = 1.0;
+    g.players[1].sel = 0; g.players[1].since_swing = 100; g.players[1].pitch = 0.25; g.players[1].want_attack = true; g.step();
+    assert_eq!((g.state, g.last_killer), (2, 1));
+}
+
+#[test]
+fn spectator_follows_both_fighters() {
+    let mut a = Game::new(1); a.start(MODE_ONLINE, 1);
+    let mut w = Game::new(3); w.start(MODE_SPECTATE, 1);
+    assert!(!w.players[0].alive && w.players[1].puppet && w.players[2].puppet);
+    for _ in 0..70 { a.step(); w.step(); }
+    a.players[0].pos = v3(20.0, 9.0, 20.0);
+    let mut v = vec![]; a.net_mine(&mut v); w.net_state(&v, 1);
+    for _ in 0..5 { w.step(); }
+    assert!((w.players[1].pos - v3(20.0, 9.0, 20.0)).len() < 1.0);
+    assert!((w.players[0].pos - w.players[1].pos).len() < 1.0, "camera follows fighter 1");
+    w.net_died(2); assert_eq!((w.state, w.score[0]), (2, 1), "seat 1 died, seat 0 wins");
 }

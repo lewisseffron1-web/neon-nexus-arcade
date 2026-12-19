@@ -20,7 +20,7 @@ pub struct State {
     pub world_mesh: Vec<f32>,
     pub world_ver: u32,
     pub atlas: Vec<u8>,
-    pub hud: [f32; 64],
+    pub hud: [f32; 80],
     pub inv: [u32; (SLOTS + 1) * 2],
     pub events_out: Vec<f32>,
     pub acc: f32,
@@ -28,6 +28,8 @@ pub struct State {
     pub defs: String,
     /// replay: which recorded tick is showing, and the view mode to go back to
     pub replay: Option<(usize, u32)>,
+    /// kill cam: the replay is seen through this player's eyes
+    pub killcam: Option<usize>,
     pub net_out: Vec<f32>,
     pub net_in: [f32; 32],
 }
@@ -52,7 +54,7 @@ fn defs_json() -> String {
     let world_mesh = mesh::build_world(&game.world, true);
     let atlas = tex::build().px;
     let view = render::View::new(&atlas);
-    unsafe { S = Some(State { game, view, world_mesh, world_ver: 1, atlas, hud: [0.0; 64], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json(), replay: None, net_out: vec![], net_in: [0.0; 32] }); }
+    unsafe { S = Some(State { game, view, world_mesh, world_ver: 1, atlas, hud: [0.0; 80], inv: [0; (SLOTS + 1) * 2], events_out: vec![], acc: 0.0, ao: true, defs: defs_json(), replay: None, killcam: None, net_out: vec![], net_in: [0.0; 32] }); }
 }
 
 #[no_mangle] pub extern "C" fn start(mode: u32, difficulty: u32) { let s = st(); s.replay = None; s.game.paused = false; s.game.start(mode, difficulty); s.acc = 0.0; }
@@ -65,6 +67,7 @@ fn defs_json() -> String {
     s.acc += ms.min(250.0);
     let mut n = 0;
     while s.acc >= 50.0 { s.acc -= 50.0; s.game.step(); n += 1; }
+    if s.game.world.dirty { s.game.world.dirty = false; s.world_mesh = mesh::build_world(&s.game.world, s.ao); s.world_ver += 1; }
     s.events_out.extend_from_slice(&s.game.events); s.game.events.clear();
     n
 }
@@ -136,12 +139,19 @@ fn defs_json() -> String {
     if let Some((k, _)) = s.replay {
         // draw a recorded tick instead of the live game
         if let Some((pl, pr)) = s.game.rec.get(k).cloned() {
+            let mut pl = pl;
+            let cam = s.killcam.filter(|&k| k < pl.len());
+            if let Some(k) = cam { pl.swap(0, k); } // the killer's view: render them as "you"
             let live = (core::mem::replace(&mut s.game.players, pl), core::mem::replace(&mut s.game.projs, pr));
-            let saved = s.view.view_mode; s.view.view_mode = 3;
+            let saved = s.view.view_mode; s.view.view_mode = if cam.is_some() { 0 } else { 3 };
             render::frame(&s.game, &mut s.view, 1.0, aspect, fov_deg);
             s.view.view_mode = saved;
             s.game.players = live.0; s.game.projs = live.1;
         }
+    } else if s.game.mode == MODE_SPECTATE {
+        let saved = s.view.view_mode; s.view.view_mode = 3;
+        render::frame(&s.game, &mut s.view, alpha, aspect, fov_deg);
+        s.view.view_mode = saved;
     } else { render::frame(&s.game, &mut s.view, alpha, aspect, fov_deg); }
     let g = &s.game;
     let me = &g.players[0];
@@ -165,6 +175,13 @@ fn defs_json() -> String {
     let tail = [me.food, me.sat, me.exh, st_.hits as f32, st_.crits as f32, st_.smashes as f32, st_.best_smash, st_.best_fall, st_.taken, g.round_t as f32, g.world.map as f32,
         g.rec.len() as f32, s.replay.map_or(-1.0, |r| r.0 as f32), opp.map_or(0.0, |o| o.stats.hits as f32)];
     h[50..64].copy_from_slice(&tail);
+    let enemies = g.players.iter().filter(|p| p.alive && p.team != me.team).count();
+    let allies = g.players.iter().skip(1).filter(|p| p.alive && p.team == me.team).count();
+    let pl = |k: usize| g.players.get(k).map_or([0.0; 3], |p| [p.health, p.absorption, p.pops as f32]);
+    let (a, b) = (pl(1), pl(2));
+    let more = [me.loaded as u32 as f32, me.shield_cd as f32, me.blocking as u32 as f32, enemies as f32, allies as f32, g.follow as f32,
+        a[0], a[1], a[2], b[0], b[1], b[2], g.last_killer as f32, s.killcam.map_or(-1.0, |k| k as f32), 0.0, 0.0];
+    h[64..80].copy_from_slice(&more);
     for i in 0..SLOTS { let pk = me.inv[i].pack(); s.inv[i * 2] = pk[0]; s.inv[i * 2 + 1] = pk[1]; }
     let pk = me.cursor.pack(); s.inv[SLOTS * 2] = pk[0]; s.inv[SLOTS * 2 + 1] = pk[1];
 }
@@ -194,10 +211,19 @@ fn defs_json() -> String {
 
 /// Replay of the last 10 seconds. start: pause and show the oldest recorded tick (returns how many
 /// ticks there are); seek: show tick k; orbit: camera angle and distance; stop: back to the game.
-#[no_mangle] pub extern "C" fn replay_start() -> u32 { let s = st(); if s.game.rec.is_empty() { return 0; } s.replay = Some((0, s.view.view_mode)); s.game.paused = true; s.game.rec.len() as u32 }
+#[no_mangle] pub extern "C" fn replay_start() -> u32 { let s = st(); if s.game.rec.is_empty() { return 0; } s.killcam = None; s.replay = Some((0, s.view.view_mode)); s.game.paused = true; s.game.rec.len() as u32 }
+/// Kill cam: the last `ticks` before you died, through your killer's eyes. Returns the first tick to
+/// show (seek from there to the end), or -1 if there's nothing to show.
+#[no_mangle] pub extern "C" fn killcam_start(ticks: u32) -> i32 {
+    let s = st(); let k = s.game.last_killer;
+    if s.game.rec.is_empty() || k < 1 || k as usize >= s.game.players.len() { return -1; }
+    let from = s.game.rec.len().saturating_sub(ticks as usize);
+    s.killcam = Some(k as usize); s.replay = Some((from, s.view.view_mode)); s.game.paused = true;
+    from as i32
+}
 #[no_mangle] pub extern "C" fn replay_seek(k: u32) { let s = st(); if let Some(r) = s.replay.as_mut() { r.0 = (k as usize).min(s.game.rec.len().saturating_sub(1)); } }
 #[no_mangle] pub extern "C" fn replay_orbit(yaw: f32, pitch: f32, dist: f32) { st().view.orbit = (yaw, pitch.clamp(-1.4, 1.4), dist.clamp(2.0, 20.0)); }
-#[no_mangle] pub extern "C" fn replay_stop() { let s = st(); s.replay = None; s.game.paused = false; }
+#[no_mangle] pub extern "C" fn replay_stop() { let s = st(); s.replay = None; s.killcam = None; s.game.paused = false; }
 
 /// Online: your state (24 floats) followed by messages (8 floats each) to send. Clears the messages.
 #[no_mangle] pub extern "C" fn net_take() -> u32 {
@@ -210,13 +236,22 @@ fn defs_json() -> String {
 #[no_mangle] pub extern "C" fn net_in_ptr() -> *mut f32 { st().net_in.as_mut_ptr() }
 /// Online: the browser wrote a message from the opponent into net_in. kind 0 = state, else an 8-float message.
 #[no_mangle] pub extern "C" fn net_recv(kind: u32) {
-    let s = st(); let m = s.net_in;
-    if kind == 0 { s.game.net_state(&m[..24]); return; }
+    let s = st();
+    net_apply(s, kind, 1);
+}
+/// Spectating: a message from fighter `seat` (0 or 1).
+#[no_mangle] pub extern "C" fn net_watch(seat: u32, kind: u32) { let s = st(); if seat < 2 { net_apply(s, kind, seat as usize + 1); } }
+fn net_apply(s: &mut State, kind: u32, who: usize) {
+    let m = s.net_in;
+    if kind == 0 { s.game.net_state(&m[..24], who); return; }
     let v = |a: usize| v3(m[a], m[a + 1], m[a + 2]);
     match m[0] as u32 {
-        1 => s.game.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), (m[5] as u32) & 1 != 0, (m[5] as u32) & 2 != 0),
-        2 => s.game.net_throw(m[1] as u8, v(2), v(5)),
-        3 => s.game.net_died(),
+        1 if who == 1 && s.game.mode == MODE_ONLINE => s.game.net_hit(m[1], m[2] as u8, v3(m[3], 0.0, m[4]), (m[5] as u32) & 1 != 0, (m[5] as u32) & 2 != 0, m[6] as u8 == AXE),
+        2 => s.game.net_throw(m[1] as u8, v(2), v(5), who),
+        3 => s.game.net_died(who),
+        4 => s.game.net_block(m[1], m[2], m[3], m[4]),
         _ => {}
     }
 }
+/// Spectating: follow the other fighter.
+#[no_mangle] pub extern "C" fn spectate_switch() { let g = &mut st().game; g.follow = if g.follow == 1 { 2 } else { 1 }; }
