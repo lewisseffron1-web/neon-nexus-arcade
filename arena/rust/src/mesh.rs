@@ -2,6 +2,7 @@
 //! Vertex layout: x y z u v r g b a (9 floats).
 use crate::math::*;
 use crate::world::*;
+use crate::tex::{TS, SIZE};
 
 pub const STRIDE: usize = 9;
 pub type Rgba = (f32, f32, f32, f32);
@@ -133,29 +134,31 @@ pub fn icon_plane(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, tint:
     m.quad(w, tile, UV_FULL, [tint; 4], false);
 }
 
-/// Which pixels of each 16x16 tile are solid, one bit per pixel (bit u of row v).
-pub fn tile_mask(atlas: &[u8], tile: u32) -> [u16; 16] {
-    let mut out = [0u16; 16];
-    for v in 0..16 { for u in 0..16 {
-        let x = (tile % 16) as usize * 16 + u; let y = (tile / 16) as usize * 16 + v;
-        if atlas[(y * 256 + x) * 4 + 3] >= 102 { out[v] |= 1 << u; }
+/// Which pixels of a tile are solid, one bit per pixel (bit u of row v).
+pub type Mask = [u32; TS as usize];
+pub fn tile_mask(atlas: &[u8], tile: u32) -> Mask {
+    let n = TS as usize;
+    let mut out = [0u32; TS as usize];
+    for v in 0..n { for u in 0..n {
+        let x = (tile % 16) as usize * n + u; let y = (tile / 16) as usize * n + v;
+        if atlas[(y * SIZE + x) * 4 + 3] >= 102 { out[v] |= 1 << u; }
     }}
     out
 }
 
 /// An item icon as a solid sprite one pixel thick: front, back, and an edge face wherever a solid
 /// pixel borders an empty one (how held items look in block games).
-pub fn icon_solid(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, mask: &[u16; 16], tint: Rgba) {
-    let px = size / 16.0; let h = size * 0.5; let th = px * 0.5;
+pub fn icon_solid(m: &mut Mesh, xf: &Xf, center: V3, size: f32, tile: u32, mask: &Mask, tint: Rgba) {
+    let n = TS; let px = size / n as f32; let h = size * 0.5; let th = px * 0.5;
     for x in [th, -th] {
         let p = [center + v3(x, h, -h), center + v3(x, h, h), center + v3(x, -h, h), center + v3(x, -h, -h)];
         m.quad([xf.apply(p[0]), xf.apply(p[1]), xf.apply(p[2]), xf.apply(p[3])], tile, UV_FULL, [tint; 4], false);
     }
-    let solid = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] & (1 << u) != 0;
+    let solid = |u: i32, v: i32| (0..n).contains(&u) && (0..n).contains(&v) && mask[v as usize] & (1 << u) != 0;
     let shade = |s: f32| (tint.0 * s, tint.1 * s, tint.2 * s, tint.3);
-    for v in 0..16i32 { for u in 0..16i32 {
+    for v in 0..n { for u in 0..n {
         if !solid(u, v) { continue; }
-        let uv = [((u as f32 + 0.5) / 16.0, (v as f32 + 0.5) / 16.0); 4];
+        let uv = [((u as f32 + 0.5) / n as f32, (v as f32 + 0.5) / n as f32); 4];
         let (z0, z1) = (-h + u as f32 * px, -h + (u + 1) as f32 * px);
         let (y0, y1) = (h - v as f32 * px, h - (v + 1) as f32 * px);
         let mut face = |a: V3, b: V3, c: V3, d: V3, s: f32| {

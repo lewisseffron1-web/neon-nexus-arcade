@@ -161,7 +161,7 @@
     gl.useProgram(prog);
     worldBuf = gl.createBuffer(); dynBuf = gl.createBuffer();
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), 256 * 256 * 4));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -198,19 +198,20 @@
 
   // ---------------------------------------------------------------- icons (cut from Rust's texture sheet)
   const icons = [];
+  const TILE = 32, ATLAS = TILE * 16; // texture sheet: 16x16 tiles of 32 pixels (matches tex.rs)
   let sheetCanvas;
   function initIcons() {
-    sheetCanvas = document.createElement('canvas'); sheetCanvas.width = 256; sheetCanvas.height = 256;
+    sheetCanvas = document.createElement('canvas'); sheetCanvas.width = ATLAS; sheetCanvas.height = ATLAS;
     const cx = sheetCanvas.getContext('2d');
-    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), 256 * 256 * 4).slice();
-    cx.putImageData(new ImageData(src, 256, 256), 0, 0);
+    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4).slice();
+    cx.putImageData(new ImageData(src, ATLAS, ATLAS), 0, 0);
     for (let id = 0; id < defs.items.length; id++) {
-      const t = 16 + id, c = document.createElement('canvas'); c.width = 16; c.height = 16;
-      c.getContext('2d').drawImage(sheetCanvas, (t % 16) * 16, Math.floor(t / 16) * 16, 16, 16, 0, 0, 16, 16);
+      const t = 16 + id, c = document.createElement('canvas'); c.width = TILE; c.height = TILE;
+      c.getContext('2d').drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, 0, 0, TILE, TILE);
       icons[id] = c.toDataURL();
     }
   }
-  function drawIcon(ctx, id, x, y, size) { const t = 16 + id; ctx.drawImage(sheetCanvas, (t % 16) * 16, Math.floor(t / 16) * 16, 16, 16, x, y, size, size); }
+  function drawIcon(ctx, id, x, y, size) { const t = 16 + id; ctx.drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, x, y, size, size); }
 
   // ---------------------------------------------------------------- inventory data
   const SLOTS = 46, OFFHAND = 40, ARMOR = 36, CRAFT = 41;
@@ -691,7 +692,7 @@
     const W = hud.canvas.width, H = hud.canvas.height;
     hud.clearRect(0, 0, W, H);
     if (replayOn) return;
-    hud.imageSmoothingEnabled = false;
+    hud.imageSmoothingEnabled = true; hud.imageSmoothingQuality = "high";
     if (S.vignette) {
       if (!vignette || vignette.w !== W || vignette.h !== H) {
         const g = hud.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
