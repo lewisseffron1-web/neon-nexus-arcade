@@ -24,7 +24,9 @@ pub const ARROW: u8 = 20;
 pub const COBWEB: u8 = 21;
 pub const WATER_BUCKET: u8 = 22;
 pub const BUCKET: u8 = 23;
-pub const N_ITEMS: usize = 24;
+/// places a planks block (world::PLANKS)
+pub const PLANKS_ITEM: u8 = 24;
+pub const N_ITEMS: usize = 25;
 
 // enchantments
 pub const SHARPNESS: usize = 0;
@@ -68,6 +70,7 @@ pub const DEFS: [Def; N_ITEMS] = [
     d("Cobweb", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("Water Bucket", 1, 0, 1.0, 4.0, 0.0, 0.0, -1),
     d("Bucket", 1, 0, 1.0, 4.0, 0.0, 0.0, -1),
+    d("Oak Planks", 64, 0, 1.0, 4.0, 0.0, 0.0, -1),
 ];
 
 pub fn def(id: u8) -> &'static Def { &DEFS[(id as usize).min(N_ITEMS - 1)] }
@@ -125,7 +128,7 @@ pub fn mace_kit() -> Inv {
     // backpack: spares, potions, wings and rockets
     for i in 0..7 { inv[MAIN + i] = Stack::new(TOTEM, 1); }
     inv[MAIN + 7] = Stack::new(PEARL, 16);
-    inv[MAIN + 8] = Stack::new(WIND, 64);
+    inv[MAIN + 8] = Stack::new(PLANKS_ITEM, 64);
     for i in 0..4 { inv[MAIN + 9 + i] = Stack::new(STRENGTH, 1); inv[MAIN + 13 + i] = Stack::new(SPEED, 1); }
     inv[MAIN + 17] = Stack::new(WINGS, 1).with(UNBREAKING, 3).with(MENDING, 1);
     inv[MAIN + 18] = Stack::new(ROCKET, 64);
@@ -153,6 +156,7 @@ pub fn sword_kit() -> Inv {
     inv[7] = Stack::new(COBWEB, 16);
     inv[8] = Stack::new(CROSSBOW, 1).with(UNBREAKING, 3).with(MULTISHOT, 1).with(QUICK_CHARGE, 3);
     inv[MAIN] = Stack::new(ARROW, 64);
+    inv[MAIN + 1] = Stack::new(PLANKS_ITEM, 64);
     inv[OFFHAND] = Stack::new(SHIELD, 1).with(UNBREAKING, 3);
     inv
 }

@@ -22,6 +22,8 @@ pub const T_HEAD_SIDE: u32 = 60;
 pub const T_HEAD_BACK: u32 = 61;
 pub const T_SLEEVE: u32 = 62;
 pub const T_RING: u32 = 63;
+/// 10 stages of cracks drawn over a block being broken (tiles 128-137)
+pub const T_CRACK: u32 = 128;
 
 pub struct Sheet { pub px: Vec<u8> }
 
@@ -129,7 +131,47 @@ pub fn build() -> Sheet {
     blocks(&mut s);
     items(&mut s);
     people(&mut s);
+    cracks(&mut s);
+    block_icon(&mut s, 16 + crate::items::PLANKS_ITEM as u32, crate::world::T_PLANKS, crate::world::T_PLANKS);
     s
+}
+
+/// Cracks spreading out from the middle: a few jagged lines, each stage shows more of them.
+fn cracks(s: &mut Sheet) {
+    let mut order = vec![f32::MAX; (TS * TS) as usize];
+    for k in 0..7u32 {
+        let mut a = k as f32 / 7.0 * core::f32::consts::TAU + hashf(k as i32, 0, 0, 77) * 0.8;
+        let (mut x, mut y) = (16.0f32 + hashf(k as i32, 1, 0, 77) * 4.0 - 2.0, 16.0f32 + hashf(k as i32, 2, 0, 77) * 4.0 - 2.0);
+        let start = hashf(k as i32, 3, 0, 77) * 0.25; // some lines start later
+        for st in 0..26 {
+            let (px, py) = (x as i32, y as i32);
+            if (0..TS).contains(&px) && (0..TS).contains(&py) { let o = &mut order[(py * TS + px) as usize]; *o = o.min(start + st as f32 / 26.0 * 0.75); }
+            a += (hashf(k as i32, st, 0, 78) - 0.5) * 0.9;
+            x += a.cos(); y += a.sin();
+        }
+    }
+    for stage in 0..10u32 {
+        let lim = (stage + 1) as f32 / 10.0;
+        for y in 0..TS { for x in 0..TS {
+            if order[(y * TS + x) as usize] <= lim { s.put(T_CRACK + stage, x, y, (24, 22, 26, 255)); }
+        }}
+    }
+}
+
+/// An item icon that looks like a little block: top and two sides of a cube.
+fn block_icon(s: &mut Sheet, tile: u32, top: u32, side: u32) {
+    for y in 0..TS { for x in 0..TS {
+        let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+        let (dx, dy) = (fx - 16.0, fy - 3.0);
+        let (tu, tv) = ((dx / 13.0 + dy / 7.0) / 2.0, (dy / 7.0 - dx / 13.0) / 2.0);
+        let (src, u, v, k) = if (0.0..1.0).contains(&tu) && (0.0..1.0).contains(&tv) { (top, tu, tv, 1.0) }
+            else if fx < 16.0 { let u = (fx - 3.0) / 13.0; (side, u, (fy - 10.0 - 7.0 * u) / 14.0, 0.78) }
+            else { let u = (fx - 16.0) / 13.0; (side, u, (fy - 17.0 + 7.0 * u) / 14.0, 0.6) };
+        if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) { continue; }
+        let p = s.get(src, (u * TS as f32) as i32, (v * TS as f32) as i32);
+        s.put(tile, x, y, mul(p, k));
+    }}
+    s.outline(tile, K);
 }
 
 fn blocks(s: &mut Sheet) {

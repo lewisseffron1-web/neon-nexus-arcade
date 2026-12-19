@@ -9,6 +9,8 @@ pub const PH: f32 = 1.8;
 pub const EYE: f32 = 1.62;
 pub const SNEAK_EYE: f32 = 1.27;
 pub const REACH: f32 = 3.0;
+/// how far you can break and place blocks
+pub const BLOCK_REACH: f32 = 4.5;
 
 // game modes
 pub const MODE_DUMMY: u32 = 0;
@@ -55,6 +57,7 @@ pub const EV_SHIELD_OFF: f32 = 25.0; // an axe knocked the shield down, b = play
 pub const EV_LOAD: f32 = 26.0;    // crossbow loaded
 pub const EV_PLACE: f32 = 27.0;   // a = block
 pub const EV_ARROW: f32 = 28.0;   // arrow hit, a = damage
+pub const EV_DIG: f32 = 29.0;     // a = block, b = 1 when it broke (0 = still digging)
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Kind { Melee, Fall, Pearl, Wind, Void, Starve, Arrow }
@@ -64,7 +67,7 @@ pub enum Kind { Melee, Fall, Pearl, Wind, Void, Starve, Arrow }
 pub struct Stats { pub hits: u32, pub crits: u32, pub smashes: u32, pub best_smash: f32, pub best_fall: f32, pub taken: f32 }
 
 #[derive(Clone, Copy, Default)]
-pub struct Input { pub fwd: f32, pub strafe: f32, pub jump: bool, pub sneak: bool, pub sprint: bool, pub use_held: bool }
+pub struct Input { pub fwd: f32, pub strafe: f32, pub jump: bool, pub sneak: bool, pub sprint: bool, pub use_held: bool, pub attack_held: bool }
 
 #[derive(Clone, Copy, Default)]
 pub struct Fx { pub strength: (u8, u32), pub speed: (u8, u32), pub regen: (u8, u32), pub absorb: u32 }
@@ -96,6 +99,8 @@ pub struct Player {
     pub loaded: bool,
     /// who hit you last (for the kill cam), and your side: bots only fight other teams
     pub killer: Option<usize>, pub team: u8,
+    /// the block being broken (held attack) and for how many ticks
+    pub dig: Option<(i32, i32, i32)>, pub dig_t: u32,
 }
 
 impl Player {
@@ -110,7 +115,7 @@ impl Player {
             input: Input::default(), prev_jump: false, prev_sprint_key: false, prev_use: false, want_attack: false,
             bot: None, dummy: false, pops: 0, color, custom_skin: false, combo: 0, dealt_total: 0.0,
             food: 20.0, sat: 5.0, exh: 0.0, food_t: 0, puppet: false, net_to: pos, stats: Stats::default(),
-            blocking: false, block_t: 0, shield_cd: 0, loaded: false, killer: None, team: 0,
+            blocking: false, block_t: 0, shield_cd: 0, loaded: false, killer: None, team: 0, dig: None, dig_t: 0,
         }
     }
     pub fn eye(&self) -> V3 { self.pos + v3(0.0, if self.sneaking { SNEAK_EYE } else { EYE }, 0.0) }
@@ -326,6 +331,7 @@ impl Game {
         }
         if !self.players[i].dummy { self.hunger(i); }
         if self.players[i].want_attack { self.players[i].want_attack = false; self.attack(i); }
+        self.dig(i);
         self.use_items(i);
         self.physics(i);
         // the void
@@ -488,7 +494,7 @@ impl Game {
         let sel = self.players[i].sel;
         let main = self.players[i].inv[sel];
         let off = self.players[i].inv[OFFHAND];
-        let usable = |s: &Stack| matches!(s.id, PEARL | WIND | APPLE | STEAK | STRENGTH | SPEED | XP | ROCKET | HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS | SHIELD | CROSSBOW | COBWEB | WATER_BUCKET | BUCKET);
+        let usable = |s: &Stack| matches!(s.id, PEARL | WIND | APPLE | STEAK | STRENGTH | SPEED | XP | ROCKET | HELMET | CHESTPLATE | LEGGINGS | BOOTS | WINGS | SHIELD | CROSSBOW | COBWEB | WATER_BUCKET | BUCKET | PLANKS_ITEM);
         let slot = if usable(&main) { sel } else if usable(&off) { OFFHAND } else { return; };
         let s = self.players[i].inv[slot];
         if s.id == SHIELD {
@@ -522,19 +528,25 @@ impl Game {
             if p.use_ticks >= 25 - 5 * p.inv[slot].ench[QUICK_CHARGE].min(3) as u32 { p.use_ticks = 0; p.using = false; p.loaded = true; p.inv[k].take_one(); let pos = p.eye(); self.ev(EV_LOAD, pos, 0.0, i as f32); }
             return;
         }
-        if matches!(s.id, COBWEB | WATER_BUCKET | BUCKET) {
-            if !use_edge { return; }
+        if matches!(s.id, COBWEB | WATER_BUCKET | BUCKET | PLANKS_ITEM) {
+            // planks keep placing every 4 ticks while right-click is held (for bridging), like the real game
+            let repeat = s.id == PLANKS_ITEM && self.players[i].use_cd == 0;
+            if !use_edge && !repeat { return; }
             let (eye, look) = (self.players[i].eye(), self.players[i].look());
             let want_water = s.id == BUCKET;
-            let hit = self.world.raycast_by(eye, look, 4.5, |w, x, y, z| w.solid(x, y, z) || (want_water && w.get(x, y, z) == WATER));
+            let hit = self.world.raycast_by(eye, look, BLOCK_REACH, |w, x, y, z| w.solid(x, y, z) || (want_water && w.get(x, y, z) == WATER));
             let Some((_, pt, n)) = hit else { return; };
             let (cx, cy, cz) = ((pt.x - n.x * 0.01).floor() as i32, (pt.y - n.y * 0.01).floor() as i32, (pt.z - n.z * 0.01).floor() as i32);
-            let (x, y, z, block) = if want_water { (cx, cy, cz, AIR) } else { (cx + n.x as i32, cy + n.y as i32, cz + n.z as i32, if s.id == COBWEB { WEB } else { WATER }) };
+            let block = match s.id { COBWEB => WEB, PLANKS_ITEM => PLANKS, _ => WATER };
+            let (x, y, z, block) = if want_water { (cx, cy, cz, AIR) } else { (cx + n.x as i32, cy + n.y as i32, cz + n.z as i32, block) };
+            // a solid block can't go where a player stands
+            let cell = Aabb { min: v3(x as f32, y as f32, z as f32), max: v3(x as f32 + 1.0, y as f32 + 1.0, z as f32 + 1.0) };
+            if block == PLANKS && self.players.iter().any(|p| p.alive && p.hitbox().overlaps(&cell)) { return; }
             if (want_water && self.world.get(x, y, z) != WATER) || !self.world.place(x, y, z, block) { return; }
             {
                 let p = &mut self.players[i];
-                match s.id { COBWEB => p.inv[slot].take_one(), WATER_BUCKET => p.inv[slot] = Stack::new(BUCKET, 1), _ => p.inv[slot] = Stack::new(WATER_BUCKET, 1) }
-                p.swing = 6;
+                match s.id { COBWEB | PLANKS_ITEM => p.inv[slot].take_one(), WATER_BUCKET => p.inv[slot] = Stack::new(BUCKET, 1), _ => p.inv[slot] = Stack::new(WATER_BUCKET, 1) }
+                p.swing = 6; p.use_cd = 4;
             }
             self.block_changed(x, y, z, block);
             return;
@@ -587,7 +599,47 @@ impl Game {
     pub fn block_changed(&mut self, x: i32, y: i32, z: i32, block: u8) {
         let at = v3(x as f32 + 0.5, y as f32 + 0.5, z as f32 + 0.5);
         self.ev(EV_PLACE, at, block as f32, 0.0);
+        self.send_block(x, y, z, block);
+    }
+    fn send_block(&mut self, x: i32, y: i32, z: i32, block: u8) {
         if self.mode == MODE_ONLINE { self.net_events.extend_from_slice(&[NET_BLOCK, x as f32, y as f32, z as f32, block as f32, 0.0, 0.0, 0.0]); }
+    }
+
+    /// Holding attack on a block (not a player) breaks it after its hardness in ticks.
+    /// Looking at another block, or letting go, starts over.
+    fn dig(&mut self, i: usize) {
+        let p = &self.players[i];
+        let target = if p.input.attack_held && !p.using && self.aim_target(i).is_none() {
+            self.world.raycast(p.eye(), p.look(), BLOCK_REACH).map(|(_, pt, n)| (pt, ((pt.x - n.x * 0.01).floor() as i32, (pt.y - n.y * 0.01).floor() as i32, (pt.z - n.z * 0.01).floor() as i32)))
+        } else { None };
+        let Some((pt, c)) = target else { let p = &mut self.players[i]; p.dig = None; p.dig_t = 0; return; };
+        let b = self.world.get(c.0, c.1, c.2);
+        let axe = p.held().id == AXE;
+        let p = &mut self.players[i];
+        if p.dig != Some(c) { p.dig = Some(c); p.dig_t = 0; }
+        p.dig_t += 1;
+        let t = p.dig_t;
+        if t % 4 == 1 { p.swing = 6; self.ev(EV_DIG, pt, b as f32, 0.0); self.crumbs(pt, b, 3); }
+        if t < hardness(b, axe) { return; }
+        { let p = &mut self.players[i]; p.dig = None; p.dig_t = 0; }
+        self.world.place(c.0, c.1, c.2, AIR);
+        self.send_block(c.0, c.1, c.2, AIR);
+        // tall grass on top goes with the block under it
+        if self.world.get(c.0, c.1 + 1, c.2) == PLANT { self.world.place(c.0, c.1 + 1, c.2, AIR); self.send_block(c.0, c.1 + 1, c.2, AIR); }
+        let mid = v3(c.0 as f32 + 0.5, c.1 as f32 + 0.5, c.2 as f32 + 0.5);
+        self.ev(EV_DIG, mid, b as f32, 1.0);
+        self.crumbs(mid, b, 16);
+    }
+    /// Little bits of a block flying off it.
+    fn crumbs(&mut self, at: V3, b: u8, n: u32) {
+        if !self.particles_on { return; }
+        let tile = crate::world::face_tile(b, 2);
+        for _ in 0..n {
+            let r = &mut self.rng;
+            let vel = v3(r.range(-0.1, 0.1), r.range(0.05, 0.25), r.range(-0.1, 0.1));
+            let pos = at + v3(r.range(-0.3, 0.3), r.range(-0.3, 0.3), r.range(-0.3, 0.3)); let l = r.range(10.0, 20.0);
+            self.parts.push(Particle { pos, prev: pos, vel, life: l, max: l, col: (1.0, 1.0, 1.0), size: r.range(0.05, 0.1), tile, grav: 0.06 });
+        }
     }
 
     /// Does player t's shield stop a hit coming from `from`? An axe knocks the shield down for 5 seconds.
@@ -1178,7 +1230,7 @@ impl Game {
     pub fn net_block(&mut self, x: f32, y: f32, z: f32, block: f32) {
         if !(self.mode == MODE_ONLINE || self.mode == MODE_SPECTATE) || !(x + y + z).is_finite() { return; }
         let b = block as u8;
-        if matches!(b, AIR | WEB | WATER) { self.world.place(x as i32, y as i32, z as i32, b); }
+        if matches!(b, AIR | WEB | WATER | PLANKS) { self.world.place(x as i32, y as i32, z as i32, b); }
     }
     fn net_ok(&self, who: usize) -> bool {
         match self.mode { MODE_ONLINE => who == 1 && self.players.len() > 1, MODE_SPECTATE => (1..=2).contains(&who) && self.players.len() > 2, _ => false }

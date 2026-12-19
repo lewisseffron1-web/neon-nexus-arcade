@@ -75,6 +75,11 @@ Rendering and simulation run separately. The simulation runs at 20 ticks a secon
 
 **Sword kit:** Blade, axe, armour and apples.
 
+### Blocks
+- Hold attack on a block (not a player) within 4.5 blocks to break it. Ticks by hand: leaves 4, grass/dirt/sand/gravel 12, wood 30, stone 40, basalt 70. An axe chops wood 4× faster. Cracks show the progress, and looking away starts over.
+- Oak Planks (64 in each kit's backpack, in place of the spare wind charges in the mace kit): right-click to place one on the face you're looking at. Holding right-click keeps placing every 4 ticks, for bridging and clutching. A block can't go where a player stands.
+- A thin dark outline marks the block you're looking at. Every broken or placed block comes back at the next round. Online, both players' changes are sent to each other.
+
 ## 6. Inventory (works like the real thing)
 - 9 hotbar slots, 27 backpack slots, 4 armour slots and an off-hand slot.
 - A 2×2 crafting grid that holds items but has no recipes yet.
@@ -93,6 +98,7 @@ Rendering and simulation run separately. The simulation runs at 20 ticks a secon
 A 3-2-1 countdown, then the fight. A death or falling into the void ends the round, and the score is kept. Kits and positions reset after 3 seconds. R refills your kit in practice mode.
 
 ## 9. Settings and binds (saved in the browser)
+- Time of day: day and night (a 10-minute cycle with a moving sun, a moon and stars), always day, always sunset or always night.
 - Graphics: field of view, render distance (fog), smooth lighting (AO), particles, view bobbing, resolution scale, GUI scale and FPS counter.
 - Controls: mouse sensitivity, invert Y and toggle sprint. Every key can be rebound: move, jump, sneak, sprint, inventory, off-hand swap, hotbar 1-9, camera view, kit refill, attack and use.
 

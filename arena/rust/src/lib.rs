@@ -79,13 +79,13 @@ fn defs_json() -> String {
     p.pitch = clamp(p.pitch + dpitch, -1.5705, 1.5705);
 }
 
-/// bits: 1 forward, 2 back, 4 left, 8 right, 16 jump, 32 sneak, 64 sprint, 128 use (right mouse held)
+/// bits: 1 forward, 2 back, 4 left, 8 right, 16 jump, 32 sneak, 64 sprint, 128 use (right mouse held), 256 attack held
 #[no_mangle] pub extern "C" fn set_input(bits: u32) {
     let p = &mut st().game.players[0];
     let b = |k: u32| bits & k != 0;
     p.input.fwd = (b(1) as i32 - b(2) as i32) as f32;
     p.input.strafe = (b(8) as i32 - b(4) as i32) as f32;
-    p.input.jump = b(16); p.input.sneak = b(32); p.input.sprint = b(64); p.input.use_held = b(128);
+    p.input.jump = b(16); p.input.sneak = b(32); p.input.sprint = b(64); p.input.use_held = b(128); p.input.attack_held = b(256);
 }
 
 /// 1 attack, 2 select hotbar slot (arg), 3 swap main hand and off hand, 4 refill kit, 5 scroll (arg = +1/-1), 6 pause (arg 1/0)
