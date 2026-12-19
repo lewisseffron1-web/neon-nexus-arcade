@@ -281,6 +281,7 @@ impl Game {
             let f = self.follow.clamp(1, 2); let (pos, yaw, pitch) = (self.players[f].pos, self.players[f].yaw, self.players[f].pitch);
             let c = &mut self.players[0]; c.prev = c.pos; c.pos = pos; c.yaw = yaw; c.pitch = pitch;
         }
+        if self.tick % 5 == 0 { self.world.flow(); }
         self.update_projs();
         self.update_parts();
         self.rounds();
@@ -534,7 +535,7 @@ impl Game {
             if !use_edge && !repeat { return; }
             let (eye, look) = (self.players[i].eye(), self.players[i].look());
             let want_water = s.id == BUCKET;
-            let hit = self.world.raycast_by(eye, look, BLOCK_REACH, |w, x, y, z| w.solid(x, y, z) || (want_water && w.get(x, y, z) == WATER));
+            let hit = self.world.raycast_by(eye, look, BLOCK_REACH, |w, x, y, z| w.solid(x, y, z) || (want_water && w.is_source(x, y, z)));
             let Some((_, pt, n)) = hit else { return; };
             let (cx, cy, cz) = ((pt.x - n.x * 0.01).floor() as i32, (pt.y - n.y * 0.01).floor() as i32, (pt.z - n.z * 0.01).floor() as i32);
             let block = match s.id { COBWEB => WEB, PLANKS_ITEM => PLANKS, _ => WATER };
@@ -542,7 +543,7 @@ impl Game {
             // a solid block can't go where a player stands
             let cell = Aabb { min: v3(x as f32, y as f32, z as f32), max: v3(x as f32 + 1.0, y as f32 + 1.0, z as f32 + 1.0) };
             if block == PLANKS && self.players.iter().any(|p| p.alive && p.hitbox().overlaps(&cell)) { return; }
-            if (want_water && self.world.get(x, y, z) != WATER) || !self.world.place(x, y, z, block) { return; }
+            if (want_water && !self.world.is_source(x, y, z)) || !self.world.place(x, y, z, block) { return; }
             {
                 let p = &mut self.players[i];
                 match s.id { COBWEB | PLANKS_ITEM => p.inv[slot].take_one(), WATER_BUCKET => p.inv[slot] = Stack::new(BUCKET, 1), _ => p.inv[slot] = Stack::new(WATER_BUCKET, 1) }
@@ -619,7 +620,8 @@ impl Game {
         if p.dig != Some(c) { p.dig = Some(c); p.dig_t = 0; }
         p.dig_t += 1;
         let t = p.dig_t;
-        if t % 4 == 1 { p.swing = 6; self.ev(EV_DIG, pt, b as f32, 0.0); self.crumbs(pt, b, 3); }
+        if p.swing == 0 { p.swing = 6; }
+        if t % 4 == 1 { self.ev(EV_DIG, pt, b as f32, 0.0); self.crumbs(pt, b, 3); }
         if t < hardness(b, axe) { return; }
         { let p = &mut self.players[i]; p.dig = None; p.dig_t = 0; }
         self.world.place(c.0, c.1, c.2, AIR);

@@ -225,7 +225,8 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let walk = p.prev_walk + (p.walk - p.prev_walk) * alpha;
     let amt = ((p.walk - p.prev_walk) * 3.0).min(1.0);
     let bob = v3((walk * 4.0).sin() * 0.014 * amt, -(walk * 8.0).sin().abs() * 0.014 * amt, 0.0);
-    let eat = if p.using { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 1.6).sin().abs() * 0.03, 0.12) } else { V3::default() };
+    // only food bobs at the mouth; a raised shield or a loading crossbow keeps the main hand still
+    let eat = if p.using && matches!(p.held().id, APPLE | STEAK) { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 0.8).sin().abs() * 0.025, 0.12) } else { V3::default() };
     let base = v3(0.36, -0.42, -0.62) + bob + eat + v3(-sw2 * 0.22, sw * 0.16 - sw2 * 0.06, -sw * 0.18);
     let rot = M3::rot_y(-0.35 - sw * 0.75).mul(&M3::rot_x(-1.35 + sw * 0.85)).mul(&M3::rot_z(-0.1 - sw2 * 0.15));
     let arm = Xf { origin: base, rot, scale: 1.0 / 26.0 };
