@@ -16,6 +16,7 @@ pub struct View {
     pub screen_shake: bool,
     pub view_mode: u32, // 0 first person, 1 behind, 2 in front, 3 replay camera circling you
     pub orbit: (f32, f32, f32), // replay camera yaw, pitch, distance
+    pub pano: Option<f32>, // title screen: a camera in the middle of the map slowly turning (yaw)
     pub fog: f32,
     pub masks: Vec<Mask>,
 }
@@ -23,7 +24,7 @@ pub struct View {
 impl View {
     pub fn new(atlas: &[u8]) -> View {
         let masks = (0..N_ITEMS as u32).map(|id| tile_mask(atlas, 16 + id)).collect();
-        View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, screen_shake: true, view_mode: 0, orbit: (0.6, 0.35, 6.0), fog: 64.0, masks }
+        View { mesh: Mesh::default(), hand_start: 0, mats: [0.0; 48], labels: vec![], fov_mul: 1.0, bob: true, screen_shake: true, view_mode: 0, orbit: (0.6, 0.35, 6.0), pano: None, fog: 64.0, masks }
     }
 }
 
@@ -71,6 +72,11 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         let dist = g.world.raycast(eye, dir, 4.0).map(|h| (h.0 - 0.2).max(0.3)).unwrap_or(4.0);
         cam = eye + dir * dist; target = eye;
     }
+    if let Some(yaw) = v.pano {
+        let (cx, cz) = (crate::world::WX as f32 / 2.0, crate::world::WZ as f32 / 2.0);
+        cam = v3(cx, g.world.ground_at(cx, crate::world::WY as f32, cz) + 4.5, cz);
+        target = cam + look_dir(yaw, 0.06 + (yaw * 0.7).sin() * 0.05);
+    }
     // camera tilt when hurt (stronger shake for bigger hits)
     let mut up = v3(0.0, 1.0, 0.0);
     if me.hurt > 0 && v.screen_shake {
@@ -95,7 +101,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
     // players
     for (i, p) in g.players.iter().enumerate() {
         if !p.alive { continue; }
-        if i == 0 && v.view_mode == 0 { continue; }
+        if v.pano.is_some() || (i == 0 && v.view_mode == 0) { continue; }
         draw_player(&mut v.mesh, p, alpha, &v.masks);
         if i != 0 {
             let at = ilerp(p.prev, p.pos, alpha) + v3(0.0, 2.15, 0.0);
@@ -115,7 +121,7 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         v.mesh.billboard(at, cam_right, cam_up, size, pa.tile, (pa.col.0, pa.col.1, pa.col.2, life.min(0.9) + 0.1));
     }
     v.hand_start = v.mesh.count();
-    if v.view_mode == 0 && me.alive { draw_hand(&mut v.mesh, me, alpha, &v.masks); }
+    if v.view_mode == 0 && me.alive && v.pano.is_none() { draw_hand(&mut v.mesh, me, alpha, &v.masks); }
 }
 
 fn tint_of(p: &Player, base: (f32, f32, f32)) -> (f32, f32, f32) { if p.hurt > 0 { (base.0, base.1 * 0.45, base.2 * 0.45) } else { base } }

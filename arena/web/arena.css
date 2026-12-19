@@ -116,3 +116,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc0ee; fon
 .rp-bar .mcb { width: auto; padding: 0 12px; height: 30px; font-size: 13px; }
 .rp-bar input { flex: 1; }
 .mc-in { height: 34px; background: #000; border: 2px solid #a0a0a0; color: #fff; font: inherit; font-size: 14px; padding: 0 8px; }
+
+/* Title screen: the map turns slowly behind a stone logo, grey buttons and a bouncing yellow splash */
+#menu.title { background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.3)); }
+#title-logo { position: relative; width: 100%; margin: 0 auto 26px; }
+#logo { display: block; width: 100%; height: auto; }
+#splash { position: absolute; right: 7%; bottom: 14px; color: #ffff3c; font-size: 17px; white-space: nowrap; text-shadow: 2px 2px 0 #3f3f15; pointer-events: none; animation: splash .45s ease-in-out infinite alternate; }
+@keyframes splash { from { transform: rotate(-18deg) scale(1); } to { transform: rotate(-18deg) scale(1.07); } }
+.t-col { width: min(400px, 92vw); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.t-col .mcb { height: 40px; font-size: 16px; width: 100%; }
+.t-row { display: flex; gap: 8px; margin-top: 10px; }
+.t-row + .t-row { margin-top: 0; }
+.t-row .mcb { flex: 1; }
+.t-row .sq { flex: 0 0 40px; font-size: 18px; }
+.t-small .mcb { height: 28px; font-size: 13px; }
+.mcb.active { border-color: #b9f27c; }
+#menu.mc .menu-note { color: #ddd; text-shadow: 1px 1px 0 #222; text-align: center; }
+#t-ver, #t-copy { position: fixed; bottom: 4px; color: #fff; font-size: 13px; text-shadow: 2px 2px 0 #3f3f3f; z-index: 21; pointer-events: none; }
+#t-ver { left: 6px; } #t-copy { right: 6px; }
+#menu.mc .seg span { color: #ddd; text-shadow: 1px 1px 0 #222; }
+#menu.mc .seg button { background: #6f6f6f; border: 2px solid #000; border-radius: 0; box-shadow: inset 2px 2px 0 #a8a8a8, inset -2px -2px 0 #4a4a4a; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; }
+#menu.mc .seg button.on { background: #4f7f3f; box-shadow: inset 2px 2px 0 #7fb06a, inset -2px -2px 0 #2f4f25; }
+#menu.mc .seg button:hover { border-color: #fff; }

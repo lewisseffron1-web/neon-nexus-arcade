@@ -253,5 +253,7 @@ fn net_apply(s: &mut State, kind: u32, who: usize) {
         _ => {}
     }
 }
+/// Title screen panorama: on = 1 turns the camera to `yaw` in the middle of the map, 0 goes back to normal.
+#[no_mangle] pub extern "C" fn panorama(on: u32, yaw: f32) { st().view.pano = if on != 0 { Some(yaw) } else { None }; }
 /// Spectating: follow the other fighter.
 #[no_mangle] pub extern "C" fn spectate_switch() { let g = &mut st().game; g.follow = if g.follow == 1 { 2 } else { 1 }; }

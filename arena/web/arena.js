@@ -310,13 +310,18 @@
 
   // ---------------------------------------------------------------- menus
   let mode = -1, menuWhich = 'main';
-  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Online 1v1' };
+  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Multiplayer', play: 'Singleplayer', help: 'How to Play' };
   function showMenu(which) {
     menuOpen = true; menuWhich = which; if (mode !== 4 && mode !== 7) ex.action(6, 1); // online can't pause
     $('menu').classList.remove('hidden');
-    $('menu').classList.toggle('mc', !!MC_TITLES[which]);
-    $('mc-title').classList.toggle('hidden', !MC_TITLES[which]); $('mc-title').textContent = MC_TITLES[which] || '';
-    for (const id of ['main', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
+    const title = MC_TITLES[which] || (mode >= 0 ? 'Game Menu' : '');
+    $('menu').classList.add('mc'); $('menu').classList.toggle('title', mode < 0);
+    $('title-logo').classList.toggle('hidden', !(mode < 0 && which === 'main'));
+    $('t-ver').classList.toggle('hidden', mode >= 0); $('t-copy').classList.toggle('hidden', mode >= 0);
+    $('btn-quit').textContent = mode >= 0 ? 'Quit to Title' : 'Quit Game';
+    $('btn-replay').classList.toggle('hidden', mode < 0);
+    $('mc-title').classList.toggle('hidden', !title); $('mc-title').textContent = title;
+    for (const id of ['main', 'play', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
     $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
@@ -326,17 +331,20 @@
     if (which === 'controls') renderControls();
     if (which === 'profiles') renderProfiles();
   }
-  function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); ex.action(6, 0); lock(); }
+  function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); $('t-ver').classList.add('hidden'); $('t-copy').classList.add('hidden'); ex.panorama(0, 0); ex.action(6, 0); lock(); }
   function buildMenus() {
-    document.querySelectorAll('#maps button').forEach(b => b.onclick = () => { if (mode === 4) { toast('The room maker picks the map online'); return; } S.map = +b.dataset.map; save('settings', S); applySettings(); showMenu('main'); });
+    document.querySelectorAll('#maps button').forEach(b => b.onclick = () => { if (mode === 4) { toast('The room maker picks the map online'); return; } S.map = +b.dataset.map; save('settings', S); applySettings(); showMenu(menuWhich); });
     $('btn-online').onclick = () => { showMenu('online'); $('on-name').value = $('on-name').value || (authTok() && authTok().name) || ''; };
     $('on-create').onclick = () => netConnect('');
     $('on-join').onclick = () => netConnect($('on-code').value);
     $('on-watch').onclick = () => { if ($('on-code').value.trim()) netConnect($('on-code').value, true); else netStatus('Type the room code of the match you want to watch.'); };
     $('btn-replay').onclick = () => startReplay();
     document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
-    document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu('main'); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
+    document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu(menuWhich); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
     $('btn-resume').onclick = () => { hideMenu(); };
+    $('btn-single').onclick = () => showMenu('play');
+    $('btn-quit').onclick = () => { if (mode < 0) { location.href = '/'; return; } netClose(); mode = -1; ex.start(0, S.difficulty); showMenu('main'); };
+    drawLogo(); $('splash').textContent = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
     $('btn-settings').onclick = () => showMenu('settings');
     $('btn-controls').onclick = () => showMenu('controls');
     $('btn-help').onclick = () => showMenu('help');
@@ -344,6 +352,38 @@
     $('btn-save-layout').onclick = saveLayout;
     $('btn-full').onclick = goFullscreen;
     $('btn-back').onclick = () => showMenu('main');
+  }
+  // ---------------------------------------------------------------- title screen logo: our own block letters, carved stone
+  const SPLASHES = ['Written in Rust!', 'Now with shields!', 'Mind the void!', 'Smash!', 'Wind charge up!', 'Water bucket clutch!', 'Crossbows!', '20 ticks a second!', 'Also try the dummy!', 'Pop that totem!', 'Every pixel by hand!', 'Merry Christmas!', 'W-tap!', 'Pearl catch!', 'Axes beat shields!'];
+  const GLYPHS = {
+    B: ['XXXX.', 'X...X', 'XXXX.', 'X...X', 'X...X', 'XXXX.'], L: ['X....', 'X....', 'X....', 'X....', 'X....', 'XXXXX'],
+    O: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'], C: ['.XXXX', 'X....', 'X....', 'X....', 'X....', '.XXXX'],
+    K: ['X...X', 'X..X.', 'XXX..', 'X..X.', 'X...X', 'X...X'], A: ['.XXX.', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+    R: ['XXXX.', 'X...X', 'XXXX.', 'X..X.', 'X...X', 'X...X'], E: ['XXXXX', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
+    N: ['X...X', 'XX..X', 'X.X.X', 'X..XX', 'X...X', 'X...X'], U: ['X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
+    S: ['.XXXX', 'X....', '.XXX.', '....X', '....X', 'XXXX.'], T: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..'],
+    D: ['XXXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'XXXX.'], I: ['XXXXX', '..X..', '..X..', '..X..', '..X..', 'XXXXX'], ' ': ['...', '...', '...', '...', '...', '...']
+  };
+  function drawWord(x, text, cx, top, c, depth, face) {
+    const px = []; let ox = 0;
+    for (const ch of text) { const g = GLYPHS[ch]; g.forEach((row, y) => [...row].forEach((v, k) => { if (v === 'X') px.push([ox + k, y]); })); ox += g[0].length + 1; }
+    const set = new Set(px.map(p => p + '')), has = (a, b) => set.has(a + ',' + b);
+    const x0 = Math.round(cx - ((ox - 1) * c) / 2);
+    let seed = text.length * 977; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    x.fillStyle = '#000'; for (const [i, j] of px) x.fillRect(x0 + i * c - 2, top + j * c - 2, c + 4 + depth, c + 4 + depth);
+    for (let d = depth; d >= 1; d--) { x.fillStyle = `rgb(${50 + d * 3},${50 + d * 3},${54 + d * 3})`; for (const [i, j] of px) x.fillRect(x0 + i * c + d, top + j * c + d, c, c); }
+    const s = Math.max(2, c >> 2);
+    for (const [i, j] of px) {
+      const X = x0 + i * c, Y = top + j * c;
+      for (let a = 0; a < c; a += s) for (let b = 0; b < c; b += s) { const v = face + Math.round((rnd() - 0.5) * 34); x.fillStyle = `rgb(${v},${v},${v + 4})`; x.fillRect(X + a, Y + b, s, s); }
+      x.fillStyle = 'rgba(255,255,255,.35)'; if (!has(i, j - 1)) x.fillRect(X, Y, c, s); if (!has(i - 1, j)) x.fillRect(X, Y, s, c);
+      x.fillStyle = 'rgba(0,0,0,.3)'; if (!has(i, j + 1)) x.fillRect(X, Y + c - s, c, s); if (!has(i + 1, j)) x.fillRect(X + c - s, Y, s, c);
+    }
+  }
+  function drawLogo() {
+    const x = $('logo').getContext('2d'); x.clearRect(0, 0, 700, 130);
+    drawWord(x, 'BLOCK ARENA', 345, 6, 10, 8, 150);
+    drawWord(x, 'RUST EDITION', 345, 92, 4, 3, 205);
   }
   // [key, label, type, ...]: 'head' starts a section; 'range' min max step format; 'check'; 'cycle' [[value, text]]
   const ONOFF = v => v ? 'ON' : 'OFF';
@@ -1068,7 +1108,7 @@
     }
     const h = f32(ex.hud_ptr(), 80).slice();
     const inv = u32(ex.inv_ptr(), (SLOTS + 1) * 2).slice();
-    drawHud(h, inv, mats);
+    if (mode < 0) { hud.clearRect(0, 0, hud.canvas.width, hud.canvas.height); if (menuOpen) ex.panorama(1, now / 1000 * 0.035); } else drawHud(h, inv, mats);
     if (invOpen) { renderEffects(); renderInventory(inv); $('inv-stats').innerHTML = `Armour ${h[2]}<br>Health ${(h[0] / 2).toFixed(1)}❤<br>Level ${h[3]}`; }
     if (!menuOpen && !locked && !invOpen && !replayOn) $('click-hint').classList.remove('hidden');
   }
