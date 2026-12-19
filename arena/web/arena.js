@@ -9,9 +9,9 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1 };
-  const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
-  const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
+  const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9', chat: 'KeyT' };
+  const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9', chat: 'Chat (online)' };
   let S = load('settings', DEFAULT_SETTINGS);
   let B = load('binds', DEFAULT_BINDS);
 
@@ -312,7 +312,7 @@
   let fwdUpAt = -1e9, tapSprint = false;
   const isDown = act => keys.has(B[act]);
   function inputBits() {
-    if (!locked || invOpen || menuOpen) return 0;
+    if (!locked || invOpen || menuOpen || chatOpen) return 0;
     let b = 0;
     if (isDown('forward')) b |= 1; if (isDown('back')) b |= 2; if (isDown('left')) b |= 4; if (isDown('right')) b |= 8;
     if (isDown('jump')) b |= 16; if (S.toggleSneak ? sneakToggled : isDown('sneak')) b |= 32;
@@ -335,12 +335,14 @@
     if (code === B.offhand) { ex.action(3, 0); return true; }
     if (code === B.view) { view = (view + 1) % 3; ex.set_option(7, view); return true; }
     if (code === B.refill) { ex.action(4, 0); toast('Kit refilled'); return true; }
+    if (code === B.chat) { if (net.live && !net.watch) openChat(); else toast('Chat works in online matches'); return true; }
     if (code === B.sprint && S.toggleSprint) { sprintToggled = !sprintToggled; return true; }
     if (code === B.sneak && S.toggleSneak) { sneakToggled = !sneakToggled; return true; }
     for (let n = 1; n <= 9; n++) if (code === B['hot' + n]) { ex.action(2, n - 1); return true; }
     return keys.has(code);
   }
   addEventListener('keydown', e => {
+    if (chatOpen) return; // the chat box handles its own keys
     if (replayOn) { if (e.code === 'Escape' || e.code === 'KeyP') stopReplay(); e.preventDefault(); return; }
     if (e.code === 'KeyP' && !menuOpen && !invOpen && !rebinding && mode >= 0) { startReplay(); return; }
     if (e.code === 'Escape') {
@@ -391,7 +393,7 @@
   document.addEventListener('pointerlockchange', () => {
     locked = document.pointerLockElement === glc;
     if (locked) { $('click-hint').classList.add('hidden'); }
-    else { keys.clear(); if (!invOpen && !menuOpen && !replayOn) showMenu('main'); }
+    else { keys.clear(); if (!invOpen && !menuOpen && !replayOn && !chatOpen) showMenu('main'); }
   });
 
   // ---------------------------------------------------------------- menus
@@ -491,6 +493,7 @@
     ['bob', 'View Bobbing', 'check'],
     ['screenShake', 'Hurt Shake', 'check'],
     ['vignette', 'Vignette', 'check'],
+    ['maxFps', 'Max Framerate', 'cycle', [[1, 'VSync (screen rate)'], [0, 'Unlimited']]],
     ['fps', 'Show FPS', 'check'],
     [null, 'Mouse, Keys and Sound', 'head'],
     ['sens', 'Sensitivity', 'range', 20, 300, 5, v => v + '%'],
@@ -705,9 +708,32 @@
   function renderChat() {
     const box = $('chat'); box.innerHTML = '';
     const now = performance.now();
-    for (const c of chatLog) { const age = (now - c.t) / 1000; if (age > 8) continue; const d = document.createElement('div'); d.textContent = c.msg; d.style.opacity = age > 6 ? String(Math.max(0, (8 - age) / 2)) : '1'; box.appendChild(d); }
+    for (const c of chatLog) { const age = chatOpen ? 0 : (now - c.t) / 1000; if (age > 8) continue; const d = document.createElement('div'); d.textContent = c.msg; d.style.opacity = age > 6 ? String(Math.max(0, (8 - age) / 2)) : '1'; box.appendChild(d); }
   }
   setInterval(renderChat, 500);
+  // chat in online matches: T opens the box, Enter sends, Esc closes. Text goes through the match's
+  // WebSocket to the other player and anyone watching, and is only ever shown as plain text.
+  let chatOpen = false, chatSentAt = 0;
+  function openChat() {
+    chatOpen = true; keys.clear();
+    const inp = $('chat-input'); inp.value = ''; inp.classList.remove('hidden');
+    document.exitPointerLock(); setTimeout(() => inp.focus(), 0); renderChat();
+  }
+  function closeChat() { chatOpen = false; const inp = $('chat-input'); inp.blur(); inp.classList.add('hidden'); renderChat(); if (!menuOpen) lock(); }
+  $('chat-input').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.code === 'Escape') { e.preventDefault(); closeChat(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const text = $('chat-input').value.trim().slice(0, 100);
+    if (text && net.ws && net.live && performance.now() - chatSentAt > 600) {
+      chatSentAt = performance.now();
+      net.ws.send(JSON.stringify({ t: 'chat', x: text }));
+      toast('<You> ' + text);
+    }
+    closeChat();
+  });
+  const chatText = x => String(x == null ? '' : x).slice(0, 100);
   let bannerTimer = 0;
   function banner(big, small, ms = 1400, color = '#fff') { $('banner').classList.remove('hidden'); $('banner-big').textContent = big; $('banner-big').style.color = color; $('banner-small').textContent = small || ''; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $('banner').classList.add('hidden'), ms); }
   const floats = [];
@@ -908,7 +934,7 @@
       const L = f32(ex.labels_ptr(), ln);
       for (let k = 0; k < ln; k += 10) {
         const p = project(mats, L[k], L[k + 1], L[k + 2]); if (!p) continue;
-        const fs = Math.max(10, Math.min(18, 140 / p[2])) * gs / 2 + 6;
+        const fs = 6 * gs + 6; // one fixed size, near or far
         hud.font = `bold ${fs}px ui-monospace, monospace`;
         const name = L[k + 6] ? 'Dummy' : mode === 4 ? (net.opp || 'Opponent') : mode === 7 ? (net.names[L[k + 9] - 1] || 'Player') : mode === 5 && L[k + 8] === 0 ? 'Ally · ' + ['Easy', 'Normal', 'Hard'][h[43]] : mode === 6 ? 'Bot ' + (L[k + 9] | 0) : 'Bot · ' + ['Easy', 'Normal', 'Hard'][h[43]];
         const hp = `${(L[k + 3] / 2).toFixed(1)}❤${L[k + 4] > 0 ? ' +' + (L[k + 4] / 2).toFixed(0) : ''}${L[k + 6] ? '' : '  totems ' + (L[k + 7] | 0)}`;
@@ -1157,6 +1183,7 @@
         else if (m.t === 'w' && (m.s === 0 || m.s === 1) && m.m) {
           const w = m.m;
           if (w.t === 'map') watchBegin(Math.max(0, Math.min(3, w.m | 0)));
+          else if (w.t === 'chat') toast(`<${net.names[m.s] || 'Player'}> ${chatText(w.x)}`);
           else if (w.t === 's' && Array.isArray(w.s) && net.live) { netIn(w.s, 24); ex.net_watch(m.s, 0); }
           else if (w.t === 'e' && Array.isArray(w.e) && net.live) { netIn(w.e, 8); ex.net_watch(m.s, 1); }
         }
@@ -1165,6 +1192,7 @@
       else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
       else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
       else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
+      else if (m.t === 'chat') { toast(`<${net.opp || 'Opponent'}> ${chatText(m.x)}`); sfx('click'); }
       else if (m.t === 'rank') net.oppRating = Math.max(0, Math.min(4000, +m.r || BOT_RATING));
       else if (m.t === 's' && Array.isArray(m.s) && net.live) { netIn(m.s, 24); ex.net_recv(0); }
       else if (m.t === 'e' && Array.isArray(m.e) && net.live) { netIn(m.e, 8); ex.net_recv(1); }
@@ -1195,8 +1223,13 @@
     const a = dayPhase * Math.PI * 2, sun = norm3([Math.cos(a) * 0.9, Math.sin(a), 0.4]);
     return { sun, sunset: Math.max(0, 1 - Math.abs(sun[1]) / 0.3), night: smooth(0.08, -0.22, sun[1]) };
   }
+  // Unlimited framerate: the next frame starts as soon as this one is done (a message, not the
+  // screen refresh), for less input delay. Hidden tabs go back to the screen rate.
+  const frameMsg = new MessageChannel();
+  frameMsg.port1.onmessage = () => loop(performance.now());
+  function nextFrame() { if (S.maxFps === 0 && !document.hidden) frameMsg.port2.postMessage(0); else requestAnimationFrame(loop); }
   function loop(now) {
-    requestAnimationFrame(loop);
+    nextFrame();
     const dt = Math.min(250, now - last); last = now;
     glintPhase = now;
     fpsFrames++; if (now - fpsT > 500) { fpsShow = Math.round(fpsFrames * 1000 / (now - fpsT)); fpsFrames = 0; fpsT = now; }
@@ -1246,6 +1279,6 @@
   }
 
   // used by the automated tests
-  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode, killcam: !!kc }), events: () => evlog.slice(), bits: () => inputBits() };
+  window.BlockArena = { exports: () => ex, setLocked: v => { locked = v; }, openInventory: () => openInventory(), closeInventory: () => closeInventory(), state: () => ({ locked, invOpen, menuOpen, mode, killcam: !!kc, fps: fpsShow }), events: () => evlog.slice(), bits: () => inputBits() };
   boot().catch(err => { console.error(err); const l = $('loading'); if (l) l.textContent = 'Block Arena could not start: ' + err.message; });
 })();
