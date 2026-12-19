@@ -111,7 +111,7 @@ export default {
       if (!t.entry.ws) return fail(403, 'WebSockets are not allowed for that site.');
       headers.set('upgrade', 'websocket');
       try { return await fetch(target.href, { headers }); } // the Workers runtime carries the socket both ways
-      catch (e) { return fail(502, 'The site did not answer.'); }
+      catch (e) { console.error('websocket upstream failed', target.host, e && e.message); return fail(502, 'The site did not answer.'); }
     }
 
     let body = null;
@@ -125,6 +125,7 @@ export default {
     try {
       res = await fetch(target.href, { method: request.method, headers, body, redirect: 'manual' });
     } catch (e) {
+      console.error('upstream failed', target.host, e && e.message);
       return fail(502, 'The site did not answer.');
     }
 
