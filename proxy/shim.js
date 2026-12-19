@@ -60,12 +60,50 @@ export function shim(C) {
     const d = Object.getOwnPropertyDescriptor(C2.prototype, prop); if (!d || !d.set) continue;
     Object.defineProperty(C2.prototype, prop, { ...d, set(v) { d.set.call(this, wrap(v)); } });
   }
+  // HTML strings (innerHTML, insertAdjacentHTML, document.write): approved absolute URLs inside them
+  const wrapHtml = h => typeof h !== 'string' ? h : h.replace(/(https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})(\/[^\s"'<>)]*)?/gi, m => {
+    const w = wrap(m.startsWith('//') ? location.protocol + m : m);
+    return w === m || w === location.protocol + m ? m : w;
+  });
+  for (const [obj, prop] of [[Element.prototype, 'innerHTML'], [Element.prototype, 'outerHTML'], [window.ShadowRoot && ShadowRoot.prototype, 'innerHTML']]) {
+    const d = obj && Object.getOwnPropertyDescriptor(obj, prop); if (!d || !d.set) continue;
+    Object.defineProperty(obj, prop, { ...d, set(v) { d.set.call(this, wrapHtml(v)); } });
+  }
+  const iah = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function (pos, h) { return iah.call(this, pos, wrapHtml(h)); };
+  // el.style.backgroundImage = 'url(https://...)' and friends
+  const CSD = window.CSSStyleDeclaration && CSSStyleDeclaration.prototype;
+  if (CSD) {
+    // newer browsers keep these on CSSStyleProperties, older ones on CSSStyleDeclaration
+    for (const proto of [window.CSSStyleProperties && CSSStyleProperties.prototype, CSD]) if (proto) {
+      for (const prop of ['background', 'backgroundImage', 'background-image', 'cssText', 'borderImage', 'border-image', 'borderImageSource', 'listStyleImage', 'content', 'cursor', 'maskImage', 'webkitMaskImage']) {
+        const d = Object.getOwnPropertyDescriptor(proto, prop); if (!d || !d.set) continue;
+        Object.defineProperty(proto, prop, { ...d, set(v) { d.set.call(this, wrapHtml(v)); } });
+      }
+    }
+    const st = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style'); // el.style = '...'
+    if (st && st.set) Object.defineProperty(HTMLElement.prototype, 'style', { ...st, set(v) { st.set.call(this, wrapHtml(v)); } });
+    const sp = CSD.setProperty;
+    CSD.setProperty = function (n, v, p) { return sp.call(this, n, wrapHtml(v), p); };
+  }
+  for (const k of ['write', 'writeln']) { const f = document[k]; document[k] = function (...a) { return f.apply(this, a.map(wrapHtml)); }; }
+
   const URL_ATTRS = new Set(['src', 'href', 'action', 'data', 'poster']);
   const sa = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function (n, v) {
     const k = String(n).toLowerCase();
-    return sa.call(this, n, URL_ATTRS.has(k) && !(this instanceof HTMLAnchorElement) ? wrap(v) : v);
+    return sa.call(this, n, k === 'style' ? wrapHtml(v) : URL_ATTRS.has(k) && !(this instanceof HTMLAnchorElement) ? wrap(v) : v);
   };
+
+  // el.style.background = 'url(...)' can't be hooked in Chrome: fix the style attribute right after,
+  // before the browser's next style pass fetches the picture
+  const fixStyle = el => { const v = el.getAttribute && el.getAttribute('style'); if (v && v.includes('//')) { const w = wrapHtml(v); if (w !== v) sa.call(el, 'style', w); } };
+  new MutationObserver(recs => {
+    for (const r of recs) {
+      if (r.type === 'attributes') fixStyle(r.target);
+      else for (const n of r.addedNodes) if (n.nodeType === 1) { fixStyle(n); n.querySelectorAll('[style]').forEach(fixStyle); }
+    }
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
 
   // A service worker here would take over every site the proxy carries: refuse it.
   if (navigator.serviceWorker) try {
