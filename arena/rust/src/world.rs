@@ -41,6 +41,12 @@ pub const T_PLANT: u32 = 13;
 pub const T_WEB: u32 = 14;
 pub const T_WATER: u32 = 15;
 
+/// Ticks of holding attack to break a block by hand (an axe chops wood 4x faster).
+pub fn hardness(b: u8, axe: bool) -> u32 {
+    let t = match b { LEAVES | PLANT | WEB => 4, GRASS | DIRT | SAND | GRAVEL => 12, LOG | PLANKS => 30, BASALT => 70, _ => 40 };
+    if axe && matches!(b, LOG | PLANKS) { t / 4 } else { t }
+}
+
 /// face: 0 top, 1 bottom, 2..5 sides
 pub fn face_tile(b: u8, face: usize) -> u32 {
     match b {
@@ -114,10 +120,10 @@ impl World {
     }
     /// Put back the map as built (removes placed webs and water).
     pub fn restore(&mut self) { if self.b != self.base { self.b.clone_from(&self.base); self.dirty = true; } }
-    /// Placed blocks: only webs and water, only into air (or swapping one for the other's removal).
+    /// Placed blocks (webs, water, planks) go into air or tall grass; AIR removes any block (digging).
     pub fn place(&mut self, x: i32, y: i32, z: i32, v: u8) -> bool {
         let here = self.get(x, y, z);
-        let ok = match v { WEB | WATER => here == AIR || here == PLANT, AIR => here == WEB || here == WATER, _ => false };
+        let ok = match v { WEB | WATER | PLANKS => here == AIR || here == PLANT, AIR => here != AIR, _ => false };
         if ok && (0..WX).contains(&x) && (0..WY).contains(&y) && (0..WZ).contains(&z) { self.set(x, y, z, v); self.dirty = true; }
         ok
     }

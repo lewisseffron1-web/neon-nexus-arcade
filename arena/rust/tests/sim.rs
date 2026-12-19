@@ -387,3 +387,35 @@ fn spectator_follows_both_fighters() {
     assert!((w.players[0].pos - w.players[1].pos).len() < 1.0, "camera follows fighter 1");
     w.net_died(2); assert_eq!((w.state, w.score[0]), (2, 1), "seat 1 died, seat 0 wins");
 }
+
+#[test]
+fn break_and_place_blocks() {
+    use arena::world::*;
+    // hold attack looking straight down: the grass under you breaks after its hardness, not before
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[0].sel = 0; g.players[0].pitch = 1.5;
+    let p = g.players[0].pos; let (x, y, z) = (p.x.floor() as i32, p.y.floor() as i32 - 1, p.z.floor() as i32);
+    let b = g.world.get(x, y, z); assert!(b != AIR, "standing on a block");
+    g.players[0].input = Input { attack_held: true, ..Default::default() };
+    for _ in 0..hardness(b, false) - 1 { g.step(); }
+    assert_eq!(g.world.get(x, y, z), b, "not broken yet");
+    g.step();
+    assert_eq!(g.world.get(x, y, z), AIR, "broken");
+    assert!(g.events.chunks(6).any(|e| e[0] == EV_DIG && e[5] == 1.0), "break event");
+    // planks: can't go inside yourself, but go on the block in front, and hold to keep placing
+    let mut g = duel(MODE_SWORD_BOT);
+    let k = (0..36).find(|&k| g.players[0].inv[k].id == PLANKS_ITEM).expect("planks in the kit");
+    g.players[0].inv.swap(0, k); g.players[0].sel = 0;
+    let n = g.players[0].inv[0].count;
+    g.players[0].pitch = 1.5; g.players[0].input = Input { use_held: true, ..Default::default() }; g.step();
+    assert_eq!(g.players[0].inv[0].count, n, "no block placed where you stand");
+    g.players[0].input = Input::default(); g.step();
+    g.players[0].yaw = 1.5708; g.players[0].pitch = 0.6; g.players[0].input = Input { use_held: true, ..Default::default() };
+    for _ in 0..12 { g.step(); }
+    let used = n - g.players[0].inv[0].count;
+    assert!(used >= 2, "holding right-click keeps placing: {used}");
+    assert!(g.world.b.iter().filter(|&&v| v == PLANKS).count() > g.world.base.iter().filter(|&&v| v == PLANKS).count(), "planks in the world");
+    g.reset_round(); assert!(g.world.b == g.world.base, "round reset puts the map back");
+    // an axe chops wood faster
+    assert!(hardness(PLANKS, true) < hardness(PLANKS, false));
+}
