@@ -12,6 +12,19 @@
       listeners: [],
       changed(k) { for (const f of store.listeners) try { f(k); } catch (e) {} }
     };
+    /* Outside games and pictures load through the arcade's own Cloudflare proxy (proxy/ folder), so those
+       sites see Cloudflare instead of the visitor. Only on the arcade's Cloudflare addresses (the proxy refuses
+       other sites), and it can be switched off in Settings. Hosts it carries are listed in proxy/allowlist.js. */
+    const PROXY_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const PROXY_ORIGIN = PROXY_LOCAL ? store.get('nx_proxy_origin', '') : /^(ls-arcade\.lewisseffron1\.workers\.dev|(www\.)?lsarcade\.com)$/.test(location.hostname) ? 'https://ls-arcade-proxy.lewisseffron1.workers.dev' : '';
+    const proxyOn = () => !!PROXY_ORIGIN && store.get('nx_proxy', '1') === '1';
+    const proxyThumbsOn = () => proxyOn() && store.get('nx_proxy_thumbs', '0') === '1';
+    // https://host/path -> <proxy>/p/host/path
+    function viaProxy(url) {
+      if (!proxyOn()) return url;
+      try { const u = new URL(url); return u.protocol === 'https:' ? PROXY_ORIGIN + '/p/' + u.hostname + u.pathname + u.search + u.hash : url; } catch (e) { return url; }
+    }
+    function setProxySetting(key, on) { store.set(key, on ? '1' : '0'); $('setting-proxy-thumbs').disabled = !proxyOn(); if (typeof renderGames === 'function') renderGames(); }
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
@@ -123,6 +136,8 @@
       $('setting-autocorrect').value = autocorrectMode;
       syncPanicSettings();
       $('setting-fullsongs').checked = fullSongsOn;
+      $('setting-proxy').checked = proxyOn(); $('setting-proxy').disabled = !PROXY_ORIGIN;
+      $('setting-proxy-thumbs').checked = proxyThumbsOn(); $('setting-proxy-thumbs').disabled = !proxyOn();
       { const s = $('setting-fxvol'); s.value = Math.round(fxVolume() * 100); s.style.setProperty('--val', s.value + '%'); }
       $('settings-modal').classList.remove('hidden');
     }

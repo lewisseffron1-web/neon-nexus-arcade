@@ -89,7 +89,7 @@
         $('vcenter').innerHTML = '<span class="spinner" style="width:34px;height:34px;border-width:3px"></span>';
         $('vcenter').classList.remove('hidden');
         $('vengine').textContent = '…';
-        const thumb = item.type === 'youtube' ? `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg` : '';
+        const thumb = item.type === 'youtube' ? viaProxy(`https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`) : '';
         $('vposter').style.backgroundImage = thumb ? `url(${thumb})` : 'none';
         $('vposter').classList.toggle('hidden', !thumb);
         $('ambient-img').style.backgroundImage = thumb ? `url(${thumb})` : 'none';
@@ -320,6 +320,8 @@
       if (item.type !== 'youtube') return null;
       if (item.title) return { title: item.title, author: item.author };
       const tries = [
+        // through the proxy first (YouTube sees Cloudflare), then the direct services
+        ...(proxyOn() ? [() => fetchJson(viaProxy('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(item.url)), 6000).then(d => d && d.title ? { title: d.title, author: d.author_name || '' } : null)] : []),
         () => fetchJson('https://noembed.com/embed?url=' + encodeURIComponent(item.url), 6000).then(d => d && d.title ? { title: d.title, author: d.author_name || '' } : null),
         () => fetchJson('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(item.url), 6000).then(d => d && d.title ? { title: d.title, author: d.author_name || '' } : null)
       ];
@@ -327,7 +329,7 @@
       return null;
     }
     function videoRowHtml(it, i, kind) {
-      const th = it.type === 'youtube' ? `<img src="https://i.ytimg.com/vi/${escapeHtml(it.id)}/mqdefault.jpg" alt="" loading="lazy">` : `<div style="display:grid;place-items:center;height:100%">${icon('film')}</div>`;
+      const th = it.type === 'youtube' ? `<img src="${escapeHtml(viaProxy(`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`))}" alt="" loading="lazy">` : `<div style="display:grid;place-items:center;height:100%">${icon('film')}</div>`;
       const active = VideoPlayer.item && VideoPlayer.item.id === it.id;
       return `<div class="q-row ${active ? 'active' : ''}" role="button" tabindex="0" onclick="${kind === 'queue' ? `VideoPlayer.playQueued(${i})` : `VideoPlayer.load(VideoPlayer.history[${i}])`}">
         <div class="th">${th}</div>

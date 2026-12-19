@@ -1,0 +1,31 @@
+# LS Arcade proxy (free plan): https://ls-arcade-proxy.lewisseffron1.workers.dev
+# A separate Worker from the main site (../wrangler.toml), so it can never break multiplayer,
+# and so proxied game code never runs on the arcade's own origin.
+name = "ls-arcade-proxy"
+main = "worker.js"
+compatibility_date = "2025-09-15"
+workers_dev = true
+keep_vars = true
+# shim.js is sent to browsers as source text: no bundler helpers like __name() may end up inside it
+keep_names = false
+
+# Once lsarcade.com is active on Cloudflare (nameservers moved), uncomment to serve it at proxy.lsarcade.com.
+# Wrangler then creates the DNS record and certificate for you.
+# routes = [{ pattern = "proxy.lsarcade.com", custom_domain = true }]
+
+[vars]
+# Pages allowed to use the proxy (exact origins, comma separated)
+SITE_ORIGINS = "https://ls-arcade.lewisseffron1.workers.dev,https://lsarcade.com,https://www.lsarcade.com"
+# Extra approved hosts without a code change (comma separated, exact names, WebSockets allowed)
+EXTRA_HOSTS = ""
+
+# Per visitor IP, per Cloudflare location. A Famobi game loads about 50-150 files.
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "2601"
+  [ratelimits.simple]
+  limit = 600
+  period = 60
+
+[observability]
+enabled = true
