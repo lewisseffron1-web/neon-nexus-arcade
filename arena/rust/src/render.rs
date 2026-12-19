@@ -137,8 +137,10 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let s = 1.8 / 32.0;
     let body = Xf { origin: pos, rot: M3::rot_y(body_yaw), scale: s };
     let w = (1.0, 1.0, 1.0);
-    let shirt = tint_of(p, p.color);
     let skin = tint_of(p, w);
+    // your own skin has its colours painted in; the shared one is white and takes the team colour
+    let shirt = if p.custom_skin { skin } else { tint_of(p, p.color) };
+    let o = if p.custom_skin { SKIN_OFF } else { 0 };
     let sneak = if p.sneaking { 0.45 } else { 0.0 };
     let glide = p.gliding;
     let torso = body.child(v3(0.0, 12.0, 0.0), if glide { M3::rot_x(1.35) } else { M3::rot_x(sneak) });
@@ -147,12 +149,12 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
         let a = if glide { 0.0 } else { swing_leg * side };
         let leg = body.child(v3(2.0 * side, 12.0, if p.sneaking { 3.0 } else { 0.0 }), if glide { M3::rot_x(1.35) } else { M3::rot_x(a) });
         let leg = if glide { torso.child(v3(2.0 * side, 0.0, 0.0), M3::ident()) } else { leg };
-        cuboid(m, &leg, v3(-2.0, -12.0, -2.0), v3(2.0, 0.0, 2.0), [T_PANTS, T_SHOES, T_PANTS, T_PANTS, T_PANTS, T_PANTS], skin, 1.0);
+        cuboid(m, &leg, v3(-2.0, -12.0, -2.0), v3(2.0, 0.0, 2.0), [T_PANTS + o, T_SHOES + o, T_PANTS + o, T_PANTS + o, T_PANTS + o, T_PANTS + o], skin, 1.0);
         if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_ARMOR; 6], tint_of(p, w), glint(&p.inv[ARMOR + 2])); }
         if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_ARMOR; 6], tint_of(p, (0.9, 0.9, 0.95)), glint(&p.inv[ARMOR + 3])); }
     }
     // torso
-    cuboid(m, &torso, v3(-4.0, 0.0, -2.0), v3(4.0, 12.0, 2.0), [T_SHIRT; 6], shirt, 1.0);
+    cuboid(m, &torso, v3(-4.0, 0.0, -2.0), v3(4.0, 12.0, 2.0), [T_SHIRT + o; 6], shirt, 1.0);
     let chest = p.inv[ARMOR + 1];
     if !chest.is_empty() && chest.id == CHESTPLATE { cuboid(m, &torso, v3(-4.5, -0.3, -2.5), v3(4.5, 12.4, 2.5), [T_ARMOR; 6], tint_of(p, w), glint(&chest)); }
     if chest.id == WINGS {
@@ -176,14 +178,14 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
         let shield_side = if p.held().id == SHIELD { -1.0 } else { 1.0 };
         if p.blocking && side == shield_side && p.swing == 0 { a = -0.95; roll = 0.45 * side; }
         let arm = torso.child(v3(6.0 * side, 10.0, 0.0), M3::rot_x(a).mul(&M3::rot_z(roll + 0.05 * side)));
-        cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
+        cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT + o, T_SKIN + o, T_SLEEVE + o, T_SLEEVE + o, T_SLEEVE + o, T_SLEEVE + o], skin, 1.0);
         if chest.id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], tint_of(p, w), glint(&chest)); }
         let item = if side < 0.0 { p.held() } else { p.inv[OFFHAND] };
         if !item.is_empty() { held_item(m, &arm, v3(0.0, -11.0, 5.0), 11.0, &item, masks); }
     }
     // head
     let head = torso.child(v3(0.0, 12.0, 0.0), M3::rot_y(wrap_angle(yaw - body_yaw)).mul(&M3::rot_x(if glide { -1.0 } else { pitch - sneak })));
-    cuboid(m, &head, v3(-4.0, 0.0, -4.0), v3(4.0, 8.0, 4.0), [T_HAIR, T_SKIN, T_HEAD_SIDE, T_HEAD_SIDE, T_FACE, T_HEAD_BACK], skin, 1.0);
+    cuboid(m, &head, v3(-4.0, 0.0, -4.0), v3(4.0, 8.0, 4.0), [T_HAIR + o, T_SKIN + o, T_HEAD_SIDE + o, T_HEAD_SIDE + o, T_FACE + o, T_HEAD_BACK + o], skin, 1.0);
     if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_ARMOR, T_ARMOR, T_ARMOR, T_ARMOR, T_HELM_FRONT, T_ARMOR], tint_of(p, w), glint(&p.inv[ARMOR])); }
 }
 
@@ -200,8 +202,9 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let rot = M3::rot_y(-0.35 - sw * 0.75).mul(&M3::rot_x(-1.35 + sw * 0.85)).mul(&M3::rot_z(-0.1 - sw2 * 0.15));
     let arm = Xf { origin: base, rot, scale: 1.0 / 26.0 };
     let skin = tint_of(p, (1.0, 1.0, 1.0));
+    let o = if p.custom_skin { SKIN_OFF } else { 0 };
     let held = p.held();
-    cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT, T_SKIN, T_SLEEVE, T_SLEEVE, T_SLEEVE, T_SLEEVE], skin, 1.0);
+    cuboid(m, &arm, v3(-2.0, -12.0, -2.0), v3(2.0, 2.0, 2.0), [T_SHIRT + o, T_SKIN + o, T_SLEEVE + o, T_SLEEVE + o, T_SLEEVE + o, T_SLEEVE + o], skin, 1.0);
     if p.inv[ARMOR + 1].id == CHESTPLATE { cuboid(m, &arm, v3(-2.5, -4.0, -2.5), v3(2.5, 2.5, 2.5), [T_ARMOR; 6], skin, glint(&p.inv[ARMOR + 1])); }
     if !held.is_empty() {
         let item = Xf { origin: base + v3(-0.04, 0.12, -0.12), rot: M3::rot_y(-1.25 - sw * 0.5).mul(&M3::rot_z(0.15 + sw2 * 0.1)), scale: 1.0 };

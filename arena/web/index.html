@@ -47,11 +47,16 @@
           <button class="mcb" id="btn-quit">Quit Game</button>
           <button class="mcb sq" id="btn-controls" title="Controls">&#8801;</button>
         </div>
-        <div class="t-row t-small"><button class="mcb" id="btn-replay">Replay</button><button class="mcb" id="btn-full">Fullscreen</button></div>
+        <div class="t-row t-small"><button class="mcb" id="btn-skin">Skin Maker</button><button class="mcb" id="btn-replay">Replay</button><button class="mcb" id="btn-full">Fullscreen</button></div>
       </div>
       <div class="menu-note">Esc opens and closes this menu. Careful: browsers close the tab on <b>Ctrl+W</b>. Play <b>fullscreen</b> to lock the keys, or <b>double-tap W</b> to sprint.</div>
     </div>
+    <div id="menu-skin" class="hidden">
+      <div class="skin-wrap"><canvas id="skin-prev" width="200" height="320"></canvas><div id="skin-opts" class="mc-grid"></div></div>
+      <div class="prof-note">Your skin is saved in this browser. Bots keep their team colours.</div>
+    </div>
     <div id="menu-play" class="hidden">
+      <button class="mcb" id="btn-ranked" style="width:100%;margin-bottom:8px">Ranked vs bot</button>
       <div class="mc-grid">
         <button class="mcb" data-mode="1">Mace kit vs bot</button>
         <button class="mcb" data-mode="2">Sword kit vs bot</button>

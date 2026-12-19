@@ -253,6 +253,15 @@ fn net_apply(s: &mut State, kind: u32, who: usize) {
         _ => {}
     }
 }
+/// Skin maker: colours as 0xRRGGBB for skin, hair, eyes, shirt, trousers, shoes, and a hair style
+/// (0 short, 1 long, 2 buzz). Repaints your own skin tiles; the browser then re-uploads the atlas.
+#[no_mangle] pub extern "C" fn set_skin(skin: u32, hair: u32, eyes: u32, shirt: u32, pants: u32, shoes: u32, style: u32) {
+    let rgb = |v: u32| (((v >> 16) & 255) as i32, ((v >> 8) & 255) as i32, (v & 255) as i32);
+    let s = st();
+    let mut sheet = tex::Sheet { px: core::mem::take(&mut s.atlas) };
+    tex::body(&mut sheet, tex::SKIN_OFF, &tex::Skin { skin: rgb(skin), hair: rgb(hair), eyes: rgb(eyes), shirt: rgb(shirt), pants: rgb(pants), shoes: rgb(shoes), style: style.min(2) });
+    s.atlas = sheet.px;
+}
 /// Title screen panorama: on = 1 turns the camera to `yaw` in the middle of the map, 0 goes back to normal.
 #[no_mangle] pub extern "C" fn panorama(on: u32, yaw: f32) { st().view.pano = if on != 0 { Some(yaw) } else { None }; }
 /// Spectating: follow the other fighter.

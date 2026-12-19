@@ -28,7 +28,7 @@
     ex.init((Math.random() * 1e9) | 0);
     defs = JSON.parse(new TextDecoder().decode(new Uint8Array(mem.buffer, ex.defs_ptr(), ex.defs_len())));
     S = { ...DEFAULT_SETTINGS, ...cleanSettings(S) };
-    initGL(); initIcons(); applySettings(); buildInventory(); buildMenus();
+    initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
     $('loading').remove();
     showMenu('main');
     requestAnimationFrame(loop);
@@ -186,7 +186,7 @@
     gl.bindVertexArray(null);
     gl.useProgram(prog);
     worldBuf = gl.createBuffer(); dynBuf = gl.createBuffer();
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    const tex = gl.createTexture(); atlasTex = tex; gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -225,7 +225,46 @@
   // ---------------------------------------------------------------- icons (cut from Rust's texture sheet)
   const icons = [];
   const TILE = 32, ATLAS = TILE * 16; // texture sheet: 16x16 tiles of 32 pixels (matches tex.rs)
-  let sheetCanvas;
+  let sheetCanvas, atlasTex;
+  // ---------------------------------------------------------------- skin maker: colours and hair style, painted by Rust into your own skin tiles
+  const SKIN_DEFAULT = { skin: '#ce9c7c', hair: '#463020', eyes: '#2e4c96', shirt: '#3c82e0', pants: '#3c405c', shoes: '#302c32', style: 0 };
+  const SKIN_PARTS = [['skin', 'Skin'], ['hair', 'Hair'], ['eyes', 'Eyes'], ['shirt', 'Shirt'], ['pants', 'Trousers'], ['shoes', 'Shoes']];
+  let skin = { ...SKIN_DEFAULT, ...load('skin', {}) };
+  function applySkin() {
+    const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : 0;
+    ex.set_skin(...SKIN_PARTS.map(([k]) => hex(skin[k])), skin.style | 0);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ATLAS, ATLAS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
+    const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4).slice();
+    sheetCanvas.getContext('2d').putImageData(new ImageData(src, ATLAS, ATLAS), 0, 0);
+  }
+  function drawSkinPreview() {
+    const c = $('skin-prev'), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, c.width, c.height);
+    const u = 10, ox = 20, part = (t, px, py, w, h) => x.drawImage(sheetCanvas, (t % 16) * TILE, Math.floor(t / 16) * TILE, TILE, TILE, ox + px * u, py * u, w * u, h * u);
+    const O = 64; // SKIN_OFF in tex.rs
+    part(49 + O, 4, 0, 8, 8);                                         // face
+    part(51 + O, 4, 8, 8, 12);                                        // shirt
+    part(62 + O, 0, 8, 4, 12); part(62 + O, 12, 8, 4, 12);            // arms
+    part(52 + O, 4, 20, 4, 10); part(52 + O, 8, 20, 4, 10);           // legs
+    part(53 + O, 4, 30, 4, 2); part(53 + O, 8, 30, 4, 2);             // shoes
+  }
+  function renderSkin() {
+    const box = $('skin-opts'); box.innerHTML = '';
+    for (const [k, label] of SKIN_PARTS) {
+      const l = document.createElement('label'); l.className = 'mcb skin-row'; l.textContent = label + ' ';
+      const inp = document.createElement('input'); inp.type = 'color'; inp.value = skin[k];
+      inp.oninput = () => { skin[k] = inp.value; save('skin', skin); applySkin(); drawSkinPreview(); };
+      l.appendChild(inp); box.appendChild(l);
+    }
+    const st = document.createElement('button'); st.className = 'mcb';
+    const names = ['Short hair', 'Long hair', 'Buzz cut'];
+    st.textContent = 'Hair: ' + names[skin.style | 0];
+    st.onclick = () => { skin.style = ((skin.style | 0) + 1) % 3; save('skin', skin); applySkin(); renderSkin(); };
+    const rs = document.createElement('button'); rs.className = 'mcb'; rs.textContent = 'Reset';
+    rs.onclick = () => { skin = { ...SKIN_DEFAULT }; save('skin', skin); applySkin(); renderSkin(); };
+    box.append(st, rs);
+    drawSkinPreview();
+  }
   function initIcons() {
     sheetCanvas = document.createElement('canvas'); sheetCanvas.width = ATLAS; sheetCanvas.height = ATLAS;
     const cx = sheetCanvas.getContext('2d');
@@ -336,7 +375,7 @@
 
   // ---------------------------------------------------------------- menus
   let mode = -1, menuWhich = 'main';
-  const MC_TITLES = { settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Multiplayer', play: 'Singleplayer', help: 'How to Play' };
+  const MC_TITLES = { skin: 'Skin Maker', settings: 'Options', controls: 'Controls', profiles: 'Profiles and Leaderboard', online: 'Multiplayer', play: 'Singleplayer', help: 'How to Play' };
   function showMenu(which) {
     menuOpen = true; menuWhich = which; if (mode !== 4 && mode !== 7) ex.action(6, 1); // online can't pause
     $('menu').classList.remove('hidden');
@@ -345,9 +384,10 @@
     $('title-logo').classList.toggle('hidden', !(mode < 0 && which === 'main'));
     $('t-ver').classList.toggle('hidden', mode >= 0); $('t-copy').classList.toggle('hidden', mode >= 0);
     $('btn-quit').textContent = mode >= 0 ? 'Quit to Title' : 'Quit Game';
+    $('btn-ranked').textContent = `Ranked vs bot · your rating ${rating}`;
     $('btn-replay').classList.toggle('hidden', mode < 0);
     $('mc-title').classList.toggle('hidden', !title); $('mc-title').textContent = title;
-    for (const id of ['main', 'play', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
+    for (const id of ['main', 'play', 'skin', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
     $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
@@ -356,6 +396,7 @@
     if (which === 'settings') renderSettings();
     if (which === 'controls') renderControls();
     if (which === 'profiles') renderProfiles();
+    if (which === 'skin') renderSkin();
   }
   function hideMenu() { menuOpen = false; $('menu').classList.add('hidden'); $('t-ver').classList.add('hidden'); $('t-copy').classList.add('hidden'); ex.panorama(0, 0); ex.action(6, 0); lock(); }
   function buildMenus() {
@@ -365,11 +406,13 @@
     $('on-join').onclick = () => netConnect($('on-code').value);
     $('on-watch').onclick = () => { if ($('on-code').value.trim()) netConnect($('on-code').value, true); else netStatus('Type the room code of the match you want to watch.'); };
     $('btn-replay').onclick = () => startReplay();
-    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
+    $('btn-ranked').onclick = () => { netClose(); ranked = true; mode = 1; sendLayout(); ex.start(1, 1); chatLog.length = 0; renderChat(); hideMenu(); audio(); toast(`Ranked: mace kit vs a Normal bot (rated ${BOT_RATING}). Your rating: ${rating}`); };
+    document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { netClose(); ranked = false; mode = +b.dataset.mode; sendLayout(); ex.start(mode, S.difficulty); chatLog.length = 0; renderChat(); hideMenu(); audio(); });
     document.querySelectorAll('#diff button').forEach(b => b.onclick = () => { S.difficulty = +b.dataset.d; save('settings', S); showMenu(menuWhich); if (mode === 1 || mode === 2) toast('Bot difficulty changes next match'); });
     $('btn-resume').onclick = () => { hideMenu(); };
     $('btn-single').onclick = () => showMenu('play');
-    $('btn-quit').onclick = () => { if (mode < 0) { location.href = '/'; return; } netClose(); mode = -1; ex.start(0, S.difficulty); showMenu('main'); };
+    $('btn-skin').onclick = () => showMenu('skin');
+    $('btn-quit').onclick = () => { if (mode < 0) { location.href = '/'; return; } netClose(); ranked = false; mode = -1; ex.start(0, S.difficulty); showMenu('main'); };
     drawLogo(); $('splash').textContent = SPLASHES[Math.floor(Math.random() * SPLASHES.length)];
     $('btn-settings').onclick = () => showMenu('settings');
     $('btn-controls').onclick = () => showMenu('controls');
@@ -528,6 +571,7 @@
     const tip = document.createElement('div'); tip.className = 'prof-note'; tip.textContent = 'Tip: open your inventory (E) in a match, move items where you like, then press "Save this slot layout".'; box.appendChild(tip);
     leaderboardHtml('arenasmash', 'Best smash (vs bot or player)', ' dmg').then(el => box.appendChild(el));
     leaderboardHtml('arenafast', 'Fastest win vs Hard bot', 's').then(el => box.appendChild(el));
+    leaderboardHtml('arenarank', 'Ranked: peak rating', '').then(el => box.appendChild(el));
     const list = document.createElement('div'); list.textContent = 'Loading profiles…'; box.appendChild(list);
     try {
       const { profiles } = await papi('/api/arena/profiles');
@@ -725,6 +769,7 @@
         case 15: {
           if (mode === 7) { banner(`${net.names[a] || 'Player'} wins the round`, 'Click to switch who you follow', 2600, '#b9f27c'); sfx('win'); break; }
           const won = a === 0; sfx(won ? 'win' : 'lose');
+          if (ranked && (mode === 1 || mode === 4)) rate(won, mode === 4 ? net.oppRating : BOT_RATING);
           if (!won && (mode === 1 || mode === 2 || mode === 5 || mode === 6) && performance.now() - myDeathT < 1500 && startKillcam()) { banner('YOU LOSE', '', 1200, '#ff7b7b'); break; }
           banner(won ? 'YOU WIN' : 'YOU LOSE', 'Next round in 3 seconds · P to watch the replay', 2600, won ? '#b9f27c' : '#ff7b7b');
           roundOver(won); break;
@@ -920,7 +965,7 @@
       const w = hud.measureText(txt).width + 16 * gs; hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(W / 2 - w / 2, 4 * gs, w, 12 * gs);
       hud.fillStyle = '#fff'; hud.fillText(txt, W / 2, 13 * gs);
       hud.font = `${6 * gs}px ui-monospace, monospace`; hud.fillStyle = '#ddd';
-      hud.fillText(mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`, W / 2, 24 * gs);
+      hud.fillText((mode === 4 ? `Your totems: ${h[31] | 0}   Their pops: ${h[29] | 0}` : `Your totems: ${h[31] | 0}   Bot totems: ${h[41] | 0}`) + (ranked ? `   ·   Rating ${rating}` : ''), W / 2, 24 * gs);
     } else if (mode >= 5) {
       hud.font = `bold ${8 * gs}px ui-monospace, monospace`;
       const n0 = net.names[0] || 'Player 1', n1 = net.names[1] || 'Player 2';
@@ -1029,6 +1074,19 @@
   addEventListener('mousemove', e => { if (!replayOn || !dragging) return; orbit[0] -= (e.clientX - dragging[0]) * 0.01; orbit[1] = Math.max(-1.3, Math.min(1.3, orbit[1] + (e.clientY - dragging[1]) * 0.01)); dragging = [e.clientX, e.clientY]; ex.replay_orbit(...orbit); });
   addEventListener('wheel', e => { if (replayOn) { orbit[2] = Math.max(2, Math.min(20, orbit[2] * (e.deltaY > 0 ? 1.1 : 0.9))); ex.replay_orbit(...orbit); } }, { passive: true });
 
+  // ---------------------------------------------------------------- ranked: an Elo rating that moves after every ranked round
+  // shortcut: the rating is worked out in the browser and trusted like the other arena scores; move it to the server if cheating shows up
+  const BOT_RATING = 1000;
+  let ranked = false, rating = +(localStorage.getItem(STORE + 'rating') || 1000);
+  function rate(won, opp) {
+    const expect = 1 / (1 + Math.pow(10, (opp - rating) / 400));
+    const d = Math.round(24 * ((won ? 1 : 0) - expect));
+    rating = Math.max(0, Math.min(4000, rating + d));
+    try { localStorage.setItem(STORE + 'rating', rating); } catch (e) {}
+    toast(`Rating ${rating} (${d >= 0 ? '+' : ''}${d})`);
+    submitScore('arenarank', rating);
+  }
+
   // ---------------------------------------------------------------- kill cam: the last 3 seconds through your killer's eyes
   let kc = null; // { pos, end, name }
   function startKillcam() {
@@ -1051,7 +1109,8 @@
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()) + (watch ? '&watch=1' : ''));
     net.ws = ws; netStatus('Connecting…');
     const begin = m => {
-      ex.set_option(10, m); mode = 4; sendLayout(); ex.start(4, S.difficulty); net.live = true;
+      ex.set_option(10, m); mode = 4; ranked = true; net.oppRating = BOT_RATING; sendLayout(); ex.start(4, S.difficulty); net.live = true;
+      ws.send(JSON.stringify({ t: 'rank', r: rating }));
       chatLog.length = 0; toast(`Fighting ${net.opp}! Win the round by taking them down.`); hideMenu(); audio();
     };
     const watchBegin = m => {
@@ -1075,6 +1134,7 @@
       else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
       else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
       else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
+      else if (m.t === 'rank') net.oppRating = Math.max(0, Math.min(4000, +m.r || BOT_RATING));
       else if (m.t === 's' && Array.isArray(m.s) && net.live) { netIn(m.s, 24); ex.net_recv(0); }
       else if (m.t === 'e' && Array.isArray(m.e) && net.live) { netIn(m.e, 8); ex.net_recv(1); }
       else if (m.t === 'leave') { toast(`${net.opp || 'Your opponent'} left the match`); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }

@@ -84,7 +84,7 @@ pub struct Player {
     pub walk: f32, pub prev_walk: f32, pub regen_t: u32, pub jump_cd: u32, pub rocket: u32, pub glide_t: u32,
     pub input: Input, pub prev_jump: bool, pub prev_sprint_key: bool, pub prev_use: bool,
     pub want_attack: bool,
-    pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32),
+    pub bot: Option<Bot>, pub dummy: bool, pub pops: u32, pub color: (f32, f32, f32), pub custom_skin: bool,
     pub combo: u32, pub dealt_total: f32,
     /// hunger: food 0-20, saturation 0-food, exhaustion 0-4 (the real game's rules)
     pub food: f32, pub sat: f32, pub exh: f32, pub food_t: u32,
@@ -108,7 +108,7 @@ impl Player {
             inv: [Stack::default(); SLOTS], sel: 0, cursor: Stack::default(), xp_level: 0, xp_points: 0, alive: true,
             walk: 0.0, prev_walk: 0.0, regen_t: 0, jump_cd: 0, rocket: 0, glide_t: 0,
             input: Input::default(), prev_jump: false, prev_sprint_key: false, prev_use: false, want_attack: false,
-            bot: None, dummy: false, pops: 0, color, combo: 0, dealt_total: 0.0,
+            bot: None, dummy: false, pops: 0, color, custom_skin: false, combo: 0, dealt_total: 0.0,
             food: 20.0, sat: 5.0, exh: 0.0, food_t: 0, puppet: false, net_to: pos, stats: Stats::default(),
             blocking: false, block_t: 0, shield_cd: 0, loaded: false, killer: None, team: 0,
         }
@@ -206,6 +206,7 @@ impl Game {
         self.mode = mode; self.difficulty = difficulty.min(2); self.score = [0, 0];
         self.players.clear();
         self.players.push(Player::new(SPAWN0, 0.0, (0.25, 0.55, 0.95)));
+        self.players[0].custom_skin = mode != MODE_SPECTATE; // you wear the skin from the skin maker
         let others = match mode { MODE_FREE => 0, MODE_DUMMY => self.dummies.clamp(1, 5), MODE_2V2 => 3, MODE_FFA => 4, MODE_SPECTATE => 2, _ => 1 };
         const FFA_COLS: [(f32, f32, f32); 4] = [(0.95, 0.32, 0.3), (0.95, 0.8, 0.25), (0.6, 0.35, 0.9), (0.3, 0.85, 0.45)];
         for k in 0..others {
