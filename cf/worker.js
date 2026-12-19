@@ -27,7 +27,7 @@ function copyEnv(env) { for (const [k, v] of Object.entries(env || {})) if (type
 // Block Arena online 1v1: two players per room, every message passed straight to the other one.
 // WebSockets cost far fewer free-plan requests than 20 HTTP posts a second.
 // shortcut: Cloudflare only (local node server.js has no WebSocket), rooms live in memory and end on a redeploy.
-const arenaRooms = new Map(); // code -> { socks: [ws], names: [] }
+const arenaRooms = new Map(); // code -> { socks: [ws], names: [], watchers: [ws], map }
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function arenaSocket(request) {
   if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
@@ -42,10 +42,11 @@ function arenaSocket(request) {
   if (!code) {
     if (arenaRooms.size > 500) return fail('Too many rooms right now.');
     do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); } while (arenaRooms.has(code));
-    room = { socks: [], names: [] }; arenaRooms.set(code, room);
+    room = { socks: [], names: [], watchers: [], map: 0 }; arenaRooms.set(code, room);
   } else {
     room = arenaRooms.get(code);
     if (!room) return fail('No room with that code.');
+    if (url.searchParams.get('watch') === '1') return arenaWatch(ws, client, room, code, fail);
     if (room.socks.length >= 2) return fail('That room is full.');
   }
   const seat = room.socks.length;
@@ -53,18 +54,33 @@ function arenaSocket(request) {
   const other = () => room.socks.find(s => s !== ws);
   ws.send(JSON.stringify({ t: 'hello', code, seat, names: room.names }));
   const o = other(); if (o) o.send(JSON.stringify({ t: 'join', name }));
+  const toWatchers = d => { for (const w of room.watchers) try { w.send(d); } catch (err) {} };
+  toWatchers(JSON.stringify({ t: 'names', names: room.names }));
   let windowStart = Date.now(), count = 0;
   ws.addEventListener('message', e => {
     const now = Date.now(); if (now - windowStart > 1000) { windowStart = now; count = 0; }
     if (++count > 80 || typeof e.data !== 'string' || e.data.length > 2048) return; // drop floods and junk
     const to = other(); if (to) try { to.send(e.data); } catch (err) {}
+    if (e.data.startsWith('{"t":"map"')) try { room.map = JSON.parse(e.data).m | 0; } catch (err) {}
+    if (room.watchers.length) toWatchers(`{"t":"w","s":${room.socks.indexOf(ws)},"m":${e.data}}`);
   });
   const gone = () => {
     const i = room.socks.indexOf(ws); if (i < 0) return;
     room.socks.splice(i, 1); room.names.splice(i, 1);
     const to = other(); if (to) try { to.send(JSON.stringify({ t: 'leave' })); } catch (err) {}
-    if (!room.socks.length) arenaRooms.delete(code);
+    toWatchers(JSON.stringify({ t: 'leave' }));
+    if (!room.socks.length) { for (const w of room.watchers) try { w.close(1000, 'match over'); } catch (err) {} arenaRooms.delete(code); }
   };
+  ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+  return new Response(null, { status: 101, webSocket: client });
+}
+
+// Spectators get every message from both fighters (tagged with their seat) and send nothing on.
+function arenaWatch(ws, client, room, code, fail) {
+  if (room.watchers.length >= 8) return fail('That match has enough people watching.');
+  room.watchers.push(ws);
+  ws.send(JSON.stringify({ t: 'hello', code, watch: true, names: room.names, map: room.map }));
+  const gone = () => { const i = room.watchers.indexOf(ws); if (i >= 0) room.watchers.splice(i, 1); };
   ws.addEventListener('close', gone); ws.addEventListener('error', gone);
   return new Response(null, { status: 101, webSocket: client });
 }

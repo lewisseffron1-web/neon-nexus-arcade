@@ -42,6 +42,8 @@
         <button class="mbtn" data-mode="2">Sword kit vs bot</button>
         <button class="mbtn" data-mode="0">Practice dummy</button>
         <button class="mbtn" data-mode="3">Free roam</button>
+        <button class="mbtn" data-mode="5">2v2 with a bot ally</button>
+        <button class="mbtn" data-mode="6">Free-for-all (5 players)</button>
       </div>
       <button class="mbtn" id="btn-online" style="margin-top:8px">Online 1v1 with a friend</button>
       <div class="seg" id="maps"><span>Map</span><button data-map="0">Island</button><button data-map="1">Flat</button><button data-map="2">Cliffs</button><button data-map="3">Pit</button></div>
@@ -59,8 +61,10 @@
         <button class="mcb" id="on-create">Create a room</button>
         <input id="on-code" class="mc-in" maxlength="5" placeholder="Room code">
         <button class="mcb" id="on-join">Join room</button>
+        <span></span>
+        <button class="mcb" id="on-watch">Watch match</button>
       </div>
-      <div id="on-status" class="prof-note">Make a room and send the code to a friend. You both get the mace kit on the map picked by whoever made the room.</div>
+      <div id="on-status" class="prof-note">Make a room and send the code to a friend. You both get the mace kit on the map picked by whoever made the room. Anyone with the code can press <b>Watch match</b> to spectate (click to switch who you follow).</div>
     </div>
     <div id="menu-controls" class="hidden"></div>
     <div id="menu-help" class="hidden">
@@ -72,6 +76,10 @@
         <p><b>Elytra:</b> wear them (right-click them), jump while falling to glide, and use rockets to boost. Right-click your chestplate mid-air to swap back and dive into a smash. You can put wings on mid-air too, even going up. Flying into a wall at speed hurts.</p>
         <p><b>Sword:</b> sprint-hit for extra knockback. Then <b>W-tap</b> (let go of W and press it again) to sprint again for the next hit. Jump as you get hit (<b>jump reset</b>) to take less knockback. Hit while falling for a critical hit.</p>
         <p><b>Hunger:</b> sprinting, jumping, fighting and getting hit make you hungry. Saturation (the gold rim on the drumsticks) runs out first, then food. Full food with saturation heals you fast; at 3 drumsticks or less you can't sprint. Eat <b>steak</b> to fill up.</p>
+        <p><b>Shield:</b> hold right-click (or keep it in your off hand and hold use) to block hits from the front. An <b>axe</b> hit knocks it down for 5 seconds.</p>
+        <p><b>Crossbow:</b> hold use to load an arrow, then use again to fire. Faster arrows hit harder.</p>
+        <p><b>Cobweb:</b> place it to trap someone: they move very slowly. Swing a sword at it to cut it. <b>Water bucket:</b> place water under you just before you land to take no fall damage, then pick it back up.</p>
+        <p><b>2v2 and free-for-all:</b> in 2v2 your team wins when both enemy bots are down. In free-for-all be the last one standing. When you die you see a short <b>kill cam</b> from your killer's eyes.</p>
         <p><b>Replay:</b> press <b>P</b> (or the Replay button) to watch the last 10 seconds from any angle.</p>
         <p><b>XP Bottles</b> repair gear that has Mending. Press <b>R</b> in practice modes to refill your kit.</p>
       </div>
