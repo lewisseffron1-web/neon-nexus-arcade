@@ -8,6 +8,8 @@ pub struct Bot {
     pub level: u32,
     strafe: f32, strafe_t: u32, wtap: u32, state: u32, state_t: u32, refill_t: u32,
     jit: (f32, f32), last_combo: u32, potion_done: bool, fight_t: u32, stuck_t: u32,
+    /// how close this bot waits to get before its next swing (picked fresh after each swing)
+    reach: f32,
 }
 
 const S_FIGHT: u32 = 0;
@@ -59,7 +61,8 @@ pub fn think(g: &mut Game, i: usize) {
     let want_yaw = to.x.atan2(to.z);
     let want_pitch = (-to.y).atan2(to.hlen().max(0.01));
     let turn = [0.14, 0.28, 0.5][level];
-    let jitter = [0.09, 0.045, 0.015][level];
+    // aim wobble: bigger than a player's hitbox at fighting range, so bots miss some swings
+    let jitter = [0.3, 0.24, 0.19][level];
     if tick % 6 == 0 { bot.jit = ((r1 - 0.5) * jitter * 2.0, (r2 - 0.5) * jitter * 2.0); }
 
     if p.dummy {
@@ -92,6 +95,9 @@ pub fn think(g: &mut Game, i: usize) {
         else if mace_kit && p.on_ground && p.cd_wind == 0 && hd < 4.6 && hd > 1.2 && hotbar_find(p, WIND).is_some() && r3 < [0.015, 0.045, 0.08][level] { bot.state = S_ORB; bot.state_t = 0; }
     }
     bot.state_t += 1;
+    // swing when roughly facing them (the wobble decides if it lands), not only on a sure hit
+    let near = wrap_angle(want_yaw - p.yaw).abs() < 0.4 && (want_pitch - p.pitch).abs() < 0.6;
+    if bot.reach == 0.0 { bot.reach = [2.0, 2.2, 2.4][level] + r1 * [0.8, 0.8, 0.7][level]; }
     let mut aim_yaw = want_yaw + bot.jit.0; let mut aim_pitch = want_pitch + bot.jit.1;
 
     match bot.state {
@@ -172,7 +178,10 @@ pub fn think(g: &mut Game, i: usize) {
             if let Some(k) = mace { p.sel = k; }
             // steer over the target while in the air
             inp.fwd = if hd > 0.8 { 1.0 } else { 0.0 };
-            aim_pitch = want_pitch.max(0.3);
+            // steadier aim in a dive, so a wobble doesn't carry the bot off the map
+            aim_yaw = want_yaw + bot.jit.0 * 0.3;
+            aim_pitch = want_pitch.max(0.3) + bot.jit.1 * 0.3;
+            // smashes wait for a sure hit: a whiffed smash would drop the bot off the map
             if p.fall > 1.5 && aimed == Some(t) && p.vel.y < 0.0 { p.want_attack = true; }
             if p.on_ground && bot.state_t > 3 { bot.state = S_FIGHT; p.sel = sword; }
             if p.vel.y > 0.5 && bot.state_t > 6 { /* launched again by wind burst */ }
@@ -197,7 +206,7 @@ pub fn think(g: &mut Game, i: usize) {
             // raise our own shield (off hand) when they're about to swing and ours isn't ready
             let has_shield = p.inv[OFFHAND].id == SHIELD && p.shield_cd == 0;
             if has_shield && level > 0 && hd < 3.4 && charge < 0.55 && tp.charge() > 0.85 && r2 < [0.0, 0.35, 0.6][level] { inp.use_held = true; inp.sprint = false; }
-            if aimed == Some(t) && charge >= need && hd < 3.3 && r3 < [0.35, 0.8, 1.0][level] && !inp.use_held { p.want_attack = true; }
+            if near && charge >= need && hd < bot.reach && r3 < [0.35, 0.8, 1.0][level] && !inp.use_held { p.want_attack = true; bot.reach = 0.0; }
             if aimed == Some(t) && mace_kit && p.fall > 1.5 { p.want_attack = true; }
             // jump for crits when the swing is nearly ready
             if level > 0 && p.on_ground && hd < 3.4 && charge > 0.7 && charge < 0.9 && r1 < 0.5 { inp.jump = true; inp.sprint = false; }

@@ -41,6 +41,12 @@ pub const T_PLANT: u32 = 13;
 pub const T_WEB: u32 = 14;
 pub const T_WATER: u32 = 15;
 
+/// Ticks of holding attack to break a block by hand (an axe chops wood 4x faster).
+pub fn hardness(b: u8, axe: bool) -> u32 {
+    let t = match b { LEAVES | PLANT | WEB => 4, GRASS | DIRT | SAND | GRAVEL => 12, LOG | PLANKS => 30, BASALT => 70, _ => 40 };
+    if axe && matches!(b, LOG | PLANKS) { t / 4 } else { t }
+}
+
 /// face: 0 top, 1 bottom, 2..5 sides
 pub fn face_tile(b: u8, face: usize) -> u32 {
     match b {
@@ -63,7 +69,9 @@ pub fn face_tile(b: u8, face: usize) -> u32 {
 }
 
 /// `base` is the map as built; `dirty` tells the shell to rebuild the mesh after a block changed.
-pub struct World { pub b: Vec<u8>, pub map: u32, pub base: Vec<u8>, pub dirty: bool }
+/// `lvl` is the water level of each cell: 0 a source, 1-7 flowing (7 = thinnest), 8 falling.
+/// `flowing` is true while water may still spread or dry up.
+pub struct World { pub b: Vec<u8>, pub map: u32, pub base: Vec<u8>, pub dirty: bool, pub lvl: Vec<u8>, pub flowing: bool }
 
 pub const MAP_ISLAND: u32 = 0;
 pub const MAP_FLAT: u32 = 1;
@@ -113,17 +121,73 @@ impl World {
         w
     }
     /// Put back the map as built (removes placed webs and water).
-    pub fn restore(&mut self) { if self.b != self.base { self.b.clone_from(&self.base); self.dirty = true; } }
-    /// Placed blocks: only webs and water, only into air (or swapping one for the other's removal).
+    pub fn restore(&mut self) { if self.b != self.base { self.b.clone_from(&self.base); self.lvl.fill(0); self.flowing = false; self.dirty = true; } }
+    /// Placed blocks (webs, planks) go into air, tall grass or water; a water source goes into air,
+    /// tall grass or flowing water; AIR removes any block (digging).
     pub fn place(&mut self, x: i32, y: i32, z: i32, v: u8) -> bool {
         let here = self.get(x, y, z);
-        let ok = match v { WEB | WATER => here == AIR || here == PLANT, AIR => here == WEB || here == WATER, _ => false };
-        if ok && (0..WX).contains(&x) && (0..WY).contains(&y) && (0..WZ).contains(&z) { self.set(x, y, z, v); self.dirty = true; }
+        let ok = match v {
+            WEB | PLANKS => here == AIR || here == PLANT || here == WATER,
+            WATER => here == AIR || here == PLANT || (here == WATER && self.level(x, y, z) != 0),
+            AIR => here != AIR, _ => false };
+        if ok && (0..WX).contains(&x) && (0..WY).contains(&y) && (0..WZ).contains(&z) {
+            self.set(x, y, z, v); self.lvl[Self::idx(x, y, z)] = 0; self.dirty = true; self.flowing = true;
+        }
         ok
+    }
+    pub fn level(&self, x: i32, y: i32, z: i32) -> u8 {
+        if x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ { return 0; }
+        self.lvl[Self::idx(x, y, z)]
+    }
+    pub fn is_source(&self, x: i32, y: i32, z: i32) -> bool { self.get(x, y, z) == WATER && self.level(x, y, z) == 0 }
+    /// Height of the water surface in a cell (0-1), for drawing: full under more water, lower as it thins out.
+    pub fn water_h(&self, x: i32, y: i32, z: i32) -> Option<f32> {
+        if self.get(x, y, z) != WATER { return None; }
+        if self.get(x, y + 1, z) == WATER { return Some(1.0); }
+        let l = self.level(x, y, z); let l = if l == 8 { 0 } else { l };
+        Some((8 - l) as f32 / 9.0)
+    }
+
+    /// One step of water flow (run every 5 ticks), the way the real game does it:
+    /// water falls straight down first; only water resting on something spreads sideways,
+    /// one block per step, getting thinner (level +1) until level 7. Flowing water with
+    /// nothing feeding it dries up. Sources never change. Returns true if anything changed.
+    /// shortcut: water spreads evenly, not toward the nearest drop like the real game; add that if pools look wrong.
+    pub fn flow(&mut self) -> bool {
+        if !self.flowing { return false; }
+        let (mut nb, mut nl) = (self.b.clone(), self.lvl.clone());
+        let open = |b: u8| b == AIR || b == PLANT;
+        for y in 0..WY { for z in 0..WZ { for x in 0..WX {
+            let i = Self::idx(x, y, z);
+            let here = self.b[i];
+            if here == WATER && self.lvl[i] == 0 { continue; }
+            if here != WATER && !open(here) { continue; }
+            // what would feed this cell: water above (falling), or a resting neighbour beside it
+            let mut want: Option<u8> = None;
+            if self.get(x, y + 1, z) == WATER { want = Some(8); }
+            else {
+                for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let (ax, az) = (x + dx, z + dz);
+                    if self.get(ax, y, az) != WATER { continue; }
+                    // water only spreads sideways when it can't fall
+                    if !(self.solid(ax, y - 1, az) || self.is_source(ax, y - 1, az)) { continue; }
+                    let l = self.level(ax, y, az); let l = if l == 8 { 0 } else { l };
+                    if l < 7 { want = Some(want.map_or(l + 1, |w: u8| if w == 8 { 8 } else { w.min(l + 1) })); }
+                }
+            }
+            match want {
+                Some(l) => { nb[i] = WATER; nl[i] = l; }
+                None => if here == WATER { nb[i] = AIR; nl[i] = 0; },
+            }
+        }}}
+        let changed = nb != self.b || nl != self.lvl;
+        self.b = nb; self.lvl = nl;
+        if changed { self.dirty = true; } else { self.flowing = false; }
+        changed
     }
     /// Flat field (40x40), or a small walled pit for sword fights.
     fn flat(map: u32, seed: u32) -> World {
-        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map, base: vec![], dirty: false };
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map, base: vec![], dirty: false, lvl: vec![0; (WX * WY * WZ) as usize], flowing: false };
         let half = if map == MAP_PIT { 9 } else { 20 };
         for z in 24 - half..24 + half { for x in 24 - half..24 + half {
             for y in 3..=8 { w.set(x, y, z, if y == 8 { GRASS } else if y >= 6 { DIRT } else { STONE }); }
@@ -145,7 +209,7 @@ impl World {
         }}
     }
     fn arena(seed: u32) -> World {
-        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map: MAP_ISLAND, base: vec![], dirty: false };
+        let mut w = World { b: vec![AIR; (WX * WY * WZ) as usize], map: MAP_ISLAND, base: vec![], dirty: false, lvl: vec![0; (WX * WY * WZ) as usize], flowing: false };
         for z in 0..WZ { for x in 0..WX {
             let top = Self::column_top(x, z, seed);
             if top < 0 { continue; }

@@ -120,8 +120,36 @@ pub fn frame(g: &Game, v: &mut View, alpha: f32, aspect: f32, fov_deg: f32) {
         let size = if pa.tile == T_RING { pa.size * (1.0 + (1.0 - life) * 2.5) } else { pa.size };
         v.mesh.billboard(at, cam_right, cam_up, size, pa.tile, (pa.col.0, pa.col.1, pa.col.2, life.min(0.9) + 0.1));
     }
+    // the block you're looking at: thin dark outline, plus cracks while you break it
+    if v.view_mode != 3 && v.pano.is_none() && me.alive {
+        if let Some((_, pt, n)) = g.world.raycast(eye, look, BLOCK_REACH) {
+            let c = ((pt.x - n.x * 0.01).floor(), (pt.y - n.y * 0.01).floor(), (pt.z - n.z * 0.01).floor());
+            block_outline(&mut v.mesh, v3(c.0, c.1, c.2));
+            if me.dig == Some((c.0 as i32, c.1 as i32, c.2 as i32)) {
+                let b = g.world.get(c.0 as i32, c.1 as i32, c.2 as i32);
+                let stage = (me.dig_t * 10 / crate::world::hardness(b, me.held().id == AXE).max(1)).min(9);
+                let xf = Xf { origin: v3(c.0 - 0.002, c.1 - 0.002, c.2 - 0.002), rot: M3::ident(), scale: 1.004 };
+                cuboid(&mut v.mesh, &xf, V3::default(), v3(1.0, 1.0, 1.0), [T_CRACK + stage; 6], (1.0, 1.0, 1.0), 1.0);
+            }
+        }
+    }
     v.hand_start = v.mesh.count();
     if v.view_mode == 0 && me.alive && v.pano.is_none() { draw_hand(&mut v.mesh, me, alpha, &v.masks); }
+}
+
+/// Twelve thin dark bars along the edges of the block at `at`.
+fn block_outline(m: &mut Mesh, at: V3) {
+    let (e, w) = (0.002, 0.005);
+    let xf = Xf { origin: at, rot: M3::ident(), scale: 1.0 };
+    for a in 0..3 { for (i, j) in [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)] {
+        // the bar runs along axis a; i and j pick which edge on the other two axes
+        let mut lo = [0.0f32; 3]; let mut hi = [0.0f32; 3];
+        let (b, c) = ((a + 1) % 3, (a + 2) % 3);
+        lo[a] = -e; hi[a] = 1.0 + e;
+        lo[b] = i - e - w * (1.0 - i); hi[b] = i + e + w * i;
+        lo[c] = j - e - w * (1.0 - j); hi[c] = j + e + w * j;
+        cuboid(m, &xf, v3(lo[0], lo[1], lo[2]), v3(hi[0], hi[1], hi[2]), [T_WHITE; 6], (0.0, 0.0, 0.0), 1.0);
+    }}
 }
 
 fn tint_of(p: &Player, base: (f32, f32, f32)) -> (f32, f32, f32) { if p.hurt > 0 { (base.0, base.1 * 0.45, base.2 * 0.45) } else { base } }
@@ -197,7 +225,8 @@ fn draw_hand(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     let walk = p.prev_walk + (p.walk - p.prev_walk) * alpha;
     let amt = ((p.walk - p.prev_walk) * 3.0).min(1.0);
     let bob = v3((walk * 4.0).sin() * 0.014 * amt, -(walk * 8.0).sin().abs() * 0.014 * amt, 0.0);
-    let eat = if p.using { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 1.6).sin().abs() * 0.03, 0.12) } else { V3::default() };
+    // only food bobs at the mouth; a raised shield or a loading crossbow keeps the main hand still
+    let eat = if p.using && matches!(p.held().id, APPLE | STEAK) { let t = p.use_ticks as f32 + alpha; v3(-0.18, 0.12 + (t * 0.8).sin().abs() * 0.025, 0.12) } else { V3::default() };
     let base = v3(0.36, -0.42, -0.62) + bob + eat + v3(-sw2 * 0.22, sw * 0.16 - sw2 * 0.06, -sw * 0.18);
     let rot = M3::rot_y(-0.35 - sw * 0.75).mul(&M3::rot_x(-1.35 + sw * 0.85)).mul(&M3::rot_z(-0.1 - sw2 * 0.15));
     let arm = Xf { origin: base, rot, scale: 1.0 / 26.0 };

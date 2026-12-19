@@ -90,7 +90,13 @@ pub fn build_world(w: &World, ao: bool) -> Vec<f32> {
                 aov[k] = lvl;
                 let l = FACE_SHADE[f] * ao_light[lvl];
                 cols[k] = (l, l, l, if b == WATER { 0.7 } else { 1.0 });
-                if b == WATER && c[1] > 0.5 { pts[k].y -= 0.12; }
+                if b == WATER && c[1] > 0.5 {
+                    // surface height at this corner: the average of the water cells that share it, so flowing water slopes
+                    let (gx, gz) = (x + c[0] as i32, z + c[2] as i32);
+                    let hs = [(gx - 1, gz - 1), (gx, gz - 1), (gx - 1, gz), (gx, gz)].map(|(a, b)| w.water_h(a, y, b));
+                    let (sum, cnt) = hs.iter().flatten().fold((0.0, 0.0), |(s, n), h| (s + h, n + 1.0));
+                    pts[k].y = y as f32 + if cnt > 0.0 { sum / cnt } else { 0.88 };
+                }
             }
             let flip = aov[0] + aov[2] < aov[1] + aov[3];
             m.quad(pts, tile, UV_FULL, cols, flip);

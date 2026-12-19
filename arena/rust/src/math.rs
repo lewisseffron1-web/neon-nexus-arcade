@@ -39,6 +39,7 @@ impl Aabb {
     pub fn player(pos: V3, hw: f32, h: f32) -> Aabb { Aabb { min: v3(pos.x - hw, pos.y, pos.z - hw), max: v3(pos.x + hw, pos.y + h, pos.z + hw) } }
     pub fn grow(self, g: f32) -> Aabb { Aabb { min: self.min - v3(g, g, g), max: self.max + v3(g, g, g) } }
     pub fn center(self) -> V3 { (self.min + self.max) * 0.5 }
+    pub fn overlaps(&self, o: &Aabb) -> bool { self.min.x < o.max.x && self.max.x > o.min.x && self.min.y < o.max.y && self.max.y > o.min.y && self.min.z < o.max.z && self.max.z > o.min.z }
     pub fn contains(self, p: V3) -> bool { p.x >= self.min.x && p.x <= self.max.x && p.y >= self.min.y && p.y <= self.max.y && p.z >= self.min.z && p.z <= self.max.z }
     /// Ray (origin, dir) against the box: distance along dir to the entry point.
     pub fn ray(self, o: V3, d: V3) -> Option<f32> {

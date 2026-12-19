@@ -387,3 +387,96 @@ fn spectator_follows_both_fighters() {
     assert!((w.players[0].pos - w.players[1].pos).len() < 1.0, "camera follows fighter 1");
     w.net_died(2); assert_eq!((w.state, w.score[0]), (2, 1), "seat 1 died, seat 0 wins");
 }
+
+#[test]
+fn break_and_place_blocks() {
+    use arena::world::*;
+    // hold attack looking straight down: the grass under you breaks after its hardness, not before
+    let mut g = duel(MODE_SWORD_BOT);
+    g.players[0].sel = 0; g.players[0].pitch = 1.5;
+    let p = g.players[0].pos; let (x, y, z) = (p.x.floor() as i32, p.y.floor() as i32 - 1, p.z.floor() as i32);
+    let b = g.world.get(x, y, z); assert!(b != AIR, "standing on a block");
+    g.players[0].input = Input { attack_held: true, ..Default::default() };
+    for _ in 0..hardness(b, false) - 1 { g.step(); }
+    assert_eq!(g.world.get(x, y, z), b, "not broken yet");
+    g.step();
+    assert_eq!(g.world.get(x, y, z), AIR, "broken");
+    assert!(g.events.chunks(6).any(|e| e[0] == EV_DIG && e[5] == 1.0), "break event");
+    // planks: can't go inside yourself, but go on the block in front, and hold to keep placing
+    let mut g = duel(MODE_SWORD_BOT);
+    let k = (0..36).find(|&k| g.players[0].inv[k].id == PLANKS_ITEM).expect("planks in the kit");
+    g.players[0].inv.swap(0, k); g.players[0].sel = 0;
+    let n = g.players[0].inv[0].count;
+    g.players[0].pitch = 1.5; g.players[0].input = Input { use_held: true, ..Default::default() }; g.step();
+    assert_eq!(g.players[0].inv[0].count, n, "no block placed where you stand");
+    g.players[0].input = Input::default(); g.step();
+    g.players[0].yaw = 1.5708; g.players[0].pitch = 0.6; g.players[0].input = Input { use_held: true, ..Default::default() };
+    for _ in 0..12 { g.step(); }
+    let used = n - g.players[0].inv[0].count;
+    assert!(used >= 2, "holding right-click keeps placing: {used}");
+    assert!(g.world.b.iter().filter(|&&v| v == PLANKS).count() > g.world.base.iter().filter(|&&v| v == PLANKS).count(), "planks in the world");
+    g.reset_round(); assert!(g.world.b == g.world.base, "round reset puts the map back");
+    // an axe chops wood faster
+    assert!(hardness(PLANKS, true) < hardness(PLANKS, false));
+}
+
+/// Bots fight a player who strafes side to side. Returns (swings, hits, average distance of hits).
+fn bot_accuracy(level: u32) -> (u32, u32, f32) {
+    let mut g = Game::new(7); g.world = arena::world::World::new(arena::world::MAP_FLAT, 7); g.start(MODE_SWORD_BOT, level);
+    for _ in 0..70 { g.step(); }
+    g.players[0].bot = None;
+    let (mut swings, mut hits, mut dist) = (0, 0, 0.0);
+    for t in 0..2400u32 {
+        let p = &mut g.players[0];
+        p.health = 20.0; p.food = 20.0;
+        let to = g.players[1].pos - g.players[0].pos;
+        let p = &mut g.players[0];
+        p.yaw = to.x.atan2(to.z);
+        p.input = Input { strafe: if (t / 15) % 2 == 0 { 1.0 } else { -1.0 }, fwd: if to.hlen() > 3.0 { 1.0 } else { -0.5 }, ..Default::default() };
+        let before = g.players[1].since_swing;
+        g.step();
+        if g.players[1].since_swing < before { swings += 1; }
+        for e in g.events.chunks(6) { if e[0] == EV_HIT && e[5] == 0.0 { hits += 1; dist += (g.players[1].pos - g.players[0].pos).hlen(); } }
+        g.events.clear();
+        g.players[1].health = 20.0;
+    }
+    (swings, hits, dist / hits.max(1) as f32)
+}
+
+#[test]
+fn bots_miss_some_swings() {
+    for level in 0..3 {
+        let (s, h, d) = bot_accuracy(level);
+        let rate = h as f32 / s.max(1) as f32;
+        println!("level {level}: {s} swings, {h} hits ({:.0}%), avg hit distance {d:.2}", rate * 100.0);
+        assert!(rate > 0.3 && rate < 0.82, "level {level} lands {:.0}% of swings", rate * 100.0);
+        assert!(d < 2.7, "level {level} hits from {d:.2} blocks on average: always at max reach");
+    }
+}
+
+#[test]
+fn water_flows_and_dries_up() {
+    use arena::world::*;
+    let mut w = World::new(MAP_FLAT, 3);
+    let (x, y, z) = (24, 9, 24);
+    for dx in -9..=9 { for dz in -9..=9 { w.set(x + dx, y, z + dz, AIR); } } // clear tall grass
+    assert!(w.place(x, y, z, WATER));
+    for _ in 0..20 { w.flow(); }
+    // spreads 7 blocks along the ground, thinner each block, and no further
+    for d in 1..=7 { assert_eq!((w.get(x + d, y, z), w.level(x + d, y, z)), (WATER, d as u8), "{d} blocks out"); }
+    assert_eq!(w.get(x + 8, y, z), AIR, "stops after 7");
+    assert!(w.water_h(x, y, z).unwrap() > w.water_h(x + 5, y, z).unwrap(), "surface slopes down");
+    assert!(!w.flow(), "settled");
+    // falls straight down off a ledge and spreads again at the bottom
+    let mut w2 = World::new(MAP_FLAT, 3);
+    for k in 0..4 { w2.set(x, y + k, z, PLANKS); } // a 4-block pillar
+    assert!(w2.place(x, y + 4, z, WATER));
+    for _ in 0..30 { w2.flow(); }
+    assert_eq!((w2.get(x + 1, y + 3, z), w2.level(x + 1, y + 3, z)), (WATER, 8), "falling beside the pillar");
+    assert_eq!(w2.get(x + 1, y, z), WATER, "reached the ground");
+    assert_eq!((w2.get(x + 2, y, z), w2.level(x + 2, y, z)), (WATER, 1), "spreads out at the bottom");
+    // take the source away: all the flowing water dries up
+    w.place(x, y, z, AIR);
+    for _ in 0..20 { w.flow(); }
+    assert!(!w.b.contains(&WATER), "dried up");
+}

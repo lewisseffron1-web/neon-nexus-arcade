@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0 };
+  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -37,7 +37,7 @@
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime, uShade, uCamF, uSkyShade;
-  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset;
+  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset, uSun, uNight, uSkySun, uSkyNight;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
   uniform mat4 uMat; uniform vec3 uCam; uniform float uTime;
@@ -51,7 +51,7 @@
   const FS = `#version 300 es
   precision mediump float;
   in vec2 vUv; in vec4 vCol; in float vDist; in vec3 vW;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset; uniform vec3 uSun; uniform float uNight;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
@@ -69,7 +69,7 @@
     }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
     vec3 fogc = uFogCol;
-    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    vec3 sd = uSun; // sunlight, or moonlight at night
     if (uShade > 2.5) {
       // Fabulous: real sun direction on every face (warm lit side, cool shade), shiny rippling water
       vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -103,6 +103,9 @@
     // sunset (title screen): orange light and haze
     c *= mix(vec3(1.0), vec3(1.08, 0.82, 0.68), uSunset * 0.7);
     fogc = mix(fogc, vec3(1.0, 0.62, 0.38), uSunset * 0.8);
+    // night: dim blue light, dark haze that matches the night sky
+    c *= mix(vec3(1.0), vec3(0.34, 0.38, 0.58), uNight);
+    fogc *= mix(vec3(1.0), vec3(0.1, 0.12, 0.24), uNight);
     o = vec4(mix(c, fogc, f), a * t.a);
   }`;
   // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
@@ -111,22 +114,39 @@
   void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
   const SKY_FS = `#version 300 es
   precision highp float;
-  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset; uniform vec3 uSun; uniform float uNight;
   float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { v += vn(p) * a; p = p * 2.03 + 7.1; a *= 0.5; } return v; }
   out vec4 o;
   bool cloud(vec2 c) { return hash(c) * 0.55 + hash(floor(c / 4.0)) * 0.45 > 0.62; }
+  // night: darken the sky, then add blocky stars and a square moon opposite the sun
+  vec3 night(vec3 col, vec3 d, vec3 sd) {
+    if (uNight <= 0.0) return col;
+    col *= mix(vec3(1.0), vec3(0.1, 0.12, 0.24), uNight);
+    if (d.y <= 0.0) return col;
+    vec3 c = floor(d * 90.0);
+    float h = hash(c.xy + c.z * 37.17);
+    if (h > 0.996) col += vec3(0.85, 0.88, 1.0) * uNight * (0.45 + 0.55 * fract(h * 931.0)) * smoothstep(0.0, 0.15, d.y);
+    vec3 md = -sd; float m = dot(d, md);
+    if (m > 0.0) {
+      vec3 su = normalize(cross(md, vec3(0.0, 0.0, 1.0))); vec3 sv = cross(su, md);
+      vec2 q = vec2(dot(d, su), dot(d, sv)) / m;
+      if (max(abs(q.x), abs(q.y)) < 0.06) col = mix(vec3(0.86, 0.88, 0.93), vec3(0.6, 0.62, 0.7), step(0.72, hash(floor(q * 40.0))));
+      col += vec3(0.5, 0.55, 0.75) * pow(m, 40.0) * 0.25 * uNight;
+    }
+    return col;
+  }
   void main() {
     vec4 w = uInv * vec4(vP, 1.0, 1.0);
     vec3 d = normalize(w.xyz / w.w - uCam);
-    vec3 sd = normalize(mix(vec3(0.32, 0.88, 0.36), vec3(0.85, 0.12, 0.5), uSunset));
+    vec3 sd = uSun;
     vec3 zen = mix(vec3(0.27, 0.49, 0.92), vec3(0.2, 0.22, 0.5), uSunset);
     vec3 hor = mix(uHor, mix(vec3(0.95, 0.55, 0.45), vec3(1.0, 0.55, 0.2), pow(max(dot(normalize(d.xz + 1e-4), normalize(sd.xz)), 0.0), 2.0)), uSunset);
     vec3 col = d.y > 0.0 ? mix(hor, zen, pow(clamp(d.y * (1.4 + uSunset * 1.2), 0.0, 1.0), 0.7)) : mix(hor, hor * 0.82, clamp(-d.y * 4.0, 0.0, 1.0));
     float sdot = dot(d, sd);
-    if (sdot > 0.0) {
+    if (sdot > 0.0 && d.y > 0.0) {
       vec3 su = normalize(cross(sd, vec3(0.0, 0.0, 1.0))); vec3 sv = cross(su, sd);
       vec2 q = vec2(dot(d, su), dot(d, sv)) / sdot;
       float m = max(abs(q.x), abs(q.y));
@@ -147,7 +167,7 @@
         if (uShade > 2.5) col += vec3(1.0, 0.85, 0.6) * pow(max(sdot, 0.0), 3.0) * 0.12; // soft sun bloom
         col = mix(col, cc, cov * (1.0 - smoothstep(300.0, 1400.0, t)) * 0.95);
       }
-      o = vec4(col, 1.0); return;
+      o = vec4(night(col, d, sd), 1.0); return;
     }
     if (d.y > 0.02) {
       float t = (92.0 - uCam.y) / d.y;
@@ -166,7 +186,7 @@
         col = mix(col, cc, 0.82 * fade);
       }
     }
-    o = vec4(col, 1.0);
+    o = vec4(night(col, d, sd), 1.0);
   }`;
   const SKY = [0.68, 0.82, 0.99];
   function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -174,11 +194,11 @@
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF'); uSun = gl.getUniformLocation(prog, 'uSun'); uNight = gl.getUniformLocation(prog, 'uNight');
     gl.uniform3fv(uFogCol, SKY);
     skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
     gl.useProgram(skyProg);
-    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset');
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset'); uSkySun = gl.getUniformLocation(skyProg, 'uSun'); uSkyNight = gl.getUniformLocation(skyProg, 'uNight');
     gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
     skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
     const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -298,6 +318,7 @@
     if (isDown('jump')) b |= 16; if (S.toggleSneak ? sneakToggled : isDown('sneak')) b |= 32;
     if (tapSprint || (S.toggleSprint ? sprintToggled : isDown('sprint'))) b |= 64;
     if (isDown('use')) b |= 128;
+    if (isDown('attack')) b |= 256; // held: breaks the block you're looking at
     return b;
   }
   function press(code) {
@@ -460,6 +481,7 @@
     [null, 'Video Settings', 'head'],
     ['shaders', 'Graphics', 'cycle', [[0, 'Off'], [1, 'Fast'], [2, 'Fancy'], [3, 'Fabulous!']]],
     ['render', 'Render Distance', 'range', 24, 160, 4, v => v + ' blocks'],
+    ['time', 'Time of Day', 'cycle', [[1, 'Day and night'], [0, 'Always day'], [2, 'Always sunset'], [3, 'Always night']]],
     ['ao', 'Smooth Lighting', 'check'],
     ['fov', 'FOV', 'range', 50, 110, 1, v => v === 70 ? 'Normal' : String(v)],
     ['gui', 'GUI Scale', 'cycle', [[0, 'Auto'], [1, '1'], [2, '2'], [3, '3'], [4, '4']]],
@@ -707,6 +729,14 @@
     const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
   }
+  // breaking blocks: soft earth, hollow wood or sharp stone, louder when the block breaks
+  function digSound(block, broke) {
+    const soft = [1, 2, 6, 9, 11, 12].includes(block), wood = block === 5 || block === 7;
+    const f = soft ? 500 : wood ? 750 : 1500, v = broke ? 0.45 : 0.18;
+    noise(broke ? 0.22 : 0.08, v, f * (0.9 + Math.random() * 0.2), soft ? 0.8 : 2);
+    if (wood) tone(broke ? 160 : 220, 0.07, 'triangle', v * 0.4, -40);
+    if (broke && !soft) noise(0.15, 0.25, f * 2, 1.5, 0.03);
+  }
   function sfx(n) {
     switch (n) {
       case 'hit': noise(0.09, 0.6, 1100, 1.2); noise(0.16, 0.4, 250, 0.8); tone(160, 0.12, 'square', 0.14, -90); break;
@@ -784,6 +814,7 @@
         case 25: sfx('shieldoff'); if (b === 0) toast('An axe knocked your shield down!'); break;
         case 26: sfx('load'); break;
         case 27: sfx(a === 14 ? 'bucket' : 'place'); break;
+        case 29: digSound(a, b === 1); break;
         case 28: sfx('arrow'); if (a > 0) floats.push({ x, y, z, text: a.toFixed(0), t: performance.now(), col: '#ffdf6b' }); break;
       }
     }
@@ -1150,6 +1181,20 @@
 
   // ---------------------------------------------------------------- main loop
   let last = performance.now();
+  // time of day: 0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight. A full day takes 10 minutes.
+  const DAY_MS = 600000;
+  let dayPhase = 0.06;
+  const norm3 = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function skyState(dt) {
+    if (mode < 0) return { sun: norm3([0.85, 0.12, 0.5]), sunset: 1, night: 0 }; // title screen
+    const t = S.time | 0;
+    if (t === 0) return { sun: norm3([0.32, 0.88, 0.36]), sunset: 0, night: 0 };
+    if (t === 2) return { sun: norm3([0.85, 0.12, 0.5]), sunset: 1, night: 0 };
+    if (t === 3) dayPhase = 0.75; else dayPhase = (dayPhase + dt / DAY_MS) % 1;
+    const a = dayPhase * Math.PI * 2, sun = norm3([Math.cos(a) * 0.9, Math.sin(a), 0.4]);
+    return { sun, sunset: Math.max(0, 1 - Math.abs(sun[1]) / 0.3), night: smooth(0.08, -0.22, sun[1]) };
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(250, now - last); last = now;
@@ -1169,17 +1214,18 @@
     const ver = ex.world_version();
     if (ver !== worldVer) { worldVer = ver; gl.bindBuffer(gl.ARRAY_BUFFER, worldBuf); gl.bufferData(gl.ARRAY_BUFFER, f32(ex.world_ptr(), ex.world_len()), gl.STATIC_DRAW); worldCount = ex.world_len() / 9; }
     const mats = f32(ex.mats_ptr(), 48).slice();
+    const sky = skyState(dt), light = sky.sun[1] >= 0 ? sky.sun : sky.sun.map(x => -x); // the moon lights the night
     gl.viewport(0, 0, c.width, c.height);
     gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const skyInv = invert4(mats.subarray(0, 16));
     if (skyInv) {
       gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
-      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, mode < 0 ? 1 : 0);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, sky.sunset); gl.uniform3fv(uSkySun, sky.sun); gl.uniform1f(uSkyNight, sky.night);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
     }
     gl.uniform1f(uTime, (now / 1000) % 100);
-    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders); gl.uniform1f(uSunset, mode < 0 ? 1 : 0); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
+    gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders); gl.uniform1f(uSunset, sky.sunset); gl.uniform3fv(uSun, light); gl.uniform1f(uNight, sky.night); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
     const dl = ex.dyn_len(), hand = ex.hand_start(), total = dl / 9;
     if (total) {
