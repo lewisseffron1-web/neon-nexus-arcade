@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { biome: 0, pack: 0, trim: false, lighting: 0, fog: 35, wind: 50, musicVolume: 0, menuVolume: 50, clouds: true, foliage: true, weather: 0, weatherStrength: 55, ambientVolume: 40, stepVolume: 45, stepSurface: 0, footsteps: true, fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
+  const DEFAULT_SETTINGS = { armorAppearance: 0, biome: 0, pack: 0, trim: false, lighting: 0, fog: 35, wind: 50, musicVolume: 0, menuVolume: 50, windAudio: false, clouds: true, foliage: true, weather: 0, weatherStrength: 55, ambientVolume: 40, stepVolume: 45, stepSurface: 0, footsteps: true, fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9', chat: 'KeyT' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9', chat: 'Chat (online)' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -32,6 +32,9 @@
     captureWorldPalette();
     await loadCharacterAppearance();
     await loadDecorativeIcons();
+    await loadInventoryArtwork();
+    await loadArmorArtwork();
+    applyArmorAppearance();
     initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
     startWaterAnimation();
     $('loading').remove();
@@ -244,6 +247,107 @@
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, 32, gl.RGBA, gl.UNSIGNED_BYTE, row);
     gl.bindTexture(gl.TEXTURE_2D, previous);
+  }
+
+  // Shared atlas icons feed both the inventory and the hotbar.
+  async function loadInventoryArtwork() {
+    const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = false;
+    const loadImage = async name => {
+      const img = new Image(); img.src = 'textures/' + name; await img.decode(); return img;
+    };
+    const writeTile = tile => {
+      const data = ctx.getImageData(0, 0, 32, 32).data;
+      for (let y = 0; y < 32; y++) {
+        const dst = (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32) * 4;
+        atlas.set(data.subarray(y * 32 * 4, (y + 1) * 32 * 4), dst);
+      }
+    };
+    for (const [tile, name] of [[27, 'totem.png'], [33, 'steak.png'], [37, 'cobweb_icon.png']]) {
+      try {
+        const img = await loadImage(name);
+        ctx.clearRect(0, 0, 32, 32); ctx.drawImage(img, 0, 0, 32, 32); writeTile(tile);
+      } catch (error) { console.warn('Icon unavailable', name, error); }
+    }
+    try {
+      const bottle = await loadImage('splash_potion.png'), overlay = await loadImage('potion_overlay.png');
+      for (const [tile, colour] of [[29, [200, 60, 48]], [30, [110, 178, 58]]]) {
+        ctx.clearRect(0, 0, 32, 32); ctx.drawImage(overlay, 0, 0, 32, 32);
+        const data = ctx.getImageData(0, 0, 32, 32);
+        for (let i = 0; i < data.data.length; i += 4) for (let c = 0; c < 3; c++) data.data[i + c] = Math.round(data.data[i + c] * colour[c] / 255);
+        ctx.putImageData(data, 0, 0); ctx.drawImage(bottle, 0, 0, 32, 32); writeTile(tile);
+      }
+    } catch (error) { console.warn('Potion artwork unavailable', error); }
+    try {
+      const shield = await loadImage('shield_base.png');
+      ctx.clearRect(0, 0, 32, 32);
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(5, 3); ctx.lineTo(27, 3); ctx.lineTo(27, 23);
+      ctx.lineTo(21, 23); ctx.lineTo(21, 27); ctx.lineTo(16, 30);
+      ctx.lineTo(11, 27); ctx.lineTo(11, 23); ctx.lineTo(5, 23); ctx.closePath(); ctx.clip();
+      ctx.drawImage(shield, 1, 1, 10, 20, 5, 3, 22, 27);
+      ctx.restore(); writeTile(34);
+    } catch (error) { console.warn('Shield artwork unavailable', error); }
+  }
+
+  // Cosmetic equipment layers. The appearance setting leaves item statistics unchanged.
+  const armorArt = {};
+  let currentArmor = -1;
+  async function loadArmorArtwork() {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = false;
+    const image = async name => {
+      const img = new Image(); img.src = 'textures/' + name + '.png'; await img.decode(); return img;
+    };
+    const crop = (img, x, y, w, h) => {
+      ctx.clearRect(0, 0, 32, 32); ctx.drawImage(img, x, y, w, h, 0, 0, 32, 32);
+      return ctx.getImageData(0, 0, 32, 32).data;
+    };
+    try {
+      for (const material of ['netherite', 'diamond']) {
+        const [body, legs] = await Promise.all([image('armor_' + material), image('leggings_' + material)]);
+        const tiles = {
+          54: crop(body, 20, 20, 8, 12),
+          56: crop(body, 8, 8, 8, 8),
+          138: crop(legs, 4, 20, 4, 12),
+          139: crop(body, 4, 28, 4, 4),
+          140: crop(body, 0, 8, 8, 8)
+        };
+        const parts = ['helmet', 'chestplate', 'leggings', 'boots'];
+        for (let i = 0; i < parts.length; i++) tiles[20 + i] = crop(await image(material + '_' + parts[i]), 0, 0, 16, 16);
+        armorArt[material] = tiles;
+      }
+      const wing = await image('elytra_wings');
+      armorArt.wing = crop(wing, 32, 0, 16, 22);
+      armorArt.wingIcon = crop(await image('elytra'), 0, 0, 16, 16);
+    } catch (error) { console.warn('Equipment artwork unavailable', error); }
+  }
+  function applyArmorAppearance() {
+    if (currentArmor === S.armorAppearance) return;
+    const tiles = armorArt[S.armorAppearance === 1 ? 'diamond' : 'netherite'];
+    if (!tiles || !ex) return;
+    currentArmor = S.armorAppearance;
+    const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+    const write = (tile, data) => {
+      if (!data) return;
+      for (let y = 0; y < 32; y++) {
+        const dst = (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32) * 4;
+        atlas.set(data.subarray(y * 128, (y + 1) * 128), dst);
+      }
+    };
+    for (const [tile, data] of Object.entries(tiles)) write(+tile, data);
+    write(55, armorArt.wing); write(24, armorArt.wingIcon);
+    if (gl && atlasTex) {
+      const previous = gl.getParameter(gl.TEXTURE_BINDING_2D);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+      gl.bindTexture(gl.TEXTURE_2D, previous);
+      if (sheetCanvas) initIcons();
+    }
   }
 
   // ---------------------------------------------------------------- WebGL
@@ -709,6 +813,7 @@
   const ONOFF = v => v ? 'ON' : 'OFF';
   const SETTING_ROWS = [
     [null, 'Appearance packs', 'head'],
+    ['armorAppearance', 'Armour appearance', 'cycle', [[0, 'Netherite'], [1, 'Diamond']]],
     ['biome', 'Biome colours', 'cycle', [[0, 'Classic'], [1, 'Snowy'], [2, 'Desert'], [3, 'Lush']]],
     ['trim', 'Decorative block patterns', 'check'],
     ['lighting', 'Lighting colours', 'cycle', [[0, 'Classic'], [1, 'Warm'], [2, 'Moonlight']]],
@@ -721,6 +826,7 @@
     [null, 'World & ambience', 'head'],
     ['weather', 'Weather', 'cycle', [[0, 'Clear'], [1, 'Rain'], [2, 'Snow'], [3, 'Thunderstorm']]],
     ['weatherStrength', 'Weather intensity', 'range', 0, 100, 5, v => v + '%'],
+    ['windAudio', 'Wind ambience', 'check'],
     ['ambientVolume', 'Ambient volume', 'range', 0, 100, 5, v => v + '%'],
     ['clouds', 'Clouds', 'check'],
     ['foliage', 'Plant sway', 'check'],
@@ -888,6 +994,7 @@
   function applySettings() {
     if (!ex) return;
     applyWorldPalette();
+    applyArmorAppearance();
     ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0); ex.set_option(8, S.screenShake ? 1 : 0);
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
@@ -1214,10 +1321,13 @@
     if (useProg > 0) { hud.fillStyle = 'rgba(0,0,0,.5)'; hud.fillRect(cx - 12 * gs, cy + 14 * gs, 24 * gs, 2 * gs); hud.fillStyle = '#ffd75a'; hud.fillRect(cx - 12 * gs, cy + 14 * gs, 24 * gs * useProg, 2 * gs); }
     // hotbar
     const slot = 20 * gs, hbW = slot * 9, hx = (W - hbW) / 2, hy = H - slot - 2 * gs;
-    hud.fillStyle = 'rgba(0,0,0,.45)'; hud.fillRect(hx - gs, hy - gs, hbW + 2 * gs, slot + 2 * gs);
+    hud.fillStyle = '#252525'; hud.fillRect(hx - gs, hy - gs, hbW + 2 * gs, slot + 2 * gs);
     for (let k = 0; k < 9; k++) {
       const x = hx + k * slot;
-      hud.strokeStyle = 'rgba(255,255,255,.25)'; hud.lineWidth = gs; hud.strokeRect(x + gs / 2, hy + gs / 2, slot - gs, slot - gs);
+      hud.fillStyle = '#555'; hud.fillRect(x, hy, slot, slot);
+      hud.fillStyle = '#999'; hud.fillRect(x, hy, slot, gs); hud.fillRect(x, hy, gs, slot);
+      hud.fillStyle = '#333'; hud.fillRect(x, hy + slot - gs, slot, gs); hud.fillRect(x + slot - gs, hy, gs, slot);
+      hud.fillStyle = '#666'; hud.fillRect(x + gs, hy + gs, slot - 2 * gs, slot - 2 * gs);
       drawStack(stackAt(inv, k), x + 2 * gs, hy + 2 * gs, 16 * gs, gs, k === (sel | 0) ? 0 : -1, pearlCd, windCd);
     }
     hud.strokeStyle = '#fff'; hud.lineWidth = 2 * gs; hud.strokeRect(hx + (sel | 0) * slot - gs, hy - gs, slot + 2 * gs, slot + 2 * gs);
@@ -1531,19 +1641,10 @@
       tone(notes[musicNote++ % notes.length], 1.2, 'sine', 0.10 * S.musicVolume / 100);
       nextMusic = now + 1300;
     }
-    if (active && actx && S.volume && S.ambientVolume && S.weather === 3 && now >= nextThunder) {
-      noise(2.5, 0.4 * S.ambientVolume / 100, 110, 0.6, 0, -40);
-      nextThunder = now + 10000 + Math.random() * 12000;
-    }
-    if (active && actx && S.ambientVolume && S.volume && now >= nextAmbient) {
-      const v = S.ambientVolume / 100;
-      if ((S.weather === 1 || S.weather === 3) && S.weatherStrength) {
-        noise(0.7, 0.22 * v * S.weatherStrength / 100, 2200, 0.6);
-        nextAmbient = now + 650;
-      } else {
-        noise(1.5, 0.08 * v, 320 + Math.random() * 100, 0.5, 0, 100);
-        nextAmbient = now + 1600;
-      }
+    // Weather is visual only. Wind ambience is opt-in.
+    if (active && actx && S.windAudio && S.ambientVolume && S.volume && now >= nextAmbient) {
+      noise(1.5, 0.08 * S.ambientVolume / 100, 320 + Math.random() * 100, 0.5, 0, 100);
+      nextAmbient = now + 1600;
     }
   }
 

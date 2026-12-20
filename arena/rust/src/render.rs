@@ -178,8 +178,8 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
         let leg = body.child(v3(2.0 * side, 12.0, if p.sneaking { 3.0 } else { 0.0 }), if glide { M3::rot_x(1.35) } else { M3::rot_x(a) });
         let leg = if glide { torso.child(v3(2.0 * side, 0.0, 0.0), M3::ident()) } else { leg };
         cuboid(m, &leg, v3(-2.0, -12.0, -2.0), v3(2.0, 0.0, 2.0), [T_PANTS + o, T_SHOES + o, T_PANTS + o, T_PANTS + o, T_PANTS + o, T_PANTS + o], skin, 1.0);
-        if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_ARMOR; 6], tint_of(p, w), glint(&p.inv[ARMOR + 2])); }
-        if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_ARMOR; 6], tint_of(p, (0.9, 0.9, 0.95)), glint(&p.inv[ARMOR + 3])); }
+        if !p.inv[ARMOR + 2].is_empty() { cuboid(m, &leg, v3(-2.4, -9.0, -2.4), v3(2.4, 0.4, 2.4), [T_LEGGINGS; 6], tint_of(p, w), glint(&p.inv[ARMOR + 2])); }
+        if !p.inv[ARMOR + 3].is_empty() { cuboid(m, &leg, v3(-2.6, -12.3, -2.6), v3(2.6, -7.0, 2.6), [T_BOOTS; 6], tint_of(p, (0.9, 0.9, 0.95)), glint(&p.inv[ARMOR + 3])); }
     }
     // torso
     cuboid(m, &torso, v3(-4.0, 0.0, -2.0), v3(4.0, 12.0, 2.0), [T_SHIRT + o; 6], shirt, 1.0);
@@ -214,7 +214,7 @@ pub fn draw_player(m: &mut Mesh, p: &Player, alpha: f32, masks: &[Mask]) {
     // head
     let head = torso.child(v3(0.0, 12.0, 0.0), M3::rot_y(wrap_angle(yaw - body_yaw)).mul(&M3::rot_x(if glide { -1.0 } else { pitch - sneak })));
     cuboid(m, &head, v3(-4.0, 0.0, -4.0), v3(4.0, 8.0, 4.0), [T_HAIR + o, T_SKIN + o, T_HEAD_SIDE + o, T_HEAD_SIDE + o, T_FACE + o, T_HEAD_BACK + o], skin, 1.0);
-    if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_ARMOR, T_ARMOR, T_ARMOR, T_ARMOR, T_HELM_FRONT, T_ARMOR], tint_of(p, w), glint(&p.inv[ARMOR])); }
+    if !p.inv[ARMOR].is_empty() { cuboid(m, &head, v3(-4.6, 2.2, -4.6), v3(4.6, 8.7, 4.6), [T_HELM_SIDE, T_HELM_SIDE, T_HELM_SIDE, T_HELM_SIDE, T_HELM_FRONT, T_HELM_SIDE], tint_of(p, w), glint(&p.inv[ARMOR])); }
 }
 
 /// First-person arm and held item, in camera space.
