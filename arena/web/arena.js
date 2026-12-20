@@ -34,6 +34,7 @@
     await loadDecorativeIcons();
     await loadInventoryArtwork();
     await loadArmorArtwork();
+    await loadHudArtwork();
     applyArmorAppearance();
     initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
     startWaterAnimation();
@@ -348,6 +349,17 @@
       gl.bindTexture(gl.TEXTURE_2D, previous);
       if (sheetCanvas) initIcons();
     }
+  }
+
+  const hudArt = {};
+  async function loadHudArtwork() {
+    const names = ['heart_full','heart_half','heart_empty','heart_gold','heart_gold_half','food_full','food_half','food_empty','armor_full','armor_half','armor_empty','xp_back','xp_fill'];
+    await Promise.all(names.map(async name => {
+      try {
+        const img = new Image(); img.src = 'textures/hud_' + name + '.png';
+        await img.decode(); hudArt[name] = img;
+      } catch (error) { console.warn('HUD artwork unavailable', name, error); }
+    }));
   }
 
   // ---------------------------------------------------------------- WebGL
@@ -743,7 +755,7 @@
     $('btn-replay').classList.toggle('hidden', mode < 0);
     $('mc-title').classList.toggle('hidden', !title); $('mc-title').textContent = title;
     for (const id of ['main', 'play', 'skin', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
-    $('btn-back').classList.toggle('hidden', which === 'main');
+    $('btn-back').classList.toggle('hidden', which === 'main' || which === 'settings');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
     document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('on', +b.dataset.d === S.difficulty));
@@ -860,33 +872,47 @@
     ['dummyMoves', 'Dummy Strafes', 'check'],
   ];
   function renderSettings() {
-    const box = $('menu-settings'); box.innerHTML = '';
-    const grid = document.createElement('div'); grid.className = 'mc-grid'; box.appendChild(grid);
+    const box = $('menu-settings'); box.replaceChildren();
+    box.onsubmit = e => e.preventDefault();
+    const intro = document.createElement('p'); intro.className = 'settings-intro';
+    intro.textContent = 'Changes apply immediately and are saved in this browser.'; box.appendChild(intro);
+    let fields = null;
+    const update = () => { applySettings(); save('settings', S); };
     for (const [key, label, type, a, b, step, fmt] of SETTING_ROWS) {
-      if (type === 'head') { const h = document.createElement('div'); h.className = 'mc-head'; h.textContent = label; grid.appendChild(h); continue; }
-      if (type === 'range') {
-        const wrap = document.createElement('label'); wrap.className = 'mcs';
-        const inp = document.createElement('input'); inp.type = 'range'; inp.min = a; inp.max = b; inp.step = step; inp.value = S[key]; inp.setAttribute('aria-label', label);
-        const knob = document.createElement('i'); knob.className = 'knob';
-        const txt = document.createElement('span');
-        const show = () => { txt.textContent = label + ': ' + fmt(S[key]); knob.style.left = `calc(${(S[key] - a) / (b - a) * 100}% - ${(S[key] - a) / (b - a) * 14}px)`; };
-        inp.oninput = () => { S[key] = +inp.value; show(); applySettings(); save('settings', S); };
-        show(); wrap.append(inp, knob, txt); grid.appendChild(wrap);
-      } else {
-        const btn = document.createElement('button'); btn.className = 'mcb';
-        const text = () => type === 'check' ? label + ': ' + (a ? a(S[key]) : ONOFF(S[key])) : label + ': ' + (a.find(o => o[0] === S[key]) || a[0])[1];
-        btn.textContent = text();
-        btn.onclick = () => {
-          if (type === 'check') S[key] = !S[key];
-          else { const k = a.findIndex(o => o[0] === S[key]); S[key] = a[(k + 1) % a.length][0]; }
-          btn.textContent = text(); applySettings(); save('settings', S); sfx('click');
-        };
-        grid.appendChild(btn);
+      if (type === 'head') {
+        const group = document.createElement('fieldset'); group.className = 'settings-group';
+        const legend = document.createElement('legend'); legend.textContent = label;
+        fields = document.createElement('div'); fields.className = 'settings-fields';
+        group.append(legend, fields); box.appendChild(group); continue;
       }
+      const row = document.createElement('label'); row.className = 'settings-field';
+      const caption = document.createElement('span'); caption.textContent = label; row.appendChild(caption);
+      if (type === 'range') {
+        const control = document.createElement('span'); control.className = 'settings-range';
+        const input = document.createElement('input'); input.type = 'range';
+        input.min = a; input.max = b; input.step = step; input.value = S[key]; input.setAttribute('aria-label', label);
+        const value = document.createElement('output'); value.textContent = fmt(S[key]);
+        input.oninput = () => { S[key] = +input.value; value.textContent = fmt(S[key]); update(); };
+        control.append(input, value); row.appendChild(control);
+      } else if (type === 'check') {
+        const input = document.createElement('input'); input.type = 'checkbox'; input.checked = S[key];
+        input.onchange = () => { S[key] = input.checked; update(); sfx('click'); }; row.appendChild(input);
+      } else {
+        const select = document.createElement('select'); select.setAttribute('aria-label', label);
+        for (const [value, text] of a) {
+          const option = document.createElement('option'); option.value = value; option.textContent = text; select.appendChild(option);
+        }
+        select.value = S[key]; select.onchange = () => { S[key] = +select.value; update(); sfx('click'); };
+        row.appendChild(select);
+      }
+      (fields || box).appendChild(row);
     }
-    const reset = document.createElement('button'); reset.className = 'mcb'; reset.style.marginTop = '10px'; reset.textContent = 'Reset to defaults';
-    reset.onclick = () => { S = { ...DEFAULT_SETTINGS, difficulty: S.difficulty }; save('settings', S); applySettings(); renderSettings(); };
-    box.appendChild(reset);
+    const actions = document.createElement('div'); actions.className = 'settings-actions';
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'mcb'; reset.textContent = 'Reset defaults';
+    reset.onclick = () => { S = { ...DEFAULT_SETTINGS, difficulty: S.difficulty }; update(); renderSettings(); };
+    const done = document.createElement('button'); done.type = 'button'; done.className = 'mcb'; done.textContent = 'Done';
+    done.onclick = () => showMenu('main');
+    actions.append(reset, done); box.appendChild(actions);
   }
 
   // ---------------------------------------------------------------- kit layouts and public profiles
@@ -1207,6 +1233,19 @@
   const FOOD = ['.....XXX.', '....XxxwX', '...XxxxxX', '...XxxxxX', '..XXxxxX.', '.XwXXXX..', 'XwX......', '.XX......', '.........'];
   const SHIELD = ['XXXXXXXXX', 'XwxxxxxxX', 'XxxxxxxxX', 'XxxxxxxxX', '.XxxxxxX.', '.XxxxxxX.', '..XxxxX..', '...XxX...', '....X....'];
   function pix(map, x, y, s, fill, part, outline = '#1a0c10', hi = 'rgba(255,255,255,.75)') {
+    const kind = map === HEART ? (fill === '#f3c82f' ? 'heart_gold' : 'heart') : map === FOOD ? 'food' : map === SHIELD ? 'armor' : '';
+    if (kind) {
+      const name = kind + (part >= 1 ? (kind === 'heart_gold' ? '' : '_full') : part > 0 ? '_half' : '');
+      const empty = hudArt[(kind === 'heart_gold' ? 'heart' : kind) + '_empty'];
+      const sprite = hudArt[name];
+      if (empty && (part === 0 || sprite)) {
+        hud.imageSmoothingEnabled = false;
+        hud.drawImage(empty, x, y, 9 * s, 9 * s);
+        if (part > 0) hud.drawImage(sprite, x, y, 9 * s, 9 * s);
+        return;
+      }
+    }
+
     for (let r = 0; r < map.length; r++) for (let c = 0; c < map[r].length; c++) {
       const ch = map[r][c]; if (ch === '.') continue;
       let col = ch === 'X' ? outline : ch === 'w' ? hi : fill;
@@ -1321,13 +1360,13 @@
     if (useProg > 0) { hud.fillStyle = 'rgba(0,0,0,.5)'; hud.fillRect(cx - 12 * gs, cy + 14 * gs, 24 * gs, 2 * gs); hud.fillStyle = '#ffd75a'; hud.fillRect(cx - 12 * gs, cy + 14 * gs, 24 * gs * useProg, 2 * gs); }
     // hotbar
     const slot = 20 * gs, hbW = slot * 9, hx = (W - hbW) / 2, hy = H - slot - 2 * gs;
-    hud.fillStyle = '#252525'; hud.fillRect(hx - gs, hy - gs, hbW + 2 * gs, slot + 2 * gs);
+    hud.fillStyle = 'rgba(20,20,20,.30)'; hud.fillRect(hx - gs, hy - gs, hbW + 2 * gs, slot + 2 * gs);
     for (let k = 0; k < 9; k++) {
       const x = hx + k * slot;
-      hud.fillStyle = '#555'; hud.fillRect(x, hy, slot, slot);
-      hud.fillStyle = '#999'; hud.fillRect(x, hy, slot, gs); hud.fillRect(x, hy, gs, slot);
-      hud.fillStyle = '#333'; hud.fillRect(x, hy + slot - gs, slot, gs); hud.fillRect(x + slot - gs, hy, gs, slot);
-      hud.fillStyle = '#666'; hud.fillRect(x + gs, hy + gs, slot - 2 * gs, slot - 2 * gs);
+      hud.fillStyle = 'rgba(55,55,55,.35)'; hud.fillRect(x, hy, slot, slot);
+      hud.fillStyle = 'rgba(190,190,190,.65)'; hud.fillRect(x, hy, slot, gs); hud.fillRect(x, hy, gs, slot);
+      hud.fillStyle = 'rgba(30,30,30,.65)'; hud.fillRect(x, hy + slot - gs, slot, gs); hud.fillRect(x + slot - gs, hy, gs, slot);
+
       drawStack(stackAt(inv, k), x + 2 * gs, hy + 2 * gs, 16 * gs, gs, k === (sel | 0) ? 0 : -1, pearlCd, windCd);
     }
     hud.strokeStyle = '#fff'; hud.lineWidth = 2 * gs; hud.strokeRect(hx + (sel | 0) * slot - gs, hy - gs, slot + 2 * gs, slot + 2 * gs);
@@ -1338,6 +1377,12 @@
     // xp bar
     const xy = hy - 7 * gs;
     hud.fillStyle = 'rgba(0,0,0,.6)'; hud.fillRect(hx, xy, hbW, 4 * gs); hud.fillStyle = '#7ddf3c'; hud.fillRect(hx, xy, hbW * Math.min(1, xpProg), 4 * gs);
+    if (hudArt.xp_back && hudArt.xp_fill) {
+      hud.imageSmoothingEnabled = false;
+      hud.drawImage(hudArt.xp_back, hx, xy, hbW, 4 * gs);
+      hud.save(); hud.beginPath(); hud.rect(hx, xy, hbW * Math.min(1, xpProg), 4 * gs); hud.clip();
+      hud.drawImage(hudArt.xp_fill, hx, xy, hbW, 4 * gs); hud.restore();
+    }
     if (level > 0) { hud.font = `bold ${8 * gs}px ui-monospace, monospace`; hud.fillStyle = '#000'; hud.fillText(level, W / 2 + gs, xy - gs); hud.fillStyle = '#9dff5a'; hud.fillText(level, W / 2, xy - 2 * gs); }
     // hunger on the right (drumsticks fill from the right), saturation as a gold rim, exhaustion as a faint bar
     const food = h[50], sat = h[51], exh = h[52], frow = xy - 11 * gs;
