@@ -9,7 +9,7 @@
   const save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch (e) {} };
 
   // ---------------------------------------------------------------- settings and binds
-  const DEFAULT_SETTINGS = { fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
+  const DEFAULT_SETTINGS = { biome: 0, pack: 0, trim: false, lighting: 0, fog: 35, wind: 50, musicVolume: 0, menuVolume: 50, clouds: true, foliage: true, weather: 0, weatherStrength: 55, ambientVolume: 40, stepVolume: 45, stepSurface: 0, footsteps: true, fov: 70, render: 96, ao: true, particles: true, bob: true, screenShake: true, vignette: true, res: 100, gui: 0, fps: false, sens: 100, invert: false, toggleSprint: false, toggleSneak: false, brightness: 100, dummyArmor: true, dummyMoves: false, volume: 70, difficulty: 1, shaders: 2, dummies: 3, map: 0, time: 1, maxFps: 1 };
   const DEFAULT_BINDS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sneak: 'ShiftLeft', sprint: 'ControlLeft', attack: 'Mouse0', use: 'Mouse2', inventory: 'KeyE', offhand: 'KeyF', view: 'F5', refill: 'KeyR', hot1: 'Digit1', hot2: 'Digit2', hot3: 'Digit3', hot4: 'Digit4', hot5: 'Digit5', hot6: 'Digit6', hot7: 'Digit7', hot8: 'Digit8', hot9: 'Digit9', chat: 'KeyT' };
   const BIND_NAMES = { forward: 'Walk forward', back: 'Walk back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump', sneak: 'Sneak', sprint: 'Sprint', attack: 'Attack', use: 'Use item', inventory: 'Inventory', offhand: 'Swap off hand', view: 'Camera view', refill: 'Refill kit (practice)', hot1: 'Hotbar 1', hot2: 'Hotbar 2', hot3: 'Hotbar 3', hot4: 'Hotbar 4', hot5: 'Hotbar 5', hot6: 'Hotbar 6', hot7: 'Hotbar 7', hot8: 'Hotbar 8', hot9: 'Hotbar 9', chat: 'Chat (online)' };
   let S = load('settings', DEFAULT_SETTINGS);
@@ -29,6 +29,9 @@
     defs = JSON.parse(new TextDecoder().decode(new Uint8Array(mem.buffer, ex.defs_ptr(), ex.defs_len())));
     S = { ...DEFAULT_SETTINGS, ...cleanSettings(S) };
     await loadBlockTextures();
+    captureWorldPalette();
+    await loadCharacterAppearance();
+    await loadDecorativeIcons();
     initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
     startWaterAnimation();
     $('loading').remove();
@@ -114,24 +117,155 @@
     } catch (error) { console.warn('Water animation unavailable', error); }
   }
 
+  // Apply the supplied wide-player skin to the shared character tiles.
+  // The player's custom skin remains editable in the existing skin maker.
+  async function loadCharacterAppearance() {
+    const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+    try {
+      const image = new Image();
+      image.src = 'textures/steve-wide.png';
+      await image.decode();
+      if (image.naturalWidth !== 64 || image.naturalHeight !== 64) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const skin = ctx.getImageData(0, 0, 64, 64).data;
+      // Shared tiles for skin, face, hair, shirt, trousers, shoes and head faces.
+      const regions = [
+        [48, 44, 20, 4, 12], [49, 8, 8, 8, 8], [50, 8, 0, 8, 8],
+        [51, 20, 20, 8, 12], [52, 4, 20, 4, 12], [53, 4, 28, 4, 4],
+        [60, 16, 8, 8, 8], [61, 24, 8, 8, 8], [62, 44, 20, 4, 12]
+      ];
+      for (const [tile, sx, sy, w, h] of regions) {
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+          const src = ((sy + Math.floor(y * h / 32)) * 64 + sx + Math.floor(x * w / 32)) * 4;
+          const dst = (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32 + x) * 4;
+          for (let c = 0; c < 4; c++) atlas[dst + c] = skin[src + c];
+        }
+      }
+    } catch (error) { console.warn('Player skin unavailable', error); }
+    // Pixel-sized dark metallic shading for cosmetic armour.
+    for (const tile of [54, 56]) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const px = x >> 1, py = y >> 1;
+      const noise = ((px * 17 + py * 31 + px * py * 7) % 13) - 6;
+      const rim = px === 0 || py === 0 ? 22 : px === 15 || py === 15 ? -15 : 0;
+      const band = py === 3 || py === 11 ? 8 : 0;
+      const slit = tile === 56 && py >= 7 && py <= 8 && px >= 2 && px <= 13 && px !== 7 && px !== 8;
+      const base = slit ? [30, 25, 35] : [75, 66, 80];
+      const dst = (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32 + x) * 4;
+      for (let c = 0; c < 3; c++) atlas[dst + c] = Math.max(0, Math.min(255, base[c] + noise + rim + band));
+      atlas[dst + 3] = 255;
+    }
+  }
+
+  // Food and building icons use the same pixel art as the world textures.
+  async function loadDecorativeIcons() {
+    const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+    const at = (tile, x, y) => (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32 + x) * 4;
+    try {
+      const image = new Image();
+      image.src = 'textures/golden_apple.png';
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(image, 0, 0, 32, 32);
+      const pixels = ctx.getImageData(0, 0, 32, 32).data;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const src = (y * 32 + x) * 4, dst = at(28, x, y);
+        for (let c = 0; c < 4; c++) atlas[dst + c] = pixels[src + c];
+      }
+    } catch (error) { console.warn('Food icon unavailable', error); }
+    // Draw an isometric plank block using the new plank tile.
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const dst = at(40, x, y);
+      atlas.fill(0, dst, dst + 4);
+      const fx = x + 0.5, fy = y + 0.5, dx = fx - 16, dy = fy - 3;
+      const tu = (dx / 13 + dy / 7) / 2, tv = (dy / 7 - dx / 13) / 2;
+      let u, v, shade;
+      if (tu >= 0 && tu < 1 && tv >= 0 && tv < 1) { u = tu; v = tv; shade = 1; }
+      else if (fx < 16) { u = (fx - 3) / 13; v = (fy - 10 - 7 * u) / 14; shade = 0.78; }
+      else { u = (fx - 16) / 13; v = (fy - 17 + 7 * u) / 14; shade = 0.6; }
+      if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+      const src = at(8, Math.floor(u * 32), Math.floor(v * 32));
+      for (let c = 0; c < 3; c++) atlas[dst + c] = Math.round(atlas[src + c] * shade);
+      atlas[dst + 3] = 255;
+    }
+  }
+
+  // Keep the original tiles so changing packs never accumulates colour adjustments.
+  let worldPalette, appliedPalette = '';
+  function captureWorldPalette() {
+    worldPalette = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 32 * 4).slice();
+  }
+  function applyWorldPalette() {
+    if (!worldPalette || !gl || !atlasTex) return;
+    const key = S.biome + ':' + S.pack + ':' + S.trim;
+    if (key === appliedPalette) return;
+    appliedPalette = key;
+    const row = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 32 * 4);
+    row.set(worldPalette);
+    const biome = {
+      1: { 0: [190, 207, 214], 1: [150, 170, 180], 7: [135, 165, 169], 13: [173, 194, 194] },
+      2: { 0: [178, 153, 77], 1: [155, 116, 68], 2: [177, 131, 82], 7: [142, 141, 62], 13: [179, 159, 80] },
+      3: { 0: [79, 156, 49], 1: [74, 128, 42], 7: [61, 130, 40], 13: [80, 158, 48] }
+    }[S.biome] || {};
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 512; x++) {
+      const i = (y * 512 + x) * 4, tile = x >> 5, target = biome[tile];
+      let r = row[i], g = row[i + 1], b = row[i + 2];
+      if (target) {
+        const lum = (r * 0.3 + g * 0.59 + b * 0.11) / 130;
+        const amount = tile === 1 ? 0.25 : 0.78;
+        r = r * (1 - amount) + target[0] * lum * amount;
+        g = g * (1 - amount) + target[1] * lum * amount;
+        b = b * (1 - amount) + target[2] * lum * amount;
+      }
+      if (S.pack) {
+        const lum = r * 0.3 + g * 0.59 + b * 0.11;
+        const sat = S.pack === 1 ? 0.78 : 1.22;
+        const contrast = S.pack === 1 ? 0.94 : 1.05;
+        r = (lum + (r - lum) * sat - 128) * contrast + 128;
+        g = (lum + (g - lum) * sat - 128) * contrast + 128;
+        b = (lum + (b - lum) * sat - 128) * contrast + 128;
+      }
+      // Decorative bands on stone and planks for building projects.
+      const tx = x % 32;
+      if (S.trim && (tile === 3 || tile === 8)) {
+        const border = y < 2 || y > 29 || tx < 2 || tx > 29;
+        const accent = (tx >= 13 && tx <= 18 && (y === 5 || y === 26));
+        const k = border ? 0.72 : accent ? 1.25 : 1;
+        r *= k; g *= k; b *= k;
+      }
+      row[i] = Math.max(0, Math.min(255, r)); row[i + 1] = Math.max(0, Math.min(255, g)); row[i + 2] = Math.max(0, Math.min(255, b));
+    }
+    const previous = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 512, 32, gl.RGBA, gl.UNSIGNED_BYTE, row);
+    gl.bindTexture(gl.TEXTURE_2D, previous);
+  }
+
   // ---------------------------------------------------------------- WebGL
   const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   let prog, worldBuf, dynBuf, worldCount = 0, worldVer = -1, uMat, uCam, uFog, uFogOn, uFogCol, uTime, uShade, uCamF, uSkyShade;
-  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset, uSun, uNight, uSkySun, uSkyNight;
+  let uFogStrength, uTint;
+  let skyProg, skyVao, uSkyInv, uSkyCam, uSkyTime, uSunset, uSkySunset, uSun, uNight, uSkySun, uSkyNight, uClouds, uWind;
   const VS = `#version 300 es
   in vec3 aPos; in vec2 aUv; in vec4 aCol;
-  uniform mat4 uMat; uniform vec3 uCam; uniform float uTime;
+  uniform mat4 uMat; uniform vec3 uCam; uniform float uTime; uniform float uWind;
   out vec2 vUv; out vec4 vCol; out float vDist; out vec3 vW;
   void main() {
     vec3 p = aPos; vec4 c = aCol;
     // alpha 1.25 marks the tops of grass plants: let them sway in the wind
-    if (c.a > 1.1 && c.a < 1.5) { c.a = 1.0; float w = uTime * 1.7 + p.x * 0.6 + p.z * 0.45; p.x += sin(w) * 0.07; p.z += cos(w * 0.8) * 0.05; }
+    if (uWind > 0.0 && c.a > 1.1 && c.a < 1.5) { c.a = 1.0; float w = uTime * 1.7 + p.x * 0.6 + p.z * 0.45; p.x += sin(w) * 0.07 * uWind; p.z += cos(w * 0.8) * 0.05 * uWind; }
+    if (c.a > 1.1 && c.a < 1.5) c.a = 1.0;
     gl_Position = uMat * vec4(p, 1.0); vUv = aUv; vCol = c; vDist = length(p - uCam); vW = p;
   }`;
   const FS = `#version 300 es
   precision mediump float;
   in vec2 vUv; in vec4 vCol; in float vDist; in vec3 vW;
-  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset; uniform vec3 uSun; uniform float uNight;
+  uniform sampler2D uTex; uniform float uFog; uniform float uFogOn; uniform float uFogStrength; uniform vec3 uTint; uniform vec3 uFogCol; uniform highp float uTime; uniform float uShade; uniform vec3 uCamF; uniform float uSunset; uniform vec3 uSun; uniform float uNight;
   out vec4 o;
   void main() {
     vec4 t = texture(uTex, vUv);
@@ -148,6 +282,7 @@
       c += vec3(0.45, 0.2, 0.8) * (0.09 + b * 0.95);
     }
     float f = uFogOn > 0.5 ? clamp((vDist - uFog * 0.5) / (uFog * 0.5), 0.0, 1.0) : 0.0;
+    if (uFogOn > 0.5) f = max(f, (1.0 - exp(-vDist * 0.025)) * uFogStrength);
     vec3 fogc = uFogCol;
     vec3 sd = uSun; // sunlight, or moonlight at night
     if (uShade > 2.5) {
@@ -186,7 +321,7 @@
     // night: dim blue light, dark haze that matches the night sky
     c *= mix(vec3(1.0), vec3(0.34, 0.38, 0.58), uNight);
     fogc *= mix(vec3(1.0), vec3(0.1, 0.12, 0.24), uNight);
-    o = vec4(mix(c, fogc, f), a * t.a);
+    o = vec4(mix(c * uTint, fogc, f), a * t.a);
   }`;
   // sky: gradient, a square sun and slow blocky clouds, drawn behind everything
   const SKY_VS = `#version 300 es
@@ -194,7 +329,7 @@
   void main() { vP = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
   const SKY_FS = `#version 300 es
   precision highp float;
-  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset; uniform vec3 uSun; uniform float uNight;
+  in vec2 vP; uniform mat4 uInv; uniform vec3 uCam; uniform float uTime; uniform vec3 uHor; uniform float uShade; uniform float uSunset; uniform vec3 uSun; uniform float uNight; uniform float uClouds;
   float hash(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -253,7 +388,7 @@
       float t = (92.0 - uCam.y) / d.y;
       vec2 cp = uCam.xz + d.xz * t + vec2(uTime * 0.9, 0.0);
       vec2 g = cp / 12.0; vec2 cell = floor(g);
-      if (cloud(cell)) {
+      if (uClouds > 0.5 && cloud(cell)) {
         float fade = 1.0 - smoothstep(250.0, 900.0, t);
         vec2 fr = fract(g);
         // shade only the outside edge of each cloud, not the seams between its cells
@@ -274,11 +409,11 @@
     if (!gl) { $('loading').textContent = 'Your browser needs WebGL 2 to run Block Arena.'; throw new Error('no webgl2'); }
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
-    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF'); uSun = gl.getUniformLocation(prog, 'uSun'); uNight = gl.getUniformLocation(prog, 'uNight');
+    uMat = gl.getUniformLocation(prog, 'uMat'); uCam = gl.getUniformLocation(prog, 'uCam'); uFog = gl.getUniformLocation(prog, 'uFog'); uFogOn = gl.getUniformLocation(prog, 'uFogOn'); uFogStrength = gl.getUniformLocation(prog, 'uFogStrength'); uTint = gl.getUniformLocation(prog, 'uTint'); uFogCol = gl.getUniformLocation(prog, 'uFogCol'); uTime = gl.getUniformLocation(prog, 'uTime'); uShade = gl.getUniformLocation(prog, 'uShade'); uSunset = gl.getUniformLocation(prog, 'uSunset'); uCamF = gl.getUniformLocation(prog, 'uCamF'); uSun = gl.getUniformLocation(prog, 'uSun'); uNight = gl.getUniformLocation(prog, 'uNight');
     gl.uniform3fv(uFogCol, SKY);
     skyProg = gl.createProgram(); gl.attachShader(skyProg, sh(gl.VERTEX_SHADER, SKY_VS)); gl.attachShader(skyProg, sh(gl.FRAGMENT_SHADER, SKY_FS)); gl.linkProgram(skyProg);
     gl.useProgram(skyProg);
-    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset'); uSkySun = gl.getUniformLocation(skyProg, 'uSun'); uSkyNight = gl.getUniformLocation(skyProg, 'uNight');
+    uSkyInv = gl.getUniformLocation(skyProg, 'uInv'); uSkyCam = gl.getUniformLocation(skyProg, 'uCam'); uSkyTime = gl.getUniformLocation(skyProg, 'uTime'); uSkyShade = gl.getUniformLocation(skyProg, 'uShade'); uSkySunset = gl.getUniformLocation(skyProg, 'uSunset'); uSkySun = gl.getUniformLocation(skyProg, 'uSun'); uSkyNight = gl.getUniformLocation(skyProg, 'uNight'); uClouds = gl.getUniformLocation(skyProg, 'uClouds'); uWind = gl.getUniformLocation(prog, 'uWind');
     gl.uniform3fv(gl.getUniformLocation(skyProg, 'uHor'), SKY);
     skyVao = gl.createVertexArray(); gl.bindVertexArray(skyVao);
     const skyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -333,6 +468,19 @@
   function applySkin() {
     const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : 0;
     ex.set_skin(...SKIN_PARTS.map(([k]) => hex(skin[k])), skin.style | 0);
+    // Use the supplied pixel skin for the default appearance. Custom colours keep the skin maker output.
+    if (Object.keys(SKIN_DEFAULT).every(k => skin[k] === SKIN_DEFAULT[k])) {
+      const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+      for (const tile of [48, 49, 50, 51, 52, 53, 60, 61, 62]) {
+        for (let y = 0; y < 32; y++) {
+          const src = (((tile / 16 | 0) * 32 + y) * 512 + (tile % 16) * 32) * 4;
+          const destTile = tile + 64;
+          const dst = (((destTile / 16 | 0) * 32 + y) * 512 + (destTile % 16) * 32) * 4;
+          atlas.copyWithin(dst, src, src + 32 * 4);
+        }
+      }
+    }
+
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ATLAS, ATLAS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4));
     const src = new Uint8ClampedArray(mem.buffer, ex.atlas_ptr(), ATLAS * ATLAS * 4).slice();
@@ -560,6 +708,25 @@
   // [key, label, type, ...]: 'head' starts a section; 'range' min max step format; 'check'; 'cycle' [[value, text]]
   const ONOFF = v => v ? 'ON' : 'OFF';
   const SETTING_ROWS = [
+    [null, 'Appearance packs', 'head'],
+    ['biome', 'Biome colours', 'cycle', [[0, 'Classic'], [1, 'Snowy'], [2, 'Desert'], [3, 'Lush']]],
+    ['trim', 'Decorative block patterns', 'check'],
+    ['lighting', 'Lighting colours', 'cycle', [[0, 'Classic'], [1, 'Warm'], [2, 'Moonlight']]],
+    ['pack', 'Resource pack', 'cycle', [[0, 'Original pixels'], [1, 'Soft colours'], [2, 'Vivid colours']]],
+    ['fog', 'Atmospheric fog', 'range', 0, 100, 5, v => v + '%'],
+    ['wind', 'Wind strength', 'range', 0, 100, 5, v => v + '%'],
+    [null, 'Audio levels', 'head'],
+    ['musicVolume', 'Ambient music', 'range', 0, 100, 5, v => v + '%'],
+    ['menuVolume', 'Menu sounds', 'range', 0, 100, 5, v => v + '%'],
+    [null, 'World & ambience', 'head'],
+    ['weather', 'Weather', 'cycle', [[0, 'Clear'], [1, 'Rain'], [2, 'Snow'], [3, 'Thunderstorm']]],
+    ['weatherStrength', 'Weather intensity', 'range', 0, 100, 5, v => v + '%'],
+    ['ambientVolume', 'Ambient volume', 'range', 0, 100, 5, v => v + '%'],
+    ['clouds', 'Clouds', 'check'],
+    ['foliage', 'Plant sway', 'check'],
+    ['footsteps', 'Footsteps', 'check'],
+    ['stepSurface', 'Footstep sound', 'cycle', [[0, 'Grass'], [1, 'Stone'], [2, 'Wood'], [3, 'Sand']]],
+    ['stepVolume', 'Footstep volume', 'range', 0, 100, 5, v => v + '%'],
     [null, 'Video Settings', 'head'],
     ['shaders', 'Graphics', 'cycle', [[0, 'Off'], [1, 'Fast'], [2, 'Fancy'], [3, 'Fabulous!']]],
     ['render', 'Render Distance', 'range', 24, 160, 4, v => v + ' blocks'],
@@ -720,6 +887,7 @@
   let sentArmor = null, sentDummies = null, sentMap = null;
   function applySettings() {
     if (!ex) return;
+    applyWorldPalette();
     ex.set_option(1, S.ao ? 1 : 0); ex.set_option(2, S.particles ? 1 : 0); ex.set_option(5, S.render); ex.set_option(6, S.bob ? 1 : 0); ex.set_option(8, S.screenShake ? 1 : 0);
     if (sentArmor !== S.dummyArmor) { sentArmor = S.dummyArmor; ex.set_option(3, S.dummyArmor ? 1 : 0); }
     ex.set_option(4, S.dummyMoves ? 1 : 0);
@@ -872,7 +1040,7 @@
       case 'fall': tone(90, 0.18, 'sine', 0.4, -30); noise(0.12, 0.3, 400, 1); break;
       case 'rocket': noise(0.6, 0.35, 900, 0.5, 0, -500); break;
       case 'equip': noise(0.15, 0.3, 2200, 3); tone(700, 0.08, 'square', 0.06); break;
-      case 'click': tone(1200, 0.03, 'square', 0.05); break;
+      case 'click': if (S.menuVolume) tone(1200, 0.03, 'square', 0.05 * S.menuVolume / 50); break;
       case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.35, 'square', 0.1, 0, i * 0.12)); break;
       case 'lose': [392, 330, 262].forEach((f, i) => tone(f, 0.4, 'square', 0.1, 0, i * 0.15)); break;
     }
@@ -1308,6 +1476,77 @@
   const frameMsg = new MessageChannel();
   frameMsg.port1.onmessage = () => loop(performance.now());
   function nextFrame() { if (S.maxFps === 0 && !document.hidden) frameMsg.port2.postMessage(0); else requestAnimationFrame(loop); }
+  // Weather is drawn behind the HUD and menus. Particle positions wrap at screen edges.
+  const weatherCanvas = document.createElement('canvas');
+  weatherCanvas.id = 'world-weather';
+  document.body.appendChild(weatherCanvas);
+  const weatherCtx = weatherCanvas.getContext('2d');
+  const weatherParticles = Array.from({ length: 240 }, (_, i) => ({
+    x: ((i * 73 + 19) % 997) / 997,
+    y: ((i * 151 + 41) % 991) / 991,
+    speed: 0.65 + ((i * 37) % 100) / 150
+  }));
+  let weatherTime = 0, nextAmbient = 0, nextMusic = 0, nextThunder = 0, musicNote = 0, nextStep = 0, lastStepPos = null, stepDistance = 0;
+  function updateWorldAmbience(now, dt, mats) {
+    const active = mode >= 0 && !menuOpen && !invOpen && !document.hidden;
+    const w = window.innerWidth, h = window.innerHeight;
+    if (weatherCanvas.width !== w || weatherCanvas.height !== h) {
+      weatherCanvas.width = w; weatherCanvas.height = h;
+    }
+    weatherCtx.clearRect(0, 0, w, h);
+    if (active && S.weather && S.weatherStrength) {
+      weatherTime += dt / 1000;
+      const count = Math.round(weatherParticles.length * S.weatherStrength / 100);
+      weatherCtx.fillStyle = S.weather !== 2 ? 'rgba(154,190,225,.48)' : 'rgba(245,250,255,.8)';
+      for (let i = 0; i < count; i++) {
+        const p = weatherParticles[i];
+        const fall = S.weather !== 2 ? 0.95 : 0.17;
+        const drift = S.weather !== 2 ? 0.12 : 0.05;
+        const x = ((p.x + weatherTime * drift * p.speed) % 1) * w;
+        const y = ((p.y + weatherTime * fall * p.speed) % 1) * h;
+        if (S.weather !== 2) weatherCtx.fillRect(Math.floor(x), Math.floor(y), 1, 9 * p.speed);
+        else weatherCtx.fillRect(Math.floor(x + Math.sin(weatherTime + i) * 8), Math.floor(y), 3, 3);
+      }
+    }
+    if (!active || !locked) { lastStepPos = null; stepDistance = 0; }
+    else {
+      const x = mats[32], z = mats[34];
+      if (lastStepPos) {
+        const d = Math.hypot(x - lastStepPos[0], z - lastStepPos[1]);
+        if (d < 2) stepDistance += d; else stepDistance = 0;
+      }
+      lastStepPos = [x, z];
+      if (stepDistance >= 1.6 && now >= nextStep) {
+        stepDistance = 0; nextStep = now + 180;
+        if (S.footsteps && S.stepVolume && actx && S.volume) {
+          const v = S.stepVolume / 100;
+          const [freq, q, length] = [[540, 1.1, 0.11], [1500, 2, 0.075], [760, 2.5, 0.09], [900, 0.7, 0.14]][S.stepSurface] || [540, 1.1, 0.11];
+          noise(length, 0.24 * v, freq * (0.9 + Math.random() * 0.2), q);
+          noise(0.045, 0.09 * v, freq * 2, 1);
+        }
+      }
+    }
+    if (active && actx && S.volume && S.musicVolume && now >= nextMusic) {
+      const notes = [261.63, 329.63, 392, 440, 392, 329.63, 293.66, 329.63];
+      tone(notes[musicNote++ % notes.length], 1.2, 'sine', 0.10 * S.musicVolume / 100);
+      nextMusic = now + 1300;
+    }
+    if (active && actx && S.volume && S.ambientVolume && S.weather === 3 && now >= nextThunder) {
+      noise(2.5, 0.4 * S.ambientVolume / 100, 110, 0.6, 0, -40);
+      nextThunder = now + 10000 + Math.random() * 12000;
+    }
+    if (active && actx && S.ambientVolume && S.volume && now >= nextAmbient) {
+      const v = S.ambientVolume / 100;
+      if ((S.weather === 1 || S.weather === 3) && S.weatherStrength) {
+        noise(0.7, 0.22 * v * S.weatherStrength / 100, 2200, 0.6);
+        nextAmbient = now + 650;
+      } else {
+        noise(1.5, 0.08 * v, 320 + Math.random() * 100, 0.5, 0, 100);
+        nextAmbient = now + 1600;
+      }
+    }
+  }
+
   function loop(now) {
     nextFrame();
     const dt = Math.min(250, now - last); last = now;
@@ -1327,16 +1566,20 @@
     const ver = ex.world_version();
     if (ver !== worldVer) { worldVer = ver; gl.bindBuffer(gl.ARRAY_BUFFER, worldBuf); gl.bufferData(gl.ARRAY_BUFFER, f32(ex.world_ptr(), ex.world_len()), gl.STATIC_DRAW); worldCount = ex.world_len() / 9; }
     const mats = f32(ex.mats_ptr(), 48).slice();
+    updateWorldAmbience(now, dt, mats);
     const sky = skyState(dt), light = sky.sun[1] >= 0 ? sky.sun : sky.sun.map(x => -x); // the moon lights the night
     gl.viewport(0, 0, c.width, c.height);
     gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const skyInv = invert4(mats.subarray(0, 16));
     if (skyInv) {
       gl.useProgram(skyProg); gl.bindVertexArray(skyVao); gl.depthMask(false);
-      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, sky.sunset); gl.uniform3fv(uSkySun, sky.sun); gl.uniform1f(uSkyNight, sky.night);
+      gl.uniformMatrix4fv(uSkyInv, false, skyInv); gl.uniform3f(uSkyCam, mats[32], mats[33], mats[34]); gl.uniform1f(uSkyTime, (now / 1000) % 10000); gl.uniform1f(uSkyShade, S.shaders); gl.uniform1f(uSkySunset, sky.sunset); gl.uniform3fv(uSkySun, sky.sun); gl.uniform1f(uSkyNight, sky.night); gl.uniform1f(uClouds, S.clouds ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthMask(true); gl.bindVertexArray(null); gl.useProgram(prog);
     }
+    gl.uniform3fv(uTint, [[1, 1, 1], [1.12, 1.01, 0.86], [0.78, 0.86, 1.12]][S.lighting] || [1, 1, 1]);
+    gl.uniform1f(uFogStrength, S.fog / 100);
+    gl.uniform1f(uWind, S.foliage ? S.wind / 50 : 0);
     gl.uniform1f(uTime, (now / 1000) % 100);
     gl.uniformMatrix4fv(uMat, false, mats.subarray(0, 16)); gl.uniform3f(uCam, mats[32], mats[33], mats[34]); gl.uniform1f(uFog, mats[35]); gl.uniform1f(uFogOn, 1); gl.uniform1f(uShade, S.shaders); gl.uniform1f(uSunset, sky.sunset); gl.uniform3fv(uSun, light); gl.uniform1f(uNight, sky.night); gl.uniform3f(uCamF, mats[32], mats[33], mats[34]);
     bindAttribs(worldBuf); gl.drawArrays(gl.TRIANGLES, 0, worldCount);
