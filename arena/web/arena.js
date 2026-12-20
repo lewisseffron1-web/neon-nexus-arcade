@@ -755,7 +755,7 @@
     $('btn-replay').classList.toggle('hidden', mode < 0);
     $('mc-title').classList.toggle('hidden', !title); $('mc-title').textContent = title;
     for (const id of ['main', 'play', 'skin', 'settings', 'controls', 'help', 'profiles', 'online']) $('menu-' + id).classList.toggle('hidden', id !== which);
-    $('btn-back').classList.toggle('hidden', which === 'main' || which === 'settings');
+    $('btn-back').classList.toggle('hidden', which === 'main');
     $('btn-resume').classList.toggle('hidden', mode < 0);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
     document.querySelectorAll('#diff button').forEach(b => b.classList.toggle('on', +b.dataset.d === S.difficulty));
@@ -872,47 +872,33 @@
     ['dummyMoves', 'Dummy Strafes', 'check'],
   ];
   function renderSettings() {
-    const box = $('menu-settings'); box.replaceChildren();
-    box.onsubmit = e => e.preventDefault();
-    const intro = document.createElement('p'); intro.className = 'settings-intro';
-    intro.textContent = 'Changes apply immediately and are saved in this browser.'; box.appendChild(intro);
-    let fields = null;
-    const update = () => { applySettings(); save('settings', S); };
+    const box = $('menu-settings'); box.innerHTML = '';
+    const grid = document.createElement('div'); grid.className = 'mc-grid'; box.appendChild(grid);
     for (const [key, label, type, a, b, step, fmt] of SETTING_ROWS) {
-      if (type === 'head') {
-        const group = document.createElement('fieldset'); group.className = 'settings-group';
-        const legend = document.createElement('legend'); legend.textContent = label;
-        fields = document.createElement('div'); fields.className = 'settings-fields';
-        group.append(legend, fields); box.appendChild(group); continue;
-      }
-      const row = document.createElement('label'); row.className = 'settings-field';
-      const caption = document.createElement('span'); caption.textContent = label; row.appendChild(caption);
+      if (type === 'head') { const h = document.createElement('div'); h.className = 'mc-head'; h.textContent = label; grid.appendChild(h); continue; }
       if (type === 'range') {
-        const control = document.createElement('span'); control.className = 'settings-range';
-        const input = document.createElement('input'); input.type = 'range';
-        input.min = a; input.max = b; input.step = step; input.value = S[key]; input.setAttribute('aria-label', label);
-        const value = document.createElement('output'); value.textContent = fmt(S[key]);
-        input.oninput = () => { S[key] = +input.value; value.textContent = fmt(S[key]); update(); };
-        control.append(input, value); row.appendChild(control);
-      } else if (type === 'check') {
-        const input = document.createElement('input'); input.type = 'checkbox'; input.checked = S[key];
-        input.onchange = () => { S[key] = input.checked; update(); sfx('click'); }; row.appendChild(input);
+        const wrap = document.createElement('label'); wrap.className = 'mcs';
+        const inp = document.createElement('input'); inp.type = 'range'; inp.min = a; inp.max = b; inp.step = step; inp.value = S[key]; inp.setAttribute('aria-label', label);
+        const knob = document.createElement('i'); knob.className = 'knob';
+        const txt = document.createElement('span');
+        const show = () => { txt.textContent = label + ': ' + fmt(S[key]); knob.style.left = `calc(${(S[key] - a) / (b - a) * 100}% - ${(S[key] - a) / (b - a) * 14}px)`; };
+        inp.oninput = () => { S[key] = +inp.value; show(); applySettings(); save('settings', S); };
+        show(); wrap.append(inp, knob, txt); grid.appendChild(wrap);
       } else {
-        const select = document.createElement('select'); select.setAttribute('aria-label', label);
-        for (const [value, text] of a) {
-          const option = document.createElement('option'); option.value = value; option.textContent = text; select.appendChild(option);
-        }
-        select.value = S[key]; select.onchange = () => { S[key] = +select.value; update(); sfx('click'); };
-        row.appendChild(select);
+        const btn = document.createElement('button'); btn.className = 'mcb';
+        const text = () => type === 'check' ? label + ': ' + (a ? a(S[key]) : ONOFF(S[key])) : label + ': ' + (a.find(o => o[0] === S[key]) || a[0])[1];
+        btn.textContent = text();
+        btn.onclick = () => {
+          if (type === 'check') S[key] = !S[key];
+          else { const k = a.findIndex(o => o[0] === S[key]); S[key] = a[(k + 1) % a.length][0]; }
+          btn.textContent = text(); applySettings(); save('settings', S); sfx('click');
+        };
+        grid.appendChild(btn);
       }
-      (fields || box).appendChild(row);
     }
-    const actions = document.createElement('div'); actions.className = 'settings-actions';
-    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'mcb'; reset.textContent = 'Reset defaults';
-    reset.onclick = () => { S = { ...DEFAULT_SETTINGS, difficulty: S.difficulty }; update(); renderSettings(); };
-    const done = document.createElement('button'); done.type = 'button'; done.className = 'mcb'; done.textContent = 'Done';
-    done.onclick = () => showMenu('main');
-    actions.append(reset, done); box.appendChild(actions);
+    const reset = document.createElement('button'); reset.className = 'mcb'; reset.style.marginTop = '10px'; reset.textContent = 'Reset to defaults';
+    reset.onclick = () => { S = { ...DEFAULT_SETTINGS, difficulty: S.difficulty }; save('settings', S); applySettings(); renderSettings(); };
+    box.appendChild(reset);
   }
 
   // ---------------------------------------------------------------- kit layouts and public profiles
