@@ -5311,8 +5311,15 @@
         desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Ender Pearls and Wind Charges, pop Totems of Undying, and fight bots or a practice dummy.',
         how: 'Click the game to lock the mouse. WASD to move, Space to jump, Ctrl to sprint, left click to hit, right click to use, E for the inventory, Esc for the menu. Computer only.' }
     ];
-    const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
-    let ALL_GAMES = [...OWN_GAMES, ...OSS_GAMES];
+    const EXTERNAL_GAMES = [
+      { id: 'eaglercraft', title: 'Eaglercraft 1.12.2', cat: 'Adventure', groups: ['Adventure'],
+        url: 'https://eaglercraft.ir/play/1.12.2?touch=false&userscript=', thumb: '',
+        w: 16, h: 9, by: 'Eaglercraft.ir', external: true,
+        desc: 'Open the Eaglercraft 1.12.2 browser game from Eaglercraft.ir.',
+        how: 'Use the controls shown by the game. If the embed does not load, open the original page.' }
+    ];
+    const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
+    let ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES];
     let GAME_BY_ID = { ...OSS_BY_ID };
     let GAME_CATS = ['All', 'Made here', 'Open source'];
     const GAMES_PAGE = 60;
@@ -5328,7 +5335,7 @@
           return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: gs,
             url: H5_PLAY + slug + '/A1000-10', thumb: thumb ? H5_THUMB + encodeURIComponent(thumb) : '', desc: String(desc || ''), by: 'Famobi', w: 16, h: 9, tags: '', h5: true };
         });
-        ALL_GAMES = [...OWN_GAMES, ...h5, ...OSS_GAMES];
+        ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...h5, ...OSS_GAMES];
         GAME_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
         GAME_CATS = ['All', 'Made here', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
         Games.h5 = 'ready';
@@ -5353,7 +5360,7 @@
     function moreGames() { Games.shown += GAMES_PAGE * 2; renderGames(); }
     function gameTileHtml(g, from) {
       return `<button class="game-tile" onclick="openGame('${from}', '${escapeHtml(g.id)}')" title="${escapeHtml(g.title)}">
-        <span class="gt-img"><img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" onerror="this.remove()"><span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
+        <span class="gt-img">${g.thumb ? `<img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
         <span class="gt-meta"><span class="gt-title truncate">${escapeHtml(g.title)}</span><span class="gt-cat">${escapeHtml(g.cat)}</span></span>
       </button>`;
     }
@@ -5402,6 +5409,8 @@
       $('gv-cat').textContent = g.cat;
       $('gv-desc').innerHTML = g.own
         ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made for this site. Written in Rust and running as WebAssembly in your browser.</span>`
+        : g.external
+        ? `${escapeHtml(g.desc)}<br><a href="${escapeHtml(g.url)}" target="_blank" rel="noopener noreferrer">Open original game page ↗</a>`
         : g.oss
         ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made by ${escapeHtml(g.by)} · ${escapeHtml(g.lic)} licence · <a href="${escapeHtml(g.src)}" target="_blank" rel="noopener noreferrer">source code</a></span>`
         : `${escapeHtml(g.desc || 'A free browser game.')}<br><span class="muted" style="font-size:12px">Free game from <a href="https://html5games.com" target="_blank" rel="noopener noreferrer">html5games.com</a>, run by Famobi. Any ads inside the game come from them.</span>`;

@@ -28,10 +28,90 @@
     ex.init((Math.random() * 1e9) | 0);
     defs = JSON.parse(new TextDecoder().decode(new Uint8Array(mem.buffer, ex.defs_ptr(), ex.defs_len())));
     S = { ...DEFAULT_SETTINGS, ...cleanSettings(S) };
+    await loadBlockTextures();
     initGL(); initIcons(); applySkin(); applySettings(); buildInventory(); buildMenus();
+    startWaterAnimation();
     $('loading').remove();
     showMenu('main');
     requestAnimationFrame(loop);
+  }
+
+  // World tiles are loaded before the atlas is uploaded. Animated PNGs use their first frame.
+  async function loadBlockTextures() {
+    const names = ['grass_block_top','grass_block_side','dirt','stone','cobblestone','oak_log','oak_log_top','oak_leaves','oak_planks','basalt_side','gravel','mossy_cobblestone','sand','short_grass','cobweb','water_still'];
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    await Promise.all(names.map(async (name, tile) => {
+      try {
+        const image = new Image();
+        image.src = 'textures/' + name + '.png';
+        await image.decode();
+        let overlay;
+        if (tile === 1) {
+          overlay = new Image();
+          overlay.src = 'textures/grass_block_side_overlay.png';
+          await overlay.decode();
+        }
+        ctx.clearRect(0, 0, 32, 32);
+        ctx.imageSmoothingEnabled = false;
+        const frame = Math.min(image.naturalWidth, image.naturalHeight);
+        ctx.drawImage(image, 0, 0, frame, frame, 0, 0, 32, 32);
+        const pixels = ctx.getImageData(0, 0, 32, 32).data;
+        if (overlay) {
+          ctx.clearRect(0, 0, 32, 32);
+          ctx.drawImage(overlay, 0, 0, 32, 32);
+          const layer = ctx.getImageData(0, 0, 32, 32).data;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const a = layer[i + 3] / 255;
+            for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(pixels[i + c] * (1 - a) + layer[i + c] * [0.56, 0.76, 0.34][c] * a);
+          }
+        }
+        const atlas = new Uint8Array(mem.buffer, ex.atlas_ptr(), 512 * 512 * 4);
+        const tint = tile === 0 || tile === 7 || tile === 13 || tile === 15;
+        const factors = tile === 15 ? [0.38, 0.57, 0.95] : tile === 7 ? [0.48, 0.70, 0.30] : [0.56, 0.76, 0.34];
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+          const src = (y * 32 + x) * 4, dst = (y * 512 + tile * 32 + x) * 4;
+          for (let c = 0; c < 4; c++) atlas[dst + c] = tint && c < 3 ? Math.round(pixels[src + c] * factors[c]) : pixels[src + c];
+        }
+      } catch (error) { console.warn('Could not load block texture', name, error); }
+    }));
+  }
+
+  // Animate the water tile using the frames in water_still.png (one frame per two ticks).
+  async function startWaterAnimation() {
+    try {
+      const image = new Image();
+      image.src = 'textures/water_still.png';
+      await image.decode();
+      const size = image.naturalWidth;
+      const count = Math.floor(image.naturalHeight / size);
+      if (!size || count < 2) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = false;
+      const frames = [];
+      for (let frame = 0; frame < count; frame++) {
+        ctx.clearRect(0, 0, 32, 32);
+        ctx.drawImage(image, 0, frame * size, size, size, 0, 0, 32, 32);
+        const data = ctx.getImageData(0, 0, 32, 32).data;
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = Math.round(data[i] * 0.38);
+          data[i + 1] = Math.round(data[i + 1] * 0.57);
+          data[i + 2] = Math.round(data[i + 2] * 0.95);
+        }
+        frames.push(data);
+      }
+      const start = performance.now();
+      setInterval(() => {
+        if (document.hidden || gl.isContextLost()) return;
+        const frame = Math.floor((performance.now() - start) / 100) % frames.length;
+        const previous = gl.getParameter(gl.TEXTURE_BINDING_2D);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 15 * 32, 0, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, frames[frame]);
+        gl.bindTexture(gl.TEXTURE_2D, previous);
+      }, 100);
+    } catch (error) { console.warn('Water animation unavailable', error); }
   }
 
   // ---------------------------------------------------------------- WebGL
