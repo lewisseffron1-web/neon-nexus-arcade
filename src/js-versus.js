@@ -19,7 +19,8 @@
       // Block Arena is a page of its own in a frame, so this presses the buttons on its online menu and listens to its connection
       arena: {
         frame: null, ws: null, room: '', error: '', wins: [0, 0],
-        code() { return this.frame && this.frame.isConnected && this.ws && this.ws.readyState < 2 ? this.room : ''; },
+        // leaving the Games page closes the frame, which ends the match
+        code() { return currentTab === 'games' && this.frame && this.frame.isConnected && this.ws && this.ws.readyState < 2 ? this.room : ''; },
         show() { switchMainTab('games'); if (!this.code()) openGame('list', 'block-arena'); },
         make() { return this.press('on-create'); }, join(c) { return this.press('on-join', c); }, watch(c) { this.show(); return this.press('on-watch', c); },
         leave() { if (this.code()) closeGame(); }, why() { return this.error; },

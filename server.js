@@ -328,7 +328,7 @@ function roomView(room) {
     chat: room.chat.slice(-40),
     revision: room.game.revision,
     finished: room.game.finished,
-    watching: room.spectators ? room.spectators.size : 0
+    watching: room.spectators ? [...room.spectators].filter(s => !s.friend).length : 0
   };
 }
 
@@ -820,7 +820,7 @@ async function handleMusicVideo(req, res, url) {
 
 const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
 const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
-const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
+const play = require('./lib/play').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView });
 const likes = require('./lib/likes').makeHandler({ json, readJson, hitRate });
 const party = require('./lib/party').makeHandler({ json, readJson, hitRate });
 const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView, sendEvent, broadcast });
