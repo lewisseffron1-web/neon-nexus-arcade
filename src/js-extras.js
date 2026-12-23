@@ -2,11 +2,11 @@
     /* =========================================================
        8h. EXTRAS: continue where you left off, random game, time played, friends
     ========================================================= */
-    const SECTION_NAMES = { home: 'Home', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
+    const SECTION_NAMES = { home: 'Home', party: 'Party', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
     const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test' };
     function rawSet(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } // no sync trigger
     function rememberSpot() {
-      if (currentTab === 'home' || currentTab === 'profile') return;
+      if (['home', 'profile', 'party'].includes(currentTab)) return;
       const spot = { tab: currentTab, at: Date.now() };
       if (currentTab === 'arcade') spot.sub = currentArcadeGame;
       if (currentTab === 'world') spot.sub = worldMode;
@@ -73,7 +73,7 @@
       const total = Object.values(pt).reduce((a, b) => a + b, 0);
       if (!rows.length) { box.innerHTML = '<div class="muted" style="font-size:12.5px">Play something and your time will show up here.</div>'; return; }
       const max = rows[0][1];
-      box.innerHTML = `<div class="row between" style="margin-bottom:8px"><span class="muted" style="font-size:12.5px">Total time on Neon Nexus</span><b class="mono">${fmtDuration(total)}</b></div>` +
+      box.innerHTML = `<div class="row between" style="margin-bottom:8px"><span class="muted" style="font-size:12.5px">Total time on LS Arcade</span><b class="mono">${fmtDuration(total)}</b></div>` +
         rows.slice(0, 6).map(([k, v], i) => `<div class="pt-row"><span>${i === 0 ? '⭐ ' : ''}${escapeHtml(playtimeLabel(k))}</span><div class="pt-bar"><div style="width:${Math.max(4, v / max * 100)}%"></div></div><span class="mono">${fmtDuration(v)}</span></div>`).join('');
     }
     /* friends: follow people by username and compare on the leaderboards */

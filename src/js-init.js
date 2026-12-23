@@ -4,7 +4,7 @@
     ========================================================= */
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        closeSettings();
+        closeSettings(); closeThemes(); Party.closeModal(); document.body.classList.remove('rail-open');
         if (currentTab === 'chess') clearPlanning();
         if (document.body.classList.contains('cinema')) toggleCinema(false);
       }
@@ -54,7 +54,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      changeTheme(store.get('gm_theme', 'aurora'));
+      changeTheme(store.get('gm_theme', 'aurora'), true);
       loadArcadeSettings();
       puzzlesSolved = parseInt(store.get('gm_puzzles_solved', '0'), 10) || 0;
       $('puzzle-solved-count').textContent = 'Solved: ' + puzzlesSolved;
@@ -74,6 +74,7 @@
       initExtras();
       initNet();
       initAdmin();
+      initParty();
       initGate();
       applySeason();
       registerServiceWorker();

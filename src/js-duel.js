@@ -83,7 +83,7 @@
       render() {
         const v = this.view; if (!v) return this.renderLobby();
         const body = $('duel-body');
-        if (v.state === 'waiting') { body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-bigcode mono">${v.code}</div><p class="muted">Your friend opens Neon Nexus, taps <b>Duel</b> and enters this code.</p><span class="spinner"></span></div>`; return; }
+        if (v.state === 'waiting') { body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-bigcode mono">${v.code}</div><p class="muted">Your friend opens LS Arcade, taps <b>Duel</b> and enters this code.</p><span class="spinner"></span></div>`; return; }
         if (v.state === 'left') { clearInterval(this.timer); body.innerHTML = this.header() + `<div class="duel-center"><div class="h2">Your opponent left</div><button class="btn primary" onclick="Duel.leave()">Back</button></div>`; return; }
         if (v.state === 'countdown' && Date.now() < v.startAt) {
           body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-count mono" id="duel-count">3</div><p class="muted">${v.game === 'flags' ? 'Flag duel' : 'Radar duel'} starting…</p></div>`;

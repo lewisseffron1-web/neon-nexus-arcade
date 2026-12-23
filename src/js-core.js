@@ -113,7 +113,6 @@
     }
 
     function openSettings() {
-      $('theme-selector').value = store.get('gm_theme', 'aurora');
       $('board-theme').value = store.get('gm_board_theme', 'theme');
       $('setting-coordinates').checked = showBoardCoordinates;
       $('setting-legal-hints').checked = showLegalMoveHints;
@@ -128,15 +127,6 @@
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
 
-    const THEMES = ['aurora', 'cyberpunk', 'midnight', 'emerald', 'sunset', 'slate'];
-    function changeTheme(theme) {
-      if (!THEMES.includes(theme)) theme = 'aurora';
-      THEMES.forEach(t => document.body.classList.remove('theme-' + t));
-      document.body.classList.add('theme-' + theme);
-      store.set('gm_theme', theme);
-      playTone(520, 'triangle', 0.08);
-      if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
-    }
     function setReduceMotion(on) {
       document.body.classList.toggle('reduce-motion', !!on);
       store.set('gm_reduce_motion', !!on);
@@ -163,6 +153,7 @@
 
     const TAB_META = {
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
+      party:  ['Party', 'Play with up to 8 friends, all on one link'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
       games:  ['Games', 'Over 680 free browser games: html5games.com and open-source picks'],
@@ -171,7 +162,7 @@
       admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
-      video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
+      video:  ['LS Player', 'Paste a link and watch, without the clutter'],
       sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
     };
     let currentTab = 'home';
@@ -195,6 +186,8 @@
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
       if (tab === 'home') { renderHome(); renderContinue(); }
       if (tab === 'games') onGamesTab();
+      if (tab === 'party') onPartyTab(); else if (typeof Party !== 'undefined') Party.renderPill();
+      document.body.classList.remove('rail-open'); document.body.dataset.tab = tab;
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
       if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
@@ -215,11 +208,11 @@
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'neon-nexus.html';
+        a.href = url; a.download = 'ls-arcade.html';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         playTone(660, 'triangle', 0.15);
-        showToast('Downloaded neon-nexus.html');
+        showToast('Downloaded ls-arcade.html');
       } catch (err) {
         showToast('Download failed. Try saving the page from your browser menu.');
       }
@@ -243,7 +236,7 @@
         const ordered = xmas ? rest.filter(s => (s.genres || []).includes('xmas')).slice(0, 2).concat(rest.filter(s => !(s.genres || []).includes('xmas'))) : rest.filter(s => !(s.genres || []).includes('xmas'));
         const list = STATIONS.filter(s => favs.includes(s.id)).concat(ordered).slice(0, 8);
         box.innerHTML = list.map(s => `
-          <button class="st-row" style="background:rgba(0,0,0,.18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
+          <button class="st-row" style="background:rgb(var(--lo) / .18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
             <span class="logo">${stationLogoHtml(s)}</span>
             <span class="grow"><span class="nm truncate" style="display:block">${escapeHtml(s.name)}</span><span class="sub truncate" style="display:block">${escapeHtml(s.tag)}</span></span>
           </button>`).join('');

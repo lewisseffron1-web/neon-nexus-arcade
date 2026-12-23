@@ -118,7 +118,7 @@
         if (!item || item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
         this.ytMethod = (this.ytMethod + 1) % 4;
         const m = this.ytMethod;
-        if (m === 0) { showToast('Method 1 of 4: Nexus player'); this.load(item); return; }
+        if (m === 0) { showToast('Method 1 of 4: LS player'); this.load(item); return; }
         if (m === 3) { showToast('Method 4 of 4: opening on YouTube'); window.open('https://www.youtube.com/watch?v=' + item.id + (item.start ? '&t=' + item.start : ''), '_blank', 'noopener'); return; }
         this.teardown();
         this.playNative(this.nativeYouTubeUrl(item, m === 2), m === 2 ? 'YouTube player (standard)' : 'YouTube player (privacy)');

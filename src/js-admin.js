@@ -313,6 +313,7 @@
     function handleAdminCmds(cmds) {
       for (const c of cmds || []) {
         if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
+        else if (String(c.type).startsWith('party-')) Party.onCmd(c);
         else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
         else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
       }

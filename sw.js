@@ -1,4 +1,4 @@
-/* Neon Nexus service worker: keeps the app usable offline and makes it installable. */
+/* LS Arcade service worker: keeps the app usable offline and makes it installable. */
 const VERSION = 'nexus-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {

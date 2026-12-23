@@ -571,7 +571,7 @@
       if (!meta) src.innerHTML = '<span class="dot"></span>Pick a station';
       else if (meta.kind === 'station') src.innerHTML = `<span class="dot ${playing ? 'pulse' : ''}"></span>${Player.state === 'loading' ? 'Tuning' : 'Live radio'}`;
       else src.innerHTML = `${icon('music', 'sm')}${({ file: 'My files', youtube: 'Full song', deezer: '30s preview', itunes: '30s preview' })[meta.track.source] || 'Audius'}`;
-      $('np-station').textContent = meta ? meta.sub : 'Neon Nexus Radio';
+      $('np-station').textContent = meta ? meta.sub : 'LS Arcade Radio';
       $('np-title').textContent = meta ? meta.title : 'Choose something to play';
       $('np-artist').textContent = meta ? meta.artist : 'Live UK radio, worldwide stations, Audius tracks or your own files';
       $('np-play').innerHTML = icon(playing || Player.state === 'loading' ? 'pause' : 'play');

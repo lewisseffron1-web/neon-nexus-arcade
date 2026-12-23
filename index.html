@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#05070f">
-  <meta name="description" content="Neon Nexus: chess, arcade games, thousands of browser games, a world map quiz, live radio, songs, a soundboard and a custom video player.">
-  <title>Neon Nexus · Arcade, Radio &amp; Cinema</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235eead4'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-size='34' text-anchor='middle' fill='%2304121a'%3EN%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="LS Arcade: chess, arcade games, thousands of browser games, a world map quiz, live radio, songs, a soundboard and a custom video player.">
+  <title>LS Arcade · Games, Radio &amp; Cinema</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235eead4'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%2304121a'%3EN%3C/text%3E%3C/svg%3E">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <meta name="apple-mobile-web-app-title" content="LS Arcade">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -28,14 +28,19 @@
        NEON NEXUS — design tokens
        ========================================================= */
     :root {
+      --hi: 255 255 255; /* lines and raised surfaces are tints of this; light themes make it dark */
+      --lo: 0 0 0;       /* sunken wells */
+      --shade: 5 7 15; --shade-rail: 8 10 22; --pop: 15 20 40; --pop-dock: 12 16 32; /* see-through page, rail, pop-up and dock colours */
+      --ok-text: #86efac; --warn-text: #fcd34d; --bad-text: #fda4af;
+      --sea: #0d1a33; --sea-2: #070c19; --map-line: #08101f;
       --bg: #05070f;
       --bg-2: #0a0e1c;
       --panel: rgba(17, 22, 42, 0.62);
       --panel-solid: #0f1428;
-      --raise: rgba(255, 255, 255, 0.045);
-      --raise-2: rgba(255, 255, 255, 0.08);
-      --line: rgba(255, 255, 255, 0.075);
-      --line-2: rgba(255, 255, 255, 0.14);
+      --raise: rgb(var(--hi) / 0.045);
+      --raise-2: rgb(var(--hi) / 0.08);
+      --line: rgb(var(--hi) / 0.075);
+      --line-2: rgb(var(--hi) / 0.14);
       --text: #eef1ff;
       --muted: #8c94b8;
       --faint: #5c6488;
@@ -85,8 +90,8 @@
     ::selection { background: var(--accent); color: var(--accent-ink); }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
-    ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.2); }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--hi) / .1); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--hi) / .2); }
     .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .ico.sm { width: 15px; height: 15px; }
     .ico.lg { width: 22px; height: 22px; }
@@ -102,7 +107,7 @@
     }
     .ambient::before { background: var(--accent); top: -35vmax; left: -15vmax; }
     .ambient::after { background: var(--accent-2); bottom: -40vmax; right: -20vmax; animation-delay: -9s; opacity: .12; }
-    .ambient .grain { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 3px 3px; mask-image: linear-gradient(180deg, #000, transparent 75%); }
+    .ambient .grain { position: absolute; inset: 0; background-image: radial-gradient(rgb(var(--hi) / .035) 1px, transparent 1px); background-size: 3px 3px; mask-image: linear-gradient(180deg, #000, transparent 75%); }
     @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(8vmax, 6vmax) scale(1.12); } }
 
     /* =========================================================
@@ -112,14 +117,14 @@
     .rail {
       position: sticky; top: 0; height: 100vh; z-index: 40;
       display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 16px;
-      background: linear-gradient(180deg, rgba(8,10,22,.82), rgba(8,10,22,.6));
+      background: linear-gradient(180deg, rgb(var(--shade-rail) / .82), rgb(var(--shade-rail) / .6));
       border-right: 1px solid var(--line); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
     }
     .brand {
       width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 14px;
       font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--accent-ink);
       background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent));
-      box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 10px 30px -8px var(--accent);
+      box-shadow: 0 0 0 1px rgb(var(--hi) / .12) inset, 0 10px 30px -8px var(--accent);
     }
     .rail-btn {
       position: relative; width: 70px; padding: 9px 0 7px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -136,7 +141,7 @@
     .main { min-width: 0; display: flex; flex-direction: column; }
     .topbar {
       position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 16px clamp(16px, 3vw, 36px); background: linear-gradient(180deg, rgba(5,7,15,.85), rgba(5,7,15,.55) 70%, transparent);
+      padding: 16px clamp(16px, 3vw, 36px); background: linear-gradient(180deg, rgb(var(--shade) / .85), rgb(var(--shade) / .55) 70%, transparent);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     }
     .page-title { font-family: var(--display); font-size: clamp(20px, 2.4vw, 28px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
@@ -151,12 +156,12 @@
        ========================================================= */
     .panel {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl);
-      box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, var(--shadow);
+      box-shadow: 0 1px 0 rgb(var(--hi) / .04) inset, var(--shadow);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     }
     .pad { padding: 20px; }
     .pad-sm { padding: 14px; }
-    .well { background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: var(--r-md); }
+    .well { background: rgb(var(--lo) / .22); border: 1px solid var(--line); border-radius: var(--r-md); }
     .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
     .h2 { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
     .h3 { font-family: var(--display); font-size: 15px; font-weight: 700; }
@@ -196,10 +201,10 @@
     .btn.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
     .btn.on .ico { color: var(--accent); }
 
-    .seg { display: inline-flex; padding: 4px; gap: 3px; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 14px; }
+    .seg { display: inline-flex; padding: 4px; gap: 3px; background: rgb(var(--lo) / .25); border: 1px solid var(--line); border-radius: 14px; }
     .seg button { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: .15s; }
     .seg button:hover { color: var(--text); }
-    .seg button.active { background: var(--raise-2); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 4px 12px rgba(0,0,0,.3); }
+    .seg button.active { background: var(--raise-2); color: var(--text); box-shadow: 0 1px 0 rgb(var(--hi) / .06) inset, 0 4px 12px rgba(0,0,0,.3); }
     .seg.full { display: flex; }
     .seg.full button { flex: 1; justify-content: center; }
 
@@ -207,15 +212,15 @@
     button.chip:hover { color: var(--text); border-color: var(--line-2); }
     .chip.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
     .badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: var(--raise); border: 1px solid var(--line); white-space: nowrap; }
-    .badge.ok { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.35); color: #86efac; }
-    .badge.warn { background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.35); color: #fcd34d; }
-    .badge.bad { background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.38); color: #fda4af; }
+    .badge.ok { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.35); color: var(--ok-text); }
+    .badge.warn { background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.35); color: var(--warn-text); }
+    .badge.bad { background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.38); color: var(--bad-text); }
     .badge.accent { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
     .pulse { animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
-    .field { width: 100%; height: 42px; padding: 0 14px; border-radius: var(--r-md); background: rgba(0,0,0,.28); border: 1px solid var(--line); outline: none; transition: border-color .15s, box-shadow .15s; }
+    .field { width: 100%; height: 42px; padding: 0 14px; border-radius: var(--r-md); background: rgb(var(--lo) / .28); border: 1px solid var(--line); outline: none; transition: border-color .15s, box-shadow .15s; }
     .field::placeholder { color: var(--faint); }
     .field:focus { border-color: var(--accent-line); box-shadow: 0 0 0 4px var(--accent-soft); }
     .field.lg { height: 52px; font-size: 16px; font-weight: 600; padding: 0 18px; border-radius: 16px; }
@@ -227,8 +232,8 @@
     label.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 
     input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; --val: 50%; }
-    input[type=range].slider::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--val), rgba(255,255,255,.14) var(--val)); }
-    input[type=range].slider::-moz-range-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); }
+    input[type=range].slider::-webkit-slider-runnable-track { height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--val), rgb(var(--hi) / .14) var(--val)); }
+    input[type=range].slider::-moz-range-track { height: 5px; border-radius: 99px; background: rgb(var(--hi) / .14); }
     input[type=range].slider::-moz-range-progress { height: 5px; border-radius: 99px; background: var(--accent); }
     input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.4); transition: transform .15s; }
     input[type=range].slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
@@ -236,24 +241,24 @@
 
     .switch { position: relative; width: 42px; height: 24px; flex: none; }
     .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-    .switch span { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,.14); transition: .2s; cursor: pointer; }
+    .switch span { position: absolute; inset: 0; border-radius: 99px; background: rgb(var(--hi) / .14); transition: .2s; cursor: pointer; }
     .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
     .switch input:checked + span { background: var(--accent); }
     .switch input:checked + span::after { transform: translateX(18px); }
 
-    .stat { padding: 12px 14px; border-radius: var(--r-md); background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .stat { padding: 12px 14px; border-radius: var(--r-md); background: rgb(var(--lo) / .22); border: 1px solid var(--line); }
     .stat .k { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
     .stat .v { font-family: var(--mono); font-size: 22px; font-weight: 700; margin-top: 2px; }
 
     .empty { padding: 26px 16px; text-align: center; color: var(--muted); font-size: 13px; }
-    .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; }
+    .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(var(--hi) / .18); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .shake { animation: shake .38s; }
     @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
 
     /* Toast */
     .toast-wrap { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-    .toast { pointer-events: auto; max-width: min(92vw, 460px); padding: 11px 16px; border-radius: 14px; font-size: 13.5px; font-weight: 600; background: rgba(15,20,40,.92); border: 1px solid var(--accent-line); box-shadow: var(--shadow), 0 0 30px -12px var(--accent); backdrop-filter: blur(14px); animation: toastIn .25s cubic-bezier(.2,.9,.3,1.3); }
+    .toast { pointer-events: auto; max-width: min(92vw, 460px); padding: 11px 16px; border-radius: 14px; font-size: 13.5px; font-weight: 600; background: rgb(var(--pop) / .92); border: 1px solid var(--accent-line); box-shadow: var(--shadow), 0 0 30px -12px var(--accent); backdrop-filter: blur(14px); animation: toastIn .25s cubic-bezier(.2,.9,.3,1.3); }
     @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 
     /* Modal */
@@ -291,7 +296,7 @@
     .chess-layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
     .board-col { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; }
     .board-wrap { width: min(100%, calc(100vh - 330px), 640px); min-width: 260px; }
-    .player-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid var(--line); transition: border-color .2s, box-shadow .2s; }
+    .player-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgb(var(--lo) / .2); border: 1px solid var(--line); transition: border-color .2s, box-shadow .2s; }
     .player-bar.to-move { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
     .player-bar .avatar { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; flex: none; }
     .player-bar .avatar.w { background: #f4f6ff; color: #12152a; }
@@ -301,7 +306,7 @@
     .captures { font-size: 15px; letter-spacing: -2px; color: var(--muted); min-height: 18px; line-height: 1; font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', serif; }
     .captures .adv { letter-spacing: 0; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text); margin-left: 6px; }
 
-    .board { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -18px rgba(0,0,0,.8), 0 0 80px -40px var(--accent); user-select: none; -webkit-user-select: none; touch-action: none; }
+    .board { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgb(var(--hi) / .08), 0 24px 60px -18px rgba(0,0,0,.8), 0 0 80px -40px var(--accent); user-select: none; -webkit-user-select: none; touch-action: none; }
     .board-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
     .sq { position: relative; display: flex; align-items: center; justify-content: center; }
     .sq.l { background: var(--sq-light); }
@@ -310,7 +315,7 @@
     .board.bt-wood { --sq-light: #f0d9b5; --sq-dark: #b58863; }
     .board.bt-ice { --sq-light: #e8f1fb; --sq-dark: #7fa3c8; }
     .board.bt-neon { --sq-light: #232a52; --sq-dark: #151a38; }
-    .board.bt-neon .sq.l { box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+    .board.bt-neon .sq.l { box-shadow: inset 0 0 0 1px rgb(var(--hi) / .04); }
     .sq.last::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 38%, transparent); }
     .sq.sel::after { content: ''; position: absolute; inset: 0; background: rgba(250, 204, 21, .5); }
     .sq.check { background: radial-gradient(circle, #ff5252 0%, #e11d48 45%, transparent 75%), var(--sq-dark); }
@@ -334,14 +339,14 @@
       transition: transform .12s; will-change: transform;
     }
     .pc.w { color: #fbfcff; -webkit-text-stroke: 1.4px #1c2033; paint-order: stroke fill; text-shadow: 0 3px 4px rgba(0,0,0,.35); }
-    .pc.b { color: #1a1d2e; -webkit-text-stroke: .8px rgba(255,255,255,.4); paint-order: stroke fill; text-shadow: 0 3px 4px rgba(0,0,0,.35); }
+    .pc.b { color: #1a1d2e; -webkit-text-stroke: .8px rgb(var(--hi) / .4); paint-order: stroke fill; text-shadow: 0 3px 4px rgba(0,0,0,.35); }
     .board.bt-neon .pc.w { color: #fff; -webkit-text-stroke: 1px var(--accent); text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent); }
     .board.bt-neon .pc.b { color: #0b0e22; -webkit-text-stroke: 1.2px var(--accent-2); text-shadow: 0 0 14px color-mix(in srgb, var(--accent-2) 70%, transparent); }
     .pc.dragging { opacity: .25; }
     .pc.ghostly { opacity: .55; }
     .drag-ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -55%) scale(1.15); filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
     .board-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
-    .board-banner { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(5,7,15,.55); backdrop-filter: blur(3px); animation: viewIn .3s; }
+    .board-banner { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgb(var(--shade) / .55); backdrop-filter: blur(3px); animation: viewIn .3s; }
     .board-banner .card { text-align: center; padding: 22px 26px; border-radius: 22px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
     .board-banner .card .h2 { font-size: 24px; }
     .board-tools { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -350,7 +355,7 @@
     .pm-pill { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 99px; background: rgba(244, 114, 52, .14); border: 1px solid rgba(244, 114, 52, .45); color: #fdba74; font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
     .side-col { display: flex; flex-direction: column; gap: 16px; }
     .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .mode-btn { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid var(--line); text-align: left; transition: .15s; }
+    .mode-btn { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 14px; background: rgb(var(--lo) / .2); border: 1px solid var(--line); text-align: left; transition: .15s; }
     .mode-btn:hover { border-color: var(--line-2); }
     .mode-btn .ico { color: var(--muted); }
     .mode-btn b { display: block; font-size: 13px; }
@@ -358,7 +363,7 @@
     .mode-btn.active { background: var(--accent-soft); border-color: var(--accent-line); }
     .mode-btn.active .ico { color: var(--accent); }
     .bot-list { display: grid; gap: 6px; }
-    .bot-opt { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--line); background: rgba(0,0,0,.16); text-align: left; transition: .15s; }
+    .bot-opt { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--line); background: rgb(var(--lo) / .16); text-align: left; transition: .15s; }
     .bot-opt:hover { border-color: var(--line-2); }
     .bot-opt.active { border-color: var(--accent-line); background: var(--accent-soft); }
     .bot-opt .face { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: var(--raise-2); flex: none; }
@@ -367,8 +372,8 @@
     .elo { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
     .moves-box { max-height: 210px; overflow-y: auto; display: grid; grid-template-columns: 34px 1fr 1fr; font-family: var(--mono); font-size: 12.5px; border-radius: 12px; }
     .moves-box div { padding: 5px 8px; }
-    .moves-box .n { color: var(--faint); background: rgba(0,0,0,.18); }
-    .moves-box .m:nth-child(6n+2), .moves-box .m:nth-child(6n+3) { background: rgba(255,255,255,.025); }
+    .moves-box .n { color: var(--faint); background: rgb(var(--lo) / .18); }
+    .moves-box .m:nth-child(6n+2), .moves-box .m:nth-child(6n+3) { background: rgb(var(--hi) / .025); }
     .moves-box .m.cur { color: var(--accent); font-weight: 700; }
     .chat-log { height: 160px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
     .chat-msg { max-width: 88%; padding: 7px 11px; border-radius: 14px; background: var(--raise-2); align-self: flex-start; word-wrap: break-word; }
@@ -392,18 +397,18 @@
     .game-card .gi { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none; }
     .game-card b { display: block; font-size: 14px; }
     .game-card small { color: var(--muted); font-size: 11.5px; }
-    .arena { position: relative; border-radius: 20px; overflow: hidden; background: rgba(0,0,0,.32); border: 1px solid var(--line); }
-    .arena-overlay { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: rgba(5,7,15,.72); backdrop-filter: blur(4px); }
+    .arena { position: relative; border-radius: 20px; overflow: hidden; background: rgb(var(--lo) / .32); border: 1px solid var(--line); }
+    .arena-overlay { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: rgb(var(--shade) / .72); backdrop-filter: blur(4px); }
     .arena-overlay .h2 { font-size: 22px; }
     .snake-wrap { width: min(100%, 520px, calc(100vh - 360px)); min-width: 260px; aspect-ratio: 1; margin: 0 auto; }
     .snake-wrap canvas { width: 100%; height: 100%; display: block; }
     .dpad { display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; justify-content: center; margin-top: 14px; }
     .dpad .btn { height: 52px; font-size: 18px; }
-    .aim-target { position: absolute; border-radius: 50%; background: radial-gradient(circle, #fff 16%, var(--bad) 19%, #be123c 70%, #881337 100%); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 24px var(--bad); animation: pop .16s ease-out; cursor: crosshair; }
+    .aim-target { position: absolute; border-radius: 50%; background: radial-gradient(circle, #fff 16%, var(--bad) 19%, #be123c 70%, #881337 100%); box-shadow: 0 0 0 3px rgb(var(--hi) / .85), 0 0 24px var(--bad); animation: pop .16s ease-out; cursor: crosshair; }
     @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .hit-fx { position: absolute; pointer-events: none; font-family: var(--mono); font-weight: 800; font-size: 13px; color: var(--ok); animation: floatUp .6s ease-out forwards; }
     @keyframes floatUp { to { transform: translateY(-26px); opacity: 0; } }
-    .cps-pad { width: 100%; height: 240px; border-radius: 22px; border: 2px dashed var(--line-2); background: rgba(0,0,0,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, transform .05s; user-select: none; }
+    .cps-pad { width: 100%; height: 240px; border-radius: 22px; border: 2px dashed var(--line-2); background: rgb(var(--lo) / .25); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, transform .05s; user-select: none; }
     .cps-pad:hover { border-color: var(--accent-line); }
     .cps-pad:active { transform: scale(.995); }
     .cps-pad .t { font-family: var(--display); font-size: 26px; font-weight: 700; }
@@ -426,22 +431,22 @@
     .score-ring { display: flex; align-items: center; gap: 14px; }
     .score-ring svg { width: 64px; height: 64px; transform: rotate(-90deg); }
     .region-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-    .region { padding: 10px 12px; border-radius: 13px; background: rgba(0,0,0,.2); border: 1px solid var(--line); }
+    .region { padding: 10px 12px; border-radius: 13px; background: rgb(var(--lo) / .2); border: 1px solid var(--line); }
     .region .nm { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
     .region .nm i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
     .region .ct { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .region .bar { height: 4px; border-radius: 9px; background: rgba(255,255,255,.08); margin-top: 7px; overflow: hidden; }
+    .region .bar { height: 4px; border-radius: 9px; background: rgb(var(--hi) / .08); margin-top: 7px; overflow: hidden; }
     .region .bar span { display: block; height: 100%; border-radius: 9px; transition: width .4s; }
-    .map-box { position: relative; border-radius: 20px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #0d1a33, #070c19 70%); border: 1px solid var(--line); }
+    .map-box { position: relative; border-radius: 20px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--sea), var(--sea-2) 70%); border: 1px solid var(--line); }
     #world-map-svg { width: 100%; height: auto; display: block; cursor: grab; }
     #world-map-svg:active { cursor: grabbing; }
-    #world-map-svg .country { stroke: #08101f; stroke-width: .5px; transition: fill .35s ease; }
+    #world-map-svg .country { stroke: var(--map-line); stroke-width: .5px; transition: fill .35s ease; }
     #world-map-svg circle.country { stroke: #94a3b8; stroke-width: .8px; }
     #world-map-svg .country:hover { filter: brightness(1.25); }
     #world-map-svg .graticule { fill: none; stroke: rgba(148,163,184,.07); stroke-width: .5px; }
     #world-map-svg .sphere { fill: rgba(14, 30, 60, .35); stroke: rgba(148,163,184,.15); }
     .map-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
-    .map-tip { position: absolute; z-index: 3; pointer-events: none; padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; background: rgba(5,7,15,.9); border: 1px solid var(--line-2); transform: translate(-50%, -130%); white-space: nowrap; }
+    .map-tip { position: absolute; z-index: 3; pointer-events: none; padding: 5px 10px; border-radius: 9px; font-size: 12px; font-weight: 700; background: rgb(var(--shade) / .9); border: 1px solid var(--line-2); transform: translate(-50%, -130%); white-space: nowrap; }
     .found-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; padding: 12px; }
     .found-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #08101f; animation: pop .25s; }
     .found-chip.missed { opacity: .55; }
@@ -458,26 +463,26 @@
     .np-blur-art { position: absolute; inset: -20%; z-index: -3; background-size: cover; background-position: center; filter: blur(70px) saturate(1.4); opacity: .35; transition: background-image .6s; }
     .np-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 22px clamp(18px, 3vw, 34px) 26px; min-height: 600px; }
     .np-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .src-pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 13px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px); }
+    .src-pill { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 13px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; background: rgb(var(--lo) / .35); border: 1px solid rgb(var(--hi) / .12); backdrop-filter: blur(10px); }
     .src-pill .dot { color: var(--bad); }
-    .glass-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(10px); transition: .15s; color: #fff; }
-    .glass-btn:hover { background: rgba(255,255,255,.12); }
+    .glass-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--lo) / .3); border: 1px solid rgb(var(--hi) / .1); backdrop-filter: blur(10px); transition: .15s; color: #fff; }
+    .glass-btn:hover { background: rgb(var(--hi) / .12); }
     .glass-btn.on { color: var(--np-c1, var(--accent)); border-color: color-mix(in srgb, var(--np-c1, var(--accent)) 50%, transparent); }
     .glass-btn.on .ico { fill: currentColor; }
     .np-art { position: relative; width: clamp(200px, 30vw, 290px); aspect-ratio: 1; border-radius: 30px; overflow: hidden; margin-top: 6px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 90px -20px var(--np-c1, var(--accent)); transition: box-shadow .8s, transform .4s; }
     .np-card.playing .np-art { transform: scale(1.015); }
     .np-art img { width: 100%; height: 100%; object-fit: cover; }
     .logo-tile { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12%; color: #fff; font-family: var(--display); font-weight: 700; line-height: .95; letter-spacing: -.03em; position: relative; overflow: hidden; }
-    .logo-tile::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 55%); mix-blend-mode: overlay; }
+    .logo-tile::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgb(var(--hi) / .35), transparent 55%); mix-blend-mode: overlay; }
     .logo-tile .l1 { font-size: 2.3em; text-shadow: 0 4px 20px rgba(0,0,0,.3); }
     .logo-tile .l2 { font-size: .8em; font-family: var(--font); font-weight: 800; letter-spacing: .2em; text-transform: uppercase; opacity: .85; margin-top: .6em; }
     .np-meta { text-align: center; max-width: 560px; width: 100%; }
     .np-station { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--np-c1, var(--accent)); text-shadow: 0 0 20px rgba(0,0,0,.6); }
     .np-title { font-family: var(--display); font-size: clamp(22px, 3vw, 34px); font-weight: 700; letter-spacing: -.025em; line-height: 1.12; margin-top: 6px; text-shadow: 0 2px 30px rgba(0,0,0,.5); }
     .np-artist { color: rgba(238,241,255,.72); font-size: 15px; font-weight: 500; margin-top: 4px; }
-    .np-progress { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 11.5px; color: rgba(255,255,255,.65); }
+    .np-progress { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 11.5px; color: rgb(var(--hi) / .65); }
     .np-progress .slider { flex: 1; --val: 0%; }
-    .np-progress .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--np-c1, var(--accent)) var(--val), rgba(255,255,255,.16) var(--val)); }
+    .np-progress .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--np-c1, var(--accent)) var(--val), rgb(var(--hi) / .16) var(--val)); }
     .live-track { flex: 1; height: 5px; border-radius: 99px; background: linear-gradient(90deg, transparent, var(--np-c1, var(--accent)), transparent); background-size: 200% 100%; animation: liveflow 2.4s linear infinite; opacity: .8; }
     .np-card:not(.playing) .live-track { animation-play-state: paused; opacity: .3; }
     @keyframes liveflow { to { background-position: -200% 0; } }
@@ -486,13 +491,13 @@
     .np-play:hover { transform: scale(1.05); }
     .np-play:active { transform: scale(.96); }
     .np-play .ico { width: 30px; height: 30px; }
-    .np-skip { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); transition: .15s; }
-    .np-skip:hover { background: rgba(255,255,255,.14); }
+    .np-skip { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgb(var(--hi) / .07); border: 1px solid rgb(var(--hi) / .1); transition: .15s; }
+    .np-skip:hover { background: rgb(var(--hi) / .14); }
     .np-bottom { width: 100%; max-width: 620px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
     .np-vol { display: flex; align-items: center; gap: 8px; width: 180px; }
-    .np-vol .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fff var(--val), rgba(255,255,255,.16) var(--val)); }
+    .np-vol .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fff var(--val), rgb(var(--hi) / .16) var(--val)); }
     .np-viz { width: 100%; max-width: 620px; height: 64px; margin-top: auto; }
-    .np-status { font-size: 12px; color: rgba(255,255,255,.6); min-height: 18px; display: flex; align-items: center; gap: 8px; }
+    .np-status { font-size: 12px; color: rgb(var(--hi) / .6); min-height: 18px; display: flex; align-items: center; gap: 8px; }
     .sleep-menu { position: absolute; top: 46px; right: 0; z-index: 20; width: 180px; padding: 6px; border-radius: 14px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
     .sleep-menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px; font-size: 13px; }
     .sleep-menu button:hover { background: var(--raise-2); }
@@ -532,7 +537,7 @@
     .dock {
       position: fixed; right: 22px; bottom: 22px; z-index: 50; width: min(440px, calc(100vw - var(--rail-w) - 44px));
       display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 22px;
-      background: rgba(12,16,32,.86); border: 1px solid var(--line-2); box-shadow: 0 20px 50px rgba(0,0,0,.55), 0 0 50px -20px var(--np-c1, var(--accent));
+      background: rgb(var(--pop-dock) / .86); border: 1px solid var(--line-2); box-shadow: 0 20px 50px rgba(0,0,0,.55), 0 0 50px -20px var(--np-c1, var(--accent));
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); animation: dockIn .35s cubic-bezier(.2,.9,.3,1.2);
     }
     @keyframes dockIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
@@ -555,39 +560,39 @@
     .player-shell { position: relative; isolation: isolate; }
     .ambient-canvas { position: absolute; inset: -6%; width: 112%; height: 112%; z-index: -1; filter: blur(60px) saturate(1.6); opacity: .55; border-radius: 40px; transition: opacity .6s; pointer-events: none; }
     .ambient-img { position: absolute; inset: -6%; z-index: -1; background-size: cover; background-position: center; filter: blur(60px) saturate(1.5); opacity: .5; border-radius: 40px; pointer-events: none; }
-    .player { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 22px; overflow: hidden; background: #000; box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.07); }
+    .player { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 22px; overflow: hidden; background: #000; box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 0 1px rgb(var(--hi) / .07); }
     .player video, .player .yt-host, .player .yt-host iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
     .player .yt-host iframe { pointer-events: none; }
     .player .click-catcher { position: absolute; inset: 0; z-index: 3; }
     .player .poster { position: absolute; inset: 0; z-index: 2; background-size: cover; background-position: center; }
-    .player .poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.65)); }
+    .player .poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(var(--lo) / .2), rgb(var(--lo) / .65)); }
     .player .center-state { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; pointer-events: none; }
-    .player .center-state .big-play { pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(12px); color: #fff; transition: transform .15s; }
+    .player .center-state .big-play { pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--hi) / .14); border: 1px solid rgb(var(--hi) / .25); backdrop-filter: blur(12px); color: #fff; transition: transform .15s; }
     .player .center-state .big-play:hover { transform: scale(1.06); }
     .player .center-state .big-play .ico { width: 34px; height: 34px; }
-    .player .flash { position: absolute; left: 50%; top: 50%; z-index: 5; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.5); color: #fff; animation: flash .5s ease-out forwards; pointer-events: none; }
+    .player .flash { position: absolute; left: 50%; top: 50%; z-index: 5; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--lo) / .5); color: #fff; animation: flash .5s ease-out forwards; pointer-events: none; }
     @keyframes flash { from { opacity: 1; transform: scale(.8); } to { opacity: 0; transform: scale(1.3); } }
-    .vctrl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 30px 16px 12px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.82)); transition: opacity .25s, transform .25s; }
+    .vctrl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding: 30px 16px 12px; background: linear-gradient(180deg, transparent, rgb(var(--lo) / .82)); transition: opacity .25s, transform .25s; }
     .player.idle .vctrl { opacity: 0; transform: translateY(8px); pointer-events: none; }
     .player.idle { cursor: none; }
     .vbar { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; }
-    .vbar .track { position: relative; width: 100%; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); transition: height .15s; }
+    .vbar .track { position: relative; width: 100%; height: 4px; border-radius: 4px; background: rgb(var(--hi) / .2); transition: height .15s; }
     .vbar:hover .track { height: 6px; }
     .vbar .buf, .vbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
-    .vbar .buf { background: rgba(255,255,255,.3); }
+    .vbar .buf { background: rgb(var(--hi) / .3); }
     .vbar .fill { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
     .vbar .knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .15s; }
     .vbar:hover .knob { transform: scale(1); }
-    .vbar .tip { position: absolute; bottom: 20px; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.85); font-family: var(--mono); font-size: 11px; display: none; }
+    .vbar .tip { position: absolute; bottom: 20px; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px; background: rgb(var(--lo) / .85); font-family: var(--mono); font-size: 11px; display: none; }
     .vbar:hover .tip { display: block; }
     .vrow { display: flex; align-items: center; gap: 4px; margin-top: 6px; color: #fff; }
     .vrow .vb { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
-    .vrow .vb:hover { background: rgba(255,255,255,.12); }
+    .vrow .vb:hover { background: rgb(var(--hi) / .12); }
     .vrow .vb.txt { width: auto; padding: 0 10px; font-size: 12.5px; font-weight: 700; }
     .vrow .time { font-family: var(--mono); font-size: 12px; margin: 0 8px; opacity: .9; }
     .vrow .vvol { width: 90px; }
-    .vrow .vvol .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fff var(--val), rgba(255,255,255,.25) var(--val)); }
-    .engine-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.12); letter-spacing: .04em; }
+    .vrow .vvol .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fff var(--val), rgb(var(--hi) / .25) var(--val)); }
+    .engine-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgb(var(--hi) / .12); letter-spacing: .04em; }
     .vid-info { display: flex; gap: 14px; align-items: flex-start; margin-top: 18px; }
     .vid-info .h2 { font-size: 20px; }
     .q-row { display: flex; gap: 10px; align-items: center; padding: 7px; border-radius: 13px; cursor: pointer; text-align: left; width: 100%; }
@@ -651,8 +656,8 @@
     .full-btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; background: var(--raise-2); border: 1px solid var(--line); color: var(--text); transition: .15s; }
     .full-btn:hover, .full-btn.on { background: var(--accent-soft); border-color: var(--accent-line); }
     .full-btn .ico { width: 12px; height: 12px; }
-    .exp { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; background: rgba(255,255,255,.18); font-size: 9px; font-weight: 800; vertical-align: 1px; margin-left: 4px; }
-    .songs-note { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .exp { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; background: rgb(var(--hi) / .18); font-size: 9px; font-weight: 800; vertical-align: 1px; margin-left: 4px; }
+    .songs-note { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 9px 12px; border-radius: 12px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
     .songs-note .ico { color: var(--accent); flex: none; }
     .artist-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 6px 4px; }
     .artist-pill { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; background: var(--raise); border: 1px solid var(--line); font-size: 12px; font-weight: 700; min-width: 0; transition: .15s; }
@@ -684,13 +689,13 @@
     .games-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(176px, 200px); gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
     .game-tile { display: flex; flex-direction: column; text-align: left; border-radius: 18px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); transition: transform .18s, border-color .18s, box-shadow .18s; min-width: 0; }
     .game-tile:hover { transform: translateY(-3px); border-color: var(--accent-line); box-shadow: 0 16px 34px -18px rgba(0,0,0,.8), 0 0 0 3px var(--accent-soft); }
-    .gt-img { position: relative; display: block; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--raise-2), rgba(0,0,0,.3)); overflow: hidden; }
+    .gt-img { position: relative; display: block; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--raise-2), rgb(var(--lo) / .3)); overflow: hidden; }
     .gt-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
     .game-tile:hover .gt-img img { transform: scale(1.06); }
-    .gt-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,7,15,.45); opacity: 0; transition: opacity .18s; }
+    .gt-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(var(--shade) / .45); opacity: 0; transition: opacity .18s; }
     .gt-play .ico { width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: var(--accent); color: #04121a; fill: currentColor; box-shadow: 0 8px 24px -6px var(--accent); }
     .game-tile:hover .gt-play, .game-tile:focus-visible .gt-play { opacity: 1; }
-    .gt-fav { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.55); color: #fb7185; font-size: 13px; }
+    .gt-fav { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--lo) / .55); color: #fb7185; font-size: 13px; }
     .gt-meta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; min-width: 0; }
     .gt-title { font-weight: 700; font-size: 13.5px; }
     .gt-cat { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -709,20 +714,20 @@
 
     /* soundboard */
     .sfx-top { margin-bottom: 16px; }
-    .sfx-vol { display: flex; align-items: center; gap: 8px; width: 170px; height: 42px; padding: 0 12px; border-radius: var(--r-md); background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--muted); }
+    .sfx-vol { display: flex; align-items: center; gap: 8px; width: 170px; height: 42px; padding: 0 12px; border-radius: var(--r-md); background: rgb(var(--lo) / .25); border: 1px solid var(--line); color: var(--muted); }
     .sfx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
     .sfx-pad { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; aspect-ratio: 1 / .86; padding: 14px 10px 16px; border-radius: 20px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden;
       background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 24%, transparent), color-mix(in srgb, var(--pc) 6%, transparent) 60%), var(--panel);
-      border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 24px -16px rgba(0,0,0,.9); transition: transform .08s, box-shadow .2s, border-color .2s; }
+      border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent); box-shadow: inset 0 1px 0 rgb(var(--hi) / .06), 0 10px 24px -16px rgba(0,0,0,.9); transition: transform .08s, box-shadow .2s, border-color .2s; }
     .sfx-pad:hover { border-color: color-mix(in srgb, var(--pc) 65%, transparent); }
     .sfx-pad:active { transform: scale(.96); }
     .sfx-pad:focus-visible { outline: 2px solid var(--pc); outline-offset: 2px; }
-    .sfx-pad.playing { border-color: var(--pc); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 3px color-mix(in srgb, var(--pc) 25%, transparent), 0 0 40px -6px var(--pc); }
+    .sfx-pad.playing { border-color: var(--pc); box-shadow: inset 0 1px 0 rgb(var(--hi) / .08), 0 0 0 3px color-mix(in srgb, var(--pc) 25%, transparent), 0 0 40px -6px var(--pc); }
     .sfx-emoji { font-size: 34px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); transition: transform .15s; }
     .sfx-pad.playing .sfx-emoji { animation: sfx-bump .35s ease; }
     @keyframes sfx-bump { 40% { transform: scale(1.22) rotate(-4deg); } }
     .sfx-name { font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.2; }
-    .sfx-pad kbd { position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 6px; background: rgba(0,0,0,.35); border: 1px solid var(--line); color: var(--muted); }
+    .sfx-pad kbd { position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 6px; background: rgb(var(--lo) / .35); border: 1px solid var(--line); color: var(--muted); }
     .sfx-star { position: absolute; top: 6px; left: 8px; width: 26px; height: 26px; border-radius: 8px; font-size: 15px; color: var(--faint); opacity: 0; transition: opacity .15s; }
     .sfx-pad:hover .sfx-star, .sfx-star.on { opacity: 1; }
     .sfx-star.on { color: #fbbf24; }
@@ -731,7 +736,7 @@
     .sfx-pad.playing .sfx-bar { animation: sfx-progress var(--dur, 1s) linear forwards; }
     @keyframes sfx-progress { from { width: 0; } to { width: 100%; } }
     .sfx-mine { display: flex; gap: 6px; }
-    .sfx-mine button { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.3); color: var(--muted); }
+    .sfx-mine button { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgb(var(--lo) / .3); color: var(--muted); }
     .sfx-mine button:hover { color: var(--text); }
     .sfx-own { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
     #sfx-rec.rec { background: var(--bad); border-color: var(--bad); color: #fff; }
@@ -762,7 +767,7 @@
     .set-sub { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
     .set-sub .field { height: 36px; font-size: 13px; }
     .set-sub .btn { justify-self: start; min-width: 110px; font-family: var(--mono); }
-    .panic-btn { position: fixed; z-index: 2000; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #fb7185, #f43f5e); color: #fff; box-shadow: 0 10px 26px -8px rgba(244,63,94,.8), inset 0 1px 0 rgba(255,255,255,.3); touch-action: none; cursor: pointer; transition: transform .12s, opacity .2s; }
+    .panic-btn { position: fixed; z-index: 2000; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #fb7185, #f43f5e); color: #fff; box-shadow: 0 10px 26px -8px rgba(244,63,94,.8), inset 0 1px 0 rgb(var(--hi) / .3); touch-action: none; cursor: pointer; transition: transform .12s, opacity .2s; }
     .panic-btn:active { transform: scale(.92); }
     .panic-btn .ico { width: 46%; height: 46%; }
     .panic-btn.ghost { box-shadow: none; }
@@ -794,7 +799,7 @@
     .radar-legend b { color: var(--text); font-family: var(--mono); }
     .radar-q { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
     .radar-top { display: flex; justify-content: space-between; }
-    .radar-timer { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .radar-timer { height: 6px; border-radius: 99px; background: rgb(var(--hi) / .08); overflow: hidden; }
     .radar-timer div { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; transition: width .1s linear; }
     .radar-timer div.low { background: var(--bad); }
     .radar-prompt { font-family: var(--display); font-size: clamp(26px, 4vw, 38px); font-weight: 700; letter-spacing: -.02em; text-align: center; padding: 18px 0 6px; line-height: 1.15; }
@@ -813,7 +818,7 @@
     .radar-total span { font-size: 22px; color: var(--muted); }
     .radar-share { font-size: 22px; letter-spacing: 2px; }
     .radar-recap { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-    .radar-recap .rr { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.22); border: 1px solid var(--line); font-size: 13px; }
+    .radar-recap .rr { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); font-size: 13px; }
     .radar-recap .q { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .radar-recap .a { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .radar-recap .t { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
@@ -828,7 +833,7 @@
       .radar-recap .rr { grid-template-columns: minmax(0, 1fr) auto 32px; }
       .radar-recap .q { grid-column: 1 / -1; }
     }
-    .world-splits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .world-splits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); }
     .world-splits .eyebrow { margin-right: 6px; }
     .world-splits .split { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--raise); border: 1px solid var(--line); font-size: 12.5px; }
     .world-splits .split b { color: var(--muted); font-weight: 700; }
@@ -842,14 +847,14 @@
     .flag-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; transition: opacity .3s; }
     .flag-wrap img.loading { opacity: 0; }
     .flag-tiles { position: absolute; inset: -1px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 0; background: transparent; }
-    .ft { display: grid; place-items: center; margin: -0.5px; background: linear-gradient(145deg, #1a2338, #0f1527); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.07); color: rgba(255,255,255,.18); font-family: var(--display); font-size: 28px; font-weight: 700; transition: opacity .45s, transform .45s; }
+    .ft { display: grid; place-items: center; margin: -0.5px; background: linear-gradient(145deg, #1a2338, #0f1527); box-shadow: inset 0 0 0 1.5px rgb(var(--hi) / .07); color: rgb(var(--hi) / .18); font-family: var(--display); font-size: 28px; font-weight: 700; transition: opacity .45s, transform .45s; }
     .ft.open { opacity: 0; transform: scale(.92); pointer-events: none; }
     .flag-form { display: flex; gap: 10px; }
     .flag-form .field { flex: 1; }
     .flag-feedback { text-align: center; font-size: 14px; min-height: 22px; }
     .flag-answer { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--bad); }
     .flag-answer.ok { color: var(--ok); }
-    .bad-chip { color: #fda4af; border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.1); }
+    .bad-chip { color: var(--bad-text); border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.1); }
     @media (max-width: 520px) { .flag-form { flex-direction: column; } .flag-form .field { flex: none; } }
     /* christmas */
     .snow-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; display: none; }
@@ -858,9 +863,9 @@
     .lights { display: none; }
     body.xmas .lights { display: block; position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 50; pointer-events: none;
       background-image: radial-gradient(circle at 12px 8px, #ff4d6d 0 3.5px, transparent 4.5px), radial-gradient(circle at 40px 8px, #ffd166 0 3.5px, transparent 4.5px), radial-gradient(circle at 68px 8px, #06d6a0 0 3.5px, transparent 4.5px), radial-gradient(circle at 96px 8px, #4cc9f0 0 3.5px, transparent 4.5px);
-      background-size: 112px 14px; filter: drop-shadow(0 0 4px rgba(255,255,255,.55)); animation: twinkle 2.4s steps(2) infinite; }
-    body.xmas .lights::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-bottom: 1px solid rgba(255,255,255,.18); border-radius: 0 0 50% 50% / 0 0 6px 6px; }
-    @keyframes twinkle { 50% { filter: drop-shadow(0 0 7px rgba(255,255,255,.8)) brightness(1.35) hue-rotate(40deg); } }
+      background-size: 112px 14px; filter: drop-shadow(0 0 4px rgb(var(--hi) / .55)); animation: twinkle 2.4s steps(2) infinite; }
+    body.xmas .lights::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-bottom: 1px solid rgb(var(--hi) / .18); border-radius: 0 0 50% 50% / 0 0 6px 6px; }
+    @keyframes twinkle { 50% { filter: drop-shadow(0 0 7px rgb(var(--hi) / .8)) brightness(1.35) hue-rotate(40deg); } }
     body.xmas .brand { position: relative; }
     body.xmas .brand::after { content: '🎅'; position: absolute; top: -14px; right: -12px; font-size: 22px; transform: rotate(18deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
     body.xmas.reduce-motion .lights { animation: none; }
@@ -868,7 +873,7 @@
     /* daily hub */
     .daily-hub { margin: 18px 0; }
     .daily-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .daily-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .daily-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); }
     .daily-card.done { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.06); }
     .dc-ico { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none; font-size: 20px; }
     .dc-ico.c1 { background: rgba(244,114,182,.15); color: #f472b6; } .dc-ico.c2 { background: rgba(96,165,250,.15); } .dc-ico.c3 { background: rgba(251,191,36,.15); color: #fbbf24; }
@@ -876,17 +881,17 @@
     .dc-status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
     .cal { display: grid; grid-template-columns: repeat(35, 1fr); gap: 4px; flex: 1; min-width: 260px; }
-    .cal-cell { display: inline-block; aspect-ratio: 1; min-width: 10px; border-radius: 4px; background: rgba(255,255,255,.06); }
+    .cal-cell { display: inline-block; aspect-ratio: 1; min-width: 10px; border-radius: 4px; background: rgb(var(--hi) / .06); }
     .cal-cell.l1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
     .cal-cell.l2 { background: color-mix(in srgb, var(--accent) 65%, transparent); }
     .cal-cell.l3 { background: var(--accent); box-shadow: 0 0 8px -2px var(--accent); }
-    .cal-cell.today { outline: 2px solid rgba(255,255,255,.5); outline-offset: 1px; }
+    .cal-cell.today { outline: 2px solid rgb(var(--hi) / .5); outline-offset: 1px; }
     .cal-key { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
     .cal-key .cal-cell { width: 11px; min-width: 11px; }
     @media (max-width: 860px) { .daily-grid { grid-template-columns: minmax(0, 1fr); } .cal { grid-template-columns: repeat(18, 1fr); } }
     /* game review */
     .review-card { width: min(100%, 980px); }
-    .review-progress { height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 14px; }
+    .review-progress { height: 4px; border-radius: 99px; background: rgb(var(--hi) / .08); overflow: hidden; margin-bottom: 14px; }
     .review-progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
     .review-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 18px; }
     .review-left { display: flex; flex-direction: column; gap: 10px; }
@@ -910,11 +915,11 @@
     .review-summary { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
     .rv-sum-head, .rv-sum-row { display: grid; grid-template-columns: 1fr 80px 80px; gap: 8px; align-items: center; }
     .rv-sum-head b { text-align: center; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .rv-sum-row { padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.2); }
+    .rv-sum-row { padding: 4px 8px; border-radius: 8px; background: rgb(var(--lo) / .2); }
     .rv-sum-row b { text-align: center; }
     .rv-sum-row.acc b { font-size: 16px; color: var(--accent); }
     .rv-sum-row i { font-style: normal; font-weight: 800; display: inline-block; width: 20px; }
-    .review-moves { max-height: 210px; overflow-y: auto; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; align-content: start; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px solid var(--line); }
+    .review-moves { max-height: 210px; overflow-y: auto; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 2px 6px; align-content: start; padding: 8px; border-radius: 12px; background: rgb(var(--lo) / .2); border: 1px solid var(--line); }
     .rv-num { color: var(--faint); font-family: var(--mono); font-size: 11.5px; align-self: center; }
     .rv-mv { text-align: left; padding: 3px 8px; border-radius: 7px; font-family: var(--mono); font-size: 12.5px; }
     .rv-mv:hover { background: var(--raise); }
@@ -922,7 +927,7 @@
     .rv-mv i { font-style: normal; font-weight: 800; margin-left: 4px; }
     @media (max-width: 860px) { .review-layout { grid-template-columns: minmax(0, 1fr); } }
     /* typing test */
-    .type-words { height: 150px; overflow: hidden; padding: 18px 20px; border-radius: 16px; background: rgba(0,0,0,.25); border: 1px solid var(--line); font-family: var(--mono); font-size: 20px; line-height: 1.75; color: var(--faint); cursor: text; word-spacing: 4px; }
+    .type-words { height: 150px; overflow: hidden; padding: 18px 20px; border-radius: 16px; background: rgb(var(--lo) / .25); border: 1px solid var(--line); font-family: var(--mono); font-size: 20px; line-height: 1.75; color: var(--faint); cursor: text; word-spacing: 4px; }
     .type-words .tw.ok { color: var(--muted); }
     .type-words .tw.bad { color: var(--bad); text-decoration: underline wavy rgba(251,113,133,.6); }
     .type-words .tw.cur { color: var(--text); }
@@ -938,7 +943,7 @@
     .lad-row { display: flex; gap: 6px; }
     .lad-tile { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 11px; font-family: var(--display); font-weight: 700; font-size: 22px; background: var(--raise); border: 1px solid var(--line); }
     .lad-tile.chg { background: var(--accent-soft); border-color: var(--accent-line); }
-    .lad-tile.hit { color: #86efac; }
+    .lad-tile.hit { color: var(--ok-text); }
     .lad-row.start .lad-tile { background: rgba(96,165,250,.16); border-color: rgba(96,165,250,.45); color: var(--text); }
     .lad-row.end .lad-tile { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.45); color: var(--text); }
     .lad-gap { color: var(--faint); font-size: 18px; line-height: 1; }
@@ -946,16 +951,16 @@
     .ladder-form .field { width: 160px; text-transform: uppercase; text-align: center; letter-spacing: .3em; font-family: var(--mono); }
     .ladder-win { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 16px; border-radius: 16px; background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.35); }
     /* four in a row */
-    .four-board { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #1d3a8a, #142a66); box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 20px 50px -20px rgba(0,0,0,.9); width: min(100%, 560px); margin: 0 auto; }
+    .four-board { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #1d3a8a, #142a66); box-shadow: inset 0 2px 0 rgb(var(--hi) / .12), 0 20px 50px -20px rgba(0,0,0,.9); width: min(100%, 560px); margin: 0 auto; }
     .four-col { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; cursor: pointer; border-radius: 12px; padding: 2px; transition: background .15s; }
-    .four-col:hover { background: rgba(255,255,255,.08); }
+    .four-col:hover { background: rgb(var(--hi) / .08); }
     .four-cell { aspect-ratio: 1; border-radius: 50%; background: #0a1230; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); display: grid; place-items: center; overflow: hidden; }
     .four-disc { width: 88%; height: 88%; border-radius: 50%; }
     .four-disc.p1 { background: radial-gradient(circle at 35% 30%, #ff8a9a, #e11d48 60%, #9f1239); }
     .four-disc.p2 { background: radial-gradient(circle at 35% 30%, #fff1a6, #facc15 60%, #a16207); }
     .four-disc.drop { animation: four-drop calc(.12s + var(--fall) * .05s) cubic-bezier(.5,0,.75,0) both; }
     @keyframes four-drop { from { transform: translateY(calc(var(--fall) * -110%)); } }
-    .four-disc.win { box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgba(255,255,255,.7); animation: pulse 1s infinite; }
+    .four-disc.win { box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgb(var(--hi) / .7); animation: pulse 1s infinite; }
     .four-status { display: flex; align-items: center; gap: 8px; font-weight: 700; }
     .four-dot { width: 14px; height: 14px; border-radius: 50%; }
     .four-dot.p1 { background: #e11d48; } .four-dot.p2 { background: #facc15; } .four-dot.p0 { display: none; }
@@ -966,18 +971,18 @@
     /* profile */
     .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; align-items: start; }
     .lvl-badge { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; flex: none; font-family: var(--display); font-weight: 800; font-size: 24px; color: var(--accent-ink); background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent)); box-shadow: 0 10px 30px -10px var(--accent); }
-    .xp-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 6px 0 4px; }
+    .xp-bar { height: 8px; border-radius: 99px; background: rgb(var(--hi) / .08); overflow: hidden; margin: 6px 0 4px; }
     .xp-bar div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; transition: width .5s; }
     .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
     .lb-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; }
-    .lb-row:nth-child(odd) { background: rgba(0,0,0,.18); }
+    .lb-row:nth-child(odd) { background: rgb(var(--lo) / .18); }
     .lb-row.me { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
     .lb-rank { font-family: var(--mono); font-weight: 700; color: var(--muted); text-align: center; }
     .lb-rank.top1, .lb-rank.top2, .lb-rank.top3 { font-size: 18px; }
     .lb-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-    .ach { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--line); opacity: .55; }
-    .ach.on { opacity: 1; border-color: rgba(251,191,36,.4); background: linear-gradient(160deg, rgba(251,191,36,.12), transparent 70%), rgba(0,0,0,.2); }
+    .ach { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 14px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); opacity: .55; }
+    .ach.on { opacity: 1; border-color: rgba(251,191,36,.4); background: linear-gradient(160deg, rgba(251,191,36,.12), transparent 70%), rgb(var(--lo) / .2); }
     .ach-e { font-size: 24px; }
     .ach b { font-size: 13px; } .ach small { font-size: 11.5px; color: var(--muted); }
     @media (max-width: 1180px) { .profile-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -992,9 +997,9 @@
     .duel-code { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
     .duel-code b { color: var(--text); letter-spacing: .2em; font-size: 15px; }
     .duel-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .duel-player { padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .duel-player { padding: 10px 12px; border-radius: 14px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
     .duel-player.me { border-color: var(--accent-line); }
-    .duel-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .duel-bar { height: 6px; border-radius: 99px; background: rgb(var(--hi) / .08); overflow: hidden; }
     .duel-bar div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .3s; }
     .duel-player.op .duel-bar div { background: linear-gradient(90deg, #fb7185, #f472b6); }
     .duel-center { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0; text-align: center; }
@@ -1007,19 +1012,19 @@
     .hp-field { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
     .pt-row { display: grid; grid-template-columns: 130px 1fr 64px; gap: 10px; align-items: center; font-size: 12.5px; margin-top: 6px; }
     .pt-row span:last-child { text-align: right; color: var(--muted); }
-    .pt-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+    .pt-bar { height: 8px; border-radius: 99px; background: rgb(var(--hi) / .06); overflow: hidden; }
     .pt-bar div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
     .friend-chip { gap: 6px; }
     .friend-chip button { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
     .friend-chip button:hover { background: var(--raise-2); color: var(--text); }
     #friend-input { flex: 1; }
     /* online play + who's online */
-    .net-panel { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+    .net-panel { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: rgb(var(--lo) / .22); border: 1px solid var(--line); }
     .online-wrap { position: relative; }
     .online-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; animation: pulse 2s infinite; }
     .online-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 280px; max-height: 360px; overflow-y: auto; padding: 8px; border-radius: 16px; background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
     .online-row { display: grid; grid-template-columns: 10px auto 1fr; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; font-size: 12.5px; }
-    .online-row:nth-child(even) { background: rgba(0,0,0,.18); }
+    .online-row:nth-child(even) { background: rgb(var(--lo) / .18); }
     .online-row .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
     .online-row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
     .player.native .vctrl, .player.native .click-catcher, .player.native .poster { display: none !important; }
@@ -1030,7 +1035,7 @@
     .link-btn:hover { color: var(--text); }
     .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     .admin-table { display: flex; flex-direction: column; gap: 4px; }
-    .at-row { display: grid; grid-template-columns: 1.1fr 1.4fr .9fr .9fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); font-size: 12.5px; }
+    .at-row { display: grid; grid-template-columns: 1.1fr 1.4fr .9fr .9fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgb(var(--lo) / .18); font-size: 12.5px; }
     .at-row.head { background: none; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 700; }
     .at-row.rooms { grid-template-columns: 1fr 1.4fr 1.2fr auto; }
     .at-row.bans { grid-template-columns: 1fr 1.2fr 1fr auto; }
@@ -1044,8 +1049,8 @@
     .admin-user { padding: 12px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
     .admin-log { max-height: 180px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
     .announce-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 10px 12px 10px 16px; border-radius: 14px; background: linear-gradient(135deg, #f59e0b, #f472b6); color: #1a0f00; font-weight: 700; font-size: 13.5px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.7); }
-    .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgba(0,0,0,.15); flex: none; }
-    .announce-full { position: fixed; inset: 0; z-index: 2400; display: grid; place-items: center; padding: 16px; background: rgba(5,7,15,.55); backdrop-filter: blur(3px); animation: af-fade .25s ease-out; }
+    .announce-bar button { width: 26px; height: 26px; border-radius: 8px; background: rgb(var(--lo) / .15); flex: none; }
+    .announce-full { position: fixed; inset: 0; z-index: 2400; display: grid; place-items: center; padding: 16px; background: rgb(var(--shade) / .55); backdrop-filter: blur(3px); animation: af-fade .25s ease-out; }
     .af-card { width: min(880px, 92vw); min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 28px 34px; border-radius: 28px; background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box, linear-gradient(135deg, #fbbf24, #f472b6, #a78bfa) border-box; border: 3px solid transparent; box-shadow: 0 30px 80px -20px rgba(0,0,0,.85), 0 0 60px -10px rgba(244,114,182,.45); animation: af-in .35s cubic-bezier(.2,1.4,.4,1); }
     .af-eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #fbbf24; }
     .af-text { font-size: clamp(24px, 3.8vw, 46px); line-height: 1.15; font-weight: 900; overflow-wrap: anywhere; color: #fff; }
@@ -1064,18 +1069,126 @@
     .gate-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
     .gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
     .gate-look { width: 100%; justify-content: center; }
-    .showroom-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1800; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; background: rgba(15,20,40,.94); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-size: 13px; white-space: nowrap; max-width: 94vw; }
+    .showroom-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1800; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 99px; background: rgb(var(--pop) / .94); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-size: 13px; white-space: nowrap; max-width: 94vw; }
     @media (max-width: 640px) { .showroom-bar { white-space: normal; border-radius: 16px; font-size: 12px; } }
     body.showroom #section-admin, body.showroom .admin-only { display: none !important; }
     .admin-switches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
     .admin-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
     .at-row.lb { grid-template-columns: 44px 1fr auto auto; }
-    .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(5,7,15,.96); backdrop-filter: blur(8px); }
+    .maintenance { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgb(var(--shade) / .96); backdrop-filter: blur(8px); }
     .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
-    .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgba(15,20,40,.92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
+    .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgb(var(--pop) / .92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
     @media (max-width: 860px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } .at-row, .at-row.rooms, .at-row.bans { grid-template-columns: 1fr 1fr; } .watched-badge { bottom: 84px; } }
-  </style>
+  
+    /* =========================================================
+       Party: lobby, player slots, game tiles, chat (every theme builds on these)
+       ========================================================= */
+    .h1 { font-family: var(--display); font-weight: 800; font-size: clamp(24px, 3vw, 36px); line-height: 1.1; letter-spacing: -.02em; }
+    #home-party { padding: 20px; margin-top: 16px; }
+    .party-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+    .party-join .field { width: 116px; text-align: center; letter-spacing: .2em; text-transform: uppercase; }
+    .party-code { font-weight: 800; font-size: 19px; letter-spacing: .16em; padding: 7px 14px; border: 2px dashed var(--accent-line); border-radius: var(--r-sm); color: var(--accent); }
+    .party-sub { margin: 26px 0 12px; }
+    .pslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .pslot { --c: var(--accent); position: relative; min-height: 190px; padding: 16px 10px 40px; border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: color-mix(in srgb, var(--c) 20%, var(--panel-solid)); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); transition: border-color .15s, background .15s; }
+    .pslot > em { position: absolute; top: 9px; left: 13px; font: 800 17px/1.2 var(--display); color: var(--c); }
+    .pslot > i { font-style: normal; font-size: 58px; line-height: 1.2; }
+    .pslot > b { font: 700 17px/1.25 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pslot > small { font-size: 12px; color: var(--muted); }
+    .pslot > u { position: absolute; inset: auto 0 0; padding: 5px; text-decoration: none; font-size: 12.5px; font-weight: 700; background: rgb(var(--lo) / .28); color: var(--c); }
+    .pslot.ready { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+    .pslot.away > i { opacity: .35; }
+    .pslot.open { background: var(--raise); border: 1px dashed var(--line-2); color: var(--muted); }
+    .pslot.open > em, .pslot.open > i, .pslot.open > u { color: var(--muted); }
+    .pslot.open:hover { background: var(--raise-2); color: var(--text); border-color: var(--accent-line); }
+    .pslot-edit { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; }
+    .pslot-edit:hover { background: rgb(var(--lo) / .3); }
+    .party-lobby, .party-live { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; margin-top: 26px; align-items: start; }
+    .party-live { margin-top: 0; }
+    .party-side { position: sticky; top: 92px; }
+    .ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .ptiles.small { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .ptile { --c: var(--accent); display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; border-radius: var(--r-lg); overflow: hidden; background: var(--panel-solid); border: 1px solid var(--line); }
+    .ptile.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .ptile-main { display: flex; flex-direction: column; text-align: left; flex: 1; }
+    .ptile-main > b { font: 700 16px/1.2 var(--display); padding: 11px 13px 0; }
+    .ptile-main > small { padding: 3px 13px 0; color: var(--muted); font-size: 12.5px; }
+    .ptile-blurb { padding: 6px 13px 0; font-size: 12.5px; color: var(--muted); }
+    .ptile-art { position: relative; height: 124px; display: grid; place-items: center; background: var(--c); overflow: hidden; }
+    .ptiles.small .ptile-art { height: 84px; } .ptiles.small .ptile-blurb { display: none; }
+    .ptile-art svg { height: 108px; } .ptile-art img { width: 100%; height: 100%; object-fit: cover; }
+    .ptile-e { font-size: 46px; line-height: 1; color: #fff; }
+    .ptile-main:hover .ptile-art > :first-child { transform: scale(1.06); } .ptile-art > :first-child { transition: transform .2s; }
+    .ptile-votes { position: absolute; left: 7px; bottom: 7px; display: flex; gap: 3px; }
+    .ptile-votes i, .pp-faces i { font-style: normal; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--c); border: 2px solid var(--panel-solid); }
+    .ptile > .btn { margin: 0 12px; } .ptile-hint { padding: 0 13px; font-size: 12.5px; color: var(--muted); }
+    .ptile.short .ptile-art { filter: saturate(.35); }
+    .party-chat { display: flex; flex-direction: column; gap: 10px; }
+    .party-reacts { display: grid; grid-template-columns: repeat(8, 1fr); } .party-reacts.sounds { grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
+    .party-reacts button { height: 34px; font-size: 19px; border-radius: var(--r-sm); } .party-reacts button:hover { background: var(--raise-2); } .party-reacts button:active { transform: scale(1.25); }
+    .party-log { height: 250px; overflow-y: auto; padding: 4px 2px; font-size: 13.5px; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
+    .party-log p:first-child { margin-top: auto; } .party-log b { color: color-mix(in srgb, var(--c) 65%, var(--text)); } .party-log .sys { color: var(--muted); font-size: 12.5px; }
+    .party-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }
+    #party-stage { padding: 20px; min-height: 440px; }
+    .party-pill { position: fixed; left: calc(var(--rail-w) + 18px); bottom: 20px; z-index: 55; display: flex; align-items: center; gap: 10px; padding: 8px 15px 8px 10px; border-radius: 99px; background: rgb(var(--pop) / .96); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-weight: 700; }
+    .pp-faces { display: flex; } .pp-faces i + i { margin-left: -9px; } .pp-n { min-width: 21px; padding: 0 6px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; line-height: 21px; }
+    .party-ping { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 13px 16px; border-radius: var(--r-lg); background: rgb(var(--pop) / .97); border: 1px solid var(--accent-line); box-shadow: var(--shadow); max-width: calc(100vw - 24px); }
+    .party-invite { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; } .party-qr { width: 176px; background: #fff; padding: 10px; border-radius: var(--r-md); } .party-qr svg { display: block; width: 100%; }
+    .party-bigcode { font-size: 42px; font-weight: 800; letter-spacing: .14em; line-height: 1; color: var(--accent); }
+    .look-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; } .look-grid button { font-size: 27px; padding: 6px 0; border-radius: var(--r-sm); border: 2px solid transparent; } .look-grid button:hover { background: var(--raise-2); } .look-grid .on { border-color: var(--accent); background: var(--accent-soft); }
+    .look-colors { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; } .look-colors button { width: 38px; height: 38px; border-radius: 50%; background: var(--c); border: 3px solid var(--panel-solid); } .look-colors .on { box-shadow: 0 0 0 3px var(--text); }
+    .podium { margin-top: 20px; } .podium-steps { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0; }
+    .step { width: 132px; text-align: center; } .step > i { font-style: normal; font-size: 46px; line-height: 1.2; display: block; } .step > b { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .step > span { display: flex; flex-direction: column; justify-content: center; margin-top: 6px; background: var(--c); color: #0a0d28; font: 800 21px/1.1 var(--display); border-radius: var(--r-sm) var(--r-sm) 0 0; height: 62px; } .step.s1 > span { height: 104px; } .step.s2 > span { height: 80px; } .step small { font-size: 13px; }
+    .party-table { max-width: 440px; margin: 0 auto; }
+    .spin-name { text-align: center; padding: 34px 0; }
+    .react-float { position: fixed; bottom: 90px; z-index: 1600; pointer-events: none; text-align: center; animation: reactUp 2.5s ease-out forwards; } .react-float span { font-size: 46px; display: block; line-height: 1.1; } .react-float small { font-weight: 700; background: rgb(var(--pop) / .9); padding: 2px 8px; border-radius: 99px; }
+    @keyframes reactUp { from { transform: translateY(20px) scale(.6); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } to { transform: translateY(-42vh); opacity: 0; } }
+    .reduce-motion .react-float { animation: none; }
+    /* shared by the party games */
+    .pchip { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; } .pchip i { font-style: normal; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: var(--c); font-size: 15px; flex: none; }
+    .pg-time { height: 9px; border-radius: 99px; overflow: hidden; background: var(--raise-2); margin-bottom: 18px; } .pg-time > div { height: 100%; background: var(--accent); }
+    .pg-scores { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; } .pg-score { display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 99px; background: var(--raise); border: 1px solid var(--line); } .pg-score > i { font-style: normal; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: var(--c); font-size: 15px; } .pg-score > span { font-weight: 800; }
+    .qf-intro, .qf-play { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 300px; font-size: 17px; }
+    .qf-big { font: 800 clamp(38px, 7vw, 68px)/1.1 var(--display); } .qf-pad { width: 100%; height: 300px; border-radius: var(--r-lg); font: 800 44px var(--display); color: #0a0d28; touch-action: manipulation; user-select: none; } .qf-pad.wait { background: #f36c6c; } .qf-pad.go { background: #4ade80; } .qf-pad:active { filter: brightness(.92); }
+    .qf-choices { display: grid; grid-template-columns: repeat(2, minmax(120px, 190px)); gap: 10px; } .qf-odd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: min(100%, 330px); } .qf-odd button { aspect-ratio: 1; border-radius: var(--r-sm); }
+    .qf-dots { position: relative; width: min(100%, 420px); height: 210px; border-radius: var(--r-md); background: var(--raise); } .qf-dots i { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--accent); } .qf-done { text-align: center; }
+    .qf-table { margin-top: 14px; }
 
+    /* ---------- phones: five main buttons, and everything else behind More ---------- */
+    .rail-more, .phone-only { display: none; }
+    @media (max-width: 1180px) { .party-lobby, .party-live { grid-template-columns: minmax(0, 1fr); } .party-side { position: static; } .party-log { height: 170px; } }
+    @media (max-width: 560px) { .icon-xs { width: 40px; padding: 0; } }
+    @media (max-width: 860px) {
+      .hide-phone { display: none; }
+      .rail { overflow: visible; justify-content: space-around; flex-wrap: wrap; }
+      .rail-btn { flex: 1 0 18%; min-width: 0; } .rail-more { display: flex; }
+      .rail-btn[data-tab]:not([data-main]) { display: none; } body.rail-open .rail-btn[data-tab]:not([data-main]):not(.hidden):not(.site-off) { display: flex; } body.rail-open .rail .rail-extra { display: flex; } body.rail-open .rail-btn { height: 60px; }
+      body.rail-open .rail { height: auto; padding-top: 10px; row-gap: 8px; border-radius: 20px 20px 0 0; background: var(--panel-solid); }
+      .rail-btn[data-main] { order: -1; } .rail-more { order: -1; }
+      .pslots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .pslot { min-height: 150px; } .pslot > i { font-size: 44px; } #home-party { padding: 14px; }
+      .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #party-stage { padding: 12px; min-height: 340px; }
+      .party-pill { left: 12px; bottom: 84px; } .step { width: 30%; } .look-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
+
+    /* ---------- theme picker ---------- */
+    .theme-modal-card { width: min(100%, 860px); }
+    #theme-grid { display: flex; flex-direction: column; gap: 12px; }
+    .theme-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 10px; }
+    .theme-card { display: flex; flex-direction: column; text-align: left; border-radius: var(--r-md); border: 2px solid var(--line); overflow: hidden; background: var(--raise); padding-bottom: 9px; }
+    .theme-card:hover { border-color: var(--accent-line); } .theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    .theme-card svg { display: block; width: 100%; } .theme-card b, .theme-card small { display: block; padding: 0 11px; } .theme-card b { padding-top: 8px; } .theme-card small { color: var(--muted); font-size: 12px; }
+    .theme-own { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; } .theme-own label { display: flex; align-items: center; gap: 10px; font-weight: 600; } .theme-own input { width: 46px; height: 38px; border: 0; padding: 0; background: none; }
+
+    /* ---------- bright themes: tints flip to dark, and things that are always dark keep their own light text ---------- */
+    body.light { --hi: 20 26 50; --lo: 20 26 50; --shade: 255 255 255; --shade-rail: 255 255 255; --pop: 255 255 255; --pop-dock: 255 255 255; --raise: rgb(20 26 50 / .05); --raise-2: rgb(20 26 50 / .1); --line: rgb(20 26 50 / .14); --line-2: rgb(20 26 50 / .26); --ok: #0f8a4f; --warn: #a86400; --bad: #cf2743; --info: #1d62c9; --ok-text: #0b6e3e; --warn-text: #8a5200; --bad-text: #b01e39; --sea: #cfe6f3; --sea-2: #b9d8ea; --map-line: #ffffff; --shadow: 0 14px 34px rgba(20, 26, 50, .18); }
+    body.light :is(.np-card, .player, .gv-stage, .arena-overlay, .board-banner, .flag-wrap, .announce-full) { --text: #eef1ff; --muted: #b3bad8; --faint: #8a92b5; --hi: 255 255 255; --lo: 0 0 0; --shade: 5 7 15; --raise: rgb(255 255 255 / .07); --raise-2: rgb(255 255 255 / .13); --line: rgb(255 255 255 / .12); --line-2: rgb(255 255 255 / .24); color: var(--text); }
+
+    body.newlook #section-home:not(.hidden) { display: flex; flex-direction: column; } body.newlook #home-party { order: -1; margin: 0 0 18px; }
+
+
+  </style>
 </head>
 <body class="theme-aurora">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1151,11 +1264,12 @@
 <div class="app">
   <!-- ========== NAV RAIL ========== -->
   <nav class="rail" aria-label="Main">
-    <div class="brand" title="Neon Nexus">N</div>
-    <button class="rail-btn" data-tab="home" onclick="switchMainTab('home')"><svg class="ico"><use href="#i-home"/></svg>Home</button>
+    <div class="brand" title="LS Arcade">LS</div>
+    <button class="rail-btn" data-main data-tab="home" onclick="switchMainTab('home')"><svg class="ico"><use href="#i-home"/></svg>Home</button>
+    <button class="rail-btn" data-main data-tab="party" onclick="switchMainTab('party')"><svg class="ico"><use href="#i-users"/></svg>Party</button>
     <button class="rail-btn" data-tab="chess" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Chess</button>
-    <button class="rail-btn" data-tab="arcade" onclick="switchMainTab('arcade')"><svg class="ico"><use href="#i-gamepad"/></svg>Arcade</button>
-    <button class="rail-btn" data-tab="games" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Games</button>
+    <button class="rail-btn" data-main data-tab="arcade" onclick="switchMainTab('arcade')"><svg class="ico"><use href="#i-gamepad"/></svg>Arcade</button>
+    <button class="rail-btn" data-main data-tab="games" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Games</button>
     <button class="rail-btn" data-tab="radar" onclick="switchMainTab('radar')"><svg class="ico"><use href="#i-radar"/></svg>Radar</button>
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
@@ -1163,8 +1277,10 @@
     <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
     <button class="rail-btn admin-only hidden" data-tab="admin" onclick="switchMainTab('admin')"><span style="font-size:20px;line-height:1">🛡️</span>Admin</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
+    <button class="rail-btn rail-more" onclick="document.body.classList.toggle('rail-open')" aria-label="More sections"><svg class="ico"><use href="#i-list"/></svg>More</button>
     <div class="rail-spacer"></div>
     <button class="rail-btn rail-extra" onclick="toggleMute()" id="mute-btn" aria-label="Toggle sound effects"><svg class="ico"><use href="#i-vol"/></svg>Effects</button>
+    <button class="rail-btn rail-extra phone-only" onclick="openFind()"><svg class="ico"><use href="#i-search"/></svg>Search</button>
     <button class="rail-btn rail-extra" onclick="openSettings()" aria-haspopup="dialog"><svg class="ico"><use href="#i-sliders"/></svg>Settings</button>
   </nav>
 
@@ -1177,7 +1293,9 @@
       <div class="top-actions">
         <div class="online-wrap"><button class="btn sm" id="online-btn" onclick="toggleOnline()" title="Who's online"><span class="online-dot"></span><b id="online-count">1</b><span class="hide-xs">&nbsp;online</span></button><div class="online-pop hidden" id="online-pop"></div></div>
         <span class="badge hide-sm mono" id="top-clock">--:--</span>
-        <button class="btn icon" onclick="openSettings()" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
+        <button class="btn icon hide-phone" id="find-btn" onclick="openFind()" aria-label="Search everything (Ctrl K)" title="Search everything (Ctrl K)"><svg class="ico"><use href="#i-search"/></svg></button>
+        <button class="btn icon-xs" onclick="openThemes()" aria-label="Themes" title="Change the whole look of the site"><svg class="ico"><use href="#i-spark"/></svg><span class="hide-xs">Themes</span></button>
+        <button class="btn icon hide-phone" onclick="openSettings()" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
         <button class="btn hide-sm" onclick="downloadStandaloneApp()" title="Download this app as a single .html file"><svg class="ico"><use href="#i-download"/></svg>Download</button>
       </div>
     </header>
@@ -1188,7 +1306,7 @@
       <section id="section-home" class="view">
         <div class="panel hero">
           <div class="eyebrow" id="home-greeting">Good evening</div>
-          <h2 style="margin-top:10px">Play, listen &amp; watch in <em>one nexus</em>.</h2>
+          <h2 style="margin-top:10px">Play, listen &amp; watch in <em>one arcade</em>.</h2>
           <p>Over 680 free browser games, chess with premoves and online rooms, the arcade, live UK radio, chart songs, a soundboard, the world map quiz and a custom video player.</p>
           <div class="row wrap" style="margin-top:20px">
             <button class="btn primary lg" onclick="switchMainTab('music'); if(!Player.current) playStation(STATIONS[0].id)"><svg class="ico"><use href="#i-play"/></svg>Start the radio</button>
@@ -1198,7 +1316,10 @@
             <button class="btn lg" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Play chess</button>
           </div>
         </div>
+        <div class="panel" id="home-party"></div>
         <div class="panel pad daily-hub" id="daily-hub"></div>
+        <div id="home-quests"></div>
+        <div id="home-shelves"></div>
         <div class="home-grid">
           <div class="panel pad" style="grid-column: span 7">
             <div class="row between" style="margin-bottom:14px">
@@ -1209,7 +1330,7 @@
           </div>
           <button class="panel tile" style="grid-column: span 5" onclick="switchMainTab('video')">
             <div class="tile-ico"><svg class="ico"><use href="#i-tv"/></svg></div>
-            <div class="big">Nexus Player</div>
+            <div class="big">LS Player</div>
             <div class="muted">Paste a YouTube or video link to watch it in a clean player with custom controls, ambient glow and a queue.</div>
             <div class="glow" style="background:var(--accent-2)"></div>
           </button>
@@ -1257,6 +1378,9 @@
           </button>
         </div>
       </section>
+
+      <!-- =================== PARTY =================== -->
+      <section id="section-party" class="view hidden"><div id="party-root"></div></section>
 
       <!-- =================== CHESS =================== -->
       <section id="section-chess" class="view hidden">
@@ -1706,7 +1830,7 @@
               <div class="np-yt-wrap hidden" id="np-yt-wrap"><div id="np-yt"></div></div>
 
               <div class="np-meta">
-                <div class="np-station" id="np-station">Neon Nexus Radio</div>
+                <div class="np-station" id="np-station">LS Arcade Radio</div>
                 <div class="np-title truncate" id="np-title">Choose something to play</div>
                 <div class="np-artist truncate" id="np-artist">Live UK radio, worldwide stations, Audius tracks or your own files</div>
               </div>
@@ -1810,7 +1934,7 @@
 
             <div class="vid-info">
               <div class="grow">
-                <div class="h2" id="vid-title">Nexus Player</div>
+                <div class="h2" id="vid-title">LS Player</div>
                 <div class="muted" id="vid-author" style="margin-top:4px">A clean, distraction-free way to watch.</div>
               </div>
               <div class="row">
@@ -1903,15 +2027,11 @@
 <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" onclick="if(event.target===this)closeSettings()">
   <div class="modal-card settings-card">
     <div class="row between" style="margin-bottom:6px">
-      <div><div class="h2" id="settings-title">Settings</div><div class="muted" style="font-size:12.5px">Make the nexus yours</div></div>
+      <div><div class="h2" id="settings-title">Settings</div><div class="muted" style="font-size:12.5px">Make LS Arcade yours</div></div>
       <button class="btn icon" onclick="closeSettings()" aria-label="Close settings"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
     <div class="set-cols">
-    <div class="set-row"><div><div class="t">Colour theme</div><div class="d">Accent colours across the app</div></div>
-      <select id="theme-selector" class="field" onchange="changeTheme(this.value)">
-        <option value="aurora">Aurora</option><option value="cyberpunk">Cyberpunk</option><option value="midnight">Midnight</option>
-        <option value="emerald">Emerald</option><option value="sunset">Sunset</option><option value="slate">Slate</option>
-      </select></div>
+    <div class="set-row"><div><div class="t">Theme</div><div class="d">The original look, new looks, or your own colours</div></div><button class="btn sm" onclick="closeSettings();openThemes()">Choose a theme</button></div>
     <div class="set-row"><div><div class="t">Board style</div><div class="d">Chess square colours</div></div>
       <select id="board-theme" class="field" onchange="setBoardTheme(this.value)">
         <option value="theme">Match theme</option><option value="classic">Tournament green</option><option value="wood">Wood</option><option value="ice">Ice</option><option value="neon">Neon</option>
@@ -1940,7 +2060,7 @@
       <div class="set-sub"><span>Visibility <b id="panic-opacity-val" class="mono" style="font-weight:600;color:var(--muted)"></b></span><input type="range" class="slider" id="panic-opacity" min="0" max="100" oninput="setPanicOpt('opacity',this.value/100)"></div>
       <div class="row wrap" style="margin-top:10px"><button class="btn sm" onclick="startPanicMove()"><svg class="ico sm"><use href="#i-arrow"/></svg>Move the button</button><button class="btn sm ghost" onclick="panic={...PANIC_DEFAULTS};savePanic();applyPanicButton();syncPanicSettings()">Reset</button></div>
     </div>
-    <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put Neon Nexus on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
+    <div class="set-row"><div><div class="t">Install as an app</div><div class="d">Put LS Arcade on your home screen or desktop. Parts of it work offline.</div></div><button class="btn sm" onclick="installApp()"><svg class="ico sm"><use href="#i-download"/></svg>Install</button></div>
     <div class="set-row"><div><div class="t">Privacy</div><div class="d">The site owner can see who's online, a network ID and a partly hidden IP address, to stop abuse. They can watch online games (players see a 👁 badge). Full IP addresses are never shown.</div></div></div>
     <div class="set-row"><div><div class="t">Offline copy</div><div class="d">Save the whole app as one .html file</div></div><button class="btn sm" onclick="downloadStandaloneApp()"><svg class="ico sm"><use href="#i-download"/></svg>Download</button></div>
     </div>
@@ -1950,6 +2070,20 @@
     </div>
   </div>
 </div>
+
+<div id="theme-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="theme-title" onclick="if(event.target===this)closeThemes()">
+  <div class="modal-card theme-modal-card">
+    <div class="row between wrap" style="margin-bottom:14px"><div class="h2" id="theme-title">Themes</div><div class="row"><button class="btn sm" onclick="randomTheme()"><svg class="ico sm"><use href="#i-dice"/></svg>Surprise me</button><button class="btn icon" onclick="closeThemes()" aria-label="Close themes"><svg class="ico"><use href="#i-x"/></svg></button></div></div>
+    <div id="theme-grid"></div>
+  </div>
+</div>
+<div id="party-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="party-modal-title" onclick="if(event.target===this)Party.closeModal()">
+  <div class="modal-card" style="width:min(100%,520px)">
+    <div class="row between" style="margin-bottom:14px"><div class="h2" id="party-modal-title"></div><button class="btn icon" onclick="Party.closeModal()" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
+    <div id="party-modal-body"></div>
+  </div>
+</div>
+<button id="party-pill" class="party-pill hidden" onclick="switchMainTab('party')"></button>
 
 <div id="duel-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="duel-title">
   <div class="modal-card duel-card">
@@ -2008,7 +2142,7 @@
 <div id="announce-full" class="announce-full hidden" role="alertdialog" aria-modal="true" aria-labelledby="announce-full-text"><div class="af-card"><div class="af-eyebrow">📣 Announcement</div><div class="af-text" id="announce-full-text"></div><button class="btn primary af-ok" id="announce-full-ok" onclick="dismissAnnounce()">Got it</button></div></div>
 <div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
   <div class="gate-card">
-    <div class="gate-brand"><div class="gate-logo">N</div><div><div class="h2" id="gate-title">Welcome to Neon Nexus</div><div class="muted" style="font-size:12.5px">Log in or create an account to play</div></div></div>
+    <div class="gate-brand"><div class="gate-logo">LS</div><div><div class="h2" id="gate-title">Welcome to LS Arcade</div><div class="muted" style="font-size:12.5px">Log in or create an account to play</div></div></div>
     <div id="gate-form"></div>
     <div class="gate-or"><span>or</span></div>
     <button class="btn gate-look" onclick="enterShowroom()">👀 Just look around (showroom)</button>
@@ -2141,7 +2275,6 @@
     }
 
     function openSettings() {
-      $('theme-selector').value = store.get('gm_theme', 'aurora');
       $('board-theme').value = store.get('gm_board_theme', 'theme');
       $('setting-coordinates').checked = showBoardCoordinates;
       $('setting-legal-hints').checked = showLegalMoveHints;
@@ -2156,15 +2289,6 @@
     }
     function closeSettings() { $('settings-modal').classList.add('hidden'); }
 
-    const THEMES = ['aurora', 'cyberpunk', 'midnight', 'emerald', 'sunset', 'slate'];
-    function changeTheme(theme) {
-      if (!THEMES.includes(theme)) theme = 'aurora';
-      THEMES.forEach(t => document.body.classList.remove('theme-' + t));
-      document.body.classList.add('theme-' + theme);
-      store.set('gm_theme', theme);
-      playTone(520, 'triangle', 0.08);
-      if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
-    }
     function setReduceMotion(on) {
       document.body.classList.toggle('reduce-motion', !!on);
       store.set('gm_reduce_motion', !!on);
@@ -2191,6 +2315,7 @@
 
     const TAB_META = {
       home:   ['Home', 'Your arcade, radio and cinema in one place'],
+      party:  ['Party', 'Play with up to 8 friends, all on one link'],
       chess:  ['Chess Arena', 'Premoves, planning arrows, bots, puzzles and online rooms'],
       arcade: ['Arcade', 'Quick-fire reflex and skill games'],
       games:  ['Games', 'Over 680 free browser games: html5games.com and open-source picks'],
@@ -2199,7 +2324,7 @@
       admin: ['Admin', 'Owner tools: who’s online, live games, accounts, bans and the server'],
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
-      video:  ['Nexus Player', 'Paste a link and watch, without the clutter'],
+      video:  ['LS Player', 'Paste a link and watch, without the clutter'],
       sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
     };
     let currentTab = 'home';
@@ -2223,6 +2348,8 @@
       if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
       if (tab === 'home') { renderHome(); renderContinue(); }
       if (tab === 'games') onGamesTab();
+      if (tab === 'party') onPartyTab(); else if (typeof Party !== 'undefined') Party.renderPill();
+      document.body.classList.remove('rail-open'); document.body.dataset.tab = tab;
       if (tab === 'radar') onRadarTab();
       if (tab === 'profile') onProfileTab();
       if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
@@ -2243,11 +2370,11 @@
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'neon-nexus.html';
+        a.href = url; a.download = 'ls-arcade.html';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         playTone(660, 'triangle', 0.15);
-        showToast('Downloaded neon-nexus.html');
+        showToast('Downloaded ls-arcade.html');
       } catch (err) {
         showToast('Download failed. Try saving the page from your browser menu.');
       }
@@ -2271,7 +2398,7 @@
         const ordered = xmas ? rest.filter(s => (s.genres || []).includes('xmas')).slice(0, 2).concat(rest.filter(s => !(s.genres || []).includes('xmas'))) : rest.filter(s => !(s.genres || []).includes('xmas'));
         const list = STATIONS.filter(s => favs.includes(s.id)).concat(ordered).slice(0, 8);
         box.innerHTML = list.map(s => `
-          <button class="st-row" style="background:rgba(0,0,0,.18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
+          <button class="st-row" style="background:rgb(var(--lo) / .18);border:1px solid var(--line)" onclick="switchMainTab('music'); playStation('${s.id}')">
             <span class="logo">${stationLogoHtml(s)}</span>
             <span class="grow"><span class="nm truncate" style="display:block">${escapeHtml(s.name)}</span><span class="sub truncate" style="display:block">${escapeHtml(s.tag)}</span></span>
           </button>`).join('');
@@ -3819,7 +3946,7 @@
       }
       const white = $('white-name-input').value, black = $('black-name-input').value;
       const d = new Date();
-      const head = `[Event "Neon Nexus"]\n[Date "${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}"]\n[White "${white}"]\n[Black "${black}"]\n\n`;
+      const head = `[Event "LS Arcade"]\n[Date "${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}"]\n[White "${white}"]\n[Black "${black}"]\n\n`;
       return head + out.trim();
     }
     function copyText(text, okMsg) {
@@ -5307,7 +5434,7 @@
       groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
     // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
     const OWN_GAMES = [
-      { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'Neon Nexus',
+      { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
         desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Ender Pearls and Wind Charges, pop Totems of Undying, and fight bots or a practice dummy.',
         how: 'Click the game to lock the mouse. WASD to move, Space to jump, Ctrl to sprint, left click to hit, right click to use, E for the inventory, Esc for the menu. Computer only.' }
     ];
@@ -7347,7 +7474,7 @@
       if (!meta) src.innerHTML = '<span class="dot"></span>Pick a station';
       else if (meta.kind === 'station') src.innerHTML = `<span class="dot ${playing ? 'pulse' : ''}"></span>${Player.state === 'loading' ? 'Tuning' : 'Live radio'}`;
       else src.innerHTML = `${icon('music', 'sm')}${({ file: 'My files', youtube: 'Full song', deezer: '30s preview', itunes: '30s preview' })[meta.track.source] || 'Audius'}`;
-      $('np-station').textContent = meta ? meta.sub : 'Neon Nexus Radio';
+      $('np-station').textContent = meta ? meta.sub : 'LS Arcade Radio';
       $('np-title').textContent = meta ? meta.title : 'Choose something to play';
       $('np-artist').textContent = meta ? meta.artist : 'Live UK radio, worldwide stations, Audius tracks or your own files';
       $('np-play').innerHTML = icon(playing || Player.state === 'loading' ? 'pause' : 'play');
@@ -8170,7 +8297,7 @@
         if (!item || item.type !== 'youtube') { showToast('Paste a YouTube link first'); return; }
         this.ytMethod = (this.ytMethod + 1) % 4;
         const m = this.ytMethod;
-        if (m === 0) { showToast('Method 1 of 4: Nexus player'); this.load(item); return; }
+        if (m === 0) { showToast('Method 1 of 4: LS player'); this.load(item); return; }
         if (m === 3) { showToast('Method 4 of 4: opening on YouTube'); window.open('https://www.youtube.com/watch?v=' + item.id + (item.start ? '&t=' + item.start : ''), '_blank', 'noopener'); return; }
         this.teardown();
         this.playNative(this.nativeYouTubeUrl(item, m === 2), m === 2 ? 'YouTube player (standard)' : 'YouTube player (privacy)');
@@ -8986,7 +9113,7 @@
     /* ---------- installable app ---------- */
     let installPrompt = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install-row'); if (b) b.classList.remove('hidden'); });
-    window.addEventListener('appinstalled', () => { installPrompt = null; showToast('Neon Nexus is installed'); const b = $('install-row'); if (b) b.classList.add('hidden'); });
+    window.addEventListener('appinstalled', () => { installPrompt = null; showToast('LS Arcade is installed'); const b = $('install-row'); if (b) b.classList.add('hidden'); });
     async function installApp() {
       if (installPrompt) { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; return; }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -9085,6 +9212,7 @@
 
     /* ---------- cloud save ---------- */
     const SYNC_SKIP = new Set(['nx_auth', 'nx_device', 'nx_sync_at', 'nx_yt_ids', 'nx_music_history', 'nx_vqueue', 'nx_vhistory', 'nx_recent_custom']);
+    const PREFS = new Set(['gm_theme', 'nx_custom_theme', 'nx_avatar', 'nx_color', 'gm_board_theme', 'nx_season']);
     const LOWER_IS_BETTER = new Set(['gm_world_besttime', 'gm_rx_best']);
     function syncableKeys() {
       const out = {};
@@ -9094,6 +9222,7 @@
     function mergeValue(k, local, remote) {
       if (local == null) return remote;
       if (remote == null) return local;
+      if (PREFS.has(k)) return local; // a choice, not a score: this device's own setting wins
       const a = Number(local), b = Number(remote);
       if (local.trim() !== '' && remote.trim() !== '' && isFinite(a) && isFinite(b)) return String(LOWER_IS_BETTER.has(k) ? (a > 0 && b > 0 ? Math.min(a, b) : Math.max(a, b)) : Math.max(a, b));
       if (k === 'nx_daily_log') { try { return JSON.stringify({ ...JSON.parse(remote), ...JSON.parse(local) }); } catch (e) {} }
@@ -9194,7 +9323,7 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;
@@ -9383,7 +9512,7 @@
       render() {
         const v = this.view; if (!v) return this.renderLobby();
         const body = $('duel-body');
-        if (v.state === 'waiting') { body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-bigcode mono">${v.code}</div><p class="muted">Your friend opens Neon Nexus, taps <b>Duel</b> and enters this code.</p><span class="spinner"></span></div>`; return; }
+        if (v.state === 'waiting') { body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-bigcode mono">${v.code}</div><p class="muted">Your friend opens LS Arcade, taps <b>Duel</b> and enters this code.</p><span class="spinner"></span></div>`; return; }
         if (v.state === 'left') { clearInterval(this.timer); body.innerHTML = this.header() + `<div class="duel-center"><div class="h2">Your opponent left</div><button class="btn primary" onclick="Duel.leave()">Back</button></div>`; return; }
         if (v.state === 'countdown' && Date.now() < v.startAt) {
           body.innerHTML = this.header() + `<div class="duel-center"><div class="duel-count mono" id="duel-count">3</div><p class="muted">${v.game === 'flags' ? 'Flag duel' : 'Radar duel'} starting…</p></div>`;
@@ -9469,11 +9598,11 @@
     /* =========================================================
        8h. EXTRAS: continue where you left off, random game, time played, friends
     ========================================================= */
-    const SECTION_NAMES = { home: 'Home', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
+    const SECTION_NAMES = { home: 'Home', party: 'Party', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
     const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test' };
     function rawSet(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } // no sync trigger
     function rememberSpot() {
-      if (currentTab === 'home' || currentTab === 'profile') return;
+      if (['home', 'profile', 'party'].includes(currentTab)) return;
       const spot = { tab: currentTab, at: Date.now() };
       if (currentTab === 'arcade') spot.sub = currentArcadeGame;
       if (currentTab === 'world') spot.sub = worldMode;
@@ -9540,7 +9669,7 @@
       const total = Object.values(pt).reduce((a, b) => a + b, 0);
       if (!rows.length) { box.innerHTML = '<div class="muted" style="font-size:12.5px">Play something and your time will show up here.</div>'; return; }
       const max = rows[0][1];
-      box.innerHTML = `<div class="row between" style="margin-bottom:8px"><span class="muted" style="font-size:12.5px">Total time on Neon Nexus</span><b class="mono">${fmtDuration(total)}</b></div>` +
+      box.innerHTML = `<div class="row between" style="margin-bottom:8px"><span class="muted" style="font-size:12.5px">Total time on LS Arcade</span><b class="mono">${fmtDuration(total)}</b></div>` +
         rows.slice(0, 6).map(([k, v], i) => `<div class="pt-row"><span>${i === 0 ? '⭐ ' : ''}${escapeHtml(playtimeLabel(k))}</span><div class="pt-bar"><div style="width:${Math.max(4, v / max * 100)}%"></div></div><span class="mono">${fmtDuration(v)}</span></div>`).join('');
     }
     /* friends: follow people by username and compare on the leaderboards */
@@ -9622,6 +9751,7 @@
 
     /* ---------- who's online ---------- */
     function onlineDoing() {
+      if (Party.code) return Party.game ? 'Playing ' + Party.gameName(Party.game.id) + ' in a party' : 'In a party';
       if (currentTab === 'arcade') return 'Playing ' + (ARCADE_NAMES[currentArcadeGame] || 'the arcade');
       if (currentTab === 'world') return worldMode === 'flags' ? 'Playing the Flag game' : 'Playing the World quiz';
       if (currentTab === 'games' && Games.current) return 'Playing ' + Games.current.title.slice(0, 22);
@@ -9632,7 +9762,7 @@
       const a = Auth.get();
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
-        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
+        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.token } : {}) }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
         const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); if (j.cmds) handleAdminCmds(j.cmds); }
       } catch (e) {}
     }
@@ -9649,7 +9779,7 @@
     }
     function initNet() {
       if (!serverAvailable) { $('online-btn').classList.add('hidden'); return; }
-      pingOnline(); setInterval(pingOnline, 30000);
+      pingOnline(); setInterval(pingOnline, 15000);
       document.addEventListener('click', e => { if (!e.target.closest('#online-btn') && !e.target.closest('#online-pop')) $('online-pop').classList.add('hidden'); });
       $('four-net-slot').innerHTML = netPanelHtml('four');
       $('pong-net-slot').innerHTML = netPanelHtml('pong');
@@ -9969,6 +10099,7 @@
     function handleAdminCmds(cmds) {
       for (const c of cmds || []) {
         if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
+        else if (String(c.type).startsWith('party-')) Party.onCmd(c);
         else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
         else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
       }
@@ -9987,7 +10118,7 @@
        every section but can't press, play or listen to anything.
     ========================================================= */
     let gateReady = false, srToastAt = 0;
-    const SHOWROOM_OK = '.rail-btn[data-tab], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
+    const SHOWROOM_OK = '.rail-btn[data-tab], .rail-more, #theme-modal, [onclick="openThemes()"], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
     const inShowroom = () => document.body.classList.contains('showroom');
     function gateNeeded() { return serverAvailable && !Auth.get() && !AdminAuth.get(); }
     function setShowroom(on) {
@@ -10007,7 +10138,7 @@
       if (!gateNeeded()) { const wasOpen = !$('gate').classList.contains('hidden'); leaveGate(); if (wasOpen) renderProfile(); return; }
       if (sessionStorage.getItem('nx_showroom') === '1') enterShowroom(); else openGate();
     }
-    function onAuthChange() { if (gateReady) checkGate(); }
+    function onAuthChange() { if (gateReady) checkGate(); if (typeof Party !== 'undefined') { Party.openInvite(); Party.render(); } }
     // anything already playing stops when someone enters the showroom
     function stopEverythingForShowroom() {
       try { document.querySelectorAll('audio, video').forEach(m => m.pause()); } catch (e) {}
@@ -10028,13 +10159,375 @@
       gateReady = true;
       checkGate();
     }
+    /* =========================================================
+       2b. THEMES: the original look (in six colours), whole new looks (src/themes/*.css), and
+       one you make yourself. A theme is one class on <body>; `light` marks the bright ones.
+    ========================================================= */
+    // sw: page, panel, accent, second colour (the little preview). fonts: loaded only when picked.
+    const THEME_LIST = [
+      { id: 'aurora', name: 'Original', desc: 'The look you know', sw: ['#05070f', '#0f1428', '#5eead4', '#a78bfa'] },
+      { id: 'cyberpunk', name: 'Cyberpunk', desc: 'Original in hot pink', sw: ['#07030f', '#1a0a2c', '#ff4d8d', '#facc15'] },
+      { id: 'midnight', name: 'Midnight', desc: 'Original in deep blue', sw: ['#03040a', '#0e1022', '#818cf8', '#38bdf8'] },
+      { id: 'emerald', name: 'Emerald', desc: 'Original in green', sw: ['#020d0a', '#062a1f', '#34d399', '#bef264'] },
+      { id: 'sunset', name: 'Sunset', desc: 'Original in orange', sw: ['#0c0507', '#2a1014', '#fb923c', '#f43f5e'] },
+      { id: 'slate', name: 'Slate', desc: 'Original in grey-blue', sw: ['#0b0f17', '#172033', '#38bdf8', '#f472b6'] },
+      { id: 'arcade', name: 'Player Select', desc: 'Fighting-game menus and arcade carpet', sw: ['#0d1136', '#171d4e', '#3df0d0', '#ff4f9a'], fonts: 'Saira:ital,wdth,wght@0,50..125,400..900;1,50..125,400..900&family=Tilt+Neon' },
+      { id: 'table', name: 'Games Table', desc: 'Green table, playing cards, counters', sw: ['#14523f', '#0d3f30', '#f2b632', '#ffffff'], fonts: 'Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800' },
+      { id: 'pier', name: 'Seaside Pier', desc: 'Awnings, tickets and sky', light: true, sw: ['#bde4f1', '#ffffff', '#e32f2b', '#ffcb2b'], fonts: 'Chango&family=Figtree:wght@400..900' },
+      { id: 'console', name: 'Game Console', desc: 'Chunky cartridges on a shelf', light: true, sw: ['#d3d8dc', '#f3f5f6', '#ff5b2e', '#2d5bff'], fonts: 'Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400..900' },
+      { id: 'fight', name: 'Fight Night', desc: 'Loud yellow boxing poster', light: true, sw: ['#ffd400', '#ffffff', '#d42a20', '#17150f'], fonts: 'Anton&family=Familjen+Grotesk:wght@400..700' },
+      { id: 'handheld', name: 'Handheld', desc: 'Four greens and big pixels', light: true, sw: ['#c4cfa1', '#9bad5b', '#2f4a27', '#6b8c3a'], fonts: 'Pixelify+Sans:wght@400..700' },
+      { id: 'desktop', name: 'Old Computer', desc: 'Grey windows and title bars', light: true, sw: ['#008080', '#c0c0c0', '#000080', '#ffffff'], fonts: 'Arimo:wght@400..700' },
+      { id: 'notebook', name: 'Doodle Book', desc: 'Biro on squared paper', light: true, sw: ['#fdfdf8', '#ffffff', '#1f4fd8', '#e4405f'], fonts: 'Gaegu:wght@400;700&family=Patrick+Hand' },
+      { id: 'space', name: 'Star Cruiser', desc: 'A spaceship’s control deck', sw: ['#0a0c10', '#1a1f27', '#ffb000', '#5fd0ff'], fonts: 'Oxanium:wght@400..800' },
+      { id: 'candy', name: 'Sweet Shop', desc: 'Squishy, sugary and bright', light: true, sw: ['#ffe3ef', '#ffffff', '#ff4f8b', '#35c9b5'], fonts: 'Baloo+2:wght@400..800' },
+      { id: 'jungle', name: 'Jungle Temple', desc: 'Carved stone, vines and gold', sw: ['#16241b', '#3a4438', '#f0b429', '#58c26b'], fonts: 'Grenze+Gotisch:wght@400..900&family=Alegreya+Sans:wght@400;500;700;800' },
+      { id: 'custom', name: 'Your own', desc: 'Pick the colours yourself', sw: null }
+    ];
+    const THEMES = THEME_LIST.map(t => t.id);
+    const themeOf = id => THEME_LIST.find(t => t.id === id) || THEME_LIST[0];
+    const CUSTOM_DEFAULT = { bg: '#10131f', panel: '#1c2133', accent: '#ff7ac6', accent2: '#7ad7ff' };
+    function customTheme() { return { ...CUSTOM_DEFAULT, ...store.json('nx_custom_theme', {}) }; }
+    const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const inkOn = hex => lum(hex) > .3 ? '#10131f' : '#ffffff';
+    const CUSTOM_VARS = ['--bg', '--bg-2', '--panel', '--panel-solid', '--accent', '--accent-2', '--accent-ink', '--accent-soft', '--accent-line', '--text', '--muted', '--faint', '--hi', '--shade', '--shade-rail', '--pop', '--pop-dock'];
+    function applyCustomVars(on) {
+      const s = document.body.style; CUSTOM_VARS.forEach(v => s.removeProperty(v));
+      if (!on) return false;
+      const c = customTheme(), light = lum(c.panel) > .3, ink = inkOn(c.panel), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
+      const set = { '--bg': c.bg, '--bg-2': c.bg, '--panel': c.panel, '--panel-solid': c.panel, '--accent': c.accent, '--accent-2': c.accent2, '--accent-ink': inkOn(c.accent), '--accent-soft': c.accent + '26', '--accent-line': c.accent + '70', '--text': ink, '--muted': `color-mix(in srgb, ${ink} 72%, ${c.panel})`, '--faint': `color-mix(in srgb, ${ink} 55%, ${c.panel})`, '--hi': rgb(ink), '--shade': rgb(c.bg), '--shade-rail': rgb(c.panel), '--pop': rgb(c.panel), '--pop-dock': rgb(c.panel) };
+      for (const k in set) s.setProperty(k, set[k]);
+      return light;
+    }
+    function changeTheme(id, quiet) {
+      const t = themeOf(id), body = document.body;
+      THEMES.forEach(x => body.classList.remove('theme-' + x));
+      if (t.fonts && !document.getElementById('font-' + t.id)) { const l = document.createElement('link'); l.id = 'font-' + t.id; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${t.fonts}&display=swap`; document.head.appendChild(l); }
+      const light = applyCustomVars(t.id === 'custom');
+      body.classList.add('theme-' + t.id); body.classList.toggle('light', !!t.light || light);
+      body.classList.toggle('newlook', THEMES.indexOf(t.id) > 5 && t.id !== 'custom'); // new looks put the party first on Home
+      const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = t.id === 'custom' ? customTheme().bg : t.sw[0];
+      if (!quiet) { store.set('gm_theme', t.id); playTone(520, 'triangle', 0.08); }
+      if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
+      if (typeof sizeBoard === 'function') requestAnimationFrame(() => { sizeBoard(); resizeArcadeCanvases(); });
+      renderThemes();
+    }
+    // swatches are drawn in the theme's own colours: rail, title, panel and two tiles
+    function themeCard(t) {
+      const c = customTheme(), sw = t.sw || [c.bg, c.panel, c.accent, c.accent2], on = store.get('gm_theme', 'aurora') === t.id;
+      return `<button class="theme-card ${on ? 'on' : ''}" aria-pressed="${on}" onclick="changeTheme('${t.id}')"><svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="${sw[0]}"/><rect width="20" height="90" fill="${sw[1]}"/><rect x="5" y="8" width="10" height="10" rx="2" fill="${sw[2]}"/><rect x="30" y="10" width="60" height="8" fill="${sw[2]}"/><rect x="30" y="26" width="120" height="26" rx="3" fill="${sw[1]}"/><rect x="36" y="33" width="30" height="12" rx="2" fill="${sw[2]}"/><rect x="30" y="59" width="36" height="24" rx="3" fill="${sw[3]}"/><rect x="72" y="59" width="36" height="24" rx="3" fill="${sw[1]}"/><rect x="114" y="59" width="36" height="24" rx="3" fill="${sw[2]}"/></svg><b>${t.name}</b><small>${t.desc}</small></button>`;
+    }
+    function renderThemes() {
+      const el = $('theme-grid'); if (!el || $('theme-modal').classList.contains('hidden')) return;
+      const y = el.parentNode.scrollTop, c = customTheme(), orig = THEME_LIST.slice(0, 6), mine = store.get('gm_theme', 'aurora') === 'custom';
+      el.innerHTML = `<div class="h3">Original</div><div class="theme-row">${orig.map(themeCard).join('')}</div><div class="h3">New looks</div><div class="theme-row">${THEME_LIST.slice(6).map(themeCard).join('')}</div>` + (mine ? `<div class="theme-own">${[['bg', 'Background'], ['panel', 'Panels'], ['accent', 'Main colour'], ['accent2', 'Second colour']].map(([k, l]) => `<label><input type="color" value="${c[k]}" onchange="setCustomColor('${k}',this.value)">${l}</label>`).join('')}</div>` : '');
+      el.parentNode.scrollTop = y;
+    }
+    function setCustomColor(k, v) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; store.setJson('nx_custom_theme', { ...customTheme(), [k]: v }); changeTheme('custom'); }
+    function randomTheme() { const now = store.get('gm_theme', 'aurora'), pool = THEMES.filter(t => t !== now && t !== 'custom'); changeTheme(pool[Math.floor(Math.random() * pool.length)]); showToast(themeOf(store.get('gm_theme')).name); }
+    function openThemes() { $('theme-modal').classList.remove('hidden'); renderThemes(); }
+    function closeThemes() { $('theme-modal').classList.add('hidden'); }
+    /* =========================================================
+       8l. PARTY: up to 8 friends who stay together from game to game.
+       The server (lib/party.js) runs every party game; this file is the lobby around them.
+       Each game adds itself to PartyGames (src/games/*.js; see lib/party/README.md).
+    ========================================================= */
+    const PartyGames = {};
+    // two-player games from the rest of the site that a party can start (js-together.js runs them)
+    const VERSUS_GAMES = {
+      chess: { name: 'Chess', icon: '♞', color: '#64748b', blurb: 'Classic chess with premoves.' },
+      arena: { name: 'Block Arena', icon: '⚔️', color: '#4d9f2f', thumb: '/arena/thumb.jpg', blurb: 'Mace PvP. Computers only.' },
+      four: { name: 'Four in a Row', icon: '🔴', color: '#2563eb', blurb: 'Line up four discs.' },
+      pong: { name: 'Pong', icon: '🏓', color: '#0f9d6b', blurb: 'First to the target wins.' },
+      flags: { name: 'Flag duel', icon: '🏳️', color: '#db2777', blurb: 'Ten hidden flags each.' },
+      radar: { name: 'Radar duel', icon: '📡', color: '#7c3aed', blurb: 'The rarest answers win.' }
+    };
+    const AVATARS = ['🦊', '🐸', '🐙', '🐼', '🐯', '🦁', '🐵', '🐧', '🦄', '🐲', '👾', '🤖', '👻', '💀', '👽', '🎃', '🧙', '🥷', '🦖', '🦈', '🐝', '🦉', '🐺', '🐻', '🐰', '🐨', '🦝', '🐢', '🍕', '🍩', '⚡', '🔥'];
+    const PLAYER_COLORS = ['#2dd4bf', '#f4569a', '#4d9fff', '#facc15', '#fb7c3c', '#a78bfa', '#5fd35f', '#f36c6c'];
+    const REACTIONS = ['😂', '🔥', '👏', '😱', '💀', '🤔', '👀', '❤️'];
+    const PARTY_SOUNDS = ['airhorn', 'rimshot', 'sadtrom', 'applause', 'wrong'];
+
+    const Party = {
+      code: '', token: '', id: '', es: null, party: null, game: null, stage: null, chat: [], games: [], unread: 0, listeners: [], pending: '',
+      me() { return this.party && this.party.members.find(m => m.id === this.id); },
+      member(id) { return this.party && this.party.members.find(m => m.id === id); },
+      isHost() { return !!this.party && this.party.host === this.id; },
+      gameName(id) { const g = this.games.find(x => x.id === id); return g ? g.name : VERSUS_GAMES[id] ? VERSUS_GAMES[id].name : id; },
+      link() { return location.origin + '/?party=' + this.code; },
+      look() { return { avatar: store.get('nx_avatar', '🦊'), color: +store.get('nx_color', '0') || 0, level: levelFor(statsSnapshot().xp).lvl }; },
+      async post(path, body) { return api('/api/party/' + path, { method: 'POST', body }); },
+      async create() { try { this.attach(await this.post('create', this.look())); switchMainTab('party'); } catch (e) { showToast(e.message); } },
+      async join(code) {
+        code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        if (code.length !== 5) { showToast('Party codes have 5 letters and numbers.'); return; }
+        if (this.code === code) { switchMainTab('party'); return; }
+        try { if (this.code) await this.leave(true); this.attach(await this.post('join', { code, ...this.look() })); switchMainTab('party'); }
+        catch (e) { showToast(e.message, 4500); }
+      },
+      attach(j) {
+        this.code = j.code; this.token = j.token; this.id = j.id; this.party = j.party; this.chat = [];
+        try { sessionStorage.setItem('nx_party', this.code); } catch (e) {}
+        this.connect(); this.render();
+      },
+      connect() {
+        if (this.es) this.es.close();
+        const es = this.es = new EventSource(`/api/party/events?code=${this.code}&token=${this.token}`);
+        const on = (ev, fn) => es.addEventListener(ev, e => { if (this.es === es) fn(JSON.parse(e.data)); });
+        on('party', d => this.onParty(d));
+        on('chatlog', d => { this.chat = d; this.renderChat(); });
+        on('chat', d => { this.chat.push(d); if (this.chat.length > 60) this.chat.shift(); if (d.from && d.from !== this.id && currentTab !== 'party') { this.unread++; this.renderPill(); } this.renderChat(); });
+        on('game', d => this.onGame(d));
+        on('fx', d => this.onFx(d));
+        on('out', d => { this.reset(); if (d.reason) showToast(d.reason, 5000); });
+        es.onopen = () => { this.lost = false; this.renderPill(); };
+        // a dropped connection retries by itself; if the server no longer knows us, the party is over
+        es.onerror = () => { if (this.es !== es) return; this.lost = true; this.renderPill(); if (es.readyState === 2) this.rejoin(this.code); };
+      },
+      async rejoin(code) {
+        try { this.attach(await this.post('join', { code, ...this.look() })); } catch (e) { if (this.code) showToast(e.message); this.reset(); }
+      },
+      async act(t, body = {}) { if (!this.code) return; try { await this.post('act', { code: this.code, token: this.token, t, ...body }); } catch (e) { if (!/Slow down/.test(e.message)) showToast(e.message); } },
+      async leave(quiet) { const b = { code: this.code, token: this.token }; this.reset(); try { await this.post('leave', b); } catch (e) {} if (!quiet) showToast('You left the party'); },
+      reset() {
+        if (this.es) this.es.close();
+        this.es = null; this.code = this.token = this.id = ''; this.party = null; this.unread = 0; this.endStage();
+        try { sessionStorage.removeItem('nx_party'); } catch (e) {}
+        this.tell(); this.render();
+      },
+      tell() { for (const f of this.listeners) try { f(this.party); } catch (e) { console.error(e); } },
+      onParty(d) {
+        const before = this.party; this.party = d;
+        if (this.game && !d.playing) this.endStage();
+        if (d.result && !(before && before.result && before.result.n === d.result.n)) { const mine = d.result.places.find(p => p.id === this.id); playTone(mine && mine.place === 1 ? 988 : 520, 'triangle', 0.25); if (mine && mine.place === 1) store.set('nx_party_wins', (+store.get('nx_party_wins', '0') || 0) + 1); if (mine) store.set('nx_party_played', (+store.get('nx_party_played', '0') || 0) + 1); }
+        this.tell(); this.render();
+      },
+      onGame(d) {
+        const fresh = !this.game || this.game.n !== d.n;
+        this.game = d;
+        if (fresh) { this.endStage(); this.game = d; if (currentTab !== 'party') { switchMainTab('party'); } playTone(660, 'square', 0.12); this.render(); }
+        if (this.stage && d.view) try { this.stage.update(d.view); } catch (e) { console.error(e); }
+      },
+      onFx(d) {
+        if (d.name === 'react' && !d.game) return this.floatEmoji(d.data, d.from);
+        if (d.name === 'sound' && !d.game) { if (!isMuted && SFX_LIST.some(s => s.id === d.data)) sfxPlay(d.data); return; }
+        if (this.stage && this.game && d.game === this.game.id && this.stage.fx) try { this.stage.fx(d.name, d.data); } catch (e) { console.error(e); }
+      },
+      endStage() { if (this.stage && this.stage.destroy) try { this.stage.destroy(); } catch (e) {} this.stage = null; this.game = null; },
+      floatEmoji(e, from) {
+        const m = this.member(from), el = document.createElement('div');
+        el.className = 'react-float'; el.innerHTML = `<span>${escapeHtml(e)}</span><small>${m ? escapeHtml(m.name) : ''}</small>`;
+        el.style.left = 12 + Math.random() * 76 + '%';
+        document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+      },
+      chip(id) { const m = this.member(id) || (this.game && this.game.players.find(p => p.id === id)); return m ? `<span class="pchip" style="--c:${PLAYER_COLORS[m.color]}"><i>${escapeHtml(m.avatar)}</i>${escapeHtml(m.name)}</span>` : ''; },
+
+      /* ---------- what's on screen ---------- */
+      slot(m, n) {
+        if (!m) return `<button class="pslot open" onclick="Party.invite()"><em>P${n}</em><i>+</i><b>Invite</b><small>Send the link</small><u>Open</u></button>`;
+        const p = this.party, state = !m.online ? 'Reconnecting' : m.ready ? 'Ready' : m.id === p.host ? 'Host' : 'In the lobby';
+        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : this.isHost() ? `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="Manage ${escapeHtml(m.name)}">⋯</button>` : ''}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
+      },
+      slotsHtml(min) { const ms = this.party.members, n = Math.min(8, Math.max(min, ms.length + 1)); let h = ''; for (let i = 0; i < n; i++) h += this.slot(ms[i], i + 1); return `<div class="pslots n${n}">${h}</div>`; },
+      soloSlots() {
+        const l = this.look(), a = Auth.get();
+        return `<div class="pslots n4"><div class="pslot" style="--c:${PLAYER_COLORS[l.color]}"><em>P1</em><button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button><i>${escapeHtml(l.avatar)}</i><b>${escapeHtml(a ? a.name : 'You')}</b><small>Level ${l.level}</small><u>Ready to play</u></div>` + [2, 3, 4].map(n => `<button class="pslot open" onclick="Party.create()"><em>P${n}</em><i>+</i><b>Add a friend</b><small>Start a party</small><u>Open</u></button>`).join('') + '</div>';
+      },
+      joinForm() { return `<form class="row party-join" onsubmit="event.preventDefault();Party.join(this.code.value)"><input name="code" class="field mono" maxlength="5" placeholder="CODE" aria-label="Party code" autocomplete="off" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"><button class="btn">Join</button></form>`; },
+      codeBar() { return `<button class="party-code mono" onclick="Party.copyLink()" title="Copy the invite link" aria-label="Party code ${this.code}. Copy the invite link">${this.code}</button><button class="btn" onclick="Party.invite()">${icon('users')}Invite</button>`; },
+      render() { this.renderPill(); this.renderHome(); if (currentTab === 'party') this.renderPage(); },
+      renderPill() {
+        const el = $('party-pill'); if (!el) return;
+        el.classList.toggle('hidden', !this.code || currentTab === 'party' || currentTab === 'home');
+        if (this.code) el.innerHTML = `<span class="pp-faces">${this.party.members.slice(0, 5).map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${escapeHtml(m.avatar)}</i>`).join('')}</span><b>${this.lost ? 'Reconnecting…' : this.game ? 'Game on' : 'Party ' + this.code}</b>${this.unread ? `<span class="pp-n">${this.unread}</span>` : ''}`;
+      },
+      renderHome() {
+        const el = $('home-party'); if (!el) return;
+        el.innerHTML = this.code
+          ? `<div class="party-head"><div class="h1">Player select</div><div class="row wrap">${this.codeBar()}<button class="btn primary" onclick="switchMainTab('party')">${this.game ? 'Back to the game' : 'Choose a game'}</button></div></div>${this.slotsHtml(4)}`
+          : `<div class="party-head"><div><div class="h1">Player select</div><div class="muted">Start a party, send one link, and stay together from game to game.</div></div><div class="row wrap"><button class="btn primary" onclick="Party.create()">${icon('plus')}Start a party</button>${this.joinForm()}</div></div>${this.soloSlots()}`;
+      },
+      tiles() {
+        const p = this.party, host = this.isHost(), n = p.members.filter(m => m.online).length;
+        const votes = {}; p.members.forEach(m => { if (m.vote) (votes[m.vote] = votes[m.vote] || []).push(m); });
+        const tile = (id, g, need) => {
+          const v = votes[id] || [], me = this.me(), mine = me && me.vote === id, short = n < need[0];
+          return `<div class="ptile ${mine ? 'mine' : ''} ${short ? 'short' : ''}" style="--c:${g.color}"><button class="ptile-main" onclick="Party.act('vote',{game:${mine ? 'null' : `'${id}'`}})" aria-pressed="${mine}"><span class="ptile-art">${g.thumb ? `<img src="${g.thumb}" alt="">` : g.art || `<span class="ptile-e">${g.icon}</span>`}<span class="ptile-votes">${v.map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${escapeHtml(m.avatar)}</i>`).join('')}</span></span><b>${escapeHtml(this.gameName(id))}</b><small>${need[1] ? `${need[0]} to ${need[1]} players` : '2 players'}</small><span class="ptile-blurb">${escapeHtml(g.blurb)}</span></button>${host ? `<button class="btn sm ${short ? '' : 'primary'}" ${short ? 'disabled' : ''} onclick="Party.${need[1] ? 'start' : 'startVersus'}('${id}')">${short ? `Needs ${need[0]}` : 'Start'}</button>` : `<span class="ptile-hint">${mine ? 'Your vote' : 'Tap to vote'}</span>`}</div>`;
+        };
+        return `<div class="ptiles">${this.games.filter(g => PartyGames[g.id]).map(g => tile(g.id, PartyGames[g.id], [g.min, g.max])).join('')}</div><div class="h2 party-sub">One on one</div><div class="ptiles small">${Object.entries(VERSUS_GAMES).map(([id, g]) => tile(id, g, [2])).join('')}</div>`;
+      },
+      podium() {
+        const r = this.party.result; if (!r) return '';
+        const top = [...this.party.members].sort((a, b) => b.points - a.points);
+        return `<div class="panel pad podium"><div class="row between wrap"><div><div class="h2">${escapeHtml(this.gameName(r.game))}: ${r.places.length ? escapeHtml(r.places.filter(p => p.place === 1).map(p => p.name).join(' and ')) + (r.places.filter(p => p.place === 1).length > 1 ? ' tie' : ' wins') : 'no result'}</div>${r.summary ? `<div class="muted">${escapeHtml(r.summary)}</div>` : ''}</div>${this.isHost() ? `<button class="btn primary" onclick="Party.start('${r.game}')">${icon('refresh')}Play again</button>` : `<button class="btn" onclick="Party.act('vote',{game:'${r.game}'})">Vote to play again</button>`}</div>
+          <div class="podium-steps">${[1, 0, 2].map(i => r.places[i]).map(p => p ? `<div class="step s${p.place}" style="--c:${PLAYER_COLORS[p.color]}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(p.name)}</b><span>${['', '1st', '2nd', '3rd'][p.place] || p.place + 'th'}<small>+${p.points}</small></span></div>` : '').join('')}</div>
+          <div class="party-table"><b>Party scores</b>${top.map((m, i) => `<div class="lb-row ${m.id === this.id ? 'me' : ''}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${escapeHtml(m.avatar)} ${escapeHtml(m.name)}</span><b class="mono">${m.points}</b></div>`).join('')}</div></div>`;
+      },
+      renderPage() {
+        const root = $('party-root'); if (!root) return;
+        if (!this.code) {
+          root.innerHTML = `<div class="party-intro"><div class="party-head"><div><div class="h1">Player select</div><div class="muted">Up to 8 friends, one link. Your party stays together while you move from game to game.</div></div><div class="row wrap"><button class="btn primary lg" onclick="Party.create()">${icon('plus')}Start a party</button>${this.joinForm()}</div></div>${this.soloSlots()}<div id="party-friends" class="panel pad"></div><div class="h2 party-sub">What you can play together</div><div class="ptiles">${this.games.filter(g => PartyGames[g.id]).map(g => { const c = PartyGames[g.id]; return `<div class="ptile" style="--c:${c.color}"><button class="ptile-main" onclick="Party.create()"><span class="ptile-art">${c.art || `<span class="ptile-e">${c.icon}</span>`}</span><b>${escapeHtml(g.name)}</b><small>${g.min} to ${g.max} players</small><span class="ptile-blurb">${escapeHtml(c.blurb)}</span></button></div>`; }).join('')}</div></div>`;
+          this.renderFriendsOn(); return;
+        }
+        if (this.game) {
+          if (!$('party-stage')) {
+            root.innerHTML = `<div class="party-live"><div class="grow"><div class="party-bar"><div class="h2">${escapeHtml(this.gameName(this.game.id))}</div>${this.game.me ? '' : '<span class="badge">Watching</span>'}<span class="grow"></span>${this.isHost() ? `<button class="btn sm ghost" onclick="Party.confirmStop()">End game</button>` : ''}</div><div id="party-stage" class="panel pg-${this.game.id}"></div></div><aside class="party-side" id="party-side"></aside></div>`;
+            this.sideHtml();
+            const g = PartyGames[this.game.id], self = this;
+            if (g) this.stage = g.mount($('party-stage'), { act: d => self.act('g', { d }), get me() { return self.game && self.game.me; }, players: () => self.game ? self.game.players : [], player: id => self.game && self.game.players.find(p => p.id === id), chip: id => self.chip(id) });
+            if (this.stage && this.game.view) this.stage.update(this.game.view);
+          }
+          return;
+        }
+        const keep = document.activeElement && document.activeElement.id === 'party-chat-input' ? $('party-chat-input').value : null, y = window.scrollY;
+        const me = this.me(), v = this.party.versus;
+        root.innerHTML = `<div class="party-head"><div class="h1">Player select</div><div class="row wrap">${this.codeBar()}<button class="btn ${me && me.ready ? 'primary' : ''}" onclick="Party.act('ready',{on:${!(me && me.ready)}})">${me && me.ready ? '✓ Ready' : 'Ready up'}</button><button class="btn icon" onclick="Party.menu()" aria-label="Party options" title="Party options">${icon('sliders')}</button></div></div>
+          ${this.slotsHtml(4)}<div id="party-versus"></div><div id="party-media"></div>${v ? '' : this.podium()}
+          <div class="party-lobby"><div class="grow"><div class="party-head"><div class="h2">Choose a game</div>${this.isHost() ? `<button class="btn" onclick="Party.spin()">${icon('dice')}Spin the wheel</button>` : '<span class="muted">Vote for one. The host starts it.</span>'}</div>${this.tiles()}</div><aside class="party-side" id="party-side"></aside></div>`;
+        this.sideHtml();
+        if (keep !== null) { const i = $('party-chat-input'); i.value = keep; i.focus(); }
+        window.scrollTo(0, y);
+        this.tell();
+      },
+      sideHtml() {
+        const el = $('party-side'); if (!el) return;
+        el.innerHTML = `<div class="panel pad-sm party-chat"><div class="party-reacts">${REACTIONS.map(e => `<button onclick="Party.act('react',{e:'${e}'})" aria-label="React ${e}">${e}</button>`).join('')}</div><div class="party-reacts sounds">${PARTY_SOUNDS.map(id => { const s = SFX_LIST.find(x => x.id === id); return s ? `<button onclick="Party.act('sound',{id:'${id}'})" title="Play ${escapeHtml(s.name)} for everyone" aria-label="Play ${escapeHtml(s.name)} for everyone">${s.e}</button>` : ''; }).join('')}</div><div id="party-chat-log" class="party-log" aria-live="polite"></div><form class="row" onsubmit="event.preventDefault();Party.sendChat()"><input id="party-chat-input" class="field" maxlength="200" placeholder="Message your party" aria-label="Message your party" autocomplete="off"><button class="btn primary icon" aria-label="Send">${icon('send')}</button></form></div>`;
+        this.renderChat();
+      },
+      sendChat() { const i = $('party-chat-input'), t = i.value.trim(); if (!t) return; i.value = ''; this.act('chat', { text: t }); },
+      renderChat() {
+        const el = $('party-chat-log'); if (!el) return;
+        el.innerHTML = this.chat.map(l => l.from ? `<p><b style="--c:${(m => m ? PLAYER_COLORS[m.color] : 'var(--muted)')(this.member(l.from))}">${escapeHtml((this.member(l.from) || { name: 'Someone' }).name)}</b> ${escapeHtml(l.text)}</p>` : `<p class="sys">${escapeHtml(l.text)}</p>`).join('') || '<p class="sys">Say hello. Everyone in the party sees it.</p>';
+        el.scrollTop = el.scrollHeight;
+      },
+      async renderFriendsOn() {
+        const el = $('party-friends'); if (!el) return;
+        const fs = friends(); let on = [];
+        try { on = (await fetchJson('/api/online', 6000)).people.filter(p => p.account && fs.some(f => f.toLowerCase() === p.name.toLowerCase())); } catch (e) {}
+        if (!$('party-friends')) return;
+        el.innerHTML = `<div class="row between wrap"><div class="h2">Friends on now</div><form class="row" onsubmit="event.preventDefault();Party.addFriend(this.n)"><input name="n" class="field" maxlength="16" placeholder="Add by username" aria-label="Friend’s username"><button class="btn">Add</button></form></div>` + (on.length ? on.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted grow">${escapeHtml(p.doing || '')}</span><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="Party.${this.code ? 'inviteFriend' : 'ask'}(this.dataset.n)">${this.code ? 'Invite' : 'Ask to join'}</button></div>`).join('') : `<p class="muted">${fs.length ? 'None of your friends are on right now. Send them your party link.' : 'Add friends by username and you’ll see here when they’re on.'}</p>`);
+      },
+      async addFriend(input) { $('friend-input').value = input.value; await addFriend(); input.value = ''; this.renderFriendsOn(); },
+      async inviteFriend(name) { try { await this.post('invite', { code: this.code, name }); showToast(`Invited ${name}`); } catch (e) { showToast(e.message, 4000); } },
+      async ask(name) { try { await this.post('ask', { name }); showToast(`Asked ${name}. If they invite you, it pops up here.`, 4000); } catch (e) { showToast(e.message, 4000); } },
+      // invites and requests from friends arrive with the "who's online" check
+      onCmd(c) {
+        if (c.type === 'party-invite') this.ping(`${c.from} invited you to a party`, 'Join', () => this.join(c.code));
+        if (c.type === 'party-ask') this.ping(`${c.from} wants to play`, 'Invite', async () => { if (!this.code) await this.create(); if (this.code) this.inviteFriend(c.from); });
+      },
+      ping(text, yes, fn) {
+        const el = document.createElement('div'); el.className = 'party-ping'; el.setAttribute('role', 'alert');
+        el.innerHTML = `<b>${escapeHtml(text)}</b><span class="row"><button class="btn primary sm">${yes}</button><button class="btn sm">Not now</button></span>`;
+        const [a, b] = el.querySelectorAll('button'); a.onclick = () => { el.remove(); fn(); }; b.onclick = () => el.remove();
+        document.body.appendChild(el); playTone(780, 'sine', 0.2); setTimeout(() => el.remove(), 45000);
+      },
+      copyLink() { const t = this.link(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('Invite link copied'), () => showToast(t, 8000)); },
+      modal(title, html) { $('party-modal-title').textContent = title; $('party-modal-body').innerHTML = html; $('party-modal').classList.remove('hidden'); },
+      closeModal() { $('party-modal').classList.add('hidden'); },
+      invite() {
+        this.modal('Invite friends', `<div class="party-invite"><div class="party-qr" id="party-qr"></div><div class="stack grow"><div class="party-bigcode mono">${this.code}</div><p class="muted">Friends can scan this, open the link, or type the code. They sign in first, then land in your party.</p><div class="row wrap"><button class="btn primary" onclick="Party.copyLink()">${icon('copy')}Copy link</button>${navigator.share ? `<button class="btn" onclick="navigator.share({title:'Join my party on LS Arcade',url:Party.link()}).catch(()=>{})">Share</button>` : ''}</div></div></div><div id="party-friends"></div>`);
+        if (typeof qrSvg === 'function') $('party-qr').innerHTML = qrSvg(this.link()); else $('party-qr').remove();
+        this.renderFriendsOn();
+      },
+      menu() {
+        const h = this.isHost(), p = this.party;
+        this.modal('Party options', `<div class="stack"><button class="btn" onclick="Party.closeModal();Party.openLook()">Change your character</button>${h ? `<button class="btn" onclick="Party.act('lock',{on:${!p.locked}});Party.closeModal()">${p.locked ? 'Unlock the party' : 'Lock the party (nobody new can join)'}</button><button class="btn" onclick="Party.act('reset');Party.closeModal()">Reset the scores</button>` : ''}<button class="btn danger" onclick="Party.closeModal();Party.leave()">Leave the party</button></div>`);
+      },
+      manage(id) { const m = this.member(id); if (!m) return; this.modal(m.name, `<div class="stack"><button class="btn" onclick="Party.act('host',{id:'${id}'});Party.closeModal()">Make them the host</button><button class="btn danger" onclick="Party.act('kick',{id:'${id}'});Party.closeModal()">Remove from the party</button></div>`); },
+      confirmStop() { this.modal('End this game?', `<p class="muted">Nobody gets points for it.</p><div class="row" style="margin-top:14px"><button class="btn danger" onclick="Party.act('stop');Party.closeModal()">End game</button><button class="btn" onclick="Party.closeModal()">Keep playing</button></div>`); },
+      openLook() {
+        const l = this.look();
+        this.modal('Your character', `<div class="look-grid" role="group" aria-label="Character">${AVATARS.map(a => `<button class="${a === l.avatar ? 'on' : ''}" aria-pressed="${a === l.avatar}" onclick="Party.setLook('${a}',null)">${a}</button>`).join('')}</div><div class="look-colors" role="group" aria-label="Colour">${PLAYER_COLORS.map((c, i) => `<button class="${i === l.color ? 'on' : ''}" aria-pressed="${i === l.color}" aria-label="Colour ${i + 1}" style="--c:${c}" onclick="Party.setLook(null,${i})"></button>`).join('')}</div>`);
+      },
+      setLook(a, c) { if (a) store.set('nx_avatar', a); if (c !== null) store.set('nx_color', c); playTone(600, 'triangle', 0.06); this.openLook(); if (this.code) this.act('look', this.look()); else this.render(); },
+      start(id) { this.act('start', { game: id }); },
+      startVersus(id) {
+        const ms = this.party.members.filter(m => m.online);
+        if (ms.length === 2) { this.act('versus', { game: id, a: ms[0].id, b: ms[1].id }); return; }
+        const opts = sel => ms.map((m, i) => `<option value="${m.id}" ${i === sel ? 'selected' : ''}>${escapeHtml(m.avatar)} ${escapeHtml(m.name)}</option>`).join('');
+        this.modal(this.gameName(id) + ': who’s playing?', `<form class="stack" onsubmit="event.preventDefault();if(this.a.value===this.b.value)return showToast('Pick two different players');Party.act('versus',{game:'${id}',a:this.a.value,b:this.b.value});Party.closeModal()"><select name="a" class="field" aria-label="Player 1">${opts(0)}</select><select name="b" class="field" aria-label="Player 2">${opts(1)}</select><button class="btn primary">Start</button></form>`);
+      },
+      // picks from what the party voted for, or from everything that fits
+      spin() {
+        const n = this.party.members.filter(m => m.online).length, fits = this.games.filter(g => PartyGames[g.id] && n >= g.min);
+        const voted = this.party.members.map(m => m.vote).filter(v => fits.some(g => g.id === v));
+        const pool = voted.length ? voted : fits.map(g => g.id);
+        if (!pool.length) { showToast('You need at least 2 players. Invite someone first.'); return; }
+        const pick = pool[Math.floor(Math.random() * pool.length)], names = Array.from({ length: 18 }, (_, i) => i === 17 ? pick : fits[i % fits.length].id);
+        this.modal('Spin the wheel', '<div class="spin-name h1" id="spin-name"></div>');
+        let i = 0; const step = () => { const el = $('spin-name'); if (!el || $('party-modal').classList.contains('hidden')) return; el.textContent = this.gameName(names[i]); playTone(300 + i * 25, 'square', 0.04); if (++i < names.length) setTimeout(step, 50 + i * i * 1.3); else setTimeout(() => { if ($('party-modal').classList.contains('hidden')) return; this.closeModal(); this.start(pick); }, 900); };
+        step();
+      }
+    };
+    // helpers shared by the party games
+    const PG = {
+      // a bar that empties over `ms`; call again with a new time to restart it
+      bar(el, ms, total) { if (!el) return; const t = total || ms; el.innerHTML = '<div></div>'; const b = el.firstChild; b.style.width = Math.min(100, ms / t * 100) + '%'; b.offsetWidth; b.style.transition = `width ${ms}ms linear`; b.style.width = '0%'; },
+      scores(score, extra = () => '') { const ps = [...(Party.game ? Party.game.players : [])].sort((a, b) => (score[b.id] || 0) - (score[a.id] || 0)); return `<div class="pg-scores">${ps.map(p => `<div class="pg-score" style="--c:${PLAYER_COLORS[p.color]}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(p.name)}</b><span class="mono">${score[p.id] || 0}</span>${extra(p.id)}</div>`).join('')}</div>`; }
+    };
+    function onPartyTab() { Party.unread = 0; Party.render(); }
+    function initParty() {
+      if (!serverAvailable) { const b = document.querySelector('.rail-btn[data-tab="party"]'); if (b) b.classList.add('hidden'); $('home-party').classList.add('hidden'); return; }
+      fetchJson('/api/party/games').then(j => { Party.games = j.games; Party.render(); }).catch(() => {});
+      const q = new URLSearchParams(location.search).get('party');
+      if (q) { try { sessionStorage.setItem('nx_party_invite', q); } catch (e) {} history.replaceState(null, '', '/' + location.hash); }
+      Party.openInvite();
+      Party.render();
+    }
+    // after a refresh, or once someone who followed an invite link has signed in
+    Party.openInvite = function () {
+      if (!Auth.get() || this.code) return;
+      let invite = null, last = null; try { invite = sessionStorage.getItem('nx_party_invite'); last = sessionStorage.getItem('nx_party'); sessionStorage.removeItem('nx_party_invite'); } catch (e) {}
+      if (invite) this.join(invite); else if (last) this.rejoin(last);
+    };
+    /* ---------- party game: Quick-fire ---------- */
+    PartyGames.quickfire = {
+      icon: '⚡', color: '#2dd4bf', blurb: 'Ten tiny challenges. Fastest hands win.',
+      art: '<svg viewBox="0 0 160 130"><ellipse cx="80" cy="102" rx="58" ry="20" fill="#0a0d28"/><path d="M38 88a42 30 0 0 1 84 0v8a42 15 0 0 1-84 0z" fill="#fff"/><path d="M80 10v28M34 26l16 22M126 26l-16 22" stroke="#0a0d28" stroke-width="8" stroke-linecap="round"/></svg>',
+      mount(box, api) {
+        const HOW = { green: ['Wait for green', 'Tap the moment it turns green. Too early and you’re out.'], mash: ['Mash it', 'Tap as many times as you can in 4 seconds.'], stop: ['Stop the clock', 'The numbers disappear. Stop as close as you can.'], odd: ['Odd one out', 'Tap the square that’s a different shade.'], count: ['Count the dots', 'How many dots are there?'], sum: ['Quick maths', 'Tap the right answer.'], ink: ['Ink, not word', 'Tap the colour of the letters, not what they say.'] };
+        const INK = { Red: '#ef4444', Blue: '#3b82f6', Green: '#22c55e', Yellow: '#facc15' };
+        let key = '', timers = [], sent = false;
+        const clear = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
+        const send = (value, fail) => { if (sent || !api.me) return; sent = true; clear(); api.act({ value, fail: !!fail }); playTone(fail ? 160 : 820, 'triangle', 0.12); const s = box.querySelector('.qf-play'); if (s) s.innerHTML = `<div class="qf-big">${fail ? 'Missed it' : 'Locked in'}</div>`; };
+        const unit = (k, v) => v == null ? 'Missed' : k === 'mash' ? v + ' taps' : k === 'stop' ? (v / 1000).toFixed(2) + 's off' : (v / 1000).toFixed(2) + 's';
+        function play(v) {
+          const s = box.querySelector('.qf-play'), d = v.data, t0 = performance.now(), ms = () => performance.now() - t0;
+          if (!api.me) { s.innerHTML = '<div class="qf-big">They’re playing…</div>'; return; }
+          const choices = (label, style = '') => { s.innerHTML = `${label}<div class="qf-choices">${d.choices.map(c => `<button class="btn lg" ${style}>${escapeHtml(c)}</button>`).join('')}</div>`; s.querySelectorAll('.qf-choices button').forEach((b, i) => { b.onclick = () => send(ms(), d.choices[i] !== d.answer); }); };
+          if (v.kind === 'green') { s.innerHTML = '<button class="qf-pad wait">Wait…</button>'; const b = s.firstChild; let at = 0; timers.push(setTimeout(() => { at = performance.now(); b.className = 'qf-pad go'; b.textContent = 'Tap!'; }, d.wait)); b.onpointerdown = () => at ? send(performance.now() - at) : send(0, true); b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); b.onpointerdown(); } }; b.focus(); }
+          else if (v.kind === 'mash') { let n = 0; s.innerHTML = '<button class="qf-pad go"><span>0</span></button>'; const b = s.firstChild, c = b.firstChild; b.onpointerdown = () => { c.textContent = ++n; }; b.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); b.onpointerdown(); } }; b.focus(); timers.push(setTimeout(() => send(n), d.for)); }
+          else if (v.kind === 'stop') { s.innerHTML = `<div>Stop at <b>${(d.target / 1000).toFixed(2)}</b></div><div class="qf-big mono">0.00</div><button class="btn primary lg">Stop</button>`; const c = s.querySelector('.qf-big'); timers.push(setInterval(() => { c.textContent = ms() < 1500 ? (ms() / 1000).toFixed(2) : '?.??'; }, 40)); const b = s.querySelector('button'); b.onpointerdown = () => send(Math.abs(ms() - d.target)); b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); b.onpointerdown(); } }; b.focus(); }
+          else if (v.kind === 'odd') { s.innerHTML = `<div class="qf-odd">${Array.from({ length: 25 }, (_, i) => `<button aria-label="Square ${i + 1}" style="background:hsl(${d.hue} 70% ${i === d.at ? 64 : 52}%)"></button>`).join('')}</div>`; s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => send(ms(), i !== d.at); }); }
+          else if (v.kind === 'count') choices(`<div class="qf-dots">${d.dots.map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join('')}</div>`);
+          else if (v.kind === 'sum') choices(`<div class="qf-big mono">${escapeHtml(d.text)}</div>`);
+          else if (v.kind === 'ink') choices(`<div class="qf-big" style="color:${INK[d.ink]}">${escapeHtml(d.word)}</div>`);
+        }
+        return {
+          update(v) {
+            const k = v.round + v.phase;
+            if (k !== key) {
+              key = k; clear();
+              if (v.phase === 'intro') { sent = false; box.innerHTML = `<div class="qf-intro"><span class="muted">Round ${v.round} of ${v.rounds}</span><div class="h1">${HOW[v.kind][0]}</div><p>${HOW[v.kind][1]}</p></div>${PG.scores(v.score)}`; playTone(520, 'square', 0.08); }
+              else if (v.phase === 'go') { box.innerHTML = '<div class="pg-time"></div><div class="qf-play"></div><p class="muted qf-done"></p>'; PG.bar(box.querySelector('.pg-time'), v.ms); play(v); }
+              else box.innerHTML = `<div class="h2">${HOW[v.kind][0]}</div><div class="qf-table">${v.table.map(r => `<div class="lb-row ${r.id === api.me ? 'me' : ''}">${api.chip(r.id)}<span class="grow"></span><span class="mono">${unit(v.kind, r.value)}</span><b class="mono">+${r.pts}</b></div>`).join('')}</div>`;
+            }
+            const done = box.querySelector('.qf-done'); if (done) done.textContent = `${v.done.length} of ${api.players().length} done`;
+          },
+          destroy: clear
+        };
+      }
+    };
+    /* filled in: listen and watch together, QR code */
+    /* filled in: two-player games inside a party */
+    function openFind() { showToast('Search is on its way'); }
+    /* filled in: daily quests */
 
     /* =========================================================
        9. KEYBOARD & STARTUP
     ========================================================= */
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        closeSettings();
+        closeSettings(); closeThemes(); Party.closeModal(); document.body.classList.remove('rail-open');
         if (currentTab === 'chess') clearPlanning();
         if (document.body.classList.contains('cinema')) toggleCinema(false);
       }
@@ -10084,7 +10577,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      changeTheme(store.get('gm_theme', 'aurora'));
+      changeTheme(store.get('gm_theme', 'aurora'), true);
       loadArcadeSettings();
       puzzlesSolved = parseInt(store.get('gm_puzzles_solved', '0'), 10) || 0;
       $('puzzle-solved-count').textContent = 'Solved: ' + puzzlesSolved;
@@ -10104,6 +10597,7 @@
       initExtras();
       initNet();
       initAdmin();
+      initParty();
       initGate();
       applySeason();
       registerServiceWorker();

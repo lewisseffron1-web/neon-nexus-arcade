@@ -34,7 +34,7 @@
       groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
     // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
     const OWN_GAMES = [
-      { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'Neon Nexus',
+      { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
         desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Ender Pearls and Wind Charges, pop Totems of Undying, and fight bots or a practice dummy.',
         how: 'Click the game to lock the mouse. WASD to move, Space to jump, Ctrl to sprint, left click to hit, right click to use, E for the inventory, Esc for the menu. Computer only.' }
     ];

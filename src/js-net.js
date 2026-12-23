@@ -52,6 +52,7 @@
 
     /* ---------- who's online ---------- */
     function onlineDoing() {
+      if (Party.code) return Party.game ? 'Playing ' + Party.gameName(Party.game.id) + ' in a party' : 'In a party';
       if (currentTab === 'arcade') return 'Playing ' + (ARCADE_NAMES[currentArcadeGame] || 'the arcade');
       if (currentTab === 'world') return worldMode === 'flags' ? 'Playing the Flag game' : 'Playing the World quiz';
       if (currentTab === 'games' && Games.current) return 'Playing ' + Games.current.title.slice(0, 22);
@@ -62,7 +63,7 @@
       const a = Auth.get();
       const name = (a && a.name) || ('Guest ' + Auth.device().slice(0, 4).toUpperCase());
       try {
-        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
+        const r = await fetch('/api/online', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a.token } : {}) }, body: JSON.stringify({ device: Auth.device(), name, doing: onlineDoing(), account: !!a }) });
         const j = await r.json(); if (j && j.ok) { $('online-count').textContent = j.count; applySiteStatus(j.status, j.banned); if (j.cmds) handleAdminCmds(j.cmds); }
       } catch (e) {}
     }
@@ -79,7 +80,7 @@
     }
     function initNet() {
       if (!serverAvailable) { $('online-btn').classList.add('hidden'); return; }
-      pingOnline(); setInterval(pingOnline, 30000);
+      pingOnline(); setInterval(pingOnline, 15000);
       document.addEventListener('click', e => { if (!e.target.closest('#online-btn') && !e.target.closest('#online-pop')) $('online-pop').classList.add('hidden'); });
       $('four-net-slot').innerHTML = netPanelHtml('four');
       $('pong-net-slot').innerHTML = netPanelHtml('pong');

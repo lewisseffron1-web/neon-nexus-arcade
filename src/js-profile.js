@@ -20,6 +20,7 @@
 
     /* ---------- cloud save ---------- */
     const SYNC_SKIP = new Set(['nx_auth', 'nx_device', 'nx_sync_at', 'nx_yt_ids', 'nx_music_history', 'nx_vqueue', 'nx_vhistory', 'nx_recent_custom']);
+    const PREFS = new Set(['gm_theme', 'nx_custom_theme', 'nx_avatar', 'nx_color', 'gm_board_theme', 'nx_season']);
     const LOWER_IS_BETTER = new Set(['gm_world_besttime', 'gm_rx_best']);
     function syncableKeys() {
       const out = {};
@@ -29,6 +30,7 @@
     function mergeValue(k, local, remote) {
       if (local == null) return remote;
       if (remote == null) return local;
+      if (PREFS.has(k)) return local; // a choice, not a score: this device's own setting wins
       const a = Number(local), b = Number(remote);
       if (local.trim() !== '' && remote.trim() !== '' && isFinite(a) && isFinite(b)) return String(LOWER_IS_BETTER.has(k) ? (a > 0 && b > 0 ? Math.min(a, b) : Math.max(a, b)) : Math.max(a, b));
       if (k === 'nx_daily_log') { try { return JSON.stringify({ ...JSON.parse(remote), ...JSON.parse(local) }); } catch (e) {} }
@@ -129,7 +131,7 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;

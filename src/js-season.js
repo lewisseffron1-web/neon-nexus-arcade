@@ -75,7 +75,7 @@
     /* ---------- installable app ---------- */
     let installPrompt = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install-row'); if (b) b.classList.remove('hidden'); });
-    window.addEventListener('appinstalled', () => { installPrompt = null; showToast('Neon Nexus is installed'); const b = $('install-row'); if (b) b.classList.add('hidden'); });
+    window.addEventListener('appinstalled', () => { installPrompt = null; showToast('LS Arcade is installed'); const b = $('install-row'); if (b) b.classList.add('hidden'); });
     async function installApp() {
       if (installPrompt) { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; return; }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

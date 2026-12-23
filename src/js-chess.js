@@ -968,7 +968,7 @@
       }
       const white = $('white-name-input').value, black = $('black-name-input').value;
       const d = new Date();
-      const head = `[Event "Neon Nexus"]\n[Date "${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}"]\n[White "${white}"]\n[Black "${black}"]\n\n`;
+      const head = `[Event "LS Arcade"]\n[Date "${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}"]\n[White "${white}"]\n[Black "${black}"]\n\n`;
       return head + out.trim();
     }
     function copyText(text, okMsg) {

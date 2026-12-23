@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * NEON NEXUS / Grandmaster Arcade room server
+ * LS Arcade (formerly Neon Nexus) server
  * - Serves index.html from the same origin.
  * - Creates private 5-character chess rooms.
  * - Uses Server-Sent Events for server -> browser updates and JSON POSTs
@@ -821,6 +821,7 @@ async function handleMusicVideo(req, res, url) {
 const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
 const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
 const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
+const party = require('./lib/party').makeHandler({ json, readJson, hitRate });
 const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView, sendEvent, broadcast });
 
 // ----- self-hosted open-source games (oss/<game>/...) -----
@@ -938,6 +939,7 @@ async function handler(req, res) {
     if (await social(req, res, url, pathname)) return;
     if (await duel(req, res, url, pathname)) return;
     if (await play(req, res, url, pathname)) return;
+    if (await party(req, res, url, pathname)) return;
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
     }
@@ -979,7 +981,7 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
 server.listen(PORT, HOST, () => {
-  console.log(`NEON NEXUS room server listening on http://${HOST}:${PORT}`);
+  console.log(`LS Arcade server listening on http://${HOST}:${PORT}`);
   host.start();
 });
 

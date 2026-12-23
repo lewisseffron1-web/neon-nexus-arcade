@@ -1,0 +1,15 @@
+
+    /* ---------- theme picker ---------- */
+    .theme-modal-card { width: min(100%, 860px); }
+    #theme-grid { display: flex; flex-direction: column; gap: 12px; }
+    .theme-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 10px; }
+    .theme-card { display: flex; flex-direction: column; text-align: left; border-radius: var(--r-md); border: 2px solid var(--line); overflow: hidden; background: var(--raise); padding-bottom: 9px; }
+    .theme-card:hover { border-color: var(--accent-line); } .theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    .theme-card svg { display: block; width: 100%; } .theme-card b, .theme-card small { display: block; padding: 0 11px; } .theme-card b { padding-top: 8px; } .theme-card small { color: var(--muted); font-size: 12px; }
+    .theme-own { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; } .theme-own label { display: flex; align-items: center; gap: 10px; font-weight: 600; } .theme-own input { width: 46px; height: 38px; border: 0; padding: 0; background: none; }
+
+    /* ---------- bright themes: tints flip to dark, and things that are always dark keep their own light text ---------- */
+    body.light { --hi: 20 26 50; --lo: 20 26 50; --shade: 255 255 255; --shade-rail: 255 255 255; --pop: 255 255 255; --pop-dock: 255 255 255; --raise: rgb(20 26 50 / .05); --raise-2: rgb(20 26 50 / .1); --line: rgb(20 26 50 / .14); --line-2: rgb(20 26 50 / .26); --ok: #0f8a4f; --warn: #a86400; --bad: #cf2743; --info: #1d62c9; --ok-text: #0b6e3e; --warn-text: #8a5200; --bad-text: #b01e39; --sea: #cfe6f3; --sea-2: #b9d8ea; --map-line: #ffffff; --shadow: 0 14px 34px rgba(20, 26, 50, .18); }
+    body.light :is(.np-card, .player, .gv-stage, .arena-overlay, .board-banner, .flag-wrap, .announce-full) { --text: #eef1ff; --muted: #b3bad8; --faint: #8a92b5; --hi: 255 255 255; --lo: 0 0 0; --shade: 5 7 15; --raise: rgb(255 255 255 / .07); --raise-2: rgb(255 255 255 / .13); --line: rgb(255 255 255 / .12); --line-2: rgb(255 255 255 / .24); color: var(--text); }
+
+    body.newlook #section-home:not(.hidden) { display: flex; flex-direction: column; } body.newlook #home-party { order: -1; margin: 0 0 18px; }
