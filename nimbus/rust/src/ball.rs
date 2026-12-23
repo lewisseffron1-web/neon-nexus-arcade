@@ -28,6 +28,7 @@ pub const DRUM: u32 = 8;
 pub const TREE: u32 = 16;
 pub const REST: u32 = 32;
 pub const PIN: u32 = 64;
+pub const WATER: u32 = 128;
 
 #[derive(Clone, Copy, Default)]
 pub struct Ball { pub p: V3, pub v: V3, pub spin: f32, pub curve: f32, pub rolling: bool, pub moving: bool, pub time: f32 }
@@ -38,7 +39,7 @@ pub fn lie(g: Ground, club: usize) -> f32 {
 }
 /// Bounce, grip on landing, and slowing while rolling (m/s²).
 fn feel(g: Ground) -> (f32, f32, f32) {
-    match g { Ground::Green => (0.34, 0.72, 1.0), Ground::Fairway => (0.40, 0.76, 2.4), Ground::Rough => (0.24, 0.55, 6.0), Ground::Sand => (0.05, 0.25, 15.0), Ground::Drum => (0.9, 1.0, 2.4) }
+    match g { Ground::Green => (0.34, 0.72, 1.0), Ground::Fairway => (0.40, 0.76, 2.4), Ground::Rough => (0.24, 0.55, 6.0), Ground::Sand => (0.05, 0.25, 15.0), Ground::Drum | Ground::Water => (0.9, 1.0, 2.4) }
 }
 
 impl Ball {
@@ -98,6 +99,7 @@ impl Ball {
         let into = self.v.dot(n);
         if into >= 0.0 { return ev; }
         let g = c.ground(self.p.x, self.p.z);
+        if g == Ground::Water { self.moving = false; return ev | LOST | WATER; }
         let (bounce, grip, _) = feel(g);
         let along = self.v - n * into;
         if g == Ground::Drum {
@@ -118,6 +120,7 @@ impl Ball {
         if c.edge(self.p.x, self.p.z) > 0.0 { self.rolling = false; return 0; }
         let g = c.ground(self.p.x, self.p.z);
         if g == Ground::Drum { self.v.y = 19.0; self.p.y += 0.02; self.rolling = false; self.spin = 0.5; return DRUM; }
+        if g == Ground::Water { self.moving = false; return LOST | WATER; }
         let n = c.normal(self.p.x, self.p.z);
         let pull = v3(n.x * n.y, 0., n.z * n.y) * G;
         let friction = feel(g).2;
@@ -142,9 +145,9 @@ pub fn reaches() -> [f32; 7] {
         if i == PUTTER { return k.speed * k.speed / 2.0; }
         let mut b = Ball::default();
         b.hit(i, 0.0, 1.0, (0., 0.), 1.0);
-        let empty = Course { hole: &EMPTY, trees: vec![], pin: v3(0., 0., -999.) };
+        let empty = Course { hole: &EMPTY, trees: vec![], ponds: vec![], pin: v3(0., 0., -999.) };
         while b.p.y >= 0.0 { b.fly(&empty, V3::default()); }
         b.p.z
     })
 }
-static EMPTY: Hole = Hole { name: "", tip: "", par: 0, pin: (0., -999.), green: 1., tilt: (0., 0.), via: &[], land: &[], sand: &[], drums: &[], vents: &[], trees: 0 };
+static EMPTY: Hole = Hole { name: "", tip: "", par: 0, pin: (0., -999.), green: 1., tilt: (0., 0.), via: &[], land: &[], sand: &[], water: &[], drums: &[], vents: &[], trees: 0 };

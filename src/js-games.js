@@ -42,7 +42,7 @@
     // games made for this site (arena/ and nimbus/: Rust compiled to WebAssembly, served from /arena/ and /nimbus/)
     const OWN_GAMES = [
       { id: 'nimbus-nine', title: 'Nimbus Nine', cat: 'Sport', groups: ['Sport', 'Made here'], url: '/nimbus/', thumb: '/nimbus/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
-        desc: 'Nine holes of golf on islands above the clouds. Read the wind, ride the updrafts, bounce off the drums and roll it in.',
+        desc: 'Golf on islands above the clouds: 27 holes over three courses, with wind, ponds, updrafts and drums. Play alone or with up to 8 friends using a code.',
         how: 'Drag or use the left and right arrows to aim. Hold Space or the Swing button and let go to hit. Up and down arrows change club. Works on phones too.' },
       { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
         desc: 'Blocky mace PvP in a grassy arena. Smash from the sky with the mace, throw Ender Pearls and Wind Charges, pop Totems of Undying, and fight bots or a practice dummy.',
@@ -110,7 +110,7 @@
         const recent = gameRecent(), favs = gameFavs();
         gameSources.recent = recent; gameSources.favs = favs;
         html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Ender Pearls, Wind Charges and Totems of Undying. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
-        html += `<button class="arena-feature" onclick="openGame('list', 'nimbus-nine')"><img src="/nimbus/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Nimbus Nine</span><span class="af-desc">Nine holes of golf on islands above the clouds. Read the wind, ride the updrafts and roll it in. Phones and computers.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
+        html += `<button class="arena-feature" onclick="openGame('list', 'nimbus-nine')"><img src="/nimbus/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Nimbus Nine</span><span class="af-desc">Golf on islands above the clouds. 27 holes, wind, water and rising air, alone or with up to 8 friends. Phones and computers.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
         if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
         if (favs.length) html += `<div class="row between games-row-head"><div class="h2">Your favourites</div></div><div class="games-strip">${favs.slice(0, 24).map(g => gameTileHtml(g, 'favs')).join('')}</div>`;
       }

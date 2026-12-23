@@ -22,8 +22,10 @@ fn best(g: &Game) -> (usize, f32, f32) {
 }
 
 #[test] fn a_bot_can_finish_every_hole() {
-    std::thread::scope(|s| for i in 0..9 { s.spawn(move || {
-        let mut g = Game::new(7); g.load(i);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| for _ in 0..4 { s.spawn(|| loop {
+        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= HOLES.len() { break; }
+        let mut g = Game::new(); g.load(i, 8);
         let mut log = vec![];
         while g.phase != Phase::Done {
             let (club, yaw, power) = best(&g);
@@ -36,19 +38,19 @@ fn best(g: &Game) -> (usize, f32, f32) {
     }); });
 }
 #[test] fn tees_pins_and_stops_are_on_land() {
-    for i in 0..9 {
+    for i in 0..HOLES.len() {
         let c = Course::new(i);
         assert_eq!(c.ground(0., 0.), Ground::Fairway, "tee {}", i + 1);
         assert_eq!(c.ground(c.pin.x, c.pin.z), Ground::Green);
         assert!(c.edge(c.pin.x, c.pin.z) < -10.0);
-        for v in c.hole.via { assert!(c.edge(v.0, v.1) < -5.0, "hole {} via {:?}", i + 1, v); }
+        for v in c.hole.via { assert!(c.edge(v.0, v.1) < -5.0 && c.ground(v.0, v.1) != Ground::Water, "hole {} via {:?}", i + 1, v); }
         assert_eq!(c.trees.len() as u32, c.hole.trees, "hole {} trees", i + 1);
     }
 }
 #[test] fn clubs_get_shorter_and_a_lost_ball_costs_a_stroke() {
     let r = reaches(); println!("{r:?}");
     assert!(r[..6].windows(2).all(|w| w[0] > w[1] * 1.12));
-    let mut g = Game::new(1);
+    let mut g = Game::new();
     let tee = g.ball.p;
     g.club = 0; g.yaw = 1.6; g.shoot(1.0);
     while g.phase != Phase::Aim { g.tick(); }
@@ -60,5 +62,19 @@ fn best(g: &Game) -> (usize, f32, f32) {
     assert!(land((0.8, 0.), 0.0) > 5.0 && land((-0.8, 0.), 0.0) < -5.0 && land((0., 0.), 5.0) > 3.0);
 }
 #[test] fn meshes_are_sound() {
-    for i in 0..9 { let m = nimbus::render::world(&Course::new(i)); let n = (m.v.len() / 11) as u32; println!("{} verts {} tris", n, m.i.len() / 3); assert!(m.i.iter().all(|&k| k < n) && m.v.iter().all(|x| x.is_finite())); }
+    for i in 0..HOLES.len() { let m = nimbus::render::world(&Course::new(i)); let n = (m.v.len() / 12) as u32; println!("{} verts {} tris", n, m.i.len() / 3); assert!(m.i.iter().all(|&k| k < n) && m.v.iter().all(|x| x.is_finite())); }
+}
+#[test] fn water_costs_a_stroke_and_puts_you_back() {
+    let mut g = Game::new(); g.load(9, 1);
+    let tee = g.ball.p;
+    g.club = 4; g.yaw = 0.0; g.shoot(0.85);
+    let mut seen = 0;
+    while g.phase != Phase::Aim { g.tick(); seen |= g.events; }
+    assert!(seen & WATER != 0 && seen & LOST != 0);
+    assert_eq!((g.strokes, g.ball.p), (2, tee));
+}
+#[test] fn the_ground_is_smooth() { // no steps or cliffs to trip a rolling ball
+    for i in 0..HOLES.len() { let c = Course::new(i); let (x0, z0, x1, z1) = c.bounds();
+        for k in 0..20000 { let (x, z) = (x0 + (x1 - x0) * nimbus::math::hash(k, 1), z0 + (z1 - z0) * nimbus::math::hash(k, 2));
+            if c.edge(x, z) < -0.5 { let n = c.normal(x, z); assert!(n.y > 0.72, "hole {} is too steep at {x:.0},{z:.0}: {:.2}", i + 1, n.y); } } }
 }
