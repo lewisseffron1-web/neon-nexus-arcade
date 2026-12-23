@@ -1,4 +1,4 @@
-# Neon Nexus Arcade
+# LS Arcade
 
 A single-page hub: `index.html` (everything in one file) served by `server.js` (plain Node, no npm packages).
 
@@ -23,14 +23,17 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Flag game** (in the World tab): six squares hide a flag, and each wrong guess uncovers another. It has streaks and region filters. The flag images are served from `flags/` (from flag-icons, MIT licence).
 - **Off the Radar**: a daily set of 7 questions (plus unlimited play). Any correct answer scores, but the rarer the answer, the more points it's worth.
 - **Nexus Player**: paste a YouTube or direct video link to play it in a custom player, with a queue, history, cinema mode, picture-in-picture and keyboard shortcuts.
-- **Arcade**: Neon Snake, Orbit Pins, Typing Test, Word Ladder (daily), Four in a Row (2 players or vs bot), Pong (vs CPU or 2 players), Aim Trainer, CPS Test and Reaction Time.
+- **Arcade**: Brick Breaker, Mine Sweep, Stack, Neon Snake, Orbit Pins, Typing Test, Word Ladder (daily), Four in a Row (2 players or vs bot), Pong (vs CPU or 2 players), Aim Trainer, CPS Test and Reaction Time.
 - **Home daily hub**: today's Off the Radar, a daily flag and a daily mate-in-one, with a streak calendar.
 - **Chess game review**: every move rated by the engine, with accuracy, an evaluation bar and the best move.
-- Themes, sounds toggle and a **Download** button that saves a standalone copy.
+- **Party** (`lib/party.js`, `src/js-party.js`): up to 8 people on one link or code, staying together from game to game. Needs an account. Eight party games (Quick-fire, Draw and Guess, Word Bomb, Find the Impostor, Bluff Master, Colour Clash, Box Claim, Light Trails), one-on-one games for two people while the rest watch (chess, Pong, Four in a Row, flags, Off the Radar, Block Arena), chat, reactions, sounds, voting, a spinning wheel, listening or watching together, party scores and a party-wins leaderboard. How to add a game: `lib/party/README.md`.
+- **Search** (press `/`), daily quests, shelves on Home, likes and similar games.
+- **Themes**: Original (the default) and its five colour versions, eleven new looks, and make-your-own colours. Each new look is one file in `src/themes/`, listed in `src/js-themes.js`.
+- Sounds toggle and a **Download** button that saves a standalone copy.
 
 ## Accounts, leaderboards and duels
 
-- **Profile tab**: sign up with a username and password (no email). Passwords are hashed with scrypt. Progress (scores, streaks, settings) syncs between devices. The tab also has leaderboards (today's Off the Radar, XP, Orbit Pins, Snake, flag streak, typing, fastest world run), XP levels and 24 achievements.
+- **Profile tab**: sign up with a username and password (no email). Passwords are hashed with scrypt. Progress (scores, streaks, settings) syncs between devices. The tab also has leaderboards (today's Off the Radar, XP, Orbit Pins, Snake, flag streak, typing, fastest world run), XP levels and 28 achievements.
 - **Off the Radar scoring**: points depend on how obscure an answer is, from Common (10) to Obscure (85). Each question has exactly one Off the radar answer worth 100.
 - **Sign-up protection**: new accounts need a password typed twice and the answer to a question the server checks. A hidden field catches bots, and each network can create 3 accounts a day (`SIGNUPS_PER_NETWORK_PER_DAY` in `lib/social.js`). Usernames can contain single spaces, for example `Lewis S`.
 - **Duels**: live 1v1 Flag or Off the Radar matches using a 5-letter code (Server-Sent Events).
@@ -50,6 +53,8 @@ Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups rel
 ## Building
 
 `index.html` is generated from `src/`. Edit the files in `src/`, then run `node src/build.js index.html`.
+
+Tests: `node --test --test-force-exit test/*.test.js` (no packages needed).
 
 Block Arena: the game's code is in `arena/rust/`, and the page around it is in `arena/web/`. After changing the Rust code, run `arena/build.sh`. It needs Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`). It rebuilds `arena/web/arena.wasm`, which is committed, so Render doesn't need Rust. To run the tests: `cd arena/rust && cargo test --release`.
 

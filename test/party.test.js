@@ -47,6 +47,19 @@ test('quick-fire runs, scores on the server, and party wins go on the board', as
   assert.equal((await call(await user('Ben'), '/api/score', { board: 'partywins', value: 999 })).status, 400);
 });
 
+test('a tie gives points but no win', async () => {
+  const [a, b] = await party(2);
+  await a.act('start', { game: 'quickfire' });
+  for (let r = 1; r <= 10; r++) {
+    await until(() => a.view && a.view.round === r && a.view.phase === 'go', 8000, 'round ' + r);
+    await a.play({ value: 1, fail: true }); await b.play({ value: 1, fail: true });
+    await until(() => a.view.phase === 'show');
+  }
+  await until(() => a.party.result, 6000);
+  assert.deepEqual(a.party.result.places.map(p => p.place), [1, 1]);
+  assert.deepEqual(a.party.members.map(m => [m.points, m.wins]), [[10, 0], [10, 0]]);
+});
+
 test('leaving in the middle ends a two-player game without points', async () => {
   const [a, b] = await party(2);
   await a.act('start', { game: 'quickfire' }); await until(() => b.view);

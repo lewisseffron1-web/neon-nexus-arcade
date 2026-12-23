@@ -69,7 +69,7 @@
       onParty(d) {
         const before = this.party; this.party = d;
         if (this.game && !d.playing) this.endStage();
-        if (d.result && !(before && before.result && before.result.n === d.result.n)) { const mine = d.result.places.find(p => p.id === this.id); playTone(mine && mine.place === 1 ? 988 : 520, 'triangle', 0.25); if (mine && mine.place === 1) store.set('nx_party_wins', (+store.get('nx_party_wins', '0') || 0) + 1); if (mine) store.set('nx_party_played', (+store.get('nx_party_played', '0') || 0) + 1); }
+        if (d.result && !(before && before.result && before.result.n === d.result.n)) { const mine = d.result.places.find(p => p.id === this.id); playTone(mine && mine.place === 1 ? 988 : 520, 'triangle', 0.25); if (mine && mine.place === 1 && d.result.places.some(p => p.place > 1)) store.set('nx_party_wins', (+store.get('nx_party_wins', '0') || 0) + 1); if (mine) store.set('nx_party_played', (+store.get('nx_party_played', '0') || 0) + 1); }
         const names = d.members.filter(m => m.id !== this.id).map(m => m.name), met = store.json('nx_met', []);
         if (names.some(n => !met.includes(n))) store.setJson('nx_met', [...new Set([...names, ...met])].slice(0, 12));
         this.tell(); this.render();
