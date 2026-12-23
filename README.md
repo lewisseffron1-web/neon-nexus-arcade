@@ -69,6 +69,8 @@ Open **Settings → Admin** (at the bottom) and sign in as `admin` with the pass
 
 **Always admin on this network:** once signed in, press **🏠 Always admin on this network** on the admin page. From then on, any visit from that IP address signs in as admin by itself (remove it with ✕ next to the address). Anyone else on the same network gets admin too, so use it only on your own home network. It works only on the Cloudflare site, where Cloudflare supplies the visitor's IP; on Render the IP header could be faked, so it is off there.
 
+Signing in as admin also signs you in as a player called **Admin**, so parties, scores and saves work. If you're already signed in to your own account, you keep that one.
+
 The admin dashboard can:
 
 - see who's online and what they're doing, each with a network ID and a partly hidden IP (full IPs are never shown)

@@ -11969,21 +11969,27 @@
       $('admin-login-modal').classList.remove('hidden');
       setTimeout(() => $('admin-user').focus(), 30);
     }
+    // signed in as admin but not as a player: use the Admin account, so parties, scores and saves work
+    async function adminPlayer() {
+      if (!AdminAuth.get() || Auth.get()) return;
+      try { const j = await adminApi('player', {}); Auth.set({ token: j.token, name: j.name, pic: j.pic }); renderProfile(); syncNow(false); } catch (e) { showToast(e.message); }
+    }
     async function doAdminLogin() {
       const msg = $('admin-login-msg'); msg.textContent = '';
       try {
         const j = await adminApi('login', { username: $('admin-user').value, password: $('admin-pass').value });
         AdminAuth.set(j.token); $('admin-pass').value = '';
+        await adminPlayer();
         $('admin-login-modal').classList.add('hidden');
         switchMainTab('admin'); showToast('Signed in as admin 🛡️');
       } catch (e) { msg.textContent = e.message; }
     }
     // "Always admin on this network": the server checks this visitor's IP against the saved ones
     async function adminAutoLogin() {
-      if (AdminAuth.get()) return;
+      if (AdminAuth.get()) return adminPlayer();
       try {
         const r = await fetch('/api/admin/auto', { method: 'POST' }); const j = await r.json();
-        if (j && j.ok && j.token) { AdminAuth.set(j.token); showToast('Signed in as admin on your network 🛡️'); }
+        if (j && j.ok && j.token) { AdminAuth.set(j.token); showToast('Signed in as admin on your network 🛡️'); adminPlayer(); }
       } catch (e) {}
     }
     async function adminAutoAdd() {
@@ -11991,7 +11997,7 @@
       try { await adminApi('auto-add', {}); showToast('This network now signs you in as admin'); loadAdmin(true); } catch (e) { showToast(e.message); }
     }
     async function adminAutoRemove(i) { try { await adminApi('auto-remove', { index: i }); loadAdmin(true); } catch (e) { showToast(e.message); } }
-    async function adminSignOut() { try { await adminApi('logout', {}); } catch (e) {} AdminAuth.set(null); showToast('Signed out of admin'); }
+    async function adminSignOut() { try { await adminApi('logout', {}); } catch (e) {} AdminAuth.set(null); if ((Auth.get() || {}).name === 'Admin') await signOut(); showToast('Signed out of admin'); }
 
     /* ---------- dashboard ---------- */
     let adminTimer = null, adminData = null;

@@ -59,8 +59,18 @@ test('admin: mute, take out of a party, ban', async () => {
   await until(() => c.out && a.party.members.length === 1);
 });
 
+test('the admin sign-in comes with a normal player account', async () => {
+  const j = await admin('player', {});
+  assert.equal(j.name, 'Admin');
+  const p = await call(j, '/api/party/create', { avatar: '🦊' });
+  assert.deepEqual([p.status, p.party.members[0].name], [200, 'Admin']);
+  assert.equal((await call(j, '/api/admin/overview')).status, 401, 'the player account has no admin powers');
+  assert.equal((await call(null, '/api/account/login', { username: 'Admin', password: process.env.ADMIN_PASSWORD })).status, 401);
+  assert.equal((await admin('player', {})).name, 'Admin', 'the same account next time');
+});
+
 test('none of it works without the admin sign-in', async () => {
   const t = token; token = 'nope';
-  for (const p of ['pic-remove', 'pic-block', 'mute', 'party-remove', 'reload-all']) assert.equal((await admin(p, { name: 'Ann', on: true })).status, 401);
+  for (const p of ['pic-remove', 'pic-block', 'mute', 'party-remove', 'reload-all', 'player']) assert.equal((await admin(p, { name: 'Ann', on: true })).status, 401);
   token = t;
 });
