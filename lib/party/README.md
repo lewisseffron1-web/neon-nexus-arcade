@@ -11,7 +11,7 @@ One game is two files: `lib/party/<id>.js` (rules, on the server) and `src/games
   Send time left as `ms` (milliseconds from now), not as a clock time: people's clocks differ.
 - `act(ctx, g, playerId, d)` handles something a player did. `d` comes from a browser: check every field.
 - `leave(ctx, g, playerId)` runs after someone has gone (`ctx.players` no longer has them). Don't leave the game stuck waiting for them.
-- `chat(ctx, g, playerId, text)` is optional. Return `true` to swallow the message (a correct guess, say).
+- `chat(ctx, g, playerId, text)` is optional. Return `true` to swallow the message (a correct guess, say). `playerId` is `null` when someone watching types.
 
 `ctx`: `players` (live list of `{ id, name, avatar, color }`), `after(ms, fn)`, `every(ms, fn)`, `cancel(t)`,
 `update()` (send everyone their view), `event(name, data, { only, except })` (a small instant message, e.g. a pen stroke),

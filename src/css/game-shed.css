@@ -41,7 +41,7 @@
     .reduce-motion :is(.shed-slot, .shed-slot .shed-card, .shed-table) { transition: none; } .reduce-motion .shed-splash b { animation-duration: 1.15s !important; animation-name: shedStill; } @keyframes shedStill { 0%, 90% { opacity: 1; } }
     @media (max-width: 860px) {
       .shed { --cw: 86px; } .shed-seats { gap: 3px; margin: 2px 0 8px; min-height: 108px; } .shed-seat { padding: 5px 1px; transform: none; } .shed-name { flex-direction: column; gap: 1px; font-size: 13px; margin-top: 4px; } .shed-name span { max-width: 100%; } .shed-seat small { font-size: 11.5px; } .shed-backs { height: 48px; } .shed-backs .shed-card { width: 28px; left: calc(50% - 14px); transform: rotate(calc(var(--r) * .55)); } .shed-n { top: 30px; left: calc(50% + 8px); font-size: 15px; line-height: 23px; min-width: 25px; }
-      .shed-table { gap: 14px; padding: 23px 8px 17px; min-height: 160px; } .shed-now .shed-sym { width: 40px; height: 40px; } .shed-now { font-size: 15px; } .shed-log { font-size: 14px; min-height: 20px; margin: 7px 0 6px; line-height: 1.35; }
+      .shed-table { gap: 14px; padding: 23px 8px 17px; min-height: 160px; } .shed-now .shed-sym { width: 40px; height: 40px; } .shed-now { font-size: 15px; } .shed-log { font-size: 14px; min-height: 38px; margin: 6px 0 5px; line-height: 1.35; }
       .shed-say { gap: 8px; min-height: 62px; } .shed-prompt { font-size: 15.5px; line-height: 1.3; } .shed-acts { flex: none; max-width: 62%; } .shed-acts .btn { padding: 0 14px; } .shed-acts .btn.lg { font-size: 16px; }
       .shed-hand { padding: 26px 8px 12px; margin: 0 -12px; min-height: 158px; } .shed-over { padding-top: 24px; } .shed-sheet { padding: 18px 14px; } .shed-colours { grid-template-columns: 1fr 1fr; }
     }

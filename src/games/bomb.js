@@ -64,7 +64,7 @@
           $b('seats').innerHTML = v.order.map((id, i) => {
             const p = api.player(id), h = v.hearts[id], a = Math.PI / 2 + (i - first) / n * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), on = v.turn === id && v.phase !== 'bang';
             if (on) { const to = Math.atan2(y * H, x * W) * 180 / Math.PI + 90; angle += ((to - angle) % 360 + 540) % 360 - 180; }
-            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${v.phase === 'over' && on ? '👑' : escapeHtml(p.avatar)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
+            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
           }).join('');
           $b('arrow').style.transform = `rotate(${angle}deg)`;
         }
@@ -74,7 +74,8 @@
             game.dataset.phase = d.phase;
             $b('letters').textContent = d.phase === 'intro' ? '?' : d.prompt.toUpperCase();
             $b('hint').innerHTML = `<span>${hint()}</span>`;
-            const on = api.me && d.hearts[api.me] > 0;
+            const on = api.me && d.hearts[api.me] > 0 && d.phase !== 'over';
+            box.querySelector('.bomb-bang b').textContent = d.phase === 'over' ? '👑' : 'BANG!';
             $b('form').hidden = $b('az').hidden = !on; game.classList.toggle('mine', mine());
             if (on) { const got = d.letters[api.me]; $b('az').innerHTML = `<span>Use them all for a heart</span>${[...AZ].map(c => `<i class="${got.includes(c) ? 'got' : ''}">${c.toUpperCase()}</i>`).join('')}`; $b('az').setAttribute('aria-label', `${got.length} of 18 letters used. Use them all for an extra heart.`); }
             inp.placeholder = mine() ? 'Type your word' : 'Wait for your turn';
