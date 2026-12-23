@@ -16,3 +16,4 @@
     body.newlook #section-home:not(.hidden) { display: flex; flex-direction: column; } body.newlook #home-party { order: -1; margin: 0 0 18px; }
     @media (min-width: 861px) { body.xmas:is(.theme-table, .theme-pier) .brand::after { font-size: 17px; top: -5px; right: -17px; } } /* the hat sits beside the written name, not on it */
     :where(body.light) .arena-feature .af-text { color: inherit; } /* the announcement style in styles.css makes it white; the original looks keep that */
+    @media (max-width: 520px) { body.newlook .sfx-link .field { flex: none; } } /* the link box gets squashed on phones */
