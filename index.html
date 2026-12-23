@@ -1434,6 +1434,17 @@
     /* phones: keep the panic button in reach but off the board during a party game */
     @media (max-width: 860px) { body[data-tab="party"]:has(.party-live) .panic-btn.usual-spot:not(.moving) { left: auto !important; right: 116px !important; top: 10px !important; width: 44px !important; height: 44px !important; } body[data-tab="party"]:has(.party-live) #page-sub { display: none; } }
 
+    /* ---------- profile pictures ---------- */
+    .pic-face { width: 1.15em; height: 1.15em; border-radius: 50%; object-fit: cover; vertical-align: -.2em; }
+    :is(.pchip i, .pp-faces i, .ptile-votes i, .pg-score i, .vs-who i, .im-face, .im-by i, .bx-seat i, .shed-name i, .bomb-seat i) > .pic-face { width: 100%; height: 100%; border-radius: inherit; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .pic-btn, .auth-pic { position: relative; cursor: pointer; } .pic-btn input, .auth-pic input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+    .pic-btn:focus-within, .auth-pic:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .auth-pic { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; } .auth-pic small { display: block; font-weight: 400; } .auth-pic .avatar .ico { width: 18px; height: 18px; }
+    .pslot > i > .pic-face { margin-bottom: 6px; }
+    .look-pic { margin-bottom: 14px; }
+    .admin-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; } .admin-pics > div { display: grid; gap: 5px; text-align: center; } .admin-pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-sm); } .admin-pics b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     /* ---------- daily quests (js-quests.js) ---------- */
     .quests { display: flex; align-items: center; gap: 18px; padding: 12px 14px 12px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); } .quests.all { border-color: var(--accent-line); }
     .quests-head { flex: none; width: 196px; } .quests-head small { display: block; margin-top: 2px; font-size: 12px; } .quests-head .badge { margin-top: 6px; }
@@ -11413,6 +11424,31 @@
       } catch (e) { box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
     }
 
+    /* ---------- profile picture ---------- */
+    const picUrl = id => '/api/account/pic/' + id;
+    const myPic = () => (Auth.get() || {}).pic || '';
+    function setMyPic(pic) { const a = Auth.get(); if (!a) return; store.setJson('nx_auth', { ...a, pic }); renderProfile(); Party.render(); }
+    // any picture from the device -> a small square JPEG. Redrawing it also drops hidden details like where it was taken.
+    async function shrinkPic(file) {
+      const url = URL.createObjectURL(file), img = new Image();
+      try {
+        img.src = url; await img.decode();
+        const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'), g = c.getContext('2d');
+        if (!s) throw new Error();
+        c.width = c.height = 192; g.fillStyle = '#fff'; g.fillRect(0, 0, 192, 192);
+        g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 192, 192);
+        return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+      } catch (e) { throw new Error('That picture can’t be opened here. Try a JPG or PNG.'); }
+      finally { URL.revokeObjectURL(url); }
+    }
+    async function savePic(data) { try { setMyPic((await api('/api/account/pic', { method: 'POST', body: { data } })).pic); showToast(data ? 'Picture saved' : 'Picture removed'); } catch (e) { showToast(e.message, 5000); } }
+    async function pickPic(input) { const f = input.files[0]; input.value = ''; if (f) try { await savePic(await shrinkPic(f)); } catch (e) { showToast(e.message, 5000); } }
+    const picButtons = () => `<label class="btn pic-btn">${myPic() ? 'Change picture' : 'Add a picture'}<input type="file" accept="image/*" onchange="pickPic(this)"></label>${myPic() ? '<button class="btn ghost" onclick="savePic(null)">Remove picture</button>' : ''}`;
+    // the one chosen while signing up: sent once the account exists
+    let authPic = '';
+    const authPicHtml = () => authPic ? `<img src="data:image/jpeg;base64,${authPic}" alt="">` : icon('plus');
+    async function pickAuthPic(input) { const f = input.files[0]; input.value = ''; if (!f) return; try { authPic = await shrinkPic(f); $('auth-pic-face').innerHTML = authPicHtml(); $('auth-msg').textContent = ''; } catch (e) { $('auth-msg').textContent = e.message; } }
+
     /* ---------- profile UI ---------- */
     let authMode = 'login';
     function renderProfile() {
@@ -11424,8 +11460,8 @@
       if (!serverAvailable) acc.innerHTML = '<div class="muted">Accounts work on the online version of the site. Your progress is saved in this browser.</div>';
       else if (a) {
         const at = +store.get('nx_sync_at', '0');
-        acc.innerHTML = `<div class="row between wrap"><div class="row"><div class="avatar">${escapeHtml(a.name[0].toUpperCase())}</div><div><div class="h2">${escapeHtml(a.name)}</div><div class="muted" style="font-size:12px">${at ? 'Synced ' + timeAgo(at) + (timeAgo(at) === 'now' ? '' : ' ago') : 'Not synced yet'}</div></div></div>
-          <div class="row"><button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
+        acc.innerHTML = `<div class="row between wrap"><div class="row"><div class="avatar">${a.pic ? `<img src="${picUrl(a.pic)}" alt="">` : escapeHtml(a.name[0].toUpperCase())}</div><div><div class="h2">${escapeHtml(a.name)}</div><div class="muted" style="font-size:12px">${at ? 'Synced ' + timeAgo(at) + (timeAgo(at) === 'now' ? '' : ' ago') : 'Not synced yet'}</div></div></div>
+          <div class="row wrap">${picButtons()}<button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
         const su = authMode === 'signup';
@@ -11434,6 +11470,7 @@
             <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
             <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
             ${su ? `<input id="auth-pass2" class="field" type="password" placeholder="Type the password again" autocomplete="new-password" maxlength="72">
+            <label class="auth-pic"><span class="avatar" id="auth-pic-face">${authPicHtml()}</span><span>Profile picture (optional)<small class="muted">People in your parties can see it.</small></span><input type="file" accept="image/*" onchange="pickAuthPic(this)"></label>
             <div class="auth-q"><span id="auth-q-text">Loading a question…</span><input id="auth-q-answer" class="field" inputmode="numeric" placeholder="Answer" maxlength="4" autocomplete="off"></div>
             <input id="auth-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">` : ''}
             <button class="btn primary" type="submit">${su ? 'Create account' : 'Sign in'}</button>
@@ -11465,9 +11502,10 @@
         const body = { username: u, password: p };
         if (su) Object.assign(body, { challenge: { id: authChallenge, answer: $('auth-q-answer').value.trim() }, website: $('auth-website').value });
         const j = await api('/api/account/' + (su ? 'signup' : 'login'), { method: 'POST', body });
-        Auth.set({ token: j.token, name: j.name });
+        Auth.set({ token: j.token, name: j.name, pic: j.pic });
         showToast(authMode === 'signup' ? `Welcome, ${j.name}! 🎉` : `Signed in as ${j.name}`);
         renderProfile();
+        if (su && authPic) { await savePic(authPic); authPic = ''; }
         await syncNow(false);
         loadLeaderboard();
       } catch (e) { msg.textContent = e.message; if (su) { $('auth-q-answer').value = ''; loadAuthChallenge(); } }
@@ -11479,7 +11517,7 @@
     function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
       checkAchievements(true);
-      if (Auth.get() && serverAvailable) setTimeout(() => syncNow(false), 2500);
+      if (Auth.get() && serverAvailable) { setTimeout(() => syncNow(false), 2500); api('/api/account/me').then(j => { if (j.pic !== myPic()) setMyPic(j.pic); }).catch(() => {}); }
     }
 
     /* =========================================================
@@ -11977,11 +12015,16 @@
         </div>
         <div class="panel pad stack">
           <div class="h2">🟢 Online now <span class="muted" style="font-size:13px">(${d.people.length})</span></div>
+          ${d.people.length ? '<div class="row"><button class="btn sm" onclick="adminReloadAll()">Refresh everyone’s page</button></div>' : ''}
           <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row wrap" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminMessage(${i})">💬 Message</button><button class="btn sm" onclick="adminSend(${i}, 'reload')" title="Reloads their page">🔄 Refresh</button><button class="btn sm" onclick="adminSend(${i}, 'home')" title="Takes them to the home page">🏠 Home</button><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
         </div>
         <div class="panel pad stack">
           <div class="row between"><div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>${d.rooms.length ? '<button class="btn sm" onclick="adminCloseAll()">Close all games</button>' : ''}</div>
-          <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button><button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
+          <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end">${r.kind === 'party' ? '' : `<button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button>`}<button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
+        </div>
+        <div class="panel pad stack">
+          <div class="h2">🖼️ Profile pictures <span class="muted" style="font-size:13px">(${d.picCount})</span></div>
+          ${d.pics.length ? `<div class="muted" style="font-size:12.5px">Newest first${d.picCount > d.pics.length ? `, the latest ${d.pics.length}. Look up an account to see an older one` : ''}. Remove takes the picture away everywhere. Block also stops them adding another.</div><div class="admin-pics">${d.pics.map(p => `<div><img src="${picUrl(p.id)}" alt="${escapeHtml(p.name)}’s picture" loading="lazy"><b>${escapeHtml(p.name)}</b><small class="muted">${ago(p.at)}</small><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="adminPic(this.dataset.n)">Remove</button><button class="btn sm danger" data-n="${escapeHtml(p.name)}" onclick="adminPic(this.dataset.n, true)">Block</button></div>`).join('')}</div>` : '<div class="empty">Nobody has added a picture yet.</div>'}
         </div>
         <div class="admin-grid">
           <div class="panel pad stack">
@@ -12007,6 +12050,7 @@
             <div class="admin-switches">${ADMIN_TABS.map(([t, l]) => `<label class="admin-sw"><span class="switch"><input type="checkbox" data-sw="${t}" ${(d.status.off || {})[t] ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>${l}</label>`).join('')}</div>
             <div class="admin-switches">
               <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-signups" ${d.status.signupsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New sign-ups</label>
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-pics" ${d.status.picsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New profile pictures</label>
               <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-online" ${d.status.onlineOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>Online play</label>
             </div>
             <div class="eyebrow" style="margin-top:6px">Blocked words in names</div>
@@ -12036,10 +12080,12 @@
       if (type === 'reload' && !confirm(`Refresh ${p.name}'s page?`)) return;
       adminDo('send', { device: p.device, type }, type === 'reload' ? `${p.name}'s page will refresh within 30 seconds` : `${p.name} goes to the home page within 30 seconds`);
     }
+    function adminPic(name, block) { if (confirm(block ? `Remove ${name}'s picture and stop them adding another?` : `Remove ${name}'s picture?`)) adminDo(block ? 'pic-block' : 'pic-remove', { name, on: true }, block ? `${name} can't use a picture now` : `Removed ${name}'s picture`); }
+    async function adminReloadAll() { if (!confirm('Refresh the page for everyone online? Games being played will be interrupted.')) return; const j = await adminDo('reload-all', {}); if (j) showToast(`Refreshing ${j.count} page${j.count === 1 ? '' : 's'} within 30 seconds`); }
     function adminCloseAll() { if (confirm('Close every online game that is running now?')) adminDo('close-all', {}, 'Closed all online games'); }
     function adminSaveSwitches() {
       const off = {}; document.querySelectorAll('[data-sw]').forEach(el => { if (!el.checked) off[el.dataset.sw] = true; });
-      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked }, 'Site switches saved');
+      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked, picsOff: !$('admin-sw-pics').checked }, 'Site switches saved');
     }
     async function adminSaveWords() { const j = await adminDo('words', { words: $('admin-words').value }); if (j) showToast(`Saved ${j.count} blocked word${j.count === 1 ? '' : 's'}`); }
     async function adminSignOutUser(name) { const j = await adminDo('signout-user', { name }); if (j) showToast(`Signed ${name} out on ${j.count} device${j.count === 1 ? '' : 's'}`); }
@@ -12073,12 +12119,16 @@
       try {
         const u = await adminApi('user?name=' + encodeURIComponent(name));
         const sm = u.summary;
-        card.innerHTML = `<div class="admin-user"><div class="row between"><div><div class="h2">${escapeHtml(u.name)}</div><div class="muted" style="font-size:12px">Joined ${new Date(u.created).toLocaleDateString()} · last synced ${ago(u.lastSave)} · ${u.keys} saved items${u.banned ? ' · <b style="color:var(--bad)">banned</b>' : ''}</div></div><button class="btn ghost sm" onclick="lastLookup='';$('admin-user-card').innerHTML=''">✕</button></div>
+        card.innerHTML = `<div class="admin-user"><div class="row between"><div class="row">${u.pic ? `<div class="avatar"><img src="${picUrl(u.pic)}" alt=""></div>` : ''}<div><div class="h2">${escapeHtml(u.name)}</div><div class="muted" style="font-size:12px">Joined ${new Date(u.created).toLocaleDateString()} · last synced ${ago(u.lastSave)} · ${u.keys} saved items${u.banned ? ' · <b style="color:var(--bad)">banned</b>' : ''}${u.muted ? ' · <b style="color:var(--bad)">muted</b>' : ''}${u.noPic ? ' · no pictures' : ''}</div></div></div><button class="btn ghost sm" onclick="lastLookup='';$('admin-user-card').innerHTML=''">✕</button></div>
           <div class="muted" style="font-size:12.5px;margin:6px 0">Snake ${sm.snake ?? '—'} · Orbit level ${sm.orbit ?? '—'} · World ${sm.world ?? '—'}/195 · Puzzles ${sm.puzzles ?? '—'} · Typing ${sm.typing30 ?? '—'} WPM</div>
           <div class="row wrap"><button class="btn sm" onclick="adminResetPw('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Reset password</button>
           ${u.banned ? `<button class="btn sm" onclick="adminUnban({kind:'user', value:'${escapeHtml(u.name.toLowerCase()).replace(/'/g, '&#39;')}'})">Unban</button>` : `<button class="btn sm" onclick="adminBanPrompt('user', '${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Ban</button>`}
           <select id="admin-lb-board" class="field" style="width:auto;height:32px;font-size:12.5px">${LB_BOARDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" onclick="adminLbRemove('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Remove from board</button>
           <button class="btn sm" onclick="adminSignOutUser('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Sign out everywhere</button>
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminDo('mute', { name: this.dataset.n, on: ${!u.muted} }, '${u.muted ? 'Unmuted' : 'Muted'} ' + this.dataset.n)">${u.muted ? 'Unmute' : 'Mute party chat'}</button>
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminDo('party-remove', { name: this.dataset.n }, 'Removed ' + this.dataset.n + ' from the party')">Remove from party</button>
+          ${u.pic ? `<button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminPic(this.dataset.n)">Remove picture</button>` : ''}
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="${u.noPic ? `adminDo('pic-block', { name: this.dataset.n, on: false }, 'They can use a picture again')` : 'adminPic(this.dataset.n, true)'}">${u.noPic ? 'Allow pictures' : 'Block pictures'}</button>
           <button class="btn sm" style="color:var(--bad)" onclick="adminDelete('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Delete account</button></div></div>`;
       } catch (e) { if (!quiet) card.innerHTML = `<div class="muted" style="font-size:12.5px">${escapeHtml(e.message)}</div>`; }
     }
@@ -12195,6 +12245,7 @@
       for (const c of cmds || []) {
         if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
         else if (String(c.type).startsWith('party-')) Party.onCmd(c);
+        else if (c.type === 'pic') { setMyPic(''); showToast(c.text, 7000); }
         else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
         else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
       }
@@ -12370,6 +12421,8 @@
     const REACTIONS = ['😂', '🔥', '👏', '😱', '💀', '🤔', '👀', '❤️'];
     const PARTY_SOUNDS = ['airhorn', 'rimshot', 'sadtrom', 'applause', 'wrong'];
 
+    // someone's picture if they have one, else their character. Looked up live, so a picture an admin removes is gone from every game too.
+    function faceOf(p) { const m = Party.member(p.id) || p, e = escapeHtml(p.avatar); return m.pic ? `<img class="pic-face" src="${picUrl(m.pic)}" data-pic="${m.pic}" data-e="${e}" alt="" onerror="this.replaceWith(this.dataset.e)">` : e; }
     const Party = {
       code: '', token: '', id: '', es: null, party: null, game: null, stage: null, chat: [], games: [], unread: 0, listeners: [], pending: '',
       me() { return this.party && this.party.members.find(m => m.id === this.id); },
@@ -12425,6 +12478,7 @@
         const names = d.members.filter(m => m.id !== this.id).map(m => m.name), met = store.json('nx_met', []);
         if (names.some(n => !met.includes(n))) store.setJson('nx_met', [...new Set([...names, ...met])].slice(0, 12));
         this.tell(); this.render();
+        document.querySelectorAll('img.pic-face').forEach(i => { if (!d.members.some(m => m.pic === i.dataset.pic)) i.replaceWith(i.dataset.e); });
       },
       onGame(d) {
         const fresh = !this.game || this.game.n !== d.n;
@@ -12444,18 +12498,18 @@
         el.style.left = 12 + Math.random() * 76 + '%';
         document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
       },
-      chip(id) { const m = this.member(id) || (this.game && this.game.players.find(p => p.id === id)); return m ? `<span class="pchip" style="--c:${PLAYER_COLORS[m.color]}"><i>${escapeHtml(m.avatar)}</i>${escapeHtml(m.name)}</span>` : ''; },
+      chip(id) { const m = this.member(id) || (this.game && this.game.players.find(p => p.id === id)); return m ? `<span class="pchip" style="--c:${PLAYER_COLORS[m.color]}"><i>${faceOf(m)}</i>${escapeHtml(m.name)}</span>` : ''; },
 
       /* ---------- what's on screen ---------- */
       slot(m, n) {
         if (!m) return `<button class="pslot open" onclick="Party.invite()"><em>P${n}</em><i>+</i><b>Invite</b><small>Send the link</small><u>Open</u></button>`;
         const p = this.party, state = !m.online ? 'Reconnecting' : m.ready ? 'Ready' : m.id === p.host ? 'Host' : 'In the lobby';
-        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="More about ${escapeHtml(m.name)}">⋯</button>`}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
+        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="More about ${escapeHtml(m.name)}">⋯</button>`}<i>${faceOf(m)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
       },
       slotsHtml(min) { const ms = this.party.members, n = Math.min(8, Math.max(min, ms.length + 1)); let h = ''; for (let i = 0; i < n; i++) h += this.slot(ms[i], i + 1); return `<div class="pslots n${n}">${h}</div>`; },
       soloSlots() {
         const l = this.look(), a = Auth.get();
-        return `<div class="pslots n4"><div class="pslot" style="--c:${PLAYER_COLORS[l.color]}"><em>P1</em><button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button><i>${escapeHtml(l.avatar)}</i><b>${escapeHtml(a ? a.name : 'You')}</b><small>Level ${l.level}</small><u>Ready to play</u></div>` + [2, 3, 4].map(n => `<button class="pslot open" onclick="Party.create()"><em>P${n}</em><i>+</i><b>Add a friend</b><small>Start a party</small><u>Open</u></button>`).join('') + '</div>';
+        return `<div class="pslots n4"><div class="pslot" style="--c:${PLAYER_COLORS[l.color]}"><em>P1</em><button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button><i>${faceOf({ ...l, pic: myPic() })}</i><b>${escapeHtml(a ? a.name : 'You')}</b><small>Level ${l.level}</small><u>Ready to play</u></div>` + [2, 3, 4].map(n => `<button class="pslot open" onclick="Party.create()"><em>P${n}</em><i>+</i><b>Add a friend</b><small>Start a party</small><u>Open</u></button>`).join('') + '</div>';
       },
       joinForm() { return `<form class="row party-join" onsubmit="event.preventDefault();Party.join(this.code.value)"><input name="code" class="field mono" maxlength="5" placeholder="CODE" aria-label="Party code" autocomplete="off" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"><button class="btn">Join</button></form>`; },
       codeBar() { return `<button class="party-code mono" onclick="Party.copyLink()" title="Copy the invite link" aria-label="Party code ${this.code}. Copy the invite link">${this.code}</button><button class="btn" onclick="Party.invite()">${icon('users')}Invite</button>`; },
@@ -12463,7 +12517,7 @@
       renderPill() {
         const el = $('party-pill'); if (!el) return;
         el.classList.toggle('hidden', !this.code || currentTab === 'party' || currentTab === 'home');
-        if (this.code) el.innerHTML = `<span class="pp-faces">${this.party.members.slice(0, 5).map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${escapeHtml(m.avatar)}</i>`).join('')}</span><b>${this.lost ? 'Reconnecting…' : this.game ? 'Game on' : 'Party ' + this.code}</b>${this.unread ? `<span class="pp-n">${this.unread}</span>` : ''}`;
+        if (this.code) el.innerHTML = `<span class="pp-faces">${this.party.members.slice(0, 5).map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${faceOf(m)}</i>`).join('')}</span><b>${this.lost ? 'Reconnecting…' : this.game ? 'Game on' : 'Party ' + this.code}</b>${this.unread ? `<span class="pp-n">${this.unread}</span>` : ''}`;
       },
       renderHome() {
         const el = $('home-party'); if (!el) return;
@@ -12476,7 +12530,7 @@
         const votes = {}; p.members.forEach(m => { if (m.vote) (votes[m.vote] = votes[m.vote] || []).push(m); });
         const tile = (id, g, need) => {
           const v = votes[id] || [], me = this.me(), mine = me && me.vote === id, short = n < need[0];
-          return `<div class="ptile ${mine ? 'mine' : ''} ${short ? 'short' : ''}" style="--c:${g.color}"><button class="ptile-main" onclick="Party.act('vote',{game:${mine ? 'null' : `'${id}'`}})" aria-pressed="${mine}"><span class="ptile-art">${g.thumb ? `<img src="${g.thumb}" alt="">` : g.art || `<span class="ptile-e">${g.icon}</span>`}<span class="ptile-votes">${v.map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${escapeHtml(m.avatar)}</i>`).join('')}</span></span><b>${escapeHtml(this.gameName(id))}</b><small>${need[1] ? `${need[0]} to ${need[1]} players` : '2 players'}</small><span class="ptile-blurb">${escapeHtml(g.blurb)}</span></button>${host ? `<button class="btn sm ${short ? '' : 'primary'}" ${short ? 'disabled' : ''} onclick="Party.${need[1] ? 'start' : 'startVersus'}('${id}')">${short ? `Needs ${need[0]}` : 'Start'}</button>` : `<span class="ptile-hint">${mine ? 'Your vote' : 'Tap to vote'}</span>`}</div>`;
+          return `<div class="ptile ${mine ? 'mine' : ''} ${short ? 'short' : ''}" style="--c:${g.color}"><button class="ptile-main" onclick="Party.act('vote',{game:${mine ? 'null' : `'${id}'`}})" aria-pressed="${mine}"><span class="ptile-art">${g.thumb ? `<img src="${g.thumb}" alt="">` : g.art || `<span class="ptile-e">${g.icon}</span>`}<span class="ptile-votes">${v.map(m => `<i style="--c:${PLAYER_COLORS[m.color]}">${faceOf(m)}</i>`).join('')}</span></span><b>${escapeHtml(this.gameName(id))}</b><small>${need[1] ? `${need[0]} to ${need[1]} players` : '2 players'}</small><span class="ptile-blurb">${escapeHtml(g.blurb)}</span></button>${host ? `<button class="btn sm ${short ? '' : 'primary'}" ${short ? 'disabled' : ''} onclick="Party.${need[1] ? 'start' : 'startVersus'}('${id}')">${short ? `Needs ${need[0]}` : 'Start'}</button>` : `<span class="ptile-hint">${mine ? 'Your vote' : 'Tap to vote'}</span>`}</div>`;
         };
         return `<div class="ptiles">${this.games.filter(g => PartyGames[g.id]).map(g => tile(g.id, PartyGames[g.id], [g.min, g.max])).join('')}</div><div class="h2 party-sub">One on one</div><div class="ptiles small">${Object.entries(VERSUS_GAMES).map(([id, g]) => tile(id, g, [2])).join('')}</div>`;
       },
@@ -12484,8 +12538,8 @@
         const r = this.party.result; if (!r) return '';
         const top = [...this.party.members].sort((a, b) => b.points - a.points);
         return `<div class="panel pad podium"><div class="row between wrap"><div><div class="h2">${escapeHtml(this.gameName(r.game))}: ${r.places.length ? escapeHtml(r.places.filter(p => p.place === 1).map(p => p.name).join(' and ')) + (r.places.filter(p => p.place === 1).length > 1 ? ' tie' : ' wins') : 'no result'}</div>${r.summary ? `<div class="muted">${escapeHtml(r.summary)}</div>` : ''}</div>${this.isHost() ? `<button class="btn primary" onclick="Party.start('${r.game}')">${icon('refresh')}Play again</button>` : `<button class="btn" onclick="Party.act('vote',{game:'${r.game}'})">Vote to play again</button>`}</div>
-          <div class="podium-steps">${[1, 0, 2].map(i => r.places[i]).map(p => p ? `<div class="step s${p.place}" style="--c:${PLAYER_COLORS[p.color]}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(p.name)}</b><span>${['', '1st', '2nd', '3rd'][p.place] || p.place + 'th'}<small>+${p.points}</small></span></div>` : '').join('')}</div>
-          <div class="party-table"><b>Party scores</b>${top.map((m, i) => `<div class="lb-row ${m.id === this.id ? 'me' : ''}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${escapeHtml(m.avatar)} ${escapeHtml(m.name)}</span><b class="mono">${m.points}</b></div>`).join('')}</div></div>`;
+          <div class="podium-steps">${[1, 0, 2].map(i => r.places[i]).map(p => p ? `<div class="step s${p.place}" style="--c:${PLAYER_COLORS[p.color]}"><i>${faceOf(p)}</i><b>${escapeHtml(p.name)}</b><span>${['', '1st', '2nd', '3rd'][p.place] || p.place + 'th'}<small>+${p.points}</small></span></div>` : '').join('')}</div>
+          <div class="party-table"><b>Party scores</b>${top.map((m, i) => `<div class="lb-row ${m.id === this.id ? 'me' : ''}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${faceOf(m)} ${escapeHtml(m.name)}</span><b class="mono">${m.points}</b></div>`).join('')}</div></div>`;
       },
       renderPage() {
         const root = $('party-root'); if (!root) return;
@@ -12571,7 +12625,7 @@
       confirmStop() { this.modal('End this game?', `<p class="muted">Nobody gets points for it.</p><div class="row" style="margin-top:14px"><button class="btn danger" onclick="Party.act('stop');Party.closeModal()">End game</button><button class="btn" onclick="Party.closeModal()">Keep playing</button></div>`); },
       openLook() {
         const l = this.look();
-        this.modal('Your character', `<div class="look-grid" role="group" aria-label="Character">${AVATARS.map(a => `<button class="${a === l.avatar ? 'on' : ''}" aria-pressed="${a === l.avatar}" onclick="Party.setLook('${a}',null)">${a}</button>`).join('')}</div><div class="look-colors" role="group" aria-label="Colour">${PLAYER_COLORS.map((c, i) => `<button class="${i === l.color ? 'on' : ''}" aria-pressed="${i === l.color}" aria-label="Colour ${i + 1}" style="--c:${c}" onclick="Party.setLook(null,${i})"></button>`).join('')}</div>`);
+        this.modal('Your character', `<div class="row wrap look-pic">${picButtons()}${myPic() ? '<span class="muted">Your picture shows instead of your character. A few games still draw the character.</span>' : ''}</div><div class="look-grid" role="group" aria-label="Character">${AVATARS.map(a => `<button class="${a === l.avatar ? 'on' : ''}" aria-pressed="${a === l.avatar}" onclick="Party.setLook('${a}',null)">${a}</button>`).join('')}</div><div class="look-colors" role="group" aria-label="Colour">${PLAYER_COLORS.map((c, i) => `<button class="${i === l.color ? 'on' : ''}" aria-pressed="${i === l.color}" aria-label="Colour ${i + 1}" style="--c:${c}" onclick="Party.setLook(null,${i})"></button>`).join('')}</div>`);
       },
       setLook(a, c) { if (a) store.set('nx_avatar', a); if (c !== null) store.set('nx_color', c); playTone(600, 'triangle', 0.06); this.openLook(); if (this.code) this.act('look', this.look()); else this.render(); },
       start(id) { this.act('start', { game: id }); },
@@ -12597,7 +12651,7 @@
     const PG = {
       // a bar that empties over `ms`; call again with a new time to restart it
       bar(el, ms, total) { if (!el) return; const t = total || ms; el.innerHTML = '<div></div>'; const b = el.firstChild; b.style.width = Math.min(100, ms / t * 100) + '%'; b.offsetWidth; b.style.transition = `width ${ms}ms linear`; b.style.width = '0%'; },
-      scores(score, extra = () => '') { const ps = [...(Party.game ? Party.game.players : [])].sort((a, b) => (score[b.id] || 0) - (score[a.id] || 0)); return `<div class="pg-scores">${ps.map(p => `<div class="pg-score" style="--c:${PLAYER_COLORS[p.color]}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(p.name)}</b><span class="mono">${score[p.id] || 0}</span>${extra(p.id)}</div>`).join('')}</div>`; }
+      scores(score, extra = () => '') { const ps = [...(Party.game ? Party.game.players : [])].sort((a, b) => (score[b.id] || 0) - (score[a.id] || 0)); return `<div class="pg-scores">${ps.map(p => `<div class="pg-score" style="--c:${PLAYER_COLORS[p.color]}"><i>${faceOf(p)}</i><b>${escapeHtml(p.name)}</b><span class="mono">${score[p.id] || 0}</span>${extra(p.id)}</div>`).join('')}</div>`; }
     };
     function onPartyTab() { Party.unread = 0; Party.render(); }
     function initParty() {
@@ -12758,7 +12812,7 @@
           $b('seats').innerHTML = v.order.map((id, i) => {
             const p = api.player(id), h = v.hearts[id], a = Math.PI / 2 + (i - first) / n * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), on = v.turn === id && v.phase !== 'bang';
             if (on) { const to = Math.atan2(y * H, x * W) * 180 / Math.PI + 90; angle += ((to - angle) % 360 + 540) % 360 - 180; }
-            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
+            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${faceOf(p)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
           }).join('');
           $b('arrow').style.transform = `rotate(${angle}deg)`;
         }
@@ -12886,7 +12940,7 @@
             if (mine) svg.style.setProperty('--c', colour(v.turn));
             svg.classList.toggle('mine', mine); show(keys ? pick : -1);
             q('.bx-seats').style.setProperty('--n', v.seats.length === 3 ? 3 : 2);
-            q('.bx-seats').innerHTML = v.seats.map((s, i) => `<div class="bx-seat ${!end && i === v.turn ? 'now' : ''} ${end && v.score[i] === top ? 'now' : ''} ${s.gone ? 'gone' : ''}" style="--c:${PLAYER_COLORS[s.color]}"><i>${escapeHtml(s.avatar)}</i><span><b>${name(i)}</b><small>${s.gone ? 'Left' : end ? (v.score[i] === top ? 'Most boxes' : '') : i === v.turn ? 'Drawing' : ''}</small></span><strong class="mono" aria-label="${v.score[i]} boxes">${v.score[i]}</strong></div>`).join('');
+            q('.bx-seats').innerHTML = v.seats.map((s, i) => `<div class="bx-seat ${!end && i === v.turn ? 'now' : ''} ${end && v.score[i] === top ? 'now' : ''} ${s.gone ? 'gone' : ''}" style="--c:${PLAYER_COLORS[s.color]}"><i>${faceOf(s)}</i><span><b>${name(i)}</b><small>${s.gone ? 'Left' : end ? (v.score[i] === top ? 'Most boxes' : '') : i === v.turn ? 'Drawing' : ''}</small></span><strong class="mono" aria-label="${v.score[i]} boxes">${v.score[i]}</strong></div>`).join('');
             if (turned && !end) PG.bar(q('.pg-time'), v.ms, v.limit); else if (end) q('.pg-time').innerHTML = '';
             const lastBy = old && moved && v.last >= 0 ? v.at[v.last] : -1, auto = v.auto && lastBy >= 0 ? `Time ran out, so a line was drawn for ${v.seats[lastBy].id === api.me ? 'you' : name(lastBy)}. ` : '';
             if (end) { const w = v.seats.map((s, i) => i).filter(i => v.score[i] === top); say(`<b>All the boxes are taken.</b> ${w.length > 1 ? 'It’s a tie at the top.' : `${name(w[0])} got the most.`}`); }
@@ -13093,7 +13147,7 @@
               say(mine() ? '<b>Your turn to draw!</b>' : `${who()} is picking a word`);
               q('.dg-word').innerHTML = '';
               if (fresh || !before.phase) {
-                cover(d.choices ? `<div class="h2">Pick a word to draw</div><div class="dg-choices">${d.choices.map((w, i) => `<button class="btn lg" data-i="${i}"><b>${escapeHtml(w)}</b><small>${['Easy', 'Medium', 'Hard, most points'][i]}</small></button>`).join('')}</div>` : `<div class="dg-wait">${escapeHtml((api.player(d.by) || { avatar: '✏️' }).avatar)}</div><div class="h2">${me ? 'Get ready to guess' : 'You’re watching'}</div><p class="muted">${me ? 'The faster you guess, the more points you get.' : 'You can play in the next game.'}</p>`);
+                cover(d.choices ? `<div class="h2">Pick a word to draw</div><div class="dg-choices">${d.choices.map((w, i) => `<button class="btn lg" data-i="${i}"><b>${escapeHtml(w)}</b><small>${['Easy', 'Medium', 'Hard, most points'][i]}</small></button>`).join('')}</div>` : `<div class="dg-wait">${faceOf(api.player(d.by) || { avatar: '✏️' })}</div><div class="h2">${me ? 'Get ready to guess' : 'You’re watching'}</div><p class="muted">${me ? 'The faster you guess, the more points you get.' : 'You can play in the next game.'}</p>`);
                 if (d.choices) q('.dg-choices button').focus({ preventScroll: true });
               }
               setUnder('none', el => { el.innerHTML = ''; });
@@ -13167,7 +13221,7 @@
           const can = v.phase === 'vote' && me && p.id !== me, picked = v.mine === p.id && v.phase === 'vote';
           const by = v.votes ? Object.keys(v.votes).filter(id => v.votes[id] === p.id).map(id => api.player(id)).filter(Boolean) : [];
           const note = v.impostor === p.id ? '<span class="im-tag">Impostor</span>' : v.phase === 'clue' && v.turn === p.id ? 'Their turn' : v.phase === 'talk' && v.ready.includes(p.id) ? '✓ Ready' : v.phase === 'vote' ? (picked ? '✓ Your vote' : v.voted.includes(p.id) ? 'Has voted' : can ? 'Tap to vote' : 'Choosing') : p.id === me ? 'You' : '';
-          const inner = `<span class="im-said">${said}</span><span class="im-face">${escapeHtml(p.avatar)}</span><b>${escapeHtml(p.name)}</b><small>${v.turn === p.id && p.id === me ? 'Your turn' : note}</small>${v.votes ? `<span class="im-by" ${by.length ? `role="img" aria-label="Votes from ${escapeHtml(by.map(b => b.name).join(', '))}"` : ''}>${by.map((b, n) => `<i style="--c:${PLAYER_COLORS[b.color]};animation-delay:${n * 0.25}s" title="${escapeHtml(b.name)}">${escapeHtml(b.avatar)}</i>`).join('')}</span>` : ''}`;
+          const inner = `<span class="im-said">${said}</span><span class="im-face">${faceOf(p)}</span><b>${escapeHtml(p.name)}</b><small>${v.turn === p.id && p.id === me ? 'Your turn' : note}</small>${v.votes ? `<span class="im-by" ${by.length ? `role="img" aria-label="Votes from ${escapeHtml(by.map(b => b.name).join(', '))}"` : ''}>${by.map((b, n) => `<i style="--c:${PLAYER_COLORS[b.color]};animation-delay:${n * 0.25}s" title="${escapeHtml(b.name)}">${faceOf(b)}</i>`).join('')}</span>` : ''}`;
           const cls = `im-seat ${v.turn === p.id ? 'turn' : ''} ${picked ? 'picked' : ''} ${v.impostor === p.id ? 'bad' : ''} ${v.phase === 'tally' && v.out === p.id ? 'out' : ''}`;
           return can ? `<button class="${cls}" style="--c:${PLAYER_COLORS[p.color]}" data-k="s${p.id}" data-vote="${p.id}" aria-pressed="${picked}">${inner}</button>` : `<div class="${cls}" style="--c:${PLAYER_COLORS[p.color]}">${inner}</div>`;
         }
@@ -13426,7 +13480,7 @@
             seats.innerHTML = list.map((s, k) => { const p = api.player(s.id), shown = Math.min(s.n, 7); return `<div class="shed-seat ${v.turn === s.id ? 'on' : ''} ${s.n === 1 && v.phase === 'play' ? 'one' : ''}" data-id="${s.id}" style="--c:${p ? PLAYER_COLORS[p.color] : 'var(--accent)'};--drop:${Math.round((k - mid) ** 2 * (list.length > 2 ? 7 : 0))}px">
               <div class="shed-backs" aria-hidden="true">${Array.from({ length: shown }, (_, j) => `<span class="shed-card" style="--r:${(j - (shown - 1) / 2) * 9}deg">${BACK}</span>`).join('')}</div>
               <b class="shed-n" aria-label="${s.n} card${s.n === 1 ? '' : 's'}">${s.n}</b>
-              <div class="shed-name"><i>${p ? escapeHtml(p.avatar) : ''}</i><span>${escapeHtml(who(s.id))}</span></div>
+              <div class="shed-name"><i>${p ? faceOf(p) : ''}</i><span>${escapeHtml(who(s.id))}</span></div>
               <small>${s.said && s.n === 1 ? 'Last card!' : s.auto ? 'Away' : v.turn === s.id ? 'Playing…' : `${v.score[s.id] || 0} pts`}</small></div>`; }).join('');
           }
           function say() {
@@ -14602,7 +14656,7 @@
       card(v) {
         const g = VERSUS_GAMES[v.game], mine = this.mine(v), cant = this.cant(v), host = Party.isHost(), here = mine && this.inRoom(v), first = v.a === Party.id;
         const out = mine && !here && !this.busy && (first ? v.code || !this.agreed : !this.agreed || (v.code && v.code === this.tried)); // needs a tap to get in
-        const who = id => { const m = Party.member(id), won = v.winner === id; return `<div class="vs-who ${won ? 'won' : ''}" style="--c:${m ? PLAYER_COLORS[m.color] : 'var(--muted)'}"><i>${m ? escapeHtml(m.avatar) : '?'}</i><b>${escapeHtml(this.name(id))}</b>${won ? '<small>Winner</small>' : m && !m.online ? '<small>Reconnecting</small>' : ''}</div>`; };
+        const who = id => { const m = Party.member(id), won = v.winner === id; return `<div class="vs-who ${won ? 'won' : ''}" style="--c:${m ? PLAYER_COLORS[m.color] : 'var(--muted)'}"><i>${m ? faceOf(m) : '?'}</i><b>${escapeHtml(this.name(id))}</b>${won ? '<small>Winner</small>' : m && !m.online ? '<small>Reconnecting</small>' : ''}</div>`; };
         const say = v.winner ? (v.winner === 'draw' ? 'It’s a draw.' : `${this.name(v.winner)} won and gets 5 points.`)
           : (mine || v.game === 'arena') && cant ? cant : mine && this.error ? this.error
           : !v.code ? (out ? 'Ready when you are.' : first ? 'Setting up the game…' : `Waiting for ${this.name(v.a)} to set up the game…`)

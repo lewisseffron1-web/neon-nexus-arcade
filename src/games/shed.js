@@ -177,7 +177,7 @@
             seats.innerHTML = list.map((s, k) => { const p = api.player(s.id), shown = Math.min(s.n, 7); return `<div class="shed-seat ${v.turn === s.id ? 'on' : ''} ${s.n === 1 && v.phase === 'play' ? 'one' : ''}" data-id="${s.id}" style="--c:${p ? PLAYER_COLORS[p.color] : 'var(--accent)'};--drop:${Math.round((k - mid) ** 2 * (list.length > 2 ? 7 : 0))}px">
               <div class="shed-backs" aria-hidden="true">${Array.from({ length: shown }, (_, j) => `<span class="shed-card" style="--r:${(j - (shown - 1) / 2) * 9}deg">${BACK}</span>`).join('')}</div>
               <b class="shed-n" aria-label="${s.n} card${s.n === 1 ? '' : 's'}">${s.n}</b>
-              <div class="shed-name"><i>${p ? escapeHtml(p.avatar) : ''}</i><span>${escapeHtml(who(s.id))}</span></div>
+              <div class="shed-name"><i>${p ? faceOf(p) : ''}</i><span>${escapeHtml(who(s.id))}</span></div>
               <small>${s.said && s.n === 1 ? 'Last card!' : s.auto ? 'Away' : v.turn === s.id ? 'Playing…' : `${v.score[s.id] || 0} pts`}</small></div>`; }).join('');
           }
           function say() {

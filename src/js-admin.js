@@ -96,11 +96,16 @@
         </div>
         <div class="panel pad stack">
           <div class="h2">🟢 Online now <span class="muted" style="font-size:13px">(${d.people.length})</span></div>
+          ${d.people.length ? '<div class="row"><button class="btn sm" onclick="adminReloadAll()">Refresh everyone’s page</button></div>' : ''}
           <div class="admin-table">${d.people.length ? `<div class="at-row head"><span>Name</span><span>Doing</span><span>Network</span><span>IP (partly hidden)</span><span></span></div>` + d.people.map((p, i) => `<div class="at-row"><span><b>${escapeHtml(p.name)}</b>${p.account ? ' <span class="badge" style="height:18px">account</span>' : ''}</span><span class="muted">${escapeHtml(p.doing || '')}</span><span class="mono">${escapeHtml(p.net)}</span><span class="mono">${escapeHtml(p.ip)}</span><span class="row wrap" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminMessage(${i})">💬 Message</button><button class="btn sm" onclick="adminSend(${i}, 'reload')" title="Reloads their page">🔄 Refresh</button><button class="btn sm" onclick="adminSend(${i}, 'home')" title="Takes them to the home page">🏠 Home</button><button class="btn sm" onclick="adminBanPrompt('net', adminData.people[${i}].net)">Ban network</button>${p.account ? `<button class="btn sm" onclick="adminLookup(adminData.people[${i}].name)">Account</button>` : ''}</span></div>`).join('') : '<div class="empty">Nobody online right now.</div>'}</div>
         </div>
         <div class="panel pad stack">
           <div class="row between"><div class="h2">🎮 Live online games <span class="muted" style="font-size:13px">(${d.rooms.length})</span></div>${d.rooms.length ? '<button class="btn sm" onclick="adminCloseAll()">Close all games</button>' : ''}</div>
-          <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button><button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
+          <div class="admin-table">${d.rooms.length ? d.rooms.map((r, i) => `<div class="at-row rooms"><span><b>${escapeHtml(r.game)}</b> <span class="mono muted">${r.code}</span></span><span>${r.players.map(escapeHtml).join(' vs ') || '<span class="muted">waiting</span>'}</span><span class="muted">${r.watching ? '👁 ' + r.watching + ' watching · ' : ''}started ${ago(r.since)}</span><span class="row" style="gap:4px;justify-content:flex-end">${r.kind === 'party' ? '' : `<button class="btn sm primary" onclick="adminWatch(adminData.rooms[${i}])">👁 Watch</button>`}<button class="btn sm" onclick="adminKick(adminData.rooms[${i}])">Close</button></span></div>`).join('') : '<div class="empty">No online games right now.</div>'}</div>
+        </div>
+        <div class="panel pad stack">
+          <div class="h2">🖼️ Profile pictures <span class="muted" style="font-size:13px">(${d.picCount})</span></div>
+          ${d.pics.length ? `<div class="muted" style="font-size:12.5px">Newest first${d.picCount > d.pics.length ? `, the latest ${d.pics.length}. Look up an account to see an older one` : ''}. Remove takes the picture away everywhere. Block also stops them adding another.</div><div class="admin-pics">${d.pics.map(p => `<div><img src="${picUrl(p.id)}" alt="${escapeHtml(p.name)}’s picture" loading="lazy"><b>${escapeHtml(p.name)}</b><small class="muted">${ago(p.at)}</small><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="adminPic(this.dataset.n)">Remove</button><button class="btn sm danger" data-n="${escapeHtml(p.name)}" onclick="adminPic(this.dataset.n, true)">Block</button></div>`).join('')}</div>` : '<div class="empty">Nobody has added a picture yet.</div>'}
         </div>
         <div class="admin-grid">
           <div class="panel pad stack">
@@ -126,6 +131,7 @@
             <div class="admin-switches">${ADMIN_TABS.map(([t, l]) => `<label class="admin-sw"><span class="switch"><input type="checkbox" data-sw="${t}" ${(d.status.off || {})[t] ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>${l}</label>`).join('')}</div>
             <div class="admin-switches">
               <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-signups" ${d.status.signupsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New sign-ups</label>
+              <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-pics" ${d.status.picsOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>New profile pictures</label>
               <label class="admin-sw"><span class="switch"><input type="checkbox" id="admin-sw-online" ${d.status.onlineOff ? '' : 'checked'} onchange="adminSaveSwitches()"><span></span></span>Online play</label>
             </div>
             <div class="eyebrow" style="margin-top:6px">Blocked words in names</div>
@@ -155,10 +161,12 @@
       if (type === 'reload' && !confirm(`Refresh ${p.name}'s page?`)) return;
       adminDo('send', { device: p.device, type }, type === 'reload' ? `${p.name}'s page will refresh within 30 seconds` : `${p.name} goes to the home page within 30 seconds`);
     }
+    function adminPic(name, block) { if (confirm(block ? `Remove ${name}'s picture and stop them adding another?` : `Remove ${name}'s picture?`)) adminDo(block ? 'pic-block' : 'pic-remove', { name, on: true }, block ? `${name} can't use a picture now` : `Removed ${name}'s picture`); }
+    async function adminReloadAll() { if (!confirm('Refresh the page for everyone online? Games being played will be interrupted.')) return; const j = await adminDo('reload-all', {}); if (j) showToast(`Refreshing ${j.count} page${j.count === 1 ? '' : 's'} within 30 seconds`); }
     function adminCloseAll() { if (confirm('Close every online game that is running now?')) adminDo('close-all', {}, 'Closed all online games'); }
     function adminSaveSwitches() {
       const off = {}; document.querySelectorAll('[data-sw]').forEach(el => { if (!el.checked) off[el.dataset.sw] = true; });
-      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked }, 'Site switches saved');
+      adminDo('switches', { off, signupsOff: !$('admin-sw-signups').checked, onlineOff: !$('admin-sw-online').checked, picsOff: !$('admin-sw-pics').checked }, 'Site switches saved');
     }
     async function adminSaveWords() { const j = await adminDo('words', { words: $('admin-words').value }); if (j) showToast(`Saved ${j.count} blocked word${j.count === 1 ? '' : 's'}`); }
     async function adminSignOutUser(name) { const j = await adminDo('signout-user', { name }); if (j) showToast(`Signed ${name} out on ${j.count} device${j.count === 1 ? '' : 's'}`); }
@@ -192,12 +200,16 @@
       try {
         const u = await adminApi('user?name=' + encodeURIComponent(name));
         const sm = u.summary;
-        card.innerHTML = `<div class="admin-user"><div class="row between"><div><div class="h2">${escapeHtml(u.name)}</div><div class="muted" style="font-size:12px">Joined ${new Date(u.created).toLocaleDateString()} · last synced ${ago(u.lastSave)} · ${u.keys} saved items${u.banned ? ' · <b style="color:var(--bad)">banned</b>' : ''}</div></div><button class="btn ghost sm" onclick="lastLookup='';$('admin-user-card').innerHTML=''">✕</button></div>
+        card.innerHTML = `<div class="admin-user"><div class="row between"><div class="row">${u.pic ? `<div class="avatar"><img src="${picUrl(u.pic)}" alt=""></div>` : ''}<div><div class="h2">${escapeHtml(u.name)}</div><div class="muted" style="font-size:12px">Joined ${new Date(u.created).toLocaleDateString()} · last synced ${ago(u.lastSave)} · ${u.keys} saved items${u.banned ? ' · <b style="color:var(--bad)">banned</b>' : ''}${u.muted ? ' · <b style="color:var(--bad)">muted</b>' : ''}${u.noPic ? ' · no pictures' : ''}</div></div></div><button class="btn ghost sm" onclick="lastLookup='';$('admin-user-card').innerHTML=''">✕</button></div>
           <div class="muted" style="font-size:12.5px;margin:6px 0">Snake ${sm.snake ?? '—'} · Orbit level ${sm.orbit ?? '—'} · World ${sm.world ?? '—'}/195 · Puzzles ${sm.puzzles ?? '—'} · Typing ${sm.typing30 ?? '—'} WPM</div>
           <div class="row wrap"><button class="btn sm" onclick="adminResetPw('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Reset password</button>
           ${u.banned ? `<button class="btn sm" onclick="adminUnban({kind:'user', value:'${escapeHtml(u.name.toLowerCase()).replace(/'/g, '&#39;')}'})">Unban</button>` : `<button class="btn sm" onclick="adminBanPrompt('user', '${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Ban</button>`}
           <select id="admin-lb-board" class="field" style="width:auto;height:32px;font-size:12.5px">${LB_BOARDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm" onclick="adminLbRemove('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Remove from board</button>
           <button class="btn sm" onclick="adminSignOutUser('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Sign out everywhere</button>
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminDo('mute', { name: this.dataset.n, on: ${!u.muted} }, '${u.muted ? 'Unmuted' : 'Muted'} ' + this.dataset.n)">${u.muted ? 'Unmute' : 'Mute party chat'}</button>
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminDo('party-remove', { name: this.dataset.n }, 'Removed ' + this.dataset.n + ' from the party')">Remove from party</button>
+          ${u.pic ? `<button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="adminPic(this.dataset.n)">Remove picture</button>` : ''}
+          <button class="btn sm" data-n="${escapeHtml(u.name)}" onclick="${u.noPic ? `adminDo('pic-block', { name: this.dataset.n, on: false }, 'They can use a picture again')` : 'adminPic(this.dataset.n, true)'}">${u.noPic ? 'Allow pictures' : 'Block pictures'}</button>
           <button class="btn sm" style="color:var(--bad)" onclick="adminDelete('${escapeHtml(u.name).replace(/'/g, '&#39;')}')">Delete account</button></div></div>`;
       } catch (e) { if (!quiet) card.innerHTML = `<div class="muted" style="font-size:12.5px">${escapeHtml(e.message)}</div>`; }
     }
@@ -314,6 +326,7 @@
       for (const c of cmds || []) {
         if (c.type === 'msg' && c.text) { $('admin-msg-text').textContent = c.text; $('admin-msg').classList.remove('hidden'); setTimeout(() => $('admin-msg-ok').focus(), 50); }
         else if (String(c.type).startsWith('party-')) Party.onCmd(c);
+        else if (c.type === 'pic') { setMyPic(''); showToast(c.text, 7000); }
         else if (c.type === 'reload') setTimeout(() => location.reload(), 300);
         else if (c.type === 'home') { switchMainTab('home'); showToast('An admin sent you to the home page'); }
       }

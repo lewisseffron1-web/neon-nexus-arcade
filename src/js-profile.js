@@ -185,6 +185,31 @@
       } catch (e) { box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
     }
 
+    /* ---------- profile picture ---------- */
+    const picUrl = id => '/api/account/pic/' + id;
+    const myPic = () => (Auth.get() || {}).pic || '';
+    function setMyPic(pic) { const a = Auth.get(); if (!a) return; store.setJson('nx_auth', { ...a, pic }); renderProfile(); Party.render(); }
+    // any picture from the device -> a small square JPEG. Redrawing it also drops hidden details like where it was taken.
+    async function shrinkPic(file) {
+      const url = URL.createObjectURL(file), img = new Image();
+      try {
+        img.src = url; await img.decode();
+        const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'), g = c.getContext('2d');
+        if (!s) throw new Error();
+        c.width = c.height = 192; g.fillStyle = '#fff'; g.fillRect(0, 0, 192, 192);
+        g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 192, 192);
+        return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+      } catch (e) { throw new Error('That picture can’t be opened here. Try a JPG or PNG.'); }
+      finally { URL.revokeObjectURL(url); }
+    }
+    async function savePic(data) { try { setMyPic((await api('/api/account/pic', { method: 'POST', body: { data } })).pic); showToast(data ? 'Picture saved' : 'Picture removed'); } catch (e) { showToast(e.message, 5000); } }
+    async function pickPic(input) { const f = input.files[0]; input.value = ''; if (f) try { await savePic(await shrinkPic(f)); } catch (e) { showToast(e.message, 5000); } }
+    const picButtons = () => `<label class="btn pic-btn">${myPic() ? 'Change picture' : 'Add a picture'}<input type="file" accept="image/*" onchange="pickPic(this)"></label>${myPic() ? '<button class="btn ghost" onclick="savePic(null)">Remove picture</button>' : ''}`;
+    // the one chosen while signing up: sent once the account exists
+    let authPic = '';
+    const authPicHtml = () => authPic ? `<img src="data:image/jpeg;base64,${authPic}" alt="">` : icon('plus');
+    async function pickAuthPic(input) { const f = input.files[0]; input.value = ''; if (!f) return; try { authPic = await shrinkPic(f); $('auth-pic-face').innerHTML = authPicHtml(); $('auth-msg').textContent = ''; } catch (e) { $('auth-msg').textContent = e.message; } }
+
     /* ---------- profile UI ---------- */
     let authMode = 'login';
     function renderProfile() {
@@ -196,8 +221,8 @@
       if (!serverAvailable) acc.innerHTML = '<div class="muted">Accounts work on the online version of the site. Your progress is saved in this browser.</div>';
       else if (a) {
         const at = +store.get('nx_sync_at', '0');
-        acc.innerHTML = `<div class="row between wrap"><div class="row"><div class="avatar">${escapeHtml(a.name[0].toUpperCase())}</div><div><div class="h2">${escapeHtml(a.name)}</div><div class="muted" style="font-size:12px">${at ? 'Synced ' + timeAgo(at) + (timeAgo(at) === 'now' ? '' : ' ago') : 'Not synced yet'}</div></div></div>
-          <div class="row"><button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
+        acc.innerHTML = `<div class="row between wrap"><div class="row"><div class="avatar">${a.pic ? `<img src="${picUrl(a.pic)}" alt="">` : escapeHtml(a.name[0].toUpperCase())}</div><div><div class="h2">${escapeHtml(a.name)}</div><div class="muted" style="font-size:12px">${at ? 'Synced ' + timeAgo(at) + (timeAgo(at) === 'now' ? '' : ' ago') : 'Not synced yet'}</div></div></div>
+          <div class="row wrap">${picButtons()}<button class="btn" onclick="syncNow(true)"><svg class="ico"><use href="#i-refresh"/></svg>Sync now</button><button class="btn ghost" onclick="signOut()">Sign out</button></div></div>
           <div class="muted" style="font-size:12px;margin-top:10px">Your scores, streaks, favourites and settings sync to any device you sign in on.</div>`;
       } else {
         const su = authMode === 'signup';
@@ -206,6 +231,7 @@
             <input id="auth-user" class="field" placeholder="Username${su ? ' (spaces are fine, e.g. Lewis S)' : ''}" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
             <input id="auth-pass" class="field" type="password" placeholder="Password${su ? ' (8+ characters)' : ''}" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72">
             ${su ? `<input id="auth-pass2" class="field" type="password" placeholder="Type the password again" autocomplete="new-password" maxlength="72">
+            <label class="auth-pic"><span class="avatar" id="auth-pic-face">${authPicHtml()}</span><span>Profile picture (optional)<small class="muted">People in your parties can see it.</small></span><input type="file" accept="image/*" onchange="pickAuthPic(this)"></label>
             <div class="auth-q"><span id="auth-q-text">Loading a question…</span><input id="auth-q-answer" class="field" inputmode="numeric" placeholder="Answer" maxlength="4" autocomplete="off"></div>
             <input id="auth-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">` : ''}
             <button class="btn primary" type="submit">${su ? 'Create account' : 'Sign in'}</button>
@@ -237,9 +263,10 @@
         const body = { username: u, password: p };
         if (su) Object.assign(body, { challenge: { id: authChallenge, answer: $('auth-q-answer').value.trim() }, website: $('auth-website').value });
         const j = await api('/api/account/' + (su ? 'signup' : 'login'), { method: 'POST', body });
-        Auth.set({ token: j.token, name: j.name });
+        Auth.set({ token: j.token, name: j.name, pic: j.pic });
         showToast(authMode === 'signup' ? `Welcome, ${j.name}! 🎉` : `Signed in as ${j.name}`);
         renderProfile();
+        if (su && authPic) { await savePic(authPic); authPic = ''; }
         await syncNow(false);
         loadLeaderboard();
       } catch (e) { msg.textContent = e.message; if (su) { $('auth-q-answer').value = ''; loadAuthChallenge(); } }
@@ -251,5 +278,5 @@
     function onProfileTab() { renderProfile(); renderPlaytime(); renderFriends(); loadLeaderboard(); if (Auth.get()) syncNow(false); }
     function initProfile() {
       checkAchievements(true);
-      if (Auth.get() && serverAvailable) setTimeout(() => syncNow(false), 2500);
+      if (Auth.get() && serverAvailable) { setTimeout(() => syncNow(false), 2500); api('/api/account/me').then(j => { if (j.pic !== myPic()) setMyPic(j.pic); }).catch(() => {}); }
     }

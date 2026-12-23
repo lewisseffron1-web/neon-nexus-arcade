@@ -149,7 +149,7 @@
       card(v) {
         const g = VERSUS_GAMES[v.game], mine = this.mine(v), cant = this.cant(v), host = Party.isHost(), here = mine && this.inRoom(v), first = v.a === Party.id;
         const out = mine && !here && !this.busy && (first ? v.code || !this.agreed : !this.agreed || (v.code && v.code === this.tried)); // needs a tap to get in
-        const who = id => { const m = Party.member(id), won = v.winner === id; return `<div class="vs-who ${won ? 'won' : ''}" style="--c:${m ? PLAYER_COLORS[m.color] : 'var(--muted)'}"><i>${m ? escapeHtml(m.avatar) : '?'}</i><b>${escapeHtml(this.name(id))}</b>${won ? '<small>Winner</small>' : m && !m.online ? '<small>Reconnecting</small>' : ''}</div>`; };
+        const who = id => { const m = Party.member(id), won = v.winner === id; return `<div class="vs-who ${won ? 'won' : ''}" style="--c:${m ? PLAYER_COLORS[m.color] : 'var(--muted)'}"><i>${m ? faceOf(m) : '?'}</i><b>${escapeHtml(this.name(id))}</b>${won ? '<small>Winner</small>' : m && !m.online ? '<small>Reconnecting</small>' : ''}</div>`; };
         const say = v.winner ? (v.winner === 'draw' ? 'It’s a draw.' : `${this.name(v.winner)} won and gets 5 points.`)
           : (mine || v.game === 'arena') && cant ? cant : mine && this.error ? this.error
           : !v.code ? (out ? 'Ready when you are.' : first ? 'Setting up the game…' : `Waiting for ${this.name(v.a)} to set up the game…`)

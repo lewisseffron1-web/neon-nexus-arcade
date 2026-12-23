@@ -64,7 +64,7 @@
           $b('seats').innerHTML = v.order.map((id, i) => {
             const p = api.player(id), h = v.hearts[id], a = Math.PI / 2 + (i - first) / n * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), on = v.turn === id && v.phase !== 'bang';
             if (on) { const to = Math.atan2(y * H, x * W) * 180 / Math.PI + 90; angle += ((to - angle) % 360 + 540) % 360 - 180; }
-            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${escapeHtml(p.avatar)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
+            return !p ? '' : `<div class="bomb-seat ${on ? 'on' : ''} ${h ? '' : 'out'} ${v.bang && v.bang.id === id ? 'hurt' : ''}" style="--c:${PLAYER_COLORS[p.color]};left:${50 + x * 40}%;top:${50 + y * (H < 300 ? 34 : 37)}%" role="img" aria-label="${escapeHtml(p.name)}: ${h ? heart(h) : 'out'}${on ? ', has the bomb' : ''}"><i>${faceOf(p)}</i><b>${escapeHtml(name(id))}</b><span>${h ? '♥'.repeat(h) : 'Out'}</span></div>`;
           }).join('');
           $b('arrow').style.transform = `rotate(${angle}deg)`;
         }

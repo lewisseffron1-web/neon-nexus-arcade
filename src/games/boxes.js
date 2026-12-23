@@ -80,7 +80,7 @@
             if (mine) svg.style.setProperty('--c', colour(v.turn));
             svg.classList.toggle('mine', mine); show(keys ? pick : -1);
             q('.bx-seats').style.setProperty('--n', v.seats.length === 3 ? 3 : 2);
-            q('.bx-seats').innerHTML = v.seats.map((s, i) => `<div class="bx-seat ${!end && i === v.turn ? 'now' : ''} ${end && v.score[i] === top ? 'now' : ''} ${s.gone ? 'gone' : ''}" style="--c:${PLAYER_COLORS[s.color]}"><i>${escapeHtml(s.avatar)}</i><span><b>${name(i)}</b><small>${s.gone ? 'Left' : end ? (v.score[i] === top ? 'Most boxes' : '') : i === v.turn ? 'Drawing' : ''}</small></span><strong class="mono" aria-label="${v.score[i]} boxes">${v.score[i]}</strong></div>`).join('');
+            q('.bx-seats').innerHTML = v.seats.map((s, i) => `<div class="bx-seat ${!end && i === v.turn ? 'now' : ''} ${end && v.score[i] === top ? 'now' : ''} ${s.gone ? 'gone' : ''}" style="--c:${PLAYER_COLORS[s.color]}"><i>${faceOf(s)}</i><span><b>${name(i)}</b><small>${s.gone ? 'Left' : end ? (v.score[i] === top ? 'Most boxes' : '') : i === v.turn ? 'Drawing' : ''}</small></span><strong class="mono" aria-label="${v.score[i]} boxes">${v.score[i]}</strong></div>`).join('');
             if (turned && !end) PG.bar(q('.pg-time'), v.ms, v.limit); else if (end) q('.pg-time').innerHTML = '';
             const lastBy = old && moved && v.last >= 0 ? v.at[v.last] : -1, auto = v.auto && lastBy >= 0 ? `Time ran out, so a line was drawn for ${v.seats[lastBy].id === api.me ? 'you' : name(lastBy)}. ` : '';
             if (end) { const w = v.seats.map((s, i) => i).filter(i => v.score[i] === top); say(`<b>All the boxes are taken.</b> ${w.length > 1 ? 'It’s a tie at the top.' : `${name(w[0])} got the most.`}`); }

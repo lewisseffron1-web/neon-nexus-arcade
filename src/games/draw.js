@@ -191,7 +191,7 @@
               say(mine() ? '<b>Your turn to draw!</b>' : `${who()} is picking a word`);
               q('.dg-word').innerHTML = '';
               if (fresh || !before.phase) {
-                cover(d.choices ? `<div class="h2">Pick a word to draw</div><div class="dg-choices">${d.choices.map((w, i) => `<button class="btn lg" data-i="${i}"><b>${escapeHtml(w)}</b><small>${['Easy', 'Medium', 'Hard, most points'][i]}</small></button>`).join('')}</div>` : `<div class="dg-wait">${escapeHtml((api.player(d.by) || { avatar: '✏️' }).avatar)}</div><div class="h2">${me ? 'Get ready to guess' : 'You’re watching'}</div><p class="muted">${me ? 'The faster you guess, the more points you get.' : 'You can play in the next game.'}</p>`);
+                cover(d.choices ? `<div class="h2">Pick a word to draw</div><div class="dg-choices">${d.choices.map((w, i) => `<button class="btn lg" data-i="${i}"><b>${escapeHtml(w)}</b><small>${['Easy', 'Medium', 'Hard, most points'][i]}</small></button>`).join('')}</div>` : `<div class="dg-wait">${faceOf(api.player(d.by) || { avatar: '✏️' })}</div><div class="h2">${me ? 'Get ready to guess' : 'You’re watching'}</div><p class="muted">${me ? 'The faster you guess, the more points you get.' : 'You can play in the next game.'}</p>`);
                 if (d.choices) q('.dg-choices button').focus({ preventScroll: true });
               }
               setUnder('none', el => { el.innerHTML = ''; });

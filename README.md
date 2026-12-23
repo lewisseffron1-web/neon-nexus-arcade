@@ -27,6 +27,7 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Home daily hub**: today's Off the Radar, a daily flag and a daily mate-in-one, with a streak calendar.
 - **Chess game review**: every move rated by the engine, with accuracy, an evaluation bar and the best move.
 - **Party** (`lib/party.js`, `src/js-party.js`): up to 8 people on one link or code, staying together from game to game. Needs an account. Eight party games (Quick-fire, Draw and Guess, Word Bomb, Find the Impostor, Bluff Master, Colour Clash, Box Claim, Light Trails), one-on-one games for two people while the rest watch (chess, Pong, Four in a Row, flags, Off the Radar, Block Arena), chat, reactions, sounds, voting, a spinning wheel, listening or watching together, party scores and a party-wins leaderboard. How to add a game: `lib/party/README.md`.
+- **Profile pictures** (`lib/social.js`, `src/js-profile.js`): optional, picked at sign-up or later in Profile. The browser shrinks it to a small square JPEG first, which also drops hidden details such as where it was taken. Shown in parties.
 - **Search** (press `/`), daily quests, shelves on Home, likes and similar games.
 - **Themes**: Original (the default) and its five colour versions, eleven new looks, and make-your-own colours. Each new look is one file in `src/themes/`, listed in `src/js-themes.js`.
 - Sounds toggle and a **Download** button that saves a standalone copy.
@@ -75,6 +76,8 @@ The admin dashboard can:
 - download the list of accounts as a CSV file
 - view any leaderboard, remove a player from it, or reset it
 - send an announcement to everyone, as a big box in the middle of the screen or a small banner
+- see everyone's profile pictures, remove one (it disappears from parties straight away), block an account from adding more, or pause new pictures for everyone
+- mute someone in party chat, take them out of their party, or refresh the page for everyone online
 - switch sections of the site (Chess, Arcade, Games, Radar, World, Music, Video, Sounds) off for everyone except the admin
 - pause new sign-ups or online play
 - block words from usernames

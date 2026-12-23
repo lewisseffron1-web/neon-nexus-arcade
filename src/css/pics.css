@@ -1,0 +1,10 @@
+    /* ---------- profile pictures ---------- */
+    .pic-face { width: 1.15em; height: 1.15em; border-radius: 50%; object-fit: cover; vertical-align: -.2em; }
+    :is(.pchip i, .pp-faces i, .ptile-votes i, .pg-score i, .vs-who i, .im-face, .im-by i, .bx-seat i, .shed-name i, .bomb-seat i) > .pic-face { width: 100%; height: 100%; border-radius: inherit; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .pic-btn, .auth-pic { position: relative; cursor: pointer; } .pic-btn input, .auth-pic input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+    .pic-btn:focus-within, .auth-pic:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .auth-pic { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; } .auth-pic small { display: block; font-weight: 400; } .auth-pic .avatar .ico { width: 18px; height: 18px; }
+    .pslot > i > .pic-face { margin-bottom: 6px; }
+    .look-pic { margin-bottom: 14px; }
+    .admin-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; } .admin-pics > div { display: grid; gap: 5px; text-align: center; } .admin-pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-sm); } .admin-pics b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
