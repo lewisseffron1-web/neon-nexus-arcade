@@ -13,6 +13,8 @@ pub struct Game {
     pub strokes: u32, pub yaw: f32, pub club: usize, pub strike: (f32, f32), pub wind: V3,
     pub trail: Vec<V3>, pub events: u32, pub last: f32, pub overview: bool,
     pub eye: V3, pub at: V3, pub zoom: f32,
+    /// where the white mark sits on the power bar, 0 to 1
+    pub mark: f32,
     /// the other players' balls in an online game: where they are, and where they were last heard to be
     pub others: [Option<(V3, V3)>; 8],
 }
@@ -20,7 +22,7 @@ pub struct Game {
 impl Game {
     pub fn new() -> Game {
         let course = Course::new(0);
-        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: V3::default(), phase: Phase::Aim, wait: 0.0, strokes: 0, yaw: 0.0, club: 0, strike: (0., 0.), wind: V3::default(), trail: vec![], events: 0, last: 0.0, overview: false, eye: V3::default(), at: V3::default(), zoom: 1.0, others: [None; 8] };
+        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: V3::default(), phase: Phase::Aim, wait: 0.0, strokes: 0, yaw: 0.0, club: 0, strike: (0., 0.), wind: V3::default(), trail: vec![], events: 0, last: 0.0, overview: false, eye: V3::default(), at: V3::default(), zoom: 1.0, mark: 1.0, others: [None; 8] };
         g.load(0, 1);
         g
     }
@@ -42,14 +44,34 @@ impl Game {
         if left < 165.0 { return pin; }
         self.course.hole.via.iter().copied().find(|v| (v.0 - pin.0).hypot(v.1 - pin.1) + 30.0 < left).unwrap_or(pin)
     }
+    /// Try this club at the target on a still day. Gives the power that finishes nearest, and how far off it was.
+    fn try_club(&self, club: usize) -> (f32, f32) {
+        let t = self.target();
+        let (dx, dz) = (t.0 - self.ball.p.x, t.1 - self.ball.p.z);
+        if club == PUTTER { let r = self.reach[PUTTER] * lie(self.lie(), club).powi(2); return ((dx.hypot(dz) / r).min(1.0), 0.0); }
+        let miss = |p: f32| {
+            let mut b = self.ball;
+            b.hit(club, dx.atan2(dz), p, (0., 0.), lie(self.lie(), club));
+            while b.moving { if b.step(&self.course, V3::default()) & LOST != 0 { return 1e3 + (b.p.x - t.0).hypot(b.p.z - t.1); } }
+            (b.p.x - t.0).hypot(b.p.z - t.1)
+        };
+        // a drop to the target needs far less than the distance suggests, a climb a little more
+        let guess = (dx.hypot(dz) / (self.reach[club] * lie(self.lie(), club).powi(2))).min(1.0);
+        (0..11).map(|k| (guess * (0.5 + 0.06 * k as f32)).clamp(0.02, 1.0)).map(|p| (p, miss(p))).min_by(|a, b| a.1.total_cmp(&b.1)).unwrap()
+    }
+    pub fn set_club(&mut self, i: usize) { self.club = i.min(PUTTER); self.mark = self.try_club(self.club).0; }
     /// Set up for the next shot: face the target with a club that gets there.
     fn ready(&mut self) {
         self.phase = Phase::Aim; self.from = self.ball.p; self.strike = (0., 0.); self.overview = false;
         let t = self.target();
         let (dx, dz) = (t.0 - self.ball.p.x, t.1 - self.ball.p.z);
         self.yaw = dx.atan2(dz);
-        let (d, g) = (dx.hypot(dz), self.lie());
-        self.club = if g == Ground::Green { PUTTER } else { (0..PUTTER).rev().find(|&i| self.reach[i] * lie(g, i) >= d).unwrap_or(0) };
+        if self.lie() == Ground::Green { return self.set_club(PUTTER); }
+        // the shortest club that finishes close to it, or failing that the one that gets nearest
+        let tries = (0..PUTTER).rev().filter(|&i| i == 0 || self.reach[i] * 1.1 > dx.hypot(dz)).map(|i| (i, self.try_club(i)));
+        let mut best = (0, (1.0, f32::MAX));
+        for t in tries { if t.1.1 < best.1.1 { best = t; } if best.1.1 < 6.0 { break; } }
+        (self.club, self.mark) = (best.0, best.1.0);
     }
     pub fn shoot(&mut self, power: f32) {
         if self.phase != Phase::Aim { return; }

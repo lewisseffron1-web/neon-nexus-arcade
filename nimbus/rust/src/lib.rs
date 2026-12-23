@@ -26,7 +26,7 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
 }
 #[no_mangle] pub extern "C" fn load_hole(i: u32, seed: i32) { let s = st(); s.g.load(i as usize, seed); s.world = render::world(&s.g.course); s.map = render::map(&s.g.course); s.acc = 0.0; }
 #[no_mangle] pub extern "C" fn turn(by: f32) { let g = &mut st().g; if g.phase == Phase::Aim { g.yaw += by; g.overview = false; } }
-#[no_mangle] pub extern "C" fn set_club(i: u32) { let g = &mut st().g; if g.phase == Phase::Aim { g.club = (i as usize).min(ball::PUTTER); } }
+#[no_mangle] pub extern "C" fn set_club(i: u32) { let g = &mut st().g; if g.phase == Phase::Aim { g.set_club(i as usize); } }
 #[no_mangle] pub extern "C" fn set_strike(x: f32, y: f32) { let g = &mut st().g; let k = x.hypot(y).max(1.0); if g.phase == Phase::Aim { g.strike = (x / k, y / k); } }
 #[no_mangle] pub extern "C" fn overview(on: u32) { let g = &mut st().g; g.overview = on != 0 && g.phase == Phase::Aim; }
 #[no_mangle] pub extern "C" fn zoom(k: f32) { st().g.zoom = k.clamp(0.5, 3.0); }
@@ -65,7 +65,7 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
     ]);
     let (x0, z0, x1, z1) = g.course.bounds();
     let land = s.g.preview_end();
-    s.out[56..64].copy_from_slice(&[x0, z0, x1, z1, land.x, land.z, 0., 0.]);
+    s.out[56..64].copy_from_slice(&[x0, z0, x1, z1, land.x, land.z, g.mark, 0.]);
     for (k, o) in g.others.iter().enumerate() { // name tags: x and y on screen, then 0 if it's behind you, then where on the map
         let (p, on) = o.map_or((V3::default(), 0.0), |o| (o.0, 1.0));
         let q = to_clip(p + v3(0., 0.9, 0.));

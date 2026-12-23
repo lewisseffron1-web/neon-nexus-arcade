@@ -84,7 +84,7 @@ impl Ball {
         let (dx, dz) = (self.p.x - c.pin.x, self.p.z - c.pin.z);
         if dx.hypot(dz) < 0.16 && self.p.y < c.pin.y + 2.6 && self.p.y > c.pin.y && self.v.x * dx + self.v.z * dz < 0.0 { self.v = v3(self.v.x * -0.12, self.v.y * 0.4, self.v.z * -0.12); ev |= PIN; }
         if self.p.y < CLOUDS || self.time > 40.0 { self.moving = false; return ev | LOST; }
-        if c.edge(self.p.x, self.p.z) > 0.0 { return ev; }
+        if self.p.y > c.top || c.edge(self.p.x, self.p.z) > 0.0 { return ev; }
         let h = c.height(self.p.x, self.p.z);
         if self.p.y > h { return ev; }
         if self.p.y < h - 1.2 { // hit the side of an island: bounce off the rock and fall
@@ -145,7 +145,7 @@ pub fn reaches() -> [f32; 7] {
         if i == PUTTER { return k.speed * k.speed / 2.0; }
         let mut b = Ball::default();
         b.hit(i, 0.0, 1.0, (0., 0.), 1.0);
-        let empty = Course { hole: &EMPTY, trees: vec![], ponds: vec![], pin: v3(0., 0., -999.) };
+        let empty = Course { hole: &EMPTY, trees: vec![], ponds: vec![], top: 1e9, pin: v3(0., 0., -999.) };
         while b.p.y >= 0.0 { b.fly(&empty, V3::default()); }
         b.p.z
     })

@@ -76,5 +76,23 @@ fn best(g: &Game) -> (usize, f32, f32) {
 #[test] fn the_ground_is_smooth() { // no steps or cliffs to trip a rolling ball
     for i in 0..HOLES.len() { let c = Course::new(i); let (x0, z0, x1, z1) = c.bounds();
         for k in 0..20000 { let (x, z) = (x0 + (x1 - x0) * nimbus::math::hash(k, 1), z0 + (z1 - z0) * nimbus::math::hash(k, 2));
-            if c.edge(x, z) < -0.5 { let n = c.normal(x, z); assert!(n.y > 0.72, "hole {} is too steep at {x:.0},{z:.0}: {:.2}", i + 1, n.y); } } }
+            if c.edge(x, z) < -0.5 { let n = c.normal(x, z); assert!(c.height(x, z) < c.top - 0.5); assert!(n.y > 0.72, "hole {} is too steep at {x:.0},{z:.0}: {:.2}", i + 1, n.y); } } }
+}
+/// What a new player does: take the club and direction offered, and stop the bar on the white mark.
+#[test] fn following_the_white_mark_keeps_the_first_shot_safe() {
+    let mut bad = vec![];
+    for i in 0..HOLES.len() {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default();
+        let p = g.mark; g.shoot(p);
+        while g.phase == Phase::Moving { g.tick(); }
+        if g.phase == Phase::Lost { bad.push(format!("{} {} {:.0}% ended at {:.0},{:.0}", i + 1, CLUBS[g.club].name, p * 100., g.ball.p.x, g.ball.p.z)); }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+    // and carrying on that way finishes the hole
+    for i in 0..HOLES.len() {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default();
+        while g.phase != Phase::Done { let p = g.mark; g.shoot(p); while matches!(g.phase, Phase::Moving | Phase::Lost) { g.tick(); } }
+        println!("hole {} par {}: {}", i + 1, HOLES[i].par, g.strokes);
+        assert!(g.strokes <= HOLES[i].par + 3, "hole {} took {}", i + 1, g.strokes);
+    }
 }

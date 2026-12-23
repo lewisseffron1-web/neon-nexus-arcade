@@ -24,7 +24,7 @@ footer { margin-top: 12px; display: grid; grid-template-columns: 1fr minmax(240p
 .swing { display: grid; gap: 8px; }
 #bar { position: relative; height: 18px; border-radius: 9px; background: rgb(42 24 56 / .72); overflow: hidden; }
 #fill { position: absolute; inset: 0; background: var(--coral); transform: scaleX(0); transform-origin: left; }
-#mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; }
+#mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -4px; background: #fff; }
 #b-swing { background: var(--coral); min-height: 52px; font-size: 18px; font-weight: 800; touch-action: none; }
 #b-swing:hover { background: #ff7d66; }
 .right { display: flex; justify-content: flex-end; align-items: end; gap: 12px; }

@@ -83,7 +83,9 @@ pub enum Ground { Green, Fairway, Rough, Sand, Drum, Water }
 #[derive(Clone, Copy)]
 pub struct Tree { pub p: V3, pub h: f32, pub r: f32 }
 
-pub struct Course { pub hole: &'static Hole, pub trees: Vec<Tree>, pub pin: V3, pub ponds: Vec<(f32, f32, f32, f32)> }
+pub struct Course { pub hole: &'static Hole, pub trees: Vec<Tree>, pub pin: V3, pub ponds: Vec<(f32, f32, f32, f32)>,
+    /// higher than any ground here, so a ball above it can't be touching any
+    pub top: f32 }
 
 fn capsule(l: &Land, x: f32, z: f32) -> (f32, f32) {
     let (dx, dz) = (l.3 - l.0, l.4 - l.1);
@@ -95,7 +97,7 @@ const FAIRWAY_IN: f32 = 7.0; // the fairway starts this far in from the edge
 impl Course {
     pub fn new(i: usize) -> Course {
         let hole = &HOLES[i.min(HOLES.len() - 1)];
-        let mut c = Course { hole, trees: vec![], pin: v3(0., 0., 0.), ponds: vec![] };
+        let mut c = Course { hole, trees: vec![], pin: v3(0., 0., 0.), ponds: vec![], top: hole.land.iter().fold(-1e9, |t: f32, l| t.max(l.2).max(l.5)) + 4.0 };
         // a pond is level, a little below the ground at its middle
         c.ponds = hole.water.iter().map(|w| (w.0, w.1, w.2, c.land(w.0, w.1) - 0.7)).collect();
         c.pin = v3(hole.pin.0, c.height(hole.pin.0, hole.pin.1), hole.pin.1);

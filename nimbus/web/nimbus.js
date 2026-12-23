@@ -259,7 +259,7 @@
     const drag = (el, fn, first) => { let on = null; el.onpointerdown = e => { on = e.clientX; el.setPointerCapture(e.pointerId); if (first) fn(e, 0); }; el.onpointermove = e => { if (on !== null) { fn(e, e.clientX - on); on = e.clientX; } }; el.onpointerup = el.onpointercancel = () => { on = null; }; };
     drag($('gl'), (e, dx) => canPlay() && ex.turn(-dx * (out[35] === PUTTER ? .0012 : .0022) * S.aim / 100));
     drag($('strike'), e => { const r = $('strike').getBoundingClientRect(); strike((e.clientX - r.x) / r.width * 2 - 1, 1 - (e.clientY - r.y) / r.height * 2); }, true);
-    const s = $('b-swing'); s.onpointerdown = e => { s.setPointerCapture(e.pointerId); press(); }; s.onpointerup = release; s.onpointercancel = () => { hold = 0; };
+    const s = $('b-swing'); s.onpointerdown = e => { s.setPointerCapture(e.pointerId); press(); }; s.onpointerup = e => { const r = s.getBoundingClientRect(); e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom ? hold = 0 : release(); }; s.onpointercancel = () => { hold = 0; };
     s.onkeydown = e => { if (e.code === 'Enter' && !e.repeat) press(); }; s.onkeyup = e => { if (e.code === 'Enter') release(); };
     s.oncontextmenu = e => e.preventDefault();
     $('b-down').onclick = () => club(1); $('b-up').onclick = () => club(-1); $('b-menu').onclick = () => menu(); $('b-view').onclick = () => ex.overview(out[49] ? 0 : 1);
@@ -293,8 +293,7 @@
     text('wind-n', S.units === 'yd' ? Math.round(wind * 2.237) + ' mph' : wind.toFixed(1) + ' m/s'); text('wind-w', WINDS.find(w => wind < w[0])[1]);
     $('needle').setAttribute('transform', `rotate(${Math.atan2(out[40], out[41]) * 57.2958} 30 30) translate(30 30) scale(1 ${.55 + wind / 5.5 * .45}) translate(-30 -30)`);
     text('c-name', info.clubs[out[35]]); text('c-info', `Up to ${metres(out[39])}`); text('b-view', out[49] ? 'Back to the ball' : 'See the green');
-    // the pin's distance over the club's reach, as a share of the bar
-    const at = d / out[39]; $('mark').style.left = Math.min(at, 1) * 100 + '%'; $('mark').style.opacity = at <= 1 ? 1 : 0;
+    $('mark').style.left = out[62] * 100 + '%';
     $('fill').style.transform = `scaleX(${hold ? power : 0})`; text('b-swing', hold ? 'Let go to hit' : 'Hold to swing'); $('b-swing').disabled = !aim;
     $('dot').style.left = 50 + out[43] * 40 + '%'; $('dot').style.top = 50 - out[44] * 40 + '%'; $('strike').style.visibility = putting ? 'hidden' : '';
     if (now > tipUntil) text('tip', phase === 2 ? (lostTo & WATER ? 'Splash! ' : 'Into the clouds. ') + 'One stroke added, and you play again from the same spot.' : aim && out[33] ? `${LIES[out[38]]}, ${metres(d)} to go` : '');
