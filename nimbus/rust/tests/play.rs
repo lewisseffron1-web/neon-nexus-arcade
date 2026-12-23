@@ -1,0 +1,64 @@
+//! Checks every hole can be played, by having a simple bot play it.
+use nimbus::ball::*;
+use nimbus::course::*;
+use nimbus::game::*;
+
+/// Try many swings from here and keep the one that ends nearest the target.
+fn best(g: &Game) -> (usize, f32, f32) {
+    let t = g.target();
+    let straight = (t.0 - g.ball.p.x).atan2(t.1 - g.ball.p.z);
+    let on_green = g.lie() == Ground::Green;
+    let mut top = (f32::MAX, (0, 0.0, 0.0));
+    for club in if on_green { PUTTER..7 } else { 0..PUTTER } { for turn in -6..=6 { for power in 1..=25 {
+        let yaw = straight + turn as f32 * if on_green { 0.035 } else { 0.03 };
+        let mut b = g.ball;
+        b.hit(club, yaw, power as f32 / 25.0, (0., 0.), lie(g.lie(), club));
+        let mut end = 0;
+        while b.moving { end = b.step(&g.course, g.wind); }
+        let score = if end & HOLED != 0 { -1.0 } else if end & LOST != 0 { 1e6 } else { (b.p.x - t.0).hypot(b.p.z - t.1) };
+        if score < top.0 { top = (score, (club, yaw, power as f32 / 25.0)); }
+    } } }
+    top.1
+}
+
+#[test] fn a_bot_can_finish_every_hole() {
+    std::thread::scope(|s| for i in 0..9 { s.spawn(move || {
+        let mut g = Game::new(7); g.load(i);
+        let mut log = vec![];
+        while g.phase != Phase::Done {
+            let (club, yaw, power) = best(&g);
+            g.club = club; g.yaw = yaw; g.shoot(power);
+            while matches!(g.phase, Phase::Moving | Phase::Lost) { g.tick(); }
+            log.push(format!("{} {:.0}% -> {:.1}m left", CLUBS[club].name, power * 100.0, g.to_pin()));
+        }
+        println!("{} par {}: {} {:?}", i + 1, HOLES[i].par, g.strokes, log);
+        assert!(g.strokes <= HOLES[i].par + 1, "hole {} took {}", i + 1, g.strokes);
+    }); });
+}
+#[test] fn tees_pins_and_stops_are_on_land() {
+    for i in 0..9 {
+        let c = Course::new(i);
+        assert_eq!(c.ground(0., 0.), Ground::Fairway, "tee {}", i + 1);
+        assert_eq!(c.ground(c.pin.x, c.pin.z), Ground::Green);
+        assert!(c.edge(c.pin.x, c.pin.z) < -10.0);
+        for v in c.hole.via { assert!(c.edge(v.0, v.1) < -5.0, "hole {} via {:?}", i + 1, v); }
+        assert_eq!(c.trees.len() as u32, c.hole.trees, "hole {} trees", i + 1);
+    }
+}
+#[test] fn clubs_get_shorter_and_a_lost_ball_costs_a_stroke() {
+    let r = reaches(); println!("{r:?}");
+    assert!(r[..6].windows(2).all(|w| w[0] > w[1] * 1.12));
+    let mut g = Game::new(1);
+    let tee = g.ball.p;
+    g.club = 0; g.yaw = 1.6; g.shoot(1.0);
+    while g.phase != Phase::Aim { g.tick(); }
+    assert_eq!((g.strokes, g.ball.p), (2, tee));
+}
+#[test] fn wind_and_strike_bend_the_ball() {
+    let c = Course::new(5);
+    let land = |strike: (f32, f32), wind: f32| { let mut b = Ball::at(&c, 0., 0.); b.hit(2, 0.0, 1.0, strike, 1.0); while b.step(&c, nimbus::math::v3(wind, 0., 0.)) == 0 && b.p.y > -20.0 {} b.p.x };
+    assert!(land((0.8, 0.), 0.0) > 5.0 && land((-0.8, 0.), 0.0) < -5.0 && land((0., 0.), 5.0) > 3.0);
+}
+#[test] fn meshes_are_sound() {
+    for i in 0..9 { let m = nimbus::render::world(&Course::new(i)); let n = (m.v.len() / 11) as u32; println!("{} verts {} tris", n, m.i.len() / 3); assert!(m.i.iter().all(|&k| k < n) && m.v.iter().all(|x| x.is_finite())); }
+}

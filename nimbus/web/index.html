@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nimbus Nine</title>
+<link rel="stylesheet" href="nimbus.css">
+</head>
+<body>
+<canvas id="gl" aria-label="The golf course. Drag left or right to aim."></canvas>
+<div id="pin" class="hidden" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <header>
+    <div class="hole"><b id="h-name"></b><span id="h-info"></span></div>
+    <div class="wind" id="wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="wind-n"></span></div>
+    <button id="b-menu">Menu</button>
+  </header>
+  <p id="tip" role="status"></p>
+  <footer>
+    <div class="club">
+      <button id="b-down" aria-label="Shorter club">−</button>
+      <div><b id="c-name"></b><span id="c-info"></span></div>
+      <button id="b-up" aria-label="Longer club">+</button>
+    </div>
+    <div class="swing">
+      <div id="bar"><i id="fill"></i><i id="mark"></i></div>
+      <button id="b-swing">Hold to swing</button>
+    </div>
+    <div class="right">
+      <button id="b-view">See the green</button>
+      <div id="strike" role="group" aria-label="Where to strike the ball. Use W A S D, X to reset."><i id="dot"></i></div>
+    </div>
+  </footer>
+</div>
+
+<main id="menu">
+  <h1>Nimbus Nine</h1>
+  <p class="lead">Nine holes of golf on islands above the clouds.</p>
+  <div class="row"><button id="b-round" class="big" disabled>Loading…</button><button id="b-resume" class="big plain hidden">Keep playing</button></div>
+  <p id="best"></p>
+  <h2>Practise one hole</h2>
+  <div id="holes"></div>
+  <h2>How to play</h2>
+  <ul>
+    <li><b>Aim</b> by dragging, or with the left and right arrow keys.</li>
+    <li><b>Swing</b> by holding the button or Space, and let go at the power you want. The white mark is about the distance to the flag on flat ground.</li>
+    <li><b>Change club</b> with + and −, or the up and down arrow keys.</li>
+    <li><b>Strike point</b>: tap the white ball. Low stops it sooner, high makes it run, and a side bends it the other way.</li>
+    <li>Fall into the clouds and you add a stroke and play again from the same spot.</li>
+  </ul>
+  <label><input type="checkbox" id="sound" checked> Sound</label>
+</main>
+
+<section id="card" class="hidden" role="dialog" aria-modal="true" aria-labelledby="card-t">
+  <h2 id="card-t"></h2><p id="card-s"></p>
+  <table><tbody id="card-b"></tbody></table>
+  <div class="row"><button id="b-next" class="big"></button><button id="b-again" class="big plain">Play it again</button></div>
+</section>
+<script src="nimbus.js"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+//! How the ball flies, bounces, rolls and drops. Runs at a fixed 240 steps a second.
+use crate::course::*;
+use crate::math::*;
+
+pub const DT: f32 = 1.0 / 240.0;
+pub const G: f32 = 9.81;
+pub const CUP: f32 = 0.19;
+/// The cloud sea. A ball that falls this far is gone.
+pub const CLOUDS: f32 = -45.0;
+
+pub struct Club { pub name: &'static str, pub speed: f32, pub loft: f32, pub spin: f32 }
+pub const CLUBS: [Club; 7] = [
+    Club { name: "Driver", speed: 66.0, loft: 14.0, spin: 0.5 },
+    Club { name: "Wood", speed: 55.0, loft: 17.0, spin: 0.5 },
+    Club { name: "Long iron", speed: 46.0, loft: 22.0, spin: 0.55 },
+    Club { name: "Short iron", speed: 37.5, loft: 32.0, spin: 0.7 },
+    Club { name: "Wedge", speed: 29.5, loft: 45.0, spin: 0.9 },
+    Club { name: "Lob", speed: 21.5, loft: 58.0, spin: 1.1 },
+    Club { name: "Putter", speed: 9.5, loft: 0.0, spin: 0.0 },
+];
+pub const PUTTER: usize = 6;
+
+/// Things that happened, for the sounds and the scoring. Bits, so several can happen in one step.
+pub const BOUNCE: u32 = 1;
+pub const HOLED: u32 = 2;
+pub const LOST: u32 = 4;
+pub const DRUM: u32 = 8;
+pub const TREE: u32 = 16;
+pub const REST: u32 = 32;
+pub const PIN: u32 = 64;
+
+#[derive(Clone, Copy, Default)]
+pub struct Ball { pub p: V3, pub v: V3, pub spin: f32, pub curve: f32, pub rolling: bool, pub moving: bool, pub time: f32 }
+
+/// How much of the club's speed survives this lie.
+pub fn lie(g: Ground, club: usize) -> f32 {
+    match (g, club) { (Ground::Rough, PUTTER) => 0.7, (Ground::Rough, _) => 0.88, (Ground::Sand, 4 | 5) => 0.85, (Ground::Sand, _) => 0.6, _ => 1.0 }
+}
+/// Bounce, grip on landing, and slowing while rolling (m/s²).
+fn feel(g: Ground) -> (f32, f32, f32) {
+    match g { Ground::Green => (0.34, 0.72, 1.0), Ground::Fairway => (0.40, 0.76, 2.4), Ground::Rough => (0.24, 0.55, 6.0), Ground::Sand => (0.05, 0.25, 15.0), Ground::Drum => (0.9, 1.0, 2.4) }
+}
+
+impl Ball {
+    pub fn at(c: &Course, x: f32, z: f32) -> Ball { Ball { p: v3(x, c.height(x, z), z), ..Ball::default() } }
+
+    /// strike: where on the ball it's hit, -1 to 1 each way. Low adds backspin and height, a side bends it the other way.
+    pub fn hit(&mut self, club: usize, yaw: f32, power: f32, strike: (f32, f32), lie: f32) {
+        let k = &CLUBS[club];
+        // distance grows with speed squared, so the root makes the power bar read as distance
+        let s = k.speed * power.clamp(0.02, 1.0).sqrt() * lie;
+        let loft = if club == PUTTER { 0.0 } else { (k.loft - strike.1 * 5.0).to_radians() };
+        self.v = v3(yaw.sin() * loft.cos(), loft.sin(), yaw.cos() * loft.cos()) * s;
+        self.spin = if club == PUTTER { 0.0 } else { k.spin - strike.1 * 0.6 };
+        self.curve = if club == PUTTER { 0.0 } else { strike.0 };
+        self.rolling = club == PUTTER; self.moving = true; self.time = 0.0;
+    }
+
+    pub fn step(&mut self, c: &Course, wind: V3) -> u32 {
+        if !self.moving { return 0; }
+        self.time += DT;
+        if self.rolling { self.roll(c) } else { self.fly(c, wind) }
+    }
+
+    fn fly(&mut self, c: &Course, wind: V3) -> u32 {
+        let mut ev = 0;
+        let air = self.v - wind;
+        let speed = air.len();
+        let side = v3(-self.v.z, 0., self.v.x) * (1.0 / self.v.hlen().max(0.5));
+        let mut a = v3(0., -G, 0.) - air * (0.0030 * speed);
+        a = a + side.cross(self.v.norm()) * (0.095 * self.spin * speed) + side * (self.curve * -0.085 * speed);
+        for v in c.hole.vents { if (self.p.x - v.0).hypot(self.p.z - v.1) < v.2 && self.p.y > v.3 && self.p.y < v.4 { a.y += 19.0; } }
+        self.v = self.v + a * DT;
+        self.p = self.p + self.v * DT;
+        for t in &c.trees {
+            let crown = self.p - (t.p + v3(0., t.h, 0.));
+            let trunk = (self.p.x - t.p.x).hypot(self.p.z - t.p.z);
+            let n = if crown.len() < t.r { crown.norm() } else if trunk < 0.3 && self.p.y < t.p.y + t.h { v3(crown.x, 0., crown.z).norm() } else { continue };
+            let into = self.v.dot(n);
+            if into < 0.0 { self.v = (self.v - n * (1.3 * into)) * 0.45; self.curve = 0.0; ev |= TREE; }
+        }
+        // the flagstick stops a ball that hits it
+        let (dx, dz) = (self.p.x - c.pin.x, self.p.z - c.pin.z);
+        if dx.hypot(dz) < 0.16 && self.p.y < c.pin.y + 2.6 && self.p.y > c.pin.y && self.v.x * dx + self.v.z * dz < 0.0 { self.v = v3(self.v.x * -0.12, self.v.y * 0.4, self.v.z * -0.12); ev |= PIN; }
+        if self.p.y < CLOUDS || self.time > 40.0 { self.moving = false; return ev | LOST; }
+        if c.edge(self.p.x, self.p.z) > 0.0 { return ev; }
+        let h = c.height(self.p.x, self.p.z);
+        if self.p.y > h { return ev; }
+        if self.p.y < h - 1.2 { // hit the side of an island: bounce off the rock and fall
+            let e = 0.5;
+            let n = v3(c.edge(self.p.x + e, self.p.z) - c.edge(self.p.x - e, self.p.z), 0., c.edge(self.p.x, self.p.z + e) - c.edge(self.p.x, self.p.z - e)).norm();
+            let into = self.v.dot(n);
+            if into < 0.0 { self.v = (self.v - n * (1.4 * into)) * 0.5; ev |= BOUNCE; }
+            return ev;
+        }
+        self.p.y = h;
+        let n = c.normal(self.p.x, self.p.z);
+        let into = self.v.dot(n);
+        if into >= 0.0 { return ev; }
+        let g = c.ground(self.p.x, self.p.z);
+        let (bounce, grip, _) = feel(g);
+        let along = self.v - n * into;
+        if g == Ground::Drum {
+            self.v = along * 0.9 + n * (-into * 0.9).max(19.0); self.spin = 0.5; self.curve = 0.0;
+            return ev | DRUM;
+        }
+        // backspin bites: it takes speed off, and on a soft green can pull the ball back
+        let bite = self.spin * (-into * 0.28).min(4.5) * if g == Ground::Green { 1.0 } else { 0.5 };
+        let mut v = along * grip - along.norm() * bite;
+        if v.dot(along) < 0.0 { v = v * 0.5; }
+        let up = -into * bounce;
+        self.spin *= 0.4; self.curve = 0.0;
+        if up < 0.9 { self.v = v; self.rolling = true; } else { self.v = v + n * up; }
+        ev | BOUNCE
+    }
+
+    fn roll(&mut self, c: &Course) -> u32 {
+        if c.edge(self.p.x, self.p.z) > 0.0 { self.rolling = false; return 0; }
+        let g = c.ground(self.p.x, self.p.z);
+        if g == Ground::Drum { self.v.y = 19.0; self.p.y += 0.02; self.rolling = false; self.spin = 0.5; return DRUM; }
+        let n = c.normal(self.p.x, self.p.z);
+        let pull = v3(n.x * n.y, 0., n.z * n.y) * G;
+        let friction = feel(g).2;
+        let mut v = v3(self.v.x, 0., self.v.z) + pull * DT;
+        let s = v.len();
+        let to = v3(c.pin.x - self.p.x, 0., c.pin.z - self.p.z);
+        if to.len() < CUP && s < 4.2 { self.p = c.pin - v3(0., 0.15, 0.); self.v = V3::default(); self.moving = false; return HOLED; }
+        if s < friction * DT || (s < 0.12 && pull.len() < friction) || self.time > 60.0 { self.v = V3::default(); self.moving = false; return REST; }
+        v = v * (1.0 - friction * DT / s);
+        let (x, z) = (self.p.x + v.x * DT, self.p.z + v.z * DT);
+        let h = c.height(x, z);
+        self.v = v3(v.x, (h - self.p.y) / DT, v.z);
+        self.p = v3(x, h, z);
+        0
+    }
+}
+
+/// How far each club goes on flat ground with a full swing: until it lands, or for the putter until it stops.
+pub fn reaches() -> [f32; 7] {
+    core::array::from_fn(|i| {
+        let k = &CLUBS[i];
+        if i == PUTTER { return k.speed * k.speed / 2.0; }
+        let mut b = Ball::default();
+        b.hit(i, 0.0, 1.0, (0., 0.), 1.0);
+        let empty = Course { hole: &EMPTY, trees: vec![], pin: v3(0., 0., -999.) };
+        while b.p.y >= 0.0 { b.fly(&empty, V3::default()); }
+        b.p.z
+    })
+}
+static EMPTY: Hole = Hole { name: "", tip: "", par: 0, pin: (0., -999.), green: 1., tilt: (0., 0.), via: &[], land: &[], sand: &[], drums: &[], vents: &[], trees: 0 };
