@@ -1,7 +1,6 @@
     /* listen and watch together */
     #party-media { margin-top: 16px; }
     .tg-bar:empty { display: none; }
-    #section-video .tg-bar { margin-top: 14px; }
     #tg-music { width: 100%; max-width: 620px; text-align: center; }
     .tg-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; text-align: left; color: var(--text); border-radius: var(--r-lg); background: var(--panel-solid); border: 1px solid var(--accent-line); }
     .tg-card > .ico { color: var(--accent); }

@@ -1,0 +1,18 @@
+    /* ---------- party game: Box Claim ---------- */
+    #party-stage.pg-boxes .pg-time { margin-bottom: 12px; }
+    .bx-say { text-align: center; color: var(--muted); min-height: 3em; margin-bottom: 8px; } .bx-say b { display: block; font: 700 18px/1.4 var(--display); color: var(--text); } .bx-say b.go { color: var(--accent); }
+    .bx-seats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    .bx-seat { --c: var(--accent); flex: 0 1 190px; min-width: 132px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border-radius: var(--r-md); background: var(--raise); border: 2px solid var(--line); }
+    .bx-seat > i { font-style: normal; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--c); font-size: 18px; flex: none; }
+    .bx-seat > span { flex: 1; min-width: 0; } .bx-seat b, .bx-seat small { display: block; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bx-seat small { min-height: 15px; font-size: 12px; color: var(--muted); } .bx-seat strong { font-size: 22px; }
+    .bx-seat.now { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--panel-solid)); } .bx-seat.gone { opacity: .5; }
+    @media (max-width: 560px) { .bx-seats { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; } .bx-seat { min-width: 0; padding: 4px 9px 4px 5px; } .bx-say { min-height: 4.4em; margin-bottom: 4px; } }
+    .bx-board { --c: var(--accent); display: block; margin: 0 auto; width: min(100%, max(300px, calc((100vh - 360px) * var(--ratio)))); border-radius: var(--r-lg); background: var(--panel-solid); border: 2px solid var(--line-2); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .bx-board.mine { border-color: var(--c); cursor: pointer; } .bx-board.hello { animation: bxHello .5s ease-out; }
+    .bx-board line { stroke-linecap: round; pointer-events: none; }
+    .bx-line { stroke: var(--line-2); stroke-width: 2.5; } .bx-line.on { stroke: var(--text); stroke-width: 4.5; } .bx-line.last { stroke: var(--c); stroke-width: 7; filter: drop-shadow(0 0 3px var(--c)); }
+    .bx-dot { fill: var(--text); stroke: var(--panel-solid); stroke-width: 1.5; }
+    .bx-ghost { stroke: var(--c); stroke-width: 7; opacity: .7; } .bx-ghost.keys { opacity: 1; stroke-dasharray: 1 9; } .bx-ghost.ask { animation: bxAsk .7s infinite alternate; } .bx-ghost.taken { stroke: var(--muted); }
+    .bx-box rect { fill: var(--c); } .bx-box text { text-anchor: middle; fill: #0a0d28; } .bx-face { font-size: 17px; } .bx-name { font: 800 7px var(--font); }
+    .bx-box .pop { animation: bxPop .42s cubic-bezier(.2, 1.7, .4, 1) var(--wait) both; }
+    @keyframes bxPop { from { transform: scale(0) rotate(-25deg); } } @keyframes bxAsk { from { opacity: .35; } to { opacity: 1; } } @keyframes bxHello { 30% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); } }

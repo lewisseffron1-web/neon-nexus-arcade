@@ -1,0 +1,23 @@
+    /* ---------- the new solo arcade games ---------- */
+    .solo-wrap { width: min(100%, 460px, calc((100vh - 230px) * var(--ratio))); min-width: 250px; aspect-ratio: var(--ratio); margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .solo-wrap canvas { width: 100%; height: 100%; display: block; touch-action: none; } .solo-wrap .arena-overlay { touch-action: auto; }
+    .bricks-wrap { --ratio: .75; } .stack-wrap { --ratio: .7857; cursor: pointer; }
+
+    .mines-bar { gap: 8px; margin-bottom: 10px; } .mines-bar .btn, #mines-seg button { min-height: 40px; }
+    .mines-msg { min-height: 38px; padding: 8px 14px; border-radius: var(--r-sm); text-align: center; font-weight: 600; font-size: 13px; background: var(--raise); border: 1px solid transparent; margin-bottom: 10px; }
+    .mines-msg.won { border-color: var(--ok); } .mines-msg.lost { border-color: var(--bad); }
+    .mines-scroll { overflow: auto; text-align: center; -webkit-overflow-scrolling: touch; }
+    .mines-board { display: inline-block; padding: 4px; border-radius: var(--r-sm); background: #0a0f1f; text-align: left; vertical-align: top; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .mines-board > div { display: grid; grid-template-columns: repeat(var(--n), var(--c)); grid-auto-rows: var(--c); }
+    .mn-c { position: relative; margin: 1px; border-radius: 5px; display: grid; place-items: center; font: 800 calc(var(--c) * .52)/1 var(--mono); color: #fff; background: color-mix(in srgb, var(--accent) 26%, #37415f); box-shadow: inset 0 2px 0 rgb(255 255 255 / .2), inset 0 -2px 0 rgb(0 0 0 / .28); touch-action: manipulation; }
+    .mn-c:hover:not(.open) { filter: brightness(1.18); } .mn-c:focus-visible { outline: 3px solid #fff; outline-offset: -2px; z-index: 1; }
+    .mn-c.open { background: #182038; box-shadow: none; cursor: default; }
+    .mn-c.n1 { color: #7cb8ff; } .mn-c.n2 { color: #5ee0a0; } .mn-c.n3 { color: #ff8b9a; } .mn-c.n4 { color: #c4a8ff; } .mn-c.n5 { color: #ffb46b; } .mn-c.n6 { color: #5fe3e3; } .mn-c.n7 { color: #ffd65a; } .mn-c.n8 { color: #fff; }
+    .mn-c.flag::before, .mn-c.mine::before { content: ''; width: 66%; height: 66%; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 22V3' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M8 3l12 5.5L8 14z' fill='%23ff5d73' stroke='%23fff'/%3E%3C/svg%3E"); }
+    .mn-c.mine { background: #4a2230; } .mn-c.boom { background: #e11d48; outline: 3px solid #fff; outline-offset: -3px; }
+    .mn-c.mine::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v20M2 12h20M5 5l14 14M19 5L5 19' stroke='%23f1f5f9' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23f1f5f9'/%3E%3Ccircle cx='9.8' cy='9.8' r='1.8' fill='%230a0f1f'/%3E%3C/svg%3E"); }
+    .mn-c.wrong::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--c) * .8); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+    .mines-keys { font-size: 12px; text-align: center; margin-top: 10px; }
+    @media (min-width: 1100px) { .mines-zoom { display: none; } }
+    @media (max-width: 1099px) { .mines-scroll { max-height: 58vh; overscroll-behavior: contain; touch-action: pan-x pan-y; } .mines-keys { display: none; } }
+    @media (max-width: 700px) { .mines-scroll { margin: 0 -16px; } .mines-bar .grow { flex-basis: 100%; height: 0; } .mines-bar .btn:not(.icon) { flex: 1; padding: 0 8px; } .mines-bar .btn:not(.icon) .ico { display: none; } }

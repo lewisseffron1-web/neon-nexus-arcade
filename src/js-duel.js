@@ -33,7 +33,7 @@
         try {
           const r = await fetch('/api/duel/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: this.game, name: $('duel-name').value }) });
           const j = await r.json(); if (!j.ok) throw new Error(j.error);
-          this.code = j.code; this.token = j.token; this.you = j.you; this.view = j.view; this.connect(); this.render();
+          this.enter({ code: j.code, token: j.token, seat: j.you, view: j.view }); this.render();
         } catch (e) { this.renderLobby(e.message); }
       },
       async join() {
@@ -42,22 +42,35 @@
         try {
           const r = await fetch('/api/duel/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: $('duel-name').value }) });
           const j = await r.json(); if (!j.ok) throw new Error(j.error);
-          this.code = j.code; this.token = j.token; this.you = j.you; this.view = j.view; this.game = j.view.game; this.connect(); this.render();
+          this.game = j.view.game; this.enter({ code: j.code, token: j.token, seat: j.you, view: j.view }); this.render();
         } catch (e) { this.renderLobby(e.message); }
       },
-      connect() {
-        if (this.es) this.es.close();
-        this.es = new EventSource(`/api/duel/events?code=${this.code}&token=${this.token}`);
-        this.es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.leave(); });
-        this.es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); const newRound = v.round !== this.round; this.view = v; if (newRound && v.state === 'countdown') this.prepare(); this.render(); });
+      // take a seat: a new one, or your old one after a refresh (then there's no view until the server sends it)
+      enter(s) {
+        this.code = s.code; this.token = s.token; this.you = s.seat; this.view = s.view || null; this.round = 0; this.final = null;
+        RoomSeat.set('duel', { code: s.code, token: s.token, seat: s.seat });
+        this.connect();
       },
-      async leave() {
-        setWatched('duel', false);
-        try { await this.post('leave', {}); } catch (e) {}
+      forget() {
+        setWatched('duel', false); RoomSeat.set('duel', null);
         if (this.es) this.es.close(); this.es = null;
         clearInterval(this.timer); clearInterval(this.cdTimer);
         this.code = ''; this.token = ''; this.view = null; this.round = 0;
-        this.renderLobby();
+      },
+      connect() {
+        if (this.es) this.es.close();
+        const es = this.es = roomStream(`/api/duel/events?code=${this.code}&token=${this.token}`,
+          s => { if (this.es === s) this.connect(); },
+          s => { if (this.es === s) { this.forget(); this.renderLobby(); showToast('That duel has ended.'); } });
+        es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.forget(); this.renderLobby(); });
+        es.addEventListener('out', () => { this.forget(); this.renderLobby(); showToast('You opened this duel in another tab.'); });
+        es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); if (!this.view) { this.game = v.game; this.open(); } this.view = v; if (v.round !== this.round) this.prepare(); this.render(); });
+      },
+      async leave() {
+        const { code, token } = this;
+        if (this.view) Versus.left(this.view.game, code, this.view.players.length > 1);
+        this.forget(); this.renderLobby();
+        try { await this.post('leave', { code, token }); } catch (e) {}
       },
       // both players build the same list from the shared seed
       prepare() {
@@ -71,13 +84,14 @@
           const fams = new Set(); this.items = [];
           for (const q of pool) { if (this.items.length >= v.rounds) break; if (fams.has(RADAR_ALL[q].fam)) continue; fams.add(RADAR_ALL[q].fam); this.items.push(q); }
         }
-        this.i = 0; this.score = 0; this.done = false; this.started = false;
+        const me = this.me(); // carries on where you were after a refresh
+        this.i = me.index; this.score = me.score; this.done = me.done; this.started = false;
       },
-      opp() { return this.view && this.view.players[1 - this.you]; },
-      me() { return this.view && this.view.players[this.you]; },
+      opp() { return this.view && this.view.players.find(p => p.seat !== this.you); },
+      me() { return this.view && this.view.players.find(p => p.seat === this.you); },
       header() {
         const v = this.view, me = this.me(), op = this.opp(), max = v.rounds;
-        const bar = (p, cls) => p ? `<div class="duel-player ${cls}"><div class="row between"><b>${escapeHtml(p.name)}${p === me ? ' (you)' : ''}${p.connected === false && p !== me ? ' <span class="muted">· offline</span>' : ''}</b><span class="mono">${p.score} pts</span></div><div class="duel-bar"><div style="width:${p.index / max * 100}%"></div></div><small class="muted">${p.done ? 'Finished' : (v.game === 'flags' ? 'Flag ' : 'Question ') + Math.min(max, p.index + 1) + '/' + max}</small></div>` : `<div class="duel-player waiting"><b>Waiting for a friend…</b><small class="muted">Send them the code</small></div>`;
+        const bar = (p, cls) => p ? `<div class="duel-player ${cls}"><div class="row between"><b>${escapeHtml(p.name)}${p === me ? ' (you)' : ''}${p.connected === false && p !== me ? ' <span class="muted">· reconnecting…</span>' : ''}</b><span class="mono">${p.score} pts</span></div><div class="duel-bar"><div style="width:${p.index / max * 100}%"></div></div><small class="muted">${p.done ? 'Finished' : (v.game === 'flags' ? 'Flag ' : 'Question ') + Math.min(max, p.index + 1) + '/' + max}</small></div>` : `<div class="duel-player waiting"><b>Waiting for a friend…</b><small class="muted">Send them the code</small></div>`;
         return `<div class="duel-head"><div class="duel-code">Code <b class="mono">${v.code}</b><button class="btn ghost sm" onclick="copyText('${v.code}','Code copied')">${icon('copy', 'sm')}</button></div><button class="btn ghost sm" onclick="Duel.leave()">Leave</button></div><div class="duel-players">${bar(me, 'me')}${bar(op, 'op')}</div>`;
       },
       render() {
@@ -157,11 +171,14 @@
         setTimeout(() => this.next(), 1200);
       },
       renderOver() {
-        const me = this.me(), op = this.opp();
+        if (this.opp()) this.final = this.view.players; // the score stays up if the other player leaves
+        const gone = !this.opp(), ps = this.final || this.view.players, me = ps.find(p => p.seat === this.you), op = ps.find(p => p.seat !== this.you);
+        if (op) Versus.ended(this.view.game, this.code, me.score === op.score ? 'draw' : me.score > op.score ? me.seat : op.seat);
         const result = !op ? '' : me.score > op.score ? 'You win! 🏆' : me.score < op.score ? `${escapeHtml(op.name)} wins` : "It's a draw";
         if (op && me.score > op.score) [660, 880, 1100].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 100));
         $('duel-body').innerHTML = `<div id="duel-hdr">${this.header()}</div><div class="duel-center"><div class="h2" style="font-size:28px">${result}</div><div class="mono" style="font-size:20px">${me.score} – ${op ? op.score : 0}</div>
-          <div class="row"><button class="btn primary" onclick="Duel.rematch()">${icon('refresh')}Rematch</button><button class="btn" onclick="Duel.leave()">Leave</button></div></div>`;
+          ${gone && op ? `<p class="muted">${escapeHtml(op.name)} has left.</p>` : ''}
+          <div class="row">${gone ? '' : `<button class="btn primary" onclick="Duel.rematch()">${icon('refresh')}Rematch</button>`}<button class="btn" onclick="Duel.leave()">Leave</button></div></div>`;
       },
       async rematch() { try { await this.post('rematch', {}); } catch (e) { showToast(e.message); } }
     };

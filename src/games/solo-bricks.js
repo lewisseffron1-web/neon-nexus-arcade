@@ -44,7 +44,8 @@
       return true;
     }
 
-    const Bricks = Object.assign({}, ArcadeCanvas, {
+    const Bricks = {
+      __proto__: ArcadeCanvas,
       W: 480, H: 640, bw: 46, bh: 22, x0: 10, y0: 58, r: 7, py: 588, ph: 13,
       level: 1, lives: 3, score: 0, combo: 0, grid: [], balls: [], drops: [], bits: [], fx: {}, held: new Set(),
       px: 240, pw: 86, dip: 0, idle: 0, wait: 0, clearT: 0, dry: 0, hitsOnPaddle: 0, zap: null,
@@ -60,7 +61,7 @@
       serve() { this.fx = {}; this.drops = []; this.combo = 0; this.hitsOnPaddle = 0; this.fresh = true; this.balls = [{ x: this.px, y: this.py - this.r, vx: 0, vy: -1, stuck: 8, dull: 0, trail: [] }]; this.hud(); },
       hud() { $('bricks-level').textContent = this.level; $('bricks-lives').textContent = this.lives; $('bricks-score').textContent = this.score; },
       onResume() { this.wait = 0.8; }, // a moment to find the ball again
-      speed() { return Math.min(560, 330 + this.level * 14) * (1 + Math.min(0.25, this.hitsOnPaddle * 0.006)) * (this.fx.slow > 0 ? 0.62 : 1); },
+      speed() { return Math.min(620, 400 + this.level * 14) * (1 + Math.min(0.25, this.hitsOnPaddle * 0.006)) * (this.fx.slow > 0 ? 0.62 : 1); },
       launch() { for (const b of this.balls) if (b.stuck != null) { this.aim(b); this.fresh = false; playTone(620, 'triangle', 0.06); } },
       aim(b) { Object.assign(b, bricksAngle((b.x - this.px) / (this.pw / 2 + this.r)), { stuck: null, dull: 0 }); },
       moveTo(x) { this.px = Math.max(this.pw / 2, Math.min(this.W - this.pw / 2, x)); },
@@ -80,7 +81,7 @@
         if (this.clearT > 0) { if ((this.clearT -= dt) <= 0) this.load(this.level + 1); return; }
         if (this.wait > 0) { this.wait -= dt; return; }
         const flying = this.balls.some(b => b.stuck == null);
-        if (flying) { for (const k in this.fx) this.fx[k] -= dt; this.idle += dt; if (this.idle > 20) this.strike(); }
+        if (flying) { for (const k in this.fx) this.fx[k] -= dt; this.idle += dt; if (this.idle > (this.left < 4 ? 10 : 20)) this.strike(); }
         // small fixed moves, so a slow screen plays the same as a fast one and nothing is ever jumped over
         let d = this.speed() * dt; const n = Math.ceil(d / 3); d /= n;
         for (let i = 0; i < n && !this.clearT; i++) for (const b of this.balls) this.move(b, d);
@@ -138,7 +139,7 @@
       // nothing broken for a long time: lightning takes a brick so a level can always end
       strike() {
         const all = this.grid.filter(k => k && !k.steel), k = all[Math.floor(Math.random() * all.length)];
-        this.zap = { x: k.x + this.bw / 2, y: k.y + this.bh / 2, t: 0.35 }; playTone(140, 'sawtooth', 0.2, 0.08); this.damage(k, true); this.idle = 13;
+        this.zap = { x: k.x + this.bw / 2, y: k.y + this.bh / 2, t: 0.35 }; playTone(140, 'sawtooth', 0.2, 0.08); this.damage(k, true); this.idle = this.left < 4 ? 4 : 13;
       },
       power(kind) {
         [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.09, 0.09), i * 60));
@@ -198,7 +199,7 @@
         else if (this.wait > 0) text('Ready…', W / 2, 400, 26);
         else if (this.fresh) { text(`Level ${this.level}: ${this.name}`, W / 2, 400, 26); text(matchMedia('(pointer: coarse)').matches ? 'Slide to move, tap to launch' : 'Click or press Space to launch', W / 2, 432, 15, '#b3bad8'); }
       }
-    });
+    };
     addArcadeGame('bricks', {
       name: 'Brick Breaker', tint: '#fb923c', card: 'Best %s',
       svg: '<rect x="3" y="4" width="8" height="4.5" rx="1"/><rect x="13" y="4" width="8" height="4.5" rx="1"/><rect x="8" y="8.5" width="8" height="4.5" rx="1"/><circle cx="16" cy="16" r="1.3"/><path d="M6 20h9"/>',

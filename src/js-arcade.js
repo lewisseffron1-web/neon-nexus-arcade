@@ -69,7 +69,7 @@
       play() {
         this.state = 'play'; $(this.id + '-overlay').classList.add('hidden');
         const w = $(this.id + '-canvas').parentNode, r = w.getBoundingClientRect();
-        if (r.top < 60 || r.bottom > innerHeight - (innerWidth < 860 ? 70 : 0)) w.scrollIntoView({ block: 'center' });
+        if (r.top < 60 || r.bottom > innerHeight - (innerWidth < 860 ? 70 : 0)) w.scrollIntoView({ block: 'center', behavior: 'instant' });
         this.loop();
       },
       pause() { if (this.state !== 'play') return; cancelAnimationFrame(this.raf); this.cover('pause', 'Paused', 'Your game is waiting for you.', 'Carry on'); },

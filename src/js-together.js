@@ -58,8 +58,8 @@
         const s = this.now(this.source), l = this.sent, t = Date.now();
         if (s === undefined) return;
         if (!s || s.own) { this.stop(); showToast(s ? 'Stopped sharing. Files on your own device can’t be shared.' : 'You stopped sharing with your party.'); return; }
-        const jump = Math.abs(s.pos - l.pos - (l.playing ? (t - l.at) / 1000 : 0)) > 1;
-        if (s.src !== l.src || s.title !== l.title || s.playing !== l.playing || jump || (s.kind === 'video' && t - l.at > 10000)) this.send(s);
+        const video = s.kind === 'video', jump = video && Math.abs(s.pos - l.pos - (l.playing ? (t - l.at) / 1000 : 0)) > 1;
+        if (s.src !== l.src || s.title !== l.title || s.playing !== l.playing || jump || (video && t - l.at > 10000)) this.send(s);
       },
 
       /* ---------- everyone else ---------- */
@@ -135,7 +135,7 @@
             if (this.as === 'on') showToast(`${this.who} stopped sharing`);
             this.as = this.key = ''; this.item = null;
             if (this.m) this.who = (Party.member(m.by) || { name: 'Someone' }).name;
-            if (this.m && !mine && currentTab !== 'party' && !Party.game) Party.ping(`${this.who} is ${this.verb()} ${this.what()}`, this.joinText(), () => this.join());
+            if (this.m && !mine && currentTab !== 'party' && !Party.game && !store.json('nx_noinvites', []).includes(this.who)) { Party.ping(`${this.who} is ${this.verb()} ${this.what()}`, this.joinText(), () => this.join(), this.who); this.ping = document.body.lastElementChild; }
           } else {
             if (playing !== m.playing) { this.met = false; this.off = this.retry = 0; }
             if (Math.abs(to - this.where()) > 1) this.hold = 0; // they skipped, so go there now
@@ -187,6 +187,7 @@
       },
       render() {
         const m = this.m, on = !!Party.party;
+        if (this.ping && (!m || this.as)) { this.ping.remove(); this.ping = null; } // answered somewhere else, or over
         this.put('party-media', !on ? '' : m ? this.card(true) : `<button class="btn" onclick="Together.menu()">${icon('music')}Listen or watch together</button>`);
         for (const [source, kind, any] of [['video', 'video', VideoPlayer.item], ['music', 'radio', Player.current]]) {
           const here = m && (this.mine ? this.source === source : m.kind === kind);
@@ -222,7 +223,7 @@
       Party.onParty = function (d) {
         if (this.party && JSON.stringify({ ...this.party, media: 0 }) === JSON.stringify({ ...d, media: 0 })) { this.party = d; this.tell(); } else onParty.call(this, d);
       };
-      for (const [id, before] of [['tg-video', 'vstatus'], ['tg-music', 'np-status']]) {
+      for (const [id, before] of [['tg-video', 'player-shell'], ['tg-music', 'np-progress']]) {
         if ($(id)) continue; // a saved copy of the page already has them
         const el = document.createElement('div'); el.id = id; el.className = 'tg-bar';
         $(before).before(el);
@@ -235,7 +236,7 @@
     function qrMatrix(text) {
       const data = [...new TextEncoder().encode(text)];
       //           [error correction bytes per block, blocks, all bytes] for each version
-      const V = [0, [10, 1, 26], [16, 1, 44], [26, 1, 70], [18, 2, 100], [24, 2, 134], [16, 4, 172], [18, 4, 196], [22, 4, 242], [22, 5, 292], [26, 5, 346]];
+      const V = [[], [10, 1, 26], [16, 1, 44], [26, 1, 70], [18, 2, 100], [24, 2, 134], [16, 4, 172], [18, 4, 196], [22, 4, 242], [22, 5, 292], [26, 5, 346]];
       const v = V.findIndex(([ec, n, all], i) => i && data.length + (i > 9 ? 3 : 2) <= all - ec * n);
       if (v < 0) return null;
       const [ec, blocks, all] = V[v], room = all - ec * blocks, size = 17 + 4 * v;

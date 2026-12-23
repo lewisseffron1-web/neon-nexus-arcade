@@ -1,0 +1,29 @@
+    /* ---------- search (js-find.js) ---------- */
+    .find-modal { z-index: 90; overflow: hidden; } .find-card { display: flex; flex-direction: column; width: min(100%, 620px); max-height: min(76vh, 680px); padding: 0; overflow: hidden; }
+    .find-top { display: flex; align-items: center; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); } .find-top .field { width: 100%; font-size: 16px; } .find-top .btn { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .find-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 10px; }
+    .find-h { padding: 12px 10px 5px; font-size: 12.5px; font-weight: 700; color: var(--muted); } .find-h span { font-weight: 500; margin-left: 6px; }
+    .find-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; }
+    .find-row[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent-line); }
+    .find-row .grow { min-width: 0; } .find-row b, .find-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .find-row b { font-size: 14px; font-weight: 650; color: var(--text); } .find-row small { font-size: 12px; color: var(--muted); }
+    .find-tag { flex: none; font-size: 11.5px; color: var(--muted); }
+    .find-i { flex: none; display: grid; place-items: center; width: 48px; height: 36px; border-radius: 8px; overflow: hidden; background: var(--raise-2); color: var(--text); font-size: 20px; } .find-i > img { width: 100%; height: 100%; object-fit: cover; }
+    .find-i .gi, .shelf-arc .gi { display: grid; place-items: center; } .find-i .gi { width: 100%; height: 100%; border-radius: 0; font-size: 20px; } .find-i .ico { width: 20px; height: 20px; } .find-i .logo { width: 100%; height: 100%; border-radius: 0; } .find-i .logo-tile { width: 100%; height: 100%; }
+    .find-sw { display: flex; width: 100%; height: 100%; } .find-sw i { flex: 1; }
+    .find-none { padding: 22px 20px 12px; color: var(--muted); } .find-none b { color: var(--text); font-size: 16px; overflow-wrap: anywhere; } .find-none p { margin: 4px 0 14px; } .find-none:not(.hidden) + .find-list:empty { display: none; }
+    .find-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .find-foot { display: flex; gap: 18px; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .find-foot kbd, .keys kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: center; font: 700 11.5px/1.4 var(--mono); color: var(--text); background: var(--raise-2); border: 1px solid var(--line-2); border-radius: 5px; }
+    .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px 26px; } .keys dl { margin: 8px 0 0; } .keys dl > div { display: flex; align-items: center; gap: 12px; padding: 4px 0; } .keys dt { flex: none; min-width: 84px; } .keys dd { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* ---------- shelves on Home ---------- */
+    #home-shelves:empty, #home-quests:empty { display: none; }
+    .shelf { margin-top: 18px; } .shelf > .row { min-height: 32px; margin: 0 2px 6px; } .shelf .btn { min-height: 32px; }
+    .shelf .games-strip { grid-auto-columns: 132px; gap: 10px; justify-content: start; scroll-snap-type: x proximity; scroll-padding: 3px; scrollbar-width: none; padding: 3px 3px 6px; margin: 0 -3px; } .shelf .games-strip::-webkit-scrollbar { display: none; } .shelf .game-tile { scroll-snap-align: start; border-radius: var(--r-md); }
+    .shelf .gt-img { aspect-ratio: 16 / 9; } .shelf .gt-meta { padding: 7px 10px 9px; gap: 1px; } .shelf .gt-title { font-size: 12.5px; } .shelf .gt-play .ico { width: 34px; height: 34px; padding: 9px; }
+    .shelf-arc .gi { width: 100%; height: 100%; border-radius: 0; font-size: 30px; } .shelf-arc .gi .ico { width: 30px; height: 30px; }
+    .friends-note { flex-basis: 100%; font-size: 12px; }
+    @media (max-width: 700px) {
+      .find-modal { padding: 0; } .find-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); } .find-foot { display: none; } .find-list { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .shelf .games-strip { grid-auto-columns: 124px; } .shelf .btn { min-height: 40px; }
+    }

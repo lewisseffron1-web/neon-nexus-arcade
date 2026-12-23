@@ -35,7 +35,7 @@
     }
     function randomGame() {
       const picks = [
-        () => { switchMainTab('arcade'); switchArcadeGame(['snake', 'orbit', 'typing', 'ladder', 'four', 'pong', 'aim', 'cps', 'reaction'][Math.floor(Math.random() * 9)]); },
+        () => { switchMainTab('arcade'); switchArcadeGame(ARCADE_GAMES[Math.floor(Math.random() * ARCADE_GAMES.length)]); },
         () => { switchMainTab('world'); setWorldMode(Math.random() < 0.5 ? 'flags' : 'map'); },
         () => { switchMainTab('radar'); },
         () => { switchMainTab('chess'); setChessMode(Math.random() < 0.5 ? 'bot' : 'puzzle'); },

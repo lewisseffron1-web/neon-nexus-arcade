@@ -4,7 +4,7 @@
     ========================================================= */
     const Auth = {
       get() { return store.json('nx_auth', null); },
-      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); } catch (e) {} if (typeof onAuthChange === 'function') onAuthChange(); },
+      set(a) { try { a ? localStorage.setItem('nx_auth', JSON.stringify(a)) : localStorage.removeItem('nx_auth'); localStorage.removeItem('nx_sync_base'); } catch (e) {} if (typeof onAuthChange === 'function') onAuthChange(); },
       device() { let d = store.get('nx_device', ''); if (!/^[a-f0-9]{16,32}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('nx_device', d); } catch (e) {} } return d; }
     };
     async function api(path, opts = {}) {
@@ -19,7 +19,8 @@
     }
 
     /* ---------- cloud save ---------- */
-    const SYNC_SKIP = new Set(['nx_auth', 'nx_device', 'nx_sync_at', 'nx_yt_ids', 'nx_music_history', 'nx_vqueue', 'nx_vhistory', 'nx_recent_custom']);
+    const SYNC_SKIP = new Set(['nx_auth', 'nx_device', 'nx_sync_at', 'nx_yt_ids', 'nx_music_history', 'nx_vqueue', 'nx_vhistory', 'nx_recent_custom', 'nx_sync_base', 'nx_find_recent']);
+    const LISTS = ['nx_friends', 'nx_games_favs', 'nx_games_recent', 'nx_recent_play']; // lists people also take things off
     const PREFS = new Set(['gm_theme', 'nx_custom_theme', 'nx_avatar', 'nx_color', 'gm_board_theme', 'nx_season']);
     const LOWER_IS_BETTER = new Set(['gm_world_besttime', 'gm_rx_best']);
     function syncableKeys() {
@@ -27,9 +28,19 @@
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(gm_|nx_)/.test(k) && !SYNC_SKIP.has(k)) { const v = localStorage.getItem(k); if (v != null && v.length <= 20000) out[k] = v; } } } catch (e) {}
       return out;
     }
+    // both lists together, minus anything taken off either one since the last sync (so an ex-friend stays gone)
+    function mergeList(k, local, remote) {
+      try {
+        const L = JSON.parse(local), R = JSON.parse(remote), key = x => JSON.stringify(x), inL = new Set(L.map(key)), inR = new Set(R.map(key));
+        const base = new Set((JSON.parse(store.json('nx_sync_base', {})[k] || '[]')).map(key));
+        return JSON.stringify([...L, ...R.filter(x => !inL.has(key(x)))].filter(x => !base.has(key(x)) || (inL.has(key(x)) && inR.has(key(x)))));
+      } catch (e) { return local; }
+    }
     function mergeValue(k, local, remote) {
       if (local == null) return remote;
       if (remote == null) return local;
+      if (LISTS.includes(k)) return mergeList(k, local, remote);
+      const quests = mergeQuests(k, local, remote); if (quests !== undefined) return quests;
       if (PREFS.has(k)) return local; // a choice, not a score: this device's own setting wins
       const a = Number(local), b = Number(remote);
       if (local.trim() !== '' && remote.trim() !== '' && isFinite(a) && isFinite(b)) return String(LOWER_IS_BETTER.has(k) ? (a > 0 && b > 0 ? Math.min(a, b) : Math.max(a, b)) : Math.max(a, b));
@@ -48,7 +59,9 @@
       suppressSync = false;
     }
     async function pushSave() {
-      await api('/api/save', { method: 'PUT', body: { data: syncableKeys() } });
+      const data = syncableKeys();
+      await api('/api/save', { method: 'PUT', body: { data } });
+      try { localStorage.setItem('nx_sync_base', JSON.stringify(Object.fromEntries(LISTS.filter(k => data[k]).map(k => [k, data[k]])))); } catch (e) {}
       try { localStorage.setItem('nx_sync_at', String(Date.now())); } catch (e) {}
     }
     async function syncNow(manual) {
@@ -81,10 +94,11 @@
         puzzles: +store.get('gm_puzzles_solved', '0'), wins, winsTotal: Object.values(wins).reduce((a, b) => a + b, 0),
         topBot: Math.max(0, ...Object.keys(wins).map(Number)),
         orbit: Math.max(0, (+store.get('gm_orbit_level', '1')) - 1), snake: +store.get('gm_snake_best', '0'), typing,
-        ladderSolved: lad.solved || 0, ladderPar: lad.par || 0, pongWins: +store.get('gm_pong_wins', '0')
+        ladderSolved: lad.solved || 0, ladderPar: lad.par || 0, pongWins: +store.get('gm_pong_wins', '0'),
+        partyPlayed: +store.get('nx_party_played', '0') || 0, partyWins: +store.get('nx_party_wins', '0') || 0, questStreak: questStreaks().best
       };
       s.xp = dailyXp + s.radarPlayed * 10 + s.world * 2 + (s.world >= 195 ? 300 : 0) + s.flagCorrect * 8 + s.flagOne * 20 + s.puzzles * 15 +
-        Object.entries(wins).reduce((a, [l, n]) => a + n * 25 * l, 0) + s.orbit * 12 + s.snake * 2 + s.typing * 2 + s.ladderSolved * 20 + s.ladderPar * 15 + s.pongWins * 15;
+        Object.entries(wins).reduce((a, [l, n]) => a + n * 25 * l, 0) + s.orbit * 12 + s.snake * 2 + s.typing * 2 + s.ladderSolved * 20 + s.ladderPar * 15 + s.pongWins * 15 + questXp();
       return s;
     }
     function levelFor(xp) { const lvl = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2) + 1; const base = 100 * (lvl - 1) * lvl / 2, next = 100 * lvl * (lvl + 1) / 2; return { lvl, into: xp - base, need: next - base }; }
@@ -112,7 +126,11 @@
       { id: 'type60', e: '⌨️', name: 'Fast fingers', desc: 'Type 60 WPM', ok: s => s.typing >= 60 },
       { id: 'type90', e: '⚡', name: 'Keyboard warrior', desc: 'Type 90 WPM', ok: s => s.typing >= 90 },
       { id: 'ladderpar', e: '🪜', name: 'Perfect ladder', desc: 'Solve a word ladder at par', ok: s => s.ladderPar >= 1 },
-      { id: 'pong', e: '🏓', name: 'Paddle champ', desc: 'Beat the CPU at Pong', ok: s => s.pongWins >= 1 }
+      { id: 'pong', e: '🏓', name: 'Paddle champ', desc: 'Beat the CPU at Pong', ok: s => s.pongWins >= 1 },
+      { id: 'party1', e: '🎉', name: 'Party starter', desc: 'Play your first party game', ok: s => s.partyPlayed >= 1 },
+      { id: 'party10', e: '🥳', name: 'Life of the party', desc: 'Win 10 party games', ok: s => s.partyWins >= 10 },
+      { id: 'quest1', e: '📜', name: 'All sorted', desc: 'Finish all three daily quests', ok: s => s.questStreak >= 1 },
+      { id: 'quest7', e: '🏅', name: 'Quest week', desc: 'All three quests, 7 days in a row', ok: s => s.questStreak >= 7 }
     ];
     let achTimer = null;
     function checkAchievements(quiet) {
@@ -131,12 +149,12 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['bricks', '🧱 Brick Breaker'], ['stack', '🏗️ Stack'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;
       const s = statsSnapshot();
-      const subs = [['xp', s.xp], ['orbit', s.orbit], ['snake', s.snake], ['flagstreak', s.flagBest], ['typing', s.typing]];
+      const subs = [['xp', s.xp], ['orbit', s.orbit], ['snake', s.snake], ['flagstreak', s.flagBest], ['typing', s.typing], ['bricks', +store.get('gm_bricks_best', '0')], ['stack', +store.get('gm_stack_best', '0')]];
       if (s.worldTime >= 120) subs.push(['worldtime', Math.round(s.worldTime)]);
       const rd = Radar.state && Radar.state();
       if (rd && rd.done && rd.day === radarDay()) subs.push(['radar', (rd.results || []).reduce((a, r) => a + r.pts, 0), radarDay()]);

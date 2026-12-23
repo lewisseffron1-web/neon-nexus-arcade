@@ -9,6 +9,7 @@
     .tr-board.hit { animation: trHit .35s; }
     .tr-pads { display: none; gap: 12px; margin-top: 14px; } .tr-pads .btn { flex: 1; height: 92px; font-size: 34px; gap: 10px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; } .tr-pads span { font-size: 17px; } .tr-pads .btn:active { background: var(--accent); color: var(--accent-ink); }
     @media (hover: none), (max-width: 860px) { .tr-pads:not(.hidden) { display: flex; } }
+    @media (max-width: 560px) { .tr-say { min-height: 4.6em; margin-bottom: 6px; } }
     .tr-pips { display: inline-flex; gap: 3px; } .pg-score .tr-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); } .pg-score .tr-pips i.on { background: var(--accent); border-color: var(--accent); }
     .tr-note { text-align: center; margin-top: 8px; font-size: 13px; }
     @keyframes trNum { from { transform: scale(1.5); opacity: 0; } } @keyframes trGo { 30% { transform: scale(1.1); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }

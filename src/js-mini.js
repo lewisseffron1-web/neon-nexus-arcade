@@ -148,7 +148,7 @@
       COLS: 7, ROWS: 6, grid: [], turn: 1, mode: 'bot', level: 2, over: false, score: { 1: 0, 2: 0, d: 0 }, busy: false, winLine: null,
       net: null, starter: 1,
       reset(fromNet) {
-        if (this.mode === 'net' && !fromNet && this.net && this.net.code) { this.starter = 3 - this.starter; this.net.send({ t: 'reset', starter: this.starter }); }
+        if (this.mode === 'net' && !fromNet && this.net && this.net.code) { this.starter = 3 - this.starter; this.net.send({ t: 'reset', starter: this.starter, score: this.score }); }
         this.grid = Array.from({ length: this.ROWS }, () => Array(this.COLS).fill(0)); this.turn = this.mode === 'net' ? this.starter : 1; this.over = false; this.winLine = null; this.busy = false; this.render(); this.status();
       },
       setMode(m) {
@@ -164,13 +164,21 @@
           msg: m => {
             if (m.t === 'move' && !this.over && this.turn !== this.net.seat + 1) this.move(m.c);
             else if (m.t === 'reset') { this.starter = m.starter; this.reset(true); }
+          },
+          // the whole game so far, sent on every connection: play it back
+          init: d => {
+            this.score = { 1: 0, 2: 0, d: 0 }; this.starter = 1; this.reset(true);
+            for (const { data: m } of d.history) {
+              if (m.t === 'reset') { this.starter = m.starter === 2 ? 2 : 1; if (m.score) this.score = { 1: +m.score[1] || 0, 2: +m.score[2] || 0, d: +m.score.d || 0 }; this.reset(true); }
+              else if (m.t === 'move' && !this.over) this.move(m.c, true);
+            }
           }
         });
         return this.net;
       },
       async netCreate() { try { $('four-net-msg').textContent = ''; await this.ensureNet().create(); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
       async netJoin() { const c = $('four-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('four-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('four-net-msg').textContent = ''; await this.ensureNet().join(c); this.starter = 1; this.reset(true); } catch (e) { $('four-net-msg').textContent = e.message; } },
-      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('four', this.ensureNet()); this.status(); },
+      async netLeave() { if (this.net) { Versus.left('four', this.net.code, this.net.opponent()); await this.net.leave(); } netShowRoom('four', this.ensureNet()); this.status(); },
       drop(g, c, p) { for (let r = this.ROWS - 1; r >= 0; r--) if (!g[r][c]) { g[r][c] = p; return r; } return -1; },
       winner(g) {
         const D = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -191,15 +199,17 @@
         this.move(c);
         if (!this.over && this.mode === 'bot' && this.turn === 2) { this.busy = true; this.status(); setTimeout(() => { this.busy = false; this.move(this.bestMove()); }, 380); }
       },
-      move(c) {
+      move(c, quiet) {
+        if (!Number.isInteger(c) || c < 0 || c >= this.COLS) return;
         const r = this.drop(this.grid, c, this.turn);
         if (r < 0) return;
-        playTone(this.turn === 1 ? 420 : 340, 'triangle', 0.07);
+        if (!quiet) playTone(this.turn === 1 ? 420 : 340, 'triangle', 0.07);
         const w = this.winner(this.grid);
-        if (w) { this.over = true; this.winLine = w.cells; this.score[w.p]++; [660, 880].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 100)); }
+        if (w) { this.over = true; this.winLine = w.cells; this.score[w.p]++; if (!quiet) [660, 880].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.12), i * 100)); }
         else if (this.full(this.grid)) { this.over = true; this.score.d++; }
         else this.turn = 3 - this.turn;
         this.render(r, c); this.status();
+        if (this.over && this.mode === 'net') Versus.ended('four', this.net.code, w ? w.p - 1 : 'draw');
       },
       // bot: alpha-beta search, centre columns first, scoring windows of four
       evalGrid(g) {
@@ -234,15 +244,15 @@
       status() {
         let names = this.mode === 'bot' ? { 1: 'You', 2: 'Bot' } : { 1: 'Red', 2: 'Yellow' };
         if (this.mode === 'net' && this.net && this.net.room) {
-          const pl = this.net.room.players, nm = i => pl[i] ? (i === this.net.seat ? 'You' : pl[i].name) : (i ? 'Yellow' : 'Red');
+          const pl = this.net.room.players, nm = i => { const p = pl.find(x => x.seat === i); return p ? (i === this.net.seat ? 'You' : escapeHtml(p.name)) : i ? 'Yellow' : 'Red'; };
           names = { 1: nm(0), 2: nm(1) };
-          if (!this.net.connected() && !this.over) { $('four-status').innerHTML = `<span class="four-dot p${this.net.seat + 1}"></span>You're ${this.net.seat === 0 ? 'red' : 'yellow'}. ${pl.length < 2 ? 'Waiting for your friend…' : 'Waiting for your friend to reconnect…'}`; $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`; return; }
+          if (!this.net.connected() && !this.over) { $('four-status').innerHTML = `<span class="four-dot p${this.net.seat + 1}"></span>You're ${this.net.seat === 0 ? 'red' : 'yellow'}. ${pl.length < 2 ? 'Waiting for your friend…' : 'Waiting for your friend to reconnect…'}`; $('four-score').innerHTML = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`; return; }
         } else if (this.mode === 'net') { $('four-status').textContent = 'Create a room or join one with a code.'; $('four-score').textContent = ''; return; }
         let s;
         if (this.over) { const w = this.winner(this.grid); s = w ? `${names[w.p]} win${names[w.p] === 'You' ? '' : 's'}!` : "It's a draw."; if (this.mode === 'net') s += ' Press New game for a rematch.'; }
         else s = this.busy ? 'Bot is thinking…' : names[this.turn] === 'You' ? 'Your turn' : `${names[this.turn]}'s turn`;
         $('four-status').innerHTML = `<span class="four-dot p${this.over ? 0 : this.turn}"></span>${s}`;
-        $('four-score').textContent = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
+        $('four-score').innerHTML = `${names[1]} ${this.score[1]} · ${names[2]} ${this.score[2]} · Draws ${this.score.d}`;
       },
       render(lr, lc) {
         const win = new Set((this.winLine || []).map(x => x.join()));
@@ -276,24 +286,46 @@
           room: () => { netShowRoom('pong', this.net); this.netOverlay(); },
           msg: m => {
             if (m.t === 'p') this.remoteY = m.y;                       // the other player's paddle
-            else if (m.t === 's' && this.isGuest()) this.target = m;     // the host's game state
-            else if (m.t === 'start' && this.isGuest()) { this.score = m.sc || [0, 0]; this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); }
+            else if (m.t === 's' && this.isGuest()) { this.target = m; if (this.state === 'ready' && !m.over) this.join(m.sc); }     // the host's game state
+            else if (m.t === 'start' && this.isGuest()) this.join(m.sc);
             else if (m.t === 'pause') { if (this.state === 'play') { this.state = 'paused'; cancelAnimationFrame(this.raf); this.netOverlay('Paused'); } }
+          },
+          // back after a refresh (or someone new joined): pick up the score
+          init: d => {
+            if (this.state === 'play') return;
+            const s = d.latest.state && d.latest.state.data;
+            this.reset(); this.target = null;
+            if (s && Array.isArray(s.sc)) { this.score = s.sc.map(Number); if (s.over) this.finish(); else this.draw(); }
+            this.netOverlay();
           }
         });
         return this.net;
       },
+      // the player on the right follows the host's game
+      join(sc) { this.score = sc || [0, 0]; this.target = null; this.state = 'play'; $('pong-overlay').classList.add('hidden'); this.loop(); },
+      sendState(now) { this.lastSent = now; this.net.send({ t: 's', b: [Math.round(this.ball.x), Math.round(this.ball.y), Math.round(this.ball.vx), Math.round(this.ball.vy)], p: [Math.round(this.pads[0].y), Math.round(this.pads[1].y)], sc: this.score, over: this.state === 'over' }, true); },
+      finish() {
+        const w = this.score[1] > this.score[0] ? 1 : 0, op = this.net.opponent();
+        this.state = 'over'; this.draw();
+        $('pong-overlay').classList.remove('hidden');
+        $('pong-title').textContent = w === this.net.seat ? 'You win! 🏆' : `${op ? op.name : 'Your friend'} wins`;
+        $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}` + (this.isGuest() ? '' : ' · press Play for a rematch');
+        $('pong-overlay').querySelector('button').classList.toggle('hidden', this.isGuest());
+        Versus.ended('pong', this.net.code, w);
+      },
       netOverlay(title) {
         if (this.mode !== 'net') return;
         const n = this.net, op = n && n.opponent();
+        if (n && n.connected() && !title && (this.state === 'play' || this.state === 'over')) return; // nothing changed for the two of you
+        if (this.state === 'play' && !title) { this.state = 'paused'; cancelAnimationFrame(this.raf); }
         $('pong-overlay').classList.remove('hidden');
-        $('pong-title').textContent = title || (!n || !n.code ? 'Online Pong' : !op ? 'Waiting for your friend…' : this.isGuest() ? `Playing ${op.name}` : `${op.name} joined!`);
+        $('pong-title').textContent = title || (!n || !n.code ? 'Online Pong' : !n.room ? 'Reconnecting…' : !op ? (n.left ? `${n.left} left` : 'Waiting for your friend…') : !op.connected ? `${op.name} is reconnecting…` : this.score[0] + this.score[1] ? `${op.name} is here` : this.isGuest() ? `Playing ${op.name}` : `${op.name} joined!`);
         $('pong-sub').textContent = !n || !n.code ? 'Create a room and send the code to a friend, or join theirs.' : this.isGuest() ? 'You are the right paddle. The host starts the game.' : 'You are the left paddle. Press Play when you are ready.';
         $('pong-overlay').querySelector('button').classList.toggle('hidden', !!(n && n.code && (this.isGuest() || !n.connected())) || !(n && n.code));
       },
       async netCreate() { try { $('pong-net-msg').textContent = ''; await this.ensureNet().create(); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
       async netJoin() { const c = $('pong-net-code').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(c)) { $('pong-net-msg').textContent = 'Enter the 5-letter code.'; return; } try { $('pong-net-msg').textContent = ''; await this.ensureNet().join(c); this.reset(); this.netOverlay(); } catch (e) { $('pong-net-msg').textContent = e.message; } },
-      async netLeave() { if (this.net) await this.net.leave(); netShowRoom('pong', this.ensureNet()); this.reset(); },
+      async netLeave() { if (this.net) { Versus.left('pong', this.net.code, this.net.opponent()); await this.net.leave(); } netShowRoom('pong', this.ensureNet()); this.reset(); },
       reset() { this.score = [0, 0]; this.pads = [{ y: this.H / 2 }, { y: this.H / 2 }]; this.state = 'ready'; this.serve(1); this.draw(); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = this.mode === 'cpu' ? 'You vs CPU' : 'Player 1 vs Player 2'; $('pong-sub').textContent = this.mode === 'cpu' ? 'Move with W/S, the arrow keys, or by dragging. First to 7.' : 'Left: W and S · Right: ↑ and ↓ · Or drag on your half of the table. First to 7.'; },
       serve(dir) { const a = (Math.random() * 0.6 - 0.3); this.ball = { x: this.W / 2, y: this.H / 2, vx: Math.cos(a) * 340 * dir, vy: Math.sin(a) * 340, r: 8 }; },
       start() {
@@ -341,11 +373,11 @@
             b.vx = s.b[2]; b.vy = s.b[3];
             this.pads[other].y += (s.p[other] - this.pads[other].y) * Math.min(1, dt * 15);
             this.score = s.sc;
-            if (s.over && this.state !== 'over') { this.state = 'over'; $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = s.sc[1] > s.sc[0] ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${s.sc[0]} - ${s.sc[1]}`; $('pong-overlay').querySelector('button').classList.add('hidden'); }
+            if (s.over && this.state !== 'over') this.finish();
             return;
           }
           if (this.remoteY != null) this.pads[other].y += (this.remoteY - this.pads[other].y) * Math.min(1, dt * 15);
-          if (now - this.lastSent > 45) { this.lastSent = now; this.net.send({ t: 's', b: [Math.round(this.ball.x), Math.round(this.ball.y), Math.round(this.ball.vx), Math.round(this.ball.vy)], p: [Math.round(this.pads[0].y), Math.round(this.pads[1].y)], sc: this.score, over: this.state === 'over' }, true); }
+          if (now - this.lastSent > 45) this.sendState(now);
         } else if (this.mode === 'two') {
           if (k.w) move(0, -1); if (k.s) move(0, 1);
           if (k.arrowup) move(1, -1); if (k.arrowdown) move(1, 1);
@@ -376,13 +408,13 @@
           playTone(scorer === 0 ? 880 : 220, 'sine', 0.15);
           if (this.score[scorer] >= this.toWin) {
             this.state = 'over';
-            if (this.mode === 'net') { this.net.send({ t: 's', b: [this.W / 2, this.H / 2, 0, 0], p: [this.pads[0].y, this.pads[1].y], sc: this.score, over: true }); $('pong-overlay').classList.remove('hidden'); $('pong-title').textContent = scorer === 0 ? 'You win! 🏆' : `${this.net.opponent() ? this.net.opponent().name : 'Your friend'} wins`; $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]} · press Play for a rematch`; $('pong-overlay').querySelector('button').classList.remove('hidden'); refreshArcadeBests(); return; }
+            if (this.mode === 'net') { this.net.send({ t: 's', b: [this.W / 2, this.H / 2, 0, 0], p: [this.pads[0].y, this.pads[1].y], sc: this.score, over: true }, true); this.finish(); refreshArcadeBests(); return; }
             $('pong-overlay').classList.remove('hidden');
             $('pong-title').textContent = this.mode === 'cpu' ? (scorer === 0 ? 'You win! 🏆' : 'The CPU wins') : `Player ${scorer + 1} wins! 🏆`;
             $('pong-sub').textContent = `${this.score[0]} - ${this.score[1]}`;
             if (this.mode === 'cpu' && scorer === 0) store.set('gm_pong_wins', (+store.get('gm_pong_wins', '0')) + 1);
             refreshArcadeBests();
-          } else this.serve(scorer === 0 ? 1 : -1);
+          } else { this.serve(scorer === 0 ? 1 : -1); if (this.mode === 'net') this.sendState(performance.now()); } // the server keeps the score for a refresh
         }
       },
       draw() {

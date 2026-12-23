@@ -17,7 +17,7 @@
     }
     function localLanName() {
       const name = ($('lan-player-name')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 20);
-      return name || 'Player';
+      return name && name !== 'Player' ? name : (Auth.get() || {}).name || 'Player';
     }
     async function lanApi(path, payload) {
       if (!serverAvailable) throw new Error('Online rooms need the hosted site (open it from your server link, not a downloaded file).');
@@ -41,7 +41,15 @@
     }
     function postLanAction(action) {
       if (!lanSession) return Promise.reject(new Error('You are not in a room.'));
-      return lanApi('/api/rooms/action', { room: lanSession.room, token: lanSession.token, action });
+      const sent = lanApi('/api/rooms/action', { room: lanSession.room, token: lanSession.token, action });
+      if (action.type === 'move') sent.then(() => setTimeout(lanCheckOver, 0), () => {}); // after the board has made the move
+      return sent;
+    }
+    // a finished game started from a party goes back to the party as a result
+    function lanCheckOver() {
+      if (!lanSession || !gameOver || !moveHistory.length) return;
+      const mate = isKingInCheck(board, turn) && !getAllLegalMoves(board, turn, castlingRights, enPassantTarget).length;
+      Versus.ended('chess', lanSession.room, mate ? (turn === 'w' ? 1 : 0) : 'draw');
     }
     function setOnlinePlayerNames(players = {}) {
       const white = $('white-name-input'), black = $('black-name-input');
@@ -60,6 +68,7 @@
       const myLabel = lanSession.color === 'w' ? 'White' : 'Black';
       const oppColor = lanSession.color === 'w' ? 'b' : 'w';
       const oppHere = !!online[oppColor];
+      if (players[oppColor]) lanSession.met = true;
       const oppName = players[oppColor] || 'your opponent';
       if (summary) summary.innerHTML = `Room <b class="mono" style="color:var(--text)">${escapeHtml(lanSession.room)}</b> · you are <b style="color:var(--text)">${myLabel}</b><br>${oppHere ? escapeHtml(oppName) + ' is connected' : 'Waiting for ' + escapeHtml(oppName) + '…'}`;
       if (leaveButton) leaveButton.classList.remove('hidden');
@@ -112,6 +121,7 @@
       renderChessBoard();
       updateChessUI();
       gameResultShown = gameOver;
+      lanCheckOver();
       maybeRunPremove();
     }
     function startLanHeartbeat() {
@@ -149,7 +159,7 @@
       lanEventSource.onerror = () => { if (lanSession) setLanBadge('Reconnecting…', 'warn'); };
       lanEventSource.addEventListener('snapshot', e => { try { applyLanSnapshot(JSON.parse(e.data)); } catch (err) { showToast('Could not read the room state.'); } });
       lanEventSource.addEventListener('presence', e => { try { updateLanRoomSummary(JSON.parse(e.data)); } catch (err) {} });
-      lanEventSource.addEventListener('closed', () => { showToast('An admin closed this room.'); endLanSession(true, true); });
+      lanEventSource.addEventListener('closed', () => { showToast('An admin closed this room.'); endLanSession(false, true); });
       lanEventSource.addEventListener('move', e => {
         try {
           const data = JSON.parse(e.data);
@@ -157,7 +167,7 @@
             if (!applyRemoteLanMove(data.move)) {
               if (lanEventSource) lanEventSource.close();
               setTimeout(() => { if (lanSession) connectLanEvents(); }, 350);
-            }
+            } else lanCheckOver();
           }
         } catch (err) { showToast('Received an unreadable move update.'); }
       });
@@ -235,6 +245,7 @@
       if (lanHeartbeatTimer) { clearInterval(lanHeartbeatTimer); lanHeartbeatTimer = null; }
       try { sessionStorage.removeItem('gma_online_room'); } catch (e) {}
       if (old && notifyServer) {
+        Versus.left('chess', old.room, old.met);
         try { await lanApi('/api/rooms/action', { room: old.room, token: old.token, action: { type: 'leave' } }); }
         catch (e) { if (!quiet) console.warn('Room leave notice failed:', e.message); }
       }

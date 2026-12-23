@@ -31,7 +31,7 @@
           const m = mine();
           if (!api.me) return say(`<b>Watching round ${v.round}.</b> You can join in with the next game.`);
           if (phase === 'count') say(`<b>Round ${v.round} of ${v.rounds}. Yours is the bike marked “You”.</b> ${HOW}`);
-          else if (phase === 'ride') say(m && m.dead ? '<b>You’re out this round.</b> See who lasts longest.' : `<b>Don’t hit a wall or a trail.</b> You can slip through the gaps. ${HOW}`);
+          else if (phase === 'ride') say(m && m.dead ? '<b>You’re out this round.</b> See who lasts longest.' : `<b>Don’t hit a wall or a trail.</b> You can slip through the gaps.`);
         }
         function crash(b) {
           b.dead = true;
@@ -117,7 +117,7 @@
             for (let i = 0; i < 3; i++) { const u = -r * 2.2 - i * 6 * px; cx.globalAlpha = still() ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(now / 130 - i)); cx.beginPath(); cx.moveTo(-5 * px, u); cx.lineTo(0, u - 4 * px); cx.lineTo(5 * px, u); cx.stroke(); }
           }
           cx.restore(); cx.globalAlpha = 1;
-          if (me && phase === 'count') { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5 * px; cx.beginPath(); cx.arc(x, y, (still() ? 18 : 16 + 5 * Math.sin(now / 160)) * px, 0, 7); cx.stroke(); }
+          if (me && phase === 'count') { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5 * px; cx.beginPath(); cx.arc(x, y, (still() ? 22 : 22 + 5 * Math.sin(now / 160)) * px, 0, 7); cx.stroke(); }
           // name tag: above the bike, or below when it's near the top or heading up
           const up = d === 0 || y < 34 * px ? 1 : -1, text = me ? 'You' : p.name || '', big = me ? 13 : 11;
           cx.font = `800 ${big * px}px Inter, system-ui, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -147,7 +147,7 @@
             board.style.setProperty('--w', v.w); board.style.setProperty('--h', v.h); pads.classList.toggle('hidden', !api.me);
             if (phase === 'count') goAt = performance.now() + v.ms;
             if (v.round + phase === was) { scores(); return; }
-            if (phase === 'count') { beat = ''; if (v.round === 1 && touch) box.scrollIntoView({ block: 'start' }); }
+            if (phase === 'count') beat = '';
             else if (phase === 'ride') over.innerHTML = '';
             else {
               beat = 'show'; const { winner, rows } = v.result, won = winner && winner === api.me;

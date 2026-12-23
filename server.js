@@ -821,6 +821,7 @@ async function handleMusicVideo(req, res, url) {
 const social = require('./lib/social').makeHandler({ json, readJson, hitRate });
 const duel = require('./lib/duel').makeHandler({ json, readJson, hitRate });
 const play = require('./lib/play').makeHandler({ json, readJson, hitRate });
+const likes = require('./lib/likes').makeHandler({ json, readJson, hitRate });
 const party = require('./lib/party').makeHandler({ json, readJson, hitRate });
 const admin = require('./lib/admin').makeHandler({ json, readJson, hitRate, chessRooms: rooms, roomView, sendEvent, broadcast });
 
@@ -940,6 +941,7 @@ async function handler(req, res) {
     if (await duel(req, res, url, pathname)) return;
     if (await play(req, res, url, pathname)) return;
     if (await party(req, res, url, pathname)) return;
+    if (await likes(req, res, url, pathname)) return;
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
       return await handleApi(req, res, pathname);
     }

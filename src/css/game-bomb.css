@@ -1,0 +1,46 @@
+    /* ---------- party game: Word Bomb. The arena carries its own colours; everything else is the theme's ---------- */
+    .bomb-game { --heat: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .bomb-game [hidden] { display: none; }
+    .bomb-hint { min-height: 28px; font-size: 18px; line-height: 28px; text-align: center; color: var(--text); }
+    .bomb-arena { position: relative; width: 100%; height: 430px; border-radius: var(--r-lg); overflow: hidden; background: color-mix(in srgb, #ee3b30 calc(var(--heat) * 100%), #ff8a3d); transition: background .5s; }
+    .bomb-arena::before { content: ''; position: absolute; inset: 11% 9%; border-radius: 50%; border: 3px dashed rgb(10 13 40 / .28); }
+    .bomb-ball { position: absolute; left: 50%; top: 50%; width: 160px; height: 160px; margin: -84px 0 0 -77px; transform: scale(calc(1 + var(--heat) * .24)); transition: transform .4s; }
+    .bomb-body { position: relative; } .bomb-body svg { display: block; width: 100%; overflow: visible; }
+    .bomb-letters { position: absolute; left: 48.3%; top: 55%; transform: translate(-50%, -50%); font: 800 46px/1 var(--display); letter-spacing: .02em; color: #fff; }
+    .bomb-body.hit .bomb-letters { color: #7dffb0; text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: 7px; }
+    .bomb-spark { transform-box: fill-box; transform-origin: center; animation: bombSpark .35s steps(2) infinite; }
+    @keyframes bombSpark { from { transform: rotate(0) scale(.85); } to { transform: rotate(40deg) scale(1.2); } }
+    .bomb-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+    .bomb-arrow::before { content: ''; position: absolute; left: -17px; top: -114px; border: 17px solid transparent; border-top: 0; border-bottom: 24px solid #0a0d28; }
+    .bomb-seat { position: absolute; width: 104px; margin-left: -52px; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform .2s; }
+    .bomb-seat i { font-style: normal; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; line-height: 1; background: var(--c); border: 3px solid #0a0d28; }
+    .bomb-seat b, .bomb-seat span { max-width: 100%; padding: 1px 8px; background: #0a0d28; color: #fff; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bomb-seat b { border-radius: 9px 9px 0 0; margin-top: -5px; padding-bottom: 3px; } .bomb-seat span { border-radius: 9px; margin-top: -2px; color: #ff9db0; letter-spacing: 1px; }
+    .bomb-seat.on { z-index: 2; transform: translateY(-50%) scale(1.16); } .bomb-seat.on i { box-shadow: 0 0 0 5px #fff; }
+    .bomb-seat.out { opacity: .6; } .bomb-seat.out i { filter: grayscale(1); } .bomb-seat.out span { color: #fff; }
+    .bomb-seat.hurt { animation: bombShake .4s 2; }
+    .bomb-bang { position: absolute; inset: 0; display: none; place-items: center; background: rgb(255 244 214 / .35); } .bomb-bang > * { grid-area: 1 / 1; } .bomb-bang svg { height: 78%; } .bomb-bang b { font: 800 44px/1 var(--display); color: #0a0d28; transform: rotate(-7deg); }
+    [data-phase=bang] .bomb-bang { display: grid; animation: bombBang .5s cubic-bezier(.2, 1.6, .4, 1); } [data-phase=bang] .bomb-ball, [data-phase=bang] .bomb-arrow, [data-phase=over] .bomb-ball, [data-phase=over] .bomb-arrow { visibility: hidden; }
+    [data-phase=bang] .bomb-seats { position: relative; z-index: 2; height: 100%; }
+    [data-phase=bang] { animation: bombShake .5s; }
+    @keyframes bombBang { from { transform: scale(.1); } }
+    @keyframes bombShake { 15% { translate: -11px 6px; } 30% { translate: 10px -7px; } 45% { translate: -8px -4px; } 60% { translate: 7px 5px; } 80% { translate: -4px 2px; } }
+    .bomb-live { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 40px; max-width: 100%; }
+    .bomb-word { font: 800 28px/1.2 var(--display); letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; } .bomb-word small { font: 600 14px var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .bomb-word mark { background: var(--accent); color: var(--accent-ink); border-radius: 5px; padding: 0 3px; } .bomb-word.bad { animation: bombShake .35s; }
+    .bomb-why:not(:empty) { padding: 4px 11px; border-radius: 99px; border: 2px solid var(--bad); font-weight: 700; color: var(--text); }
+    .bomb-form { display: flex; gap: 8px; width: min(100%, 480px); } .bomb-in { flex: 1; min-width: 0; height: 52px; font-size: 20px; font-weight: 700; text-align: center; } .bomb-form .btn { height: 52px; }
+    .bomb-game:not(.mine) .bomb-form { opacity: .6; } .mine .bomb-in { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-line); } .mine .bomb-hint { color: var(--accent); font-size: 21px; }
+    .bomb-az { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; } .bomb-az span { color: var(--muted); font-size: 13px; margin-right: 6px; }
+    .bomb-az i { font: 700 13px/24px var(--mono); width: 24px; text-align: center; border-radius: 6px; color: var(--muted); border: 1px solid var(--line-2); } .bomb-az .got { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .reduce-motion [data-phase=bang], .reduce-motion .bomb-arrow, .reduce-motion .bomb-ball { animation: none; transition: none; }
+    @media (max-width: 860px) {
+      .bomb-game { gap: 6px; } .bomb-hint, .mine .bomb-hint { font-size: 15px; line-height: 20px; min-height: 40px; display: grid; place-items: center; } .bomb-arena { height: 236px; }
+      .bomb-ball { width: 92px; height: 92px; margin: -49px 0 0 -44px; } .bomb-letters { font-size: 28px; } .bomb-body.hit .bomb-letters { text-decoration-thickness: 3px; text-underline-offset: 4px; }
+      .bomb-arrow::before { left: -10px; top: -64px; border-width: 0 10px 14px; }
+      .bomb-seat { width: 68px; margin-left: -34px; } .bomb-seat i { width: 34px; height: 34px; font-size: 19px; border-width: 2px; } .bomb-seat b, .bomb-seat span { font-size: 11px; line-height: 14px; padding: 0 6px; letter-spacing: 0; }
+      .bomb-live { min-height: 32px; } .bomb-word { font-size: 20px; } .bomb-why:not(:empty) { padding: 1px 9px; font-size: 13px; } .bomb-in, .bomb-form .btn { height: 46px; }
+      .bomb-az { gap: 2px; width: 100%; flex-wrap: nowrap; } .bomb-az span { display: none; } .bomb-az i { flex: 1; max-width: 22px; font-size: 11px; line-height: 18px; border-radius: 4px; }
+      /* keyboard up: only the game */
+      body:has(.bomb-in:focus) .rail { display: none; } body:has(.bomb-in:focus) .topbar { position: static; }
+    }
