@@ -76,6 +76,7 @@
       initAdmin();
       initParty();
       initGate();
+      setTimeout(whatsNew, 1500);
       applySeason();
       registerServiceWorker();
       initVideo();

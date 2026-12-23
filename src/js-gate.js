@@ -25,7 +25,7 @@
       if (!gateNeeded()) { const wasOpen = !$('gate').classList.contains('hidden'); leaveGate(); if (wasOpen) renderProfile(); return; }
       if (sessionStorage.getItem('nx_showroom') === '1') enterShowroom(); else openGate();
     }
-    function onAuthChange() { if (gateReady) checkGate(); if (typeof Party !== 'undefined') { Party.openInvite(); Party.render(); } }
+    function onAuthChange() { if (gateReady) checkGate(); if (typeof Party !== 'undefined') { Party.openInvite(); Party.render(); setTimeout(whatsNew, 1500); } }
     // anything already playing stops when someone enters the showroom
     function stopEverythingForShowroom() {
       try { document.querySelectorAll('audio, video').forEach(m => m.pause()); } catch (e) {}

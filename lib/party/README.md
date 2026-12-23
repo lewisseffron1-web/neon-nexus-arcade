@@ -15,7 +15,7 @@ One game is two files: `lib/party/<id>.js` (rules, on the server) and `src/games
 
 `ctx`: `players` (live list of `{ id, name, avatar, color }`), `after(ms, fn)`, `every(ms, fn)`, `cancel(t)`,
 `update()` (send everyone their view), `event(name, data, { only, except })` (a small instant message, e.g. a pen stroke),
-`rand(n)`, `shuffle(list)`, and `end(groups, summary)`: best first, each group the ids sharing that place.
+`clean(text, max)` (use it for everything people type: tidies it and stars out blocked words), `rand(n)`, `shuffle(list)`, and `end(groups, summary)`: best first, each group the ids sharing that place.
 `end` stops all timers. The party gives out points and shows the podium.
 
 ## Browser: `PartyGames.<id> = { icon, color, blurb, mount(box, api) }`

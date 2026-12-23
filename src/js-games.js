@@ -6,6 +6,13 @@
        - The html5games.com catalogue: free games Famobi offers for other sites to embed,
          played from play.famobi.com. The list is loaded from /games/html5games.json.
     ========================================================= */
+    // hand-picked from the catalogue: a round takes a few minutes / nothing rushes you (test/find.test.js checks they all exist)
+    const h5Ids = s => s.split(' ').map(x => 'h5-' + x);
+    const GAME_PICKS = {
+      'Five-minute': new Set(['hextris', 'clumsy-bird', 'alien-invasion', 'avabranch', 'follow-me', 'coil', ...h5Ids('slope 2cars knife-rain color-pin circle-rush timber-man penguin-skip stick-freak rise-up twisty-lines paper-plane-flight curve-ball-3d om-nom-run neon-swing stack-smash neon-tower city-dunk 3d-bowling 3d-darts hop-dont-stop fast-circles swooop dont-crash rabbit-punch piano-steps freaking-math tap-tap-dunk bubble-woods 3d-free-kick slime-road go-around ufo-run pizza-ninja-3')]),
+      Chill: new Set(['pond', 'zop', '2048', 'sudoku', 'matching-pairs', ...h5Ids('mandala-coloring-book jigsaw-puzzle-deluxe jigsaw-puzzle-classic color-pixel-art-classic solitaire-classic mahjong-relax word-search-classic garden-bloom sudoku-classic happy-panda emoji-flow color-water-sort-3d 0h-h1 0h-n0 glow-lines mahjong-flowers solitaire-klondike spot-the-cat kids-color-book dominoes-classic mini-putt-garden tabby-island kids-tangram yatzy-classic onet-world butterfly-shimai hex-zen coffee-mahjong thread-fever')])
+    };
+    const pickGroups = id => Object.keys(GAME_PICKS).filter(k => GAME_PICKS[k].has(id));
     const OSS_GAMES = [
       { id: '2048', title: '2048', cat: 'Puzzle', entry: 'index.html', by: 'Gabriele Cirulli', lic: 'MIT', src: 'https://github.com/gabrielecirulli/2048', desc: 'Slide the numbered tiles and join matching ones to reach the 2048 tile.', how: 'Arrow keys or swipe to slide every tile.' },
       { id: 'hextris', title: 'Hextris', cat: 'Puzzle', entry: 'index.html', by: 'Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang', lic: 'GPL-3.0', src: 'https://github.com/Hextris/hextris', desc: 'Spin the hexagon to stack falling blocks into groups of the same colour.', how: 'Left and right arrows (or tap the sides) to rotate.' },
@@ -31,7 +38,7 @@
       { id: 'onslaught-arena', title: 'Onslaught! Arena', cat: 'Action', entry: 'index.html', by: 'Lost Decade Games', lic: 'GPL', src: 'https://github.com/lostdecade/onslaught_arena', desc: 'Fight off hordes of classic medieval monsters in a fast arcade arena.', how: 'The game shows its controls when it starts.' },
       { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
     ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '', oss: true,
-      groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
+      groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source', ...pickGroups(g.id)] }));
     // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
     const OWN_GAMES = [
       { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
@@ -48,7 +55,7 @@
     const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
     let ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES];
     let GAME_BY_ID = { ...OSS_BY_ID };
-    let GAME_CATS = ['All', 'Made here', 'Open source'];
+    let GAME_CATS = ['All', 'Made here', ...Object.keys(GAME_PICKS), 'Open source'];
     const GAMES_PAGE = 60;
     const Games = { cat: 'All', q: '', total: 0, list: [], current: null, shown: GAMES_PAGE, h5: 'idle' };
     const H5_PLAY = 'https://play.famobi.com/', H5_THUMB = 'https://img.cdn.famobi.com/portal/html5games/images/tmp/180/';
@@ -59,14 +66,14 @@
         const groups = j.groups || [];
         const h5 = (j.games || []).filter(a => Array.isArray(a) && /^[a-z0-9-]+$/.test(a[1] || '')).map(([title, slug, thumb, idx, desc]) => {
           const gs = (idx || []).map(i => groups[i]).filter(Boolean);
-          return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: gs,
+          return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: [...gs, ...pickGroups('h5-' + slug)],
             url: H5_PLAY + slug + '/A1000-10', thumb: thumb ? H5_THUMB + encodeURIComponent(thumb) : '', desc: String(desc || ''), by: 'Famobi', w: 16, h: 9, tags: '', h5: true };
         });
         ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...h5, ...OSS_GAMES];
         GAME_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
-        GAME_CATS = ['All', 'Made here', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
+        GAME_CATS = ['All', 'Made here', ...Object.keys(GAME_PICKS), ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
         Games.h5 = 'ready';
-      }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); });
+      }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); onCatalogue(); });
     }
     function retryH5() { Games.h5 = 'idle'; loadH5Catalog(); renderGames(); }
     // only keep games that still exist (older saves may list games from the old catalogue)
@@ -169,8 +176,7 @@
       }
       f.onload = () => { stage.querySelector('.gv-loading')?.remove(); try { f.focus(); } catch (e) {} };
       stage.appendChild(f);
-      const pool = ALL_GAMES.filter(x => x.cat === g.cat && x.id !== g.id);
-      const more = pool.sort(() => Math.random() - .5).slice(0, 8);
+      const more = similarGames(g, 8);
       gameSources.more = more;
       $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the games for more.</div>';
       window.scrollTo({ top: 0, behavior: 'smooth' });

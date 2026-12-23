@@ -1,0 +1,10 @@
+    /* listen and watch together */
+    #party-media { margin-top: 16px; }
+    .tg-bar:empty { display: none; }
+    #section-video .tg-bar { margin-top: 14px; }
+    #tg-music { width: 100%; max-width: 620px; text-align: center; }
+    .tg-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; text-align: left; color: var(--text); border-radius: var(--r-lg); background: var(--panel-solid); border: 1px solid var(--accent-line); }
+    .tg-card > .ico { color: var(--accent); }
+    .tg-card > .grow { flex: 1 1 180px; overflow-wrap: anywhere; }
+    .tg-card small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .tg-menu { gap: 18px; } .tg-menu label { display: block; margin-bottom: 6px; font-weight: 700; } .tg-menu .btn { flex: none; min-height: 42px; max-width: 100%; }

@@ -7,6 +7,7 @@
     .party-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
     .party-join .field { width: 116px; text-align: center; letter-spacing: .2em; text-transform: uppercase; }
     .party-code { font-weight: 800; font-size: 19px; letter-spacing: .16em; padding: 7px 14px; border: 2px dashed var(--accent-line); border-radius: var(--r-sm); color: var(--accent); }
+    .party-intro > #party-friends { margin-top: 20px; }
     .party-sub { margin: 26px 0 12px; }
     .pslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .pslot { --c: var(--accent); position: relative; min-height: 190px; padding: 16px 10px 40px; border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: color-mix(in srgb, var(--c) 20%, var(--panel-solid)); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); transition: border-color .15s, background .15s; }
@@ -43,8 +44,9 @@
     .ptile > .btn { margin: 0 12px; } .ptile-hint { padding: 0 13px; font-size: 12.5px; color: var(--muted); }
     .ptile.short .ptile-art { filter: saturate(.35); }
     .party-chat { display: flex; flex-direction: column; gap: 10px; }
-    .party-reacts { display: grid; grid-template-columns: repeat(8, 1fr); } .party-reacts.sounds { grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
+    .party-reacts { display: grid; grid-template-columns: repeat(8, 1fr); } .party-reacts.sounds { grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
     .party-reacts button { height: 34px; font-size: 19px; border-radius: var(--r-sm); } .party-reacts button:hover { background: var(--raise-2); } .party-reacts button:active { transform: scale(1.25); }
+    .party-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .party-pads button { padding: 9px 5px; border-radius: var(--r-sm); background: var(--raise); font-size: 12.5px; } .party-pads button:hover { background: var(--raise-2); } .party-pads i { display: block; font-style: normal; font-size: 25px; } .party-met { margin-top: 14px; }
     .party-log { height: 250px; overflow-y: auto; padding: 4px 2px; font-size: 13.5px; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
     .party-log p:first-child { margin-top: auto; } .party-log b { color: color-mix(in srgb, var(--c) 65%, var(--text)); } .party-log .sys { color: var(--muted); font-size: 12.5px; }
     .party-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }

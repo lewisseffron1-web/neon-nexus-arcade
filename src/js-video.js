@@ -110,6 +110,33 @@
         this.playEmbed(item, token);
       },
 
+      // A direct file or stream in the site's own <video>.
+      async playDirect(url, token, label) {
+        this.mode = 'direct';
+        const v = $('vid');
+        v.classList.remove('hidden');
+        $('vengine').textContent = label;
+        this.status('');
+        const cant = () => {
+          if (token !== this.token) return;
+          $('vcenter').innerHTML = '<div class="h2">Can’t play this one</div><div class="muted" style="font-size:13px">The link may not be a video, or its site doesn’t allow it here.</div>';
+          $('vcenter').classList.remove('hidden');
+        };
+        v.onerror = cant;
+        v.onplaying = () => $('vcenter').classList.add('hidden');
+        if (/\.m3u8/i.test(url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
+          await loadScriptOnce('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').catch(() => loadScriptOnce('https://unpkg.com/hls.js@1/dist/hls.min.js')).catch(() => {});
+          if (token !== this.token) return;
+          if (!window.Hls || !Hls.isSupported()) { cant(); return; }
+          this.hls = new Hls();
+          this.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) cant(); });
+          this.hls.loadSource(url);
+          this.hls.attachMedia(v);
+        } else v.src = url;
+        this.startAmbient();
+        v.play().catch(e => { if (token === this.token && e.name === 'NotAllowedError') this.showBigPlay(); });
+      },
+
       nativeYouTubeUrl(item, plainDomain) { return `https://www.${plainDomain ? 'youtube' : 'youtube-nocookie'}.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
       // Every way this site can show a YouTube video, tried in order by "Try another way".
       ytMethod: 0,

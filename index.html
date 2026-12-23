@@ -1079,7 +1079,23 @@
     .maintenance .card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
     .watched-badge { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1400; padding: 8px 14px; border-radius: 99px; background: rgb(var(--pop) / .92); border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
     @media (max-width: 860px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } .at-row, .at-row.rooms, .at-row.bans { grid-template-columns: 1fr 1fr; } .watched-badge { bottom: 84px; } }
-  
+      /* ---------- party game: Light Trails ---------- */
+    .tr-say { text-align: center; min-height: 3em; margin-bottom: 10px; color: var(--muted); display: block; } .tr-say b { color: var(--text); display: block; font-size: 16px; }
+    .tr-board { --cell: 12px; position: relative; aspect-ratio: var(--w, 44) / var(--h, 40); width: min(100%, max(320px, calc((100vh - 330px) * var(--w, 44) / var(--h, 40)))); margin: 0 auto; border-radius: var(--r-sm); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: #070a20; box-shadow: 0 0 0 3px var(--accent); }
+    .tr-board::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#1a2050 1px, transparent 1px) 0 0 / 100% calc(var(--cell) * 4), linear-gradient(90deg, #1a2050 1px, transparent 1px) 0 0 / calc(var(--cell) * 4) 100%; }
+    .tr-board canvas { position: relative; display: block; width: 100%; height: 100%; }
+    .tr-over { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; }
+    .tr-num { font: 800 clamp(90px, 20vw, 170px)/1 var(--display); color: #fff; text-shadow: 0 6px 0 #0a0d28, 0 0 40px #0a0d28; opacity: .92; animation: trNum .35s ease-out; } .tr-num.go { animation: trGo .6s ease-in forwards; }
+    .tr-card { width: min(88%, 340px); padding: 16px; border-radius: var(--r-md); background: var(--panel-solid); color: var(--text); border: 1px solid var(--line-2); animation: trNum .3s ease-out; } .tr-card .h2 { text-align: center; margin-bottom: 8px; }
+    .tr-board.hit { animation: trHit .35s; }
+    .tr-pads { display: none; gap: 12px; margin-top: 14px; } .tr-pads .btn { flex: 1; height: 92px; font-size: 34px; gap: 10px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; } .tr-pads span { font-size: 17px; } .tr-pads .btn:active { background: var(--accent); color: var(--accent-ink); }
+    @media (hover: none), (max-width: 860px) { .tr-pads:not(.hidden) { display: flex; } }
+    .tr-pips { display: inline-flex; gap: 3px; } .pg-score .tr-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); } .pg-score .tr-pips i.on { background: var(--accent); border-color: var(--accent); }
+    .tr-note { text-align: center; margin-top: 8px; font-size: 13px; }
+    @keyframes trNum { from { transform: scale(1.5); opacity: 0; } } @keyframes trGo { 30% { transform: scale(1.1); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+    @keyframes trHit { 20% { transform: translate(-6px, 3px); } 45% { transform: translate(5px, -4px); } 70% { transform: translate(-3px, 2px); } }
+
+
     /* =========================================================
        Party: lobby, player slots, game tiles, chat (every theme builds on these)
        ========================================================= */
@@ -1088,6 +1104,7 @@
     .party-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
     .party-join .field { width: 116px; text-align: center; letter-spacing: .2em; text-transform: uppercase; }
     .party-code { font-weight: 800; font-size: 19px; letter-spacing: .16em; padding: 7px 14px; border: 2px dashed var(--accent-line); border-radius: var(--r-sm); color: var(--accent); }
+    .party-intro > #party-friends { margin-top: 20px; }
     .party-sub { margin: 26px 0 12px; }
     .pslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .pslot { --c: var(--accent); position: relative; min-height: 190px; padding: 16px 10px 40px; border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: color-mix(in srgb, var(--c) 20%, var(--panel-solid)); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); transition: border-color .15s, background .15s; }
@@ -1124,8 +1141,9 @@
     .ptile > .btn { margin: 0 12px; } .ptile-hint { padding: 0 13px; font-size: 12.5px; color: var(--muted); }
     .ptile.short .ptile-art { filter: saturate(.35); }
     .party-chat { display: flex; flex-direction: column; gap: 10px; }
-    .party-reacts { display: grid; grid-template-columns: repeat(8, 1fr); } .party-reacts.sounds { grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
+    .party-reacts { display: grid; grid-template-columns: repeat(8, 1fr); } .party-reacts.sounds { grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
     .party-reacts button { height: 34px; font-size: 19px; border-radius: var(--r-sm); } .party-reacts button:hover { background: var(--raise-2); } .party-reacts button:active { transform: scale(1.25); }
+    .party-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .party-pads button { padding: 9px 5px; border-radius: var(--r-sm); background: var(--raise); font-size: 12.5px; } .party-pads button:hover { background: var(--raise-2); } .party-pads i { display: block; font-style: normal; font-size: 25px; } .party-met { margin-top: 14px; }
     .party-log { height: 250px; overflow-y: auto; padding: 4px 2px; font-size: 13.5px; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
     .party-log p:first-child { margin-top: auto; } .party-log b { color: color-mix(in srgb, var(--c) 65%, var(--text)); } .party-log .sys { color: var(--muted); font-size: 12.5px; }
     .party-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }
@@ -1187,6 +1205,188 @@
 
     body.newlook #section-home:not(.hidden) { display: flex; flex-direction: column; } body.newlook #home-party { order: -1; margin: 0 0 18px; }
 
+    /* listen and watch together */
+    #party-media { margin-top: 16px; }
+    .tg-bar:empty { display: none; }
+    #section-video .tg-bar { margin-top: 14px; }
+    #tg-music { width: 100%; max-width: 620px; text-align: center; }
+    .tg-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; text-align: left; color: var(--text); border-radius: var(--r-lg); background: var(--panel-solid); border: 1px solid var(--accent-line); }
+    .tg-card > .ico { color: var(--accent); }
+    .tg-card > .grow { flex: 1 1 180px; overflow-wrap: anywhere; }
+    .tg-card small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .tg-menu { gap: 18px; } .tg-menu label { display: block; margin-bottom: 6px; font-weight: 700; } .tg-menu .btn { flex: none; min-height: 42px; max-width: 100%; }
+
+    /* =========================================================
+       Theme: Player Select. A fighting-game menu: slanted slots, cut corners, neon sign, arcade carpet.
+       ========================================================= */
+    body.theme-arcade {
+      --bg: #0d1136; --bg-2: #090c28; --well: #090c28; --panel: #171d4e; --panel-solid: #171d4e; --raise: #1b2258; --raise-2: #28317a; --line: #343e86; --line-2: #5562b8;
+      --text: #f3f5ff; --muted: #a9b1e0; --faint: #98a1d6; --accent: #3df0d0; --accent-2: #ff4f9a; --accent-ink: #090c28; --accent-soft: #1d4a72; --accent-line: #3df0d0;
+      --ok: #3df0a0; --warn: #ffd23f; --bad: #ff7a9e; --info: #4da3ff; --ok-text: #7df5c0; --warn-text: #ffdf73; --bad-text: #ffb0c6;
+      --shade: 9 12 40; --shade-rail: 9 12 40; --pop: 23 29 78; --pop-dock: 9 12 40; --sea: #10174a; --sea-2: #090c28; --map-line: #090c28;
+      --go: #ffd23f; --ink: #0a0d28; --violet: #7a3cff; --orange: #ff6b35; --pink: #ff4f9a; --blue: #4da3ff; --green: #12b886;
+      --r-xl: 0; --r-lg: 0; --r-md: 0; --r-sm: 0; --shadow: none; --sq-light: #dfe4ff; --sq-dark: #5b69c6;
+      --font: 'Saira', 'Arial Narrow', system-ui, sans-serif; --display: var(--font); --mono: var(--font); --sign: 'Tilt Neon', 'Saira', system-ui, sans-serif;
+      --cut: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); --screen: polygon(0 0, 100% 0, 100% 88%, 88% 100%, 0 100%);
+      --carpet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' fill='none' stroke-width='7' stroke-linecap='round'%3E%3Cg opacity='.09'%3E%3Cpath d='M20 60q15-25 30 0t30 0 30 0' stroke='%23FF4F9A'/%3E%3Cpath d='M210 40l34 20-34 20z' stroke='%233DF0D0'/%3E%3Ccircle cx='160' cy='150' r='20' stroke='%23FFD23F'/%3E%3Cpath d='M40 200l20-24 20 24 20-24' stroke='%234DA3FF'/%3E%3Cpath d='M230 200q30 10 10 34t16 34' stroke='%23FF4F9A'/%3E%3Cpath d='M130 260h34M147 243v34' stroke='%233DF0D0'/%3E%3C/g%3E%3C/svg%3E");
+      font-size: 15px; font-weight: 500;
+
+      .ambient { background: var(--carpet) fixed; } .ambient::before, .ambient::after, .grain, .glow, .hero::before, .np-aurora, .np-blur-art, .ambient-canvas, .ambient-img { display: none; }
+      :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+      ::-webkit-scrollbar-thumb { background: var(--line); border: 0; border-radius: 0; }
+
+      /* ---------- lettering ---------- */
+      .h1, .h2, .h3, .page-title, .hero h2, .tile .big, .af-title, .np-title, .radar-prompt, .radar-answer, .radar-total, .flag-answer, .af-text, .dc-title, .gt-title, .cps-pad .t, .rx-pad .t, .qf-big, .qf-pad, .vid-info .h2 { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 78%; letter-spacing: 0; }
+      .h1 { font-size: clamp(32px, 3.1vw, 44px); line-height: 1; font-stretch: 75%; } .h2 { font-size: 25px; line-height: 1.1; font-stretch: 80%; } .h3 { font-size: 21px; }
+      .eyebrow, .stat .k, .af-tag, .group-label, .np-station, .src-pill, .at-row.head, .duel-or, .logo-tile .l2, .radar-recap .t, .radar-tier { text-transform: none; letter-spacing: 0; } .eyebrow, .stat .k, .group-label { font-size: 14px; font-weight: 700; color: var(--muted); }
+
+      /* ---------- nav rail ---------- */
+      .rail { background: var(--well); border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      .brand { width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; font: 400 38px/1 var(--sign); color: #fff; text-shadow: 0 0 5px #ff4f9a, 0 0 16px #ff4f9a, 0 0 34px #ff4f9a; }
+      .rail-btn { border-radius: 0; font-size: 13px; line-height: 1.35; font-weight: 600; letter-spacing: 0; }
+      .rail-btn:hover { background: var(--raise); clip-path: var(--cut); }
+      .rail-btn.active { background: var(--accent); color: var(--accent-ink); clip-path: var(--cut); } .rail-btn.active .ico { color: inherit; } .rail-btn.active::before { display: none; }
+      .rail-btn:focus-visible { outline-offset: -3px; } .rail-btn.active:focus-visible { outline-color: var(--ink); outline-offset: -5px; }
+      .rail-btn .live-dot { box-shadow: none; border-radius: 0; background: var(--pink); }
+
+      /* ---------- top bar: the sign, search, who's on ---------- */
+      .topbar { background: var(--carpet) fixed, var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; padding-block: 14px; }
+      .page-title { font-size: 28px; line-height: 1; } .page-sub { font-size: 14px; }
+      .topbar .badge, #online-btn { font-size: 15px; font-weight: 700; } #online-btn { color: var(--accent); } .online-dot { border-radius: 0; box-shadow: none; background: var(--accent); }
+      #online-btn::before, .topbar .btn:not(:hover, :focus-visible)::before { background: none; border-color: transparent; } .topbar .badge { background: none; border: 0; padding: 0 4px; }
+
+      /* ---------- buttons: every one is a slanted plate, drawn behind the label ---------- */
+      .btn { position: relative; isolation: isolate; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: 15px; padding: 0 18px; }
+      .btn::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-13deg); background: var(--raise); border: 2px solid var(--line-2); transition: background .12s, border-color .12s; }
+      .btn:hover { background: none; } .btn:hover::before { background: var(--raise-2); border-color: var(--accent); }
+      .btn.sm { height: 34px; padding: 0 14px; font-size: 14px; border-radius: 0; } .btn.lg { height: 52px; padding: 0 26px; font-size: 17px; border-radius: 0; }
+      .btn.icon, .btn.icon.sm { padding: 0; } .btn.icon::before { transform: none; }
+      .btn.primary { background: none; box-shadow: none; color: #141109; font-style: italic; font-weight: 900; font-stretch: 88%; font-size: 17px; } .btn.primary.sm { font-size: 15px; } .btn.primary.lg { font-size: 20px; }
+      .btn.primary::before { background: var(--go); border-color: var(--go); } .btn.primary:hover { filter: none; } .btn.primary:hover::before { background: #ffe58a; border-color: #ffe58a; }
+      .btn.ghost::before { background: none; border-color: transparent; } .btn.ghost:hover::before { background: var(--raise-2); }
+      .btn.on { background: none; } .btn.on::before { border-color: var(--accent); background: var(--accent-soft); }
+      .btn:disabled { opacity: 1; color: var(--muted); } .btn:disabled::before { background: var(--panel); border: 2px dashed var(--line-2); }
+      .btn:focus-visible { outline: 0; } .btn:focus-visible::before { outline: 3px solid #fff; outline-offset: 3px; }
+      #sfx-rec.rec { background: none; color: var(--ink); } #sfx-rec.rec::before { background: var(--bad); border-color: var(--bad); }
+
+      /* ---------- panels, wells, fields ---------- */
+      .panel { border: 2px solid var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      :is(.well, .stat, .region, .net-panel, .daily-card, .player-bar, .duel-player, .songs-note, .world-splits, .radar-recap .rr, .type-words, .sfx-vol, .review-moves, .ach, .mode-btn, .bot-opt, .cps-pad, .artist-pill, .drop-zone, .qf-dots) { background: var(--well); border: 2px solid var(--line); border-radius: 0; }
+      .field, .field.lg { background-color: var(--well); border: 2px solid var(--line); border-radius: 0; font-size: 16px; font-weight: 500; height: 44px; } .field.lg { height: 52px; font-size: 18px; } .field::placeholder { color: var(--muted); opacity: 1; }
+      .field:focus { border-color: var(--accent); box-shadow: none; } .search .ico { color: var(--muted); } .set-row select.field { height: 40px; font-size: 14px; } .set-sub .field { height: 40px; font-size: 14px; }
+      .modal { background: rgb(9 12 40 / .86); backdrop-filter: none; }
+      .modal-card, .gate-card, .af-card { border: 2px solid var(--line-2); border-radius: 0; box-shadow: none; background: linear-gradient(135deg, var(--line-2) 16px, transparent 0), linear-gradient(-45deg, var(--line-2) 16px, transparent 0), var(--panel); background-origin: border-box; background-clip: border-box; clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px); }
+      .gate { background: rgb(13 17 54 / .8); backdrop-filter: none; -webkit-backdrop-filter: none; } .gate-logo { width: auto; background: none; font: 400 38px/1 var(--sign); color: #fff; text-shadow: 0 0 5px #ff4f9a, 0 0 16px #ff4f9a; } .af-eyebrow { color: var(--go); letter-spacing: 0; text-transform: none; }
+      .set-row, .set-group { border-color: var(--line); } .set-row .t, .set-group .t { font-size: 15px; } .set-row .d, .set-group .d { font-size: 13px; }
+      .online-pop, .sleep-menu, .map-tip { border: 2px solid var(--line-2); border-radius: 0; background: var(--panel); } .online-row, .lb-row { border-radius: 0; font-size: 14px; } .lb-row:nth-child(odd), .online-row:nth-child(even) { background: var(--raise); } .lb-row.me { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+      .toast { border-radius: 0; background: var(--well); border: 2px solid var(--line-2); border-left: 8px solid var(--go); box-shadow: none; backdrop-filter: none; font-size: 15px; }
+
+      /* ---------- small pieces ---------- */
+      .chip, .badge, .full-btn, .src-pill, .engine-tag, .split, .pm-pill, .count, .found-chip, .rv-tag, .exp, kbd { border-radius: 0; }
+      .chip { height: 32px; font-size: 14px; background: var(--well); border: 2px solid var(--line); } button.chip:hover { border-color: var(--accent); }
+      .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; } .badge { background: var(--well); border: 2px solid var(--line); font-size: 13px; height: 28px; } .badge.accent { background: var(--well); border-color: var(--accent); }
+      .badge.ok { border-color: var(--ok); } .badge.warn { border-color: var(--warn); } .badge.bad { border-color: var(--bad); }
+      .seg { background: var(--well); border: 2px solid var(--line); border-radius: 0; padding: 3px; } .seg button { border-radius: 0; font-size: 14px; } .seg button.active { background: var(--accent); color: var(--accent-ink); box-shadow: none; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+      .tabs-line { border-bottom: 2px solid var(--line); } .tabs-line button { font-size: 15px; border-bottom-width: 4px; margin-bottom: -2px; } .tabs-line button.active { color: var(--accent); }
+      .switch { width: 48px; height: 26px; } .switch span { border-radius: 0; background: var(--well); border: 2px solid var(--line-2); } .switch span::after { border-radius: 0; box-shadow: none; background: var(--muted); top: 2px; left: 2px; } .switch input:checked + span { border-color: var(--accent); background: var(--accent); } .switch input:checked + span::after { background: var(--ink); transform: translateX(22px); } .switch input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+      input[type=range].slider::-webkit-slider-thumb { border-radius: 0; width: 12px; height: 18px; margin-top: -6px; background: #fff; box-shadow: none; } input[type=range].slider::-webkit-slider-runnable-track { height: 6px; border-radius: 0; } input[type=range].slider::-moz-range-thumb { border-radius: 0; }
+      /* every bar is the XP bar */
+      :is(.xp-bar, .pg-time, .radar-timer, .duel-bar, .review-progress, .pt-bar, .region .bar) { height: 14px; padding: 2px; border: 2px solid var(--line); border-radius: 0; background: var(--well); } .region .bar { height: 12px; }
+      :is(.xp-bar, .pg-time, .radar-timer, .duel-bar, .review-progress, .pt-bar) > div { background: var(--go); border-radius: 0; } .region .bar span { border-radius: 0; } .radar-timer > div.low { background: var(--pink); }
+      .eq i { background: var(--pink); border-radius: 0; width: 4px; }
+
+      /* ---------- player select ---------- */
+      #home-party { padding: 0; border: 0; background: none; } .party-head { margin-bottom: 14px; min-height: 58px; } .party-code { font-size: 21px; letter-spacing: .14em; border: 2px dashed var(--go); color: var(--go); border-radius: 0; padding: 7px 14px; } .party-code:hover { background: var(--raise); }
+      .party-head .btn { height: 46px; } .party-head .btn.icon { width: 46px; } .party-head .btn.primary { height: 56px; padding: 0 28px; font-size: 20px; } .party-join .field { height: 46px; font-weight: 800; }
+      [style*="--c:#2dd4bf"] { --c: #3df0d0 !important; } [style*="--c:#f4569a"], [style*="--c:#db2777"] { --c: #ff4f9a !important; } [style*="--c:#4d9fff"], [style*="--c:#2563eb"] { --c: #4da3ff !important; } [style*="--c:#facc15"] { --c: #ffd23f !important; } [style*="--c:#4d9f2f"] { --c: #5bbf3a !important; } [style*="--c:#7c3aed"] { --c: #7a3cff !important; } [style*="--c:#0f9d6b"] { --c: #12b886 !important; }
+      .pslots { --s: 44px; --o: 26px; gap: 14px 0; padding-right: var(--o); }
+      .pslot { min-height: 278px; margin-right: calc(var(--o) * -1); padding: 26px 30px 44px; border: 0; border-radius: 0; background: var(--c); color: var(--ink); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+      .pslot.ready { box-shadow: none; } .pslot.ready > u::before { content: '✓ '; }
+      .pslot > em { top: 10px; left: calc(var(--s) + 12px); font: italic 900 34px/1 var(--display); font-stretch: 75%; color: inherit; } .pslot > i { font-size: 92px; line-height: 1.15; } .pslot > b { font: italic 900 29px/1.15 var(--display); font-stretch: 82%; padding: 0 4px; } .pslot > small { font-size: 15px; font-weight: 600; color: inherit; }
+      .pslot > u { padding: 0; background: var(--ink); color: var(--c); font: italic 800 17px/34px var(--display); }
+      .pslot.away { background: color-mix(in srgb, var(--c) 45%, #8c93bd); }
+      .pslot.open { border: 0; background: var(--raise); color: var(--muted); } .pslot.open > i { font: 800 80px/1.15 var(--display); color: #7f8be0; } .pslot.open > u { color: var(--go); } .pslot.open:hover { background: var(--raise-2); color: #fff; } .pslot.open:focus-visible { outline: 0; background: #fff; color: var(--ink); } .pslot.open:focus-visible > :is(em, i) { color: var(--ink); }
+      .pslot-edit { top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 0; font-size: 21px; } .pslot-edit:hover { background: var(--ink); color: #fff; } .pslot-edit:focus-visible { outline-color: var(--ink); }
+
+      /* ---------- game tiles: little cabinets ---------- */
+      .ptile, .game-tile, .game-card, .tile, .theme-card { border: 0; border-bottom: 7px solid var(--c, var(--accent)); border-radius: 0; background: var(--panel); box-shadow: none; }
+      .ptile { gap: 11px; } .ptile-main > b, .game-card b, .gt-title { font: italic 800 19px/1.15 var(--display); font-stretch: 84%; } .ptile-main > small, .gt-cat, .game-card small { font-size: 14px; font-weight: 500; color: var(--muted); } .ptile-blurb { font-size: 14px; }
+      .ptile-art { height: 148px; clip-path: var(--screen); } .ptile-art svg { height: 124px; } .ptiles.small .ptile-art { height: 104px; } .ptile-e { font-size: 64px; }
+      .ptiles { gap: 16px; } .ptile > .btn { margin: 0 16px; } .ptile > .btn:last-child { margin-bottom: 3px; } .ptile-hint { font-size: 14px; } .ptile.mine { box-shadow: 0 0 0 3px var(--go); } .ptile.mine .ptile-hint { color: var(--go); font-weight: 700; }
+      .ptile.short .ptile-art { filter: none; } .ptile.short .ptile-art > :first-child { opacity: .55; }
+      .ptile-votes i, .pp-faces i, .pchip i, .pg-score > i { border-radius: 0; transform: skewX(-10deg); border-color: var(--ink); } .ptile-main:focus-visible { outline-offset: -3px; }
+
+      .party-chat { background: var(--well); } .party-chat .field { background: var(--bg); } .party-reacts button { height: 40px; } .party-reacts.sounds { border-top: 2px solid var(--line); } .party-log { font-size: 15px; } .party-log .sys { font-size: 14px; } .party-log b { color: var(--c); }
+      .party-pill, .party-ping, .showroom-bar, .panic-move-bar, .watched-badge { border-radius: 0; background: var(--well); border: 2px solid var(--accent); box-shadow: none; } .pp-n { border-radius: 0; background: var(--pink); color: var(--ink); }
+      .pg-score { border-radius: 0; background: var(--well); border: 2px solid var(--line); } .step > span { border-radius: 0; font-style: italic; font-weight: 900; clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px); } .party-bigcode, .duel-bigcode { color: var(--go); font-weight: 800; }
+      .look-colors button { border-radius: 0; transform: skewX(-10deg); border: 0; } .look-grid .on { background: var(--accent-soft); }
+
+      /* ---------- home ---------- */
+      #section-home:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; } #section-home > * { grid-column: 1 / -1; margin: 0; } #section-home > :empty { display: none; }
+      #section-home > #home-party { order: -4; margin: 0; } #section-home > #home-quests { order: -3; } #section-home > #home-shelves { order: -2; }
+      .hero { border-radius: 0; padding: 24px 28px; } .hero h2 { max-width: none; font-size: clamp(30px, 3.2vw, 44px); } .hero h2 em { background: none; color: var(--go); } .hero p { font-size: 16px; }
+      .home-grid { gap: 16px; }
+      .tile { min-height: 0; padding: 18px 20px; } .tile .tile-ico, .dc-ico { width: 56px; height: 50px; border-radius: 0; background: var(--c) !important; color: var(--ink) !important; clip-path: polygon(0 0, 100% 0, 100% 72%, 76% 100%, 0 100%); } .tile .tile-ico .ico { width: 28px; height: 28px; } .tile .big { font-size: 25px; } .tile:hover, .game-card:hover, .game-tile:hover { transform: translateY(-3px); background: var(--raise-2); box-shadow: none; border-color: var(--c); }
+      .home-grid > :nth-child(7n+2) { --c: var(--pink); } .home-grid > :nth-child(7n+3) { --c: var(--blue); } .home-grid > :nth-child(7n+4) { --c: var(--orange); } .home-grid > :nth-child(7n+5) { --c: var(--accent); } .home-grid > :nth-child(7n+6) { --c: var(--go); } .home-grid > :nth-child(7n+7) { --c: #a784ff; } .home-grid > :nth-child(7n+8) { --c: var(--green); }
+      .dc-ico { font-size: 24px; } .dc-ico.c1 { --c: var(--pink); } .dc-ico.c2 { --c: var(--blue); } .dc-ico.c3 { --c: var(--go); } .dc-title { font-size: 19px; } .dc-status { font-size: 14px; } .daily-card.done { border-color: var(--ok); background: var(--well); }
+      .cal-cell { border-radius: 0; background: var(--raise-2); } .cal-cell.l1 { background: #1f7f96; } .cal-cell.l2 { background: #2eb8b4; } .cal-cell.l3 { background: var(--accent); box-shadow: none; } .cal-cell.today { outline-color: var(--go); } .cal-key { font-size: 13px; }
+
+      /* ---------- arcade and games ---------- */
+      :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+1) { --c: var(--pink); } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+2) { --c: var(--orange); } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+3) { --c: #a784ff; } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+4) { --c: var(--accent); } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+5) { --c: var(--go); } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+6) { --c: var(--blue); } :is(.game-picker, .games-grid, .games-strip) > :nth-child(7n+7) { --c: var(--green); }
+      .game-picker { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 12px; } .game-card { flex-direction: column; align-items: stretch; gap: 9px; padding: 0 0 9px; } .game-card > span:last-child { padding: 0 10px; } .game-card b { font-size: 17px; } .game-card small { font-size: 13px; display: block; }
+      .game-card .gi { width: 100%; height: 84px; border-radius: 0; font-size: 40px; background: var(--c) !important; color: var(--ink) !important; clip-path: var(--screen); } .game-card .gi .ico { width: 46px; height: 46px; } .game-card.active { box-shadow: 0 0 0 3px var(--go); border-color: var(--go); } .game-card.active b { color: var(--go); }
+      .arena, .snake-wrap, .cps-pad, .rx-pad, .board, .board-banner .card, .four-board, .lad-tile, .type-result, .ladder-win, .map-box, .flag-wrap, .player, .gv-stage, .np-card, .np-art, .np-yt-wrap, .radar-result, .review-board { border-radius: 0; } .arena { background: var(--well); border: 2px solid var(--line-2); } .arena-overlay { background: rgb(9 12 40 / .8); backdrop-filter: none; } .arena-overlay .h2 { font-size: 32px; }
+      .cps-pad { border-style: dashed; } .rx-idle { background: var(--blue); color: var(--ink); } .rx-wait { background: var(--pink); color: var(--ink); } .rx-go { background: var(--accent); color: var(--ink); } .rx-early { background: var(--orange); color: var(--ink); }
+      .lad-tile { border-width: 2px; font-style: italic; font-weight: 900; } .four-board { background: var(--blue); box-shadow: none; } .four-cell { background: var(--ink); box-shadow: none; } .four-disc.p1 { background: var(--pink); } .four-disc.p2 { background: var(--go); } .four-dot.p1 { background: var(--pink); } .four-dot.p2 { background: var(--go); }
+      .games-top { background: none; border: 0; padding: 0; } .gt-img { background: var(--c); clip-path: var(--screen); } .gt-meta { padding: 11px 13px 12px; gap: 2px; } .gt-play { background: rgb(9 12 40 / .55); } .gt-play .ico { border-radius: 0; background: var(--go); color: var(--ink); box-shadow: none; width: 58px; height: 46px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+      .gt-fav { border-radius: 0; background: var(--ink); color: var(--pink); } .game-tile:focus-visible, .game-card:focus-visible, .tile:focus-visible { outline-offset: 3px; } .games-strip { padding: 6px 6px 10px; margin: 0 -6px; } .games-grid, .games-strip { gap: 16px; }
+      .arena-feature { border-radius: 0; border: 0; border-bottom: 7px solid #5bbf3a; background: var(--panel); box-shadow: none; } .arena-feature:hover { box-shadow: none; background: var(--raise-2); } .arena-feature img { clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%); } .af-title { font-size: 36px; } .af-tag { font-size: 15px; color: var(--go); } .af-desc { font-size: 15px; }
+      #games-chips, #games-chips .chip { background: none; border: 0; } #games-chips { gap: 26px; } #games-chips .chip { padding: 0; height: 40px; font-size: 17px; } #games-chips .chip:hover { color: #fff; } #games-chips .chip.active { color: var(--accent); box-shadow: inset 0 -4px 0 var(--accent); }
+
+      /* ---------- chess ---------- */
+      .board { box-shadow: 0 0 0 4px var(--line-2); } .player-bar.to-move { border-color: var(--go); box-shadow: none; } .player-bar .avatar, .bot-opt .face { border-radius: 0; } .mode-btn.active, .bot-opt.active { background: var(--accent-soft); border-color: var(--accent); } .mode-btn b, .bot-opt b { font-size: 15px; } .mode-btn small, .bot-opt small { font-size: 13px; } .elo { font-size: 14px; } .moves-box { font-size: 14px; } .moves-box .n { background: var(--raise); }
+      .chat-msg { border-radius: 0; font-size: 14px; } .chat-msg.me { border: 0; } .board-tools .btn { padding: 0 6px; font-size: 14px; } .board-tools .btn::before { transform: skewX(-8deg); }
+
+      /* ---------- music, dock, video ---------- */
+      .np-card { background: var(--carpet), var(--well); border: 2px solid var(--line); box-shadow: none; } .np-card::before { display: none; } .np-art { box-shadow: none; clip-path: var(--screen); } .np-title { font-size: clamp(26px, 3vw, 40px); } .np-station { font-size: 15px; } .np-artist { font-size: 16px; } .np-progress { font-size: 14px; }
+      .np-play, .dock .play { border-radius: 0; width: 98px; height: 66px; background: var(--go); color: var(--ink); box-shadow: none; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); } .np-skip, .glass-btn { border-radius: 0; background: var(--panel); border: 2px solid var(--line); backdrop-filter: none; } .np-skip:hover, .glass-btn:hover { background: var(--raise-2); border-color: var(--accent); } .np-play:focus-visible, .dock .play:focus-visible { background: #fff; }
+      .logo-tile::after { display: none; } .live-track { border-radius: 0; }
+      .st-row, .st-row .logo, .hist-row, .hist-row :is(img, .ph), .q-row, .q-row .th, .st-row .fav, .artist-pill, .drop-zone, .fav { border-radius: 0; } .st-row .logo { box-shadow: none; } .st-row.active { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); } .st-row .nm { font-size: 15px; } .st-row .sub { font-size: 13px; }
+      .dock { left: var(--rail-w); right: 0; bottom: 0; width: auto; height: 66px; padding: 0 clamp(16px, 3vw, 36px); gap: 14px; border: 0; border-top: 2px solid var(--line); border-radius: 0; background: var(--well); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; } .dock .art { border-radius: 0; width: 44px; height: 44px; } .dock .t { font-size: 16px; font-weight: 600; } .dock .s { font-size: 14px; } .dock .play { width: 62px; height: 44px; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); } .dock .mini { width: 40px; height: 40px; border-radius: 0; } .dock-progress { left: 0; right: 0; bottom: auto; top: -2px; } .dock-progress span { background: var(--pink); }
+      &:has(#dock:not(.hidden)) :is(.party-pill, .toast-wrap, .watched-badge) { bottom: 84px; }
+      .player { box-shadow: 0 0 0 2px var(--line-2); } .player .center-state .big-play, .player .flash { border-radius: 0; backdrop-filter: none; background: var(--go); color: var(--ink); border: 0; width: 110px; clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); } .vbar .track, .vbar .fill, .vbar .buf { border-radius: 0; } .vbar .fill { background: var(--go); box-shadow: none; } .vrow .vb { border-radius: 0; }
+
+      /* ---------- radar, world, sounds, profile ---------- */
+      .radar-prompt { font-size: clamp(30px, 4.4vw, 48px); } .radar-prompt.small { font-size: clamp(22px, 2.8vw, 30px); } .radar-total { font-size: 84px; color: var(--go); } .radar-scope svg { filter: none; } .world-splits .split, .region .nm i { border-radius: 0; } .region .nm, .region .ct { font-size: 14px; } .map-box { border: 2px solid var(--line-2); background: var(--sea); } .ft { background: var(--panel); box-shadow: inset 0 0 0 2px var(--line); color: var(--line-2); font-style: italic; font-weight: 900; } .flag-wrap { border: 2px solid var(--line-2); box-shadow: none; } .found-chip { font-size: 14px; }
+      .sfx-pad { border: 0; border-radius: 0; background: color-mix(in srgb, var(--pc) 82%, #fff); color: var(--ink); box-shadow: inset 0 -9px 0 rgb(10 13 40 / .28); clip-path: var(--cut); } .sfx-pad:hover { background: color-mix(in srgb, var(--pc) 62%, #fff); } .sfx-pad:active { transform: translateY(3px); box-shadow: inset 0 -4px 0 rgb(10 13 40 / .28); } .sfx-pad.playing { background: #fff; box-shadow: inset 0 -9px 0 var(--pc); } .sfx-pad:focus-visible { outline: 4px solid var(--ink); outline-offset: -8px; } .sfx-emoji { filter: none; font-size: 40px; } .sfx-name { font: italic 800 16px/1.1 var(--display); font-stretch: 84%; } .sfx-pad kbd, .sfx-mine button { border-radius: 0; background: var(--ink); border: 0; color: #fff; font-size: 12px; } .sfx-star { color: var(--ink); } .sfx-star.on { color: var(--ink); } .sfx-bar { box-shadow: none; height: 9px; background: var(--ink); }
+      .lvl-badge { border-radius: 0; background: var(--go); color: var(--ink); box-shadow: none; font: italic 900 32px/1 var(--display); width: 68px; height: 62px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); } .avatar { border-radius: 0; } .stat .v { font-weight: 800; } .ach { opacity: 1; } .ach:not(.on) .ach-e { opacity: .5; } .ach.on { border-color: var(--go); background: var(--well); } .ach b { font-size: 15px; } .ach small { font-size: 13px; color: var(--muted); } .link-btn { font-size: 14px; }
+      .theme-card { --c: var(--line-2); } .theme-card:hover { border-color: var(--accent); } .theme-card.on { box-shadow: 0 0 0 3px var(--go); border-color: var(--go); } .theme-card b { font: italic 800 18px/1.2 var(--display); font-stretch: 84%; } .theme-card small { font-size: 13px; }
+
+      @media (min-width: 861px) {
+        --rail-w: 96px;
+        .rail { padding: 16px 0 10px; gap: clamp(0px, .4vh, 5px); overflow-y: auto; scrollbar-width: none; } .brand { margin-bottom: 10px; flex: none; }
+        .rail-btn { width: 78px; flex: 0 1 62px; min-height: 45px; padding: 0; gap: 3px; justify-content: center; } .rail-btn .ico { width: 24px; height: 24px; }
+        &:has(#home-quests > *) #home-party { grid-column: 1; } &:has(#home-quests > *) #home-quests { grid-column: 2; }
+      }
+      @media (min-width: 1100px) {
+        .topbar > .grow { display: grid; grid-template-columns: auto 1fr; column-gap: 26px; align-items: center; min-height: 46px; }
+        .topbar > .grow::before { content: 'LS Arcade'; grid-row: 1 / 3; font: 400 37px/1 var(--sign); color: #fff; text-shadow: 0 0 4px #3df0d0, 0 0 14px #3df0d0, 0 0 38px #1fae9a; white-space: nowrap; }
+        &:has(#section-home:not(.hidden)) .topbar > .grow > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .page-title { align-self: end; } .page-sub { align-self: start; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #find-btn { order: -1; width: min(330px, 24vw); height: 46px; justify-content: flex-start; padding: 0 14px; font-size: 16px; font-weight: 500; color: var(--muted); } #find-btn::before { background: var(--well); border-color: var(--line); } #find-btn:hover::before { border-color: var(--accent); } #find-btn::after { content: 'Search games, friends, music'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .top-actions > .btn[onclick^="downloadStandalone"] { width: 40px; padding: 0; font-size: 0; gap: 0; }
+      }
+      @media (max-width: 1180px) { #section-home:not(.hidden) { grid-template-columns: minmax(0, 1fr); } &:has(#home-quests > *) #section-home > * { grid-column: 1; } }
+      @media (max-width: 860px) {
+        .rail { background: var(--well); border-top: 2px solid var(--line); } &.rail-open .rail { border-radius: 0; background: var(--well); } .rail-btn { font-size: 12px; } .rail-btn.active { padding-block: 5px; }
+        .pslots { --s: 26px; --o: 16px; gap: 10px 0; } .pslot { min-height: 196px; padding: 22px 18px 38px; } .pslot > em { font-size: 26px; } .pslot > i { font-size: 62px; } .pslot.open > i { font-size: 56px; } .pslot > b { font-size: 23px; } .pslot > small { font-size: 13px; } .pslot > u { font-size: 15px; line-height: 30px; }
+        .ptile-art { height: 112px; } .ptile-art svg { height: 96px; } .ptiles.small .ptile-art { height: 84px; } .ptile-main > b { font-size: 17px; } .ptile > .btn { margin: 0 12px; height: 40px; }
+        .game-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .game-card .gi { height: 58px; font-size: 28px; } .game-card .gi .ico { width: 32px; height: 32px; } .game-card > span:last-child { padding: 0 6px; } .game-card b { font-size: 15px; } .game-card small { font-size: 12px; }
+        .dock { left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); padding: 0 12px; gap: 6px; } &:has(#dock:not(.hidden)) :is(.party-pill, .toast-wrap, .watched-badge) { bottom: 144px; }
+        #section-home:not(.hidden) { gap: 18px; } .hero { padding: 18px; } .page-title { font-size: 26px; } .page-sub { font-size: 13px; } .btn.sm, .seg button, .chip { min-height: 40px; }
+        &:has(#section-home:not(.hidden)) .page-title { font-size: 0; } &:has(#section-home:not(.hidden)) .page-title::after { content: 'LS Arcade'; font: 400 29px/1.1 var(--sign); color: #fff; text-shadow: 0 0 4px #3df0d0, 0 0 12px #3df0d0, 0 0 26px #1fae9a; } &:has(#section-home:not(.hidden)) .page-sub { display: none; }
+      }
+    }
 
   </style>
 </head>
@@ -4446,9 +4646,11 @@
        5. ARCADE
     ========================================================= */
     let currentArcadeGame = 'snake';
+    const ARCADE_GAMES = ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'];
+    const ARCADE_NEW = {}; // games that add themselves with addArcadeGame (src/games/solo-*.js)
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
-      ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'].forEach(id => {
+      ARCADE_GAMES.forEach(id => {
         $('arcade-' + id).classList.toggle('hidden', id !== gameId);
         $('ag-btn-' + id).classList.toggle('active', id === gameId);
       });
@@ -4471,6 +4673,7 @@
       }
       if (typeof Orbit !== 'undefined') Orbit.resize();
       if (typeof Pong !== 'undefined') Pong.resize();
+      if (ARCADE_NEW[currentArcadeGame]) ARCADE_NEW[currentArcadeGame].resize();
     }
     function refreshArcadeBests() {
       $('stat-snake-best').textContent = store.get('gm_snake_best', '0');
@@ -4480,8 +4683,69 @@
       $('stat-orbit-best').textContent = store.get('gm_orbit_level', '1');
       $('stat-type-best').textContent = Math.max(+store.get('gm_type_best_15', '0'), +store.get('gm_type_best_30', '0'), +store.get('gm_type_best_60', '0'));
       $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
+      for (const id in ARCADE_NEW) $('stat-' + id + '-best').textContent = ARCADE_NEW[id].best();
     }
     function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+    /* --- Games that bring their own card and stage --- */
+    // o: { name, svg, tint, card (small line, with %s where the best goes), stage (html) }. game: { resize(), best() }, plus ArcadeCanvas for canvas games
+    function addArcadeGame(id, o, game) {
+      game.id = id; ARCADE_NEW[id] = game; ARCADE_GAMES.push(id); ARCADE_NAMES[id] = o.name;
+      ['ag-btn-' + id, 'arcade-' + id].forEach(x => { if ($(x)) $(x).remove(); }); // a downloaded copy of the site already has them
+      document.querySelector('#section-arcade .game-picker').insertAdjacentHTML('beforeend', `<button class="game-card" id="ag-btn-${id}" onclick="switchArcadeGame('${id}')"><span class="gi" style="background:${o.tint}24;color:${o.tint}"><svg class="ico lg" viewBox="0 0 24 24" aria-hidden="true">${o.svg}</svg></span><span><b>${o.name}</b><small>${o.card.replace('%s', `<span class="mono" id="stat-${id}-best"></span>`)}</small></span></button>`);
+      $('section-arcade').insertAdjacentHTML('beforeend', `<div id="arcade-${id}" class="arcade-panel panel pad hidden">${o.stage}</div>`);
+    }
+    // the stage of a canvas game: heading, badges, canvas and the cover with its one button
+    function arcadeStage(id, name, help, badges, intro) {
+      return `<div class="row between wrap" style="margin-bottom:16px"><div><div class="h2">${name}</div><div class="muted" style="font-size:12.5px">${help}</div></div><div class="row wrap">${badges}<button class="btn" onclick="ARCADE_NEW.${id}.pause()">${icon('pause')}Pause</button></div></div>
+        <div class="arena solo-wrap ${id}-wrap"><canvas id="${id}-canvas" role="img" aria-label="${name}"></canvas><div id="${id}-overlay" class="arena-overlay"><div class="h2" id="${id}-title" role="status">${name}</div><div class="muted" id="${id}-sub" style="max-width:300px">${intro}</div><button class="btn primary lg" id="${id}-btn" onclick="ARCADE_NEW.${id}.press()">Play</button></div></div>`;
+    }
+    // shared by canvas games; each one adds W, H, start(), update(dt), draw(), colours(), key(k)
+    const ArcadeCanvas = {
+      state: 'ready', raf: 0, after: 0, coverAt: 0, // ready | play | pause | over; `after` keeps drawing for a moment once a round ends
+      visible() { return currentTab === 'arcade' && currentArcadeGame === this.id && !document.hidden && !document.querySelector('.modal:not(.hidden)'); },
+      cover(state, title, sub, btn) {
+        this.state = state; this.coverAt = performance.now();
+        $(this.id + '-title').textContent = title; $(this.id + '-sub').textContent = sub; $(this.id + '-btn').textContent = btn;
+        $(this.id + '-overlay').classList.remove('hidden');
+      },
+      play() {
+        this.state = 'play'; $(this.id + '-overlay').classList.add('hidden');
+        const w = $(this.id + '-canvas').parentNode, r = w.getBoundingClientRect();
+        if (r.top < 60 || r.bottom > innerHeight - (innerWidth < 860 ? 70 : 0)) w.scrollIntoView({ block: 'center' });
+        this.loop();
+      },
+      pause() { if (this.state !== 'play') return; cancelAnimationFrame(this.raf); this.cover('pause', 'Paused', 'Your game is waiting for you.', 'Carry on'); },
+      press() { if (this.state === 'pause') { if (this.onResume) this.onResume(); this.play(); } else this.start(); },
+      loop() {
+        cancelAnimationFrame(this.raf);
+        let last = performance.now();
+        const step = now => {
+          if (!this.visible()) { this.pause(); return; }
+          const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+          this.update(dt); this.draw();
+          if (this.state === 'play' || (this.after -= dt) > 0) this.raf = requestAnimationFrame(step);
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      resize() {
+        const c = $(this.id + '-canvas'); if (!c.clientWidth) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+        this.colours(); this.draw();
+      },
+      ctx() { const c = $(this.id + '-canvas'), g = c.getContext('2d'), s = c.width / this.W; g.setTransform(s, 0, 0, s, 0, 0); return g; }
+    };
+    window.addEventListener('keydown', e => {
+      const g = currentTab === 'arcade' && ARCADE_NEW[currentArcadeGame];
+      if (!g || !g.key || e.ctrlKey || e.metaKey || e.altKey || !g.visible()) return;
+      const t = e.target.closest && e.target.closest('button, a, input, select, textarea'), playing = g.state === 'play';
+      if (t && (!/^(BUTTON|A)$/.test(t.tagName) || (!playing && t.id !== 'ag-btn-' + g.id))) return; // leave other controls alone
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, go = k === ' ' || k === 'Enter';
+      if (playing) { if (k === 'p') g.pause(); else if (g.key(k, e.repeat)) e.preventDefault(); }
+      else if (go || (k === 'p' && g.state === 'pause')) { e.preventDefault(); if (!e.repeat && performance.now() - g.coverAt > 500) g.press(); }
+    });
+    document.addEventListener('visibilitychange', () => { const g = ARCADE_NEW[currentArcadeGame]; if (!g) return; if (!document.hidden) g.resize(); else if (g.pause) g.pause(); });
 
     /* --- Snake --- */
     const SNAKE_GRID = 20;
@@ -5406,6 +5670,13 @@
        - The html5games.com catalogue: free games Famobi offers for other sites to embed,
          played from play.famobi.com. The list is loaded from /games/html5games.json.
     ========================================================= */
+    // hand-picked from the catalogue: a round takes a few minutes / nothing rushes you (test/find.test.js checks they all exist)
+    const h5Ids = s => s.split(' ').map(x => 'h5-' + x);
+    const GAME_PICKS = {
+      'Five-minute': new Set(['hextris', 'clumsy-bird', 'alien-invasion', 'avabranch', 'follow-me', 'coil', ...h5Ids('slope 2cars knife-rain color-pin circle-rush timber-man penguin-skip stick-freak rise-up twisty-lines paper-plane-flight curve-ball-3d om-nom-run neon-swing stack-smash neon-tower city-dunk 3d-bowling 3d-darts hop-dont-stop fast-circles swooop dont-crash rabbit-punch piano-steps freaking-math tap-tap-dunk bubble-woods 3d-free-kick slime-road go-around ufo-run pizza-ninja-3')]),
+      Chill: new Set(['pond', 'zop', '2048', 'sudoku', 'matching-pairs', ...h5Ids('mandala-coloring-book jigsaw-puzzle-deluxe jigsaw-puzzle-classic color-pixel-art-classic solitaire-classic mahjong-relax word-search-classic garden-bloom sudoku-classic happy-panda emoji-flow color-water-sort-3d 0h-h1 0h-n0 glow-lines mahjong-flowers solitaire-klondike spot-the-cat kids-color-book dominoes-classic mini-putt-garden tabby-island kids-tangram yatzy-classic onet-world butterfly-shimai hex-zen coffee-mahjong thread-fever')])
+    };
+    const pickGroups = id => Object.keys(GAME_PICKS).filter(k => GAME_PICKS[k].has(id));
     const OSS_GAMES = [
       { id: '2048', title: '2048', cat: 'Puzzle', entry: 'index.html', by: 'Gabriele Cirulli', lic: 'MIT', src: 'https://github.com/gabrielecirulli/2048', desc: 'Slide the numbered tiles and join matching ones to reach the 2048 tile.', how: 'Arrow keys or swipe to slide every tile.' },
       { id: 'hextris', title: 'Hextris', cat: 'Puzzle', entry: 'index.html', by: 'Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang', lic: 'GPL-3.0', src: 'https://github.com/Hextris/hextris', desc: 'Spin the hexagon to stack falling blocks into groups of the same colour.', how: 'Left and right arrows (or tap the sides) to rotate.' },
@@ -5431,7 +5702,7 @@
       { id: 'onslaught-arena', title: 'Onslaught! Arena', cat: 'Action', entry: 'index.html', by: 'Lost Decade Games', lic: 'GPL', src: 'https://github.com/lostdecade/onslaught_arena', desc: 'Fight off hordes of classic medieval monsters in a fast arcade arena.', how: 'The game shows its controls when it starts.' },
       { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
     ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '', oss: true,
-      groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source'] }));
+      groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source', ...pickGroups(g.id)] }));
     // games made for this site (arena/: Rust compiled to WebAssembly, served from /arena/)
     const OWN_GAMES = [
       { id: 'block-arena', title: 'Block Arena', cat: 'Action', groups: ['Action', 'Made here'], url: '/arena/', thumb: '/arena/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
@@ -5448,7 +5719,7 @@
     const OSS_BY_ID = Object.fromEntries([...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES].map(g => [g.id, g]));
     let ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...OSS_GAMES];
     let GAME_BY_ID = { ...OSS_BY_ID };
-    let GAME_CATS = ['All', 'Made here', 'Open source'];
+    let GAME_CATS = ['All', 'Made here', ...Object.keys(GAME_PICKS), 'Open source'];
     const GAMES_PAGE = 60;
     const Games = { cat: 'All', q: '', total: 0, list: [], current: null, shown: GAMES_PAGE, h5: 'idle' };
     const H5_PLAY = 'https://play.famobi.com/', H5_THUMB = 'https://img.cdn.famobi.com/portal/html5games/images/tmp/180/';
@@ -5459,14 +5730,14 @@
         const groups = j.groups || [];
         const h5 = (j.games || []).filter(a => Array.isArray(a) && /^[a-z0-9-]+$/.test(a[1] || '')).map(([title, slug, thumb, idx, desc]) => {
           const gs = (idx || []).map(i => groups[i]).filter(Boolean);
-          return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: gs,
+          return { id: 'h5-' + slug, title: String(title), cat: gs.find(x => x !== 'Top picks' && x !== 'New') || gs[0] || 'Arcade', groups: [...gs, ...pickGroups('h5-' + slug)],
             url: H5_PLAY + slug + '/A1000-10', thumb: thumb ? H5_THUMB + encodeURIComponent(thumb) : '', desc: String(desc || ''), by: 'Famobi', w: 16, h: 9, tags: '', h5: true };
         });
         ALL_GAMES = [...OWN_GAMES, ...EXTERNAL_GAMES, ...h5, ...OSS_GAMES];
         GAME_BY_ID = Object.fromEntries(ALL_GAMES.map(g => [g.id, g]));
-        GAME_CATS = ['All', 'Made here', ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
+        GAME_CATS = ['All', 'Made here', ...Object.keys(GAME_PICKS), ...groups.filter(c => ALL_GAMES.some(g => g.groups.includes(c))), ...(groups.includes('Open source') ? [] : ['Open source'])];
         Games.h5 = 'ready';
-      }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); });
+      }).catch(() => { Games.h5 = 'failed'; }).finally(() => { if (gamesStarted && !Games.current) loadGames(); onCatalogue(); });
     }
     function retryH5() { Games.h5 = 'idle'; loadH5Catalog(); renderGames(); }
     // only keep games that still exist (older saves may list games from the old catalogue)
@@ -5569,8 +5840,7 @@
       }
       f.onload = () => { stage.querySelector('.gv-loading')?.remove(); try { f.focus(); } catch (e) {} };
       stage.appendChild(f);
-      const pool = ALL_GAMES.filter(x => x.cat === g.cat && x.id !== g.id);
-      const more = pool.sort(() => Math.random() - .5).slice(0, 8);
+      const more = similarGames(g, 8);
       gameSources.more = more;
       $('gv-more').innerHTML = more.length ? more.map(x => gameTileHtml(x, 'more')).join('') : '<div class="muted" style="font-size:12.5px">Browse the games for more.</div>';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -8289,6 +8559,33 @@
         this.playEmbed(item, token);
       },
 
+      // A direct file or stream in the site's own <video>.
+      async playDirect(url, token, label) {
+        this.mode = 'direct';
+        const v = $('vid');
+        v.classList.remove('hidden');
+        $('vengine').textContent = label;
+        this.status('');
+        const cant = () => {
+          if (token !== this.token) return;
+          $('vcenter').innerHTML = '<div class="h2">Can’t play this one</div><div class="muted" style="font-size:13px">The link may not be a video, or its site doesn’t allow it here.</div>';
+          $('vcenter').classList.remove('hidden');
+        };
+        v.onerror = cant;
+        v.onplaying = () => $('vcenter').classList.add('hidden');
+        if (/\.m3u8/i.test(url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
+          await loadScriptOnce('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js').catch(() => loadScriptOnce('https://unpkg.com/hls.js@1/dist/hls.min.js')).catch(() => {});
+          if (token !== this.token) return;
+          if (!window.Hls || !Hls.isSupported()) { cant(); return; }
+          this.hls = new Hls();
+          this.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) cant(); });
+          this.hls.loadSource(url);
+          this.hls.attachMedia(v);
+        } else v.src = url;
+        this.startAmbient();
+        v.play().catch(e => { if (token === this.token && e.name === 'NotAllowedError') this.showBigPlay(); });
+      },
+
       nativeYouTubeUrl(item, plainDomain) { return `https://www.${plainDomain ? 'youtube' : 'youtube-nocookie'}.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1${item.start ? '&start=' + item.start : ''}`; },
       // Every way this site can show a YouTube video, tried in order by "Try another way".
       ytMethod: 0,
@@ -10138,7 +10435,7 @@
       if (!gateNeeded()) { const wasOpen = !$('gate').classList.contains('hidden'); leaveGate(); if (wasOpen) renderProfile(); return; }
       if (sessionStorage.getItem('nx_showroom') === '1') enterShowroom(); else openGate();
     }
-    function onAuthChange() { if (gateReady) checkGate(); if (typeof Party !== 'undefined') { Party.openInvite(); Party.render(); } }
+    function onAuthChange() { if (gateReady) checkGate(); if (typeof Party !== 'undefined') { Party.openInvite(); Party.render(); setTimeout(whatsNew, 1500); } }
     // anything already playing stops when someone enters the showroom
     function stopEverythingForShowroom() {
       try { document.querySelectorAll('audio, video').forEach(m => m.pause()); } catch (e) {}
@@ -10299,6 +10596,8 @@
         const before = this.party; this.party = d;
         if (this.game && !d.playing) this.endStage();
         if (d.result && !(before && before.result && before.result.n === d.result.n)) { const mine = d.result.places.find(p => p.id === this.id); playTone(mine && mine.place === 1 ? 988 : 520, 'triangle', 0.25); if (mine && mine.place === 1) store.set('nx_party_wins', (+store.get('nx_party_wins', '0') || 0) + 1); if (mine) store.set('nx_party_played', (+store.get('nx_party_played', '0') || 0) + 1); }
+        const names = d.members.filter(m => m.id !== this.id).map(m => m.name), met = store.json('nx_met', []);
+        if (names.some(n => !met.includes(n))) store.setJson('nx_met', [...new Set([...names, ...met])].slice(0, 12));
         this.tell(); this.render();
       },
       onGame(d) {
@@ -10325,7 +10624,7 @@
       slot(m, n) {
         if (!m) return `<button class="pslot open" onclick="Party.invite()"><em>P${n}</em><i>+</i><b>Invite</b><small>Send the link</small><u>Open</u></button>`;
         const p = this.party, state = !m.online ? 'Reconnecting' : m.ready ? 'Ready' : m.id === p.host ? 'Host' : 'In the lobby';
-        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : this.isHost() ? `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="Manage ${escapeHtml(m.name)}">⋯</button>` : ''}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
+        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="More about ${escapeHtml(m.name)}">⋯</button>`}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
       },
       slotsHtml(min) { const ms = this.party.members, n = Math.min(8, Math.max(min, ms.length + 1)); let h = ''; for (let i = 0; i < n; i++) h += this.slot(ms[i], i + 1); return `<div class="pslots n${n}">${h}</div>`; },
       soloSlots() {
@@ -10390,9 +10689,10 @@
       },
       sideHtml() {
         const el = $('party-side'); if (!el) return;
-        el.innerHTML = `<div class="panel pad-sm party-chat"><div class="party-reacts">${REACTIONS.map(e => `<button onclick="Party.act('react',{e:'${e}'})" aria-label="React ${e}">${e}</button>`).join('')}</div><div class="party-reacts sounds">${PARTY_SOUNDS.map(id => { const s = SFX_LIST.find(x => x.id === id); return s ? `<button onclick="Party.act('sound',{id:'${id}'})" title="Play ${escapeHtml(s.name)} for everyone" aria-label="Play ${escapeHtml(s.name)} for everyone">${s.e}</button>` : ''; }).join('')}</div><div id="party-chat-log" class="party-log" aria-live="polite"></div><form class="row" onsubmit="event.preventDefault();Party.sendChat()"><input id="party-chat-input" class="field" maxlength="200" placeholder="Message your party" aria-label="Message your party" autocomplete="off"><button class="btn primary icon" aria-label="Send">${icon('send')}</button></form></div>`;
+        el.innerHTML = `<div class="panel pad-sm party-chat"><div class="party-reacts">${REACTIONS.map(e => `<button onclick="Party.act('react',{e:'${e}'})" aria-label="React ${e}">${e}</button>`).join('')}</div><div class="party-reacts sounds">${[...new Set([...sfxFavs(), ...PARTY_SOUNDS])].filter(id => SFX_LIST.some(x => x.id === id)).slice(0, 5).map(id => { const s = SFX_LIST.find(x => x.id === id); return s ? `<button onclick="Party.act('sound',{id:'${id}'})" title="Play ${escapeHtml(s.name)} for everyone" aria-label="Play ${escapeHtml(s.name)} for everyone">${s.e}</button>` : ''; }).join('')}<button onclick="Party.moreSounds()" aria-label="More sounds" title="More sounds">⋯</button></div><div id="party-chat-log" class="party-log" aria-live="polite"></div><form class="row" onsubmit="event.preventDefault();Party.sendChat()"><input id="party-chat-input" class="field" maxlength="200" placeholder="Message your party" aria-label="Message your party" autocomplete="off"><button class="btn primary icon" aria-label="Send">${icon('send')}</button></form></div>`;
         this.renderChat();
       },
+      moreSounds() { this.modal('Play a sound for everyone', `<div class="party-pads">${SFX_LIST.map(s => `<button onclick="Party.act('sound',{id:'${s.id}'})"><i>${s.e}</i>${escapeHtml(s.name)}</button>`).join('')}</div>`); },
       sendChat() { const i = $('party-chat-input'), t = i.value.trim(); if (!t) return; i.value = ''; this.act('chat', { text: t }); },
       renderChat() {
         const el = $('party-chat-log'); if (!el) return;
@@ -10404,20 +10704,22 @@
         const fs = friends(); let on = [];
         try { on = (await fetchJson('/api/online', 6000)).people.filter(p => p.account && fs.some(f => f.toLowerCase() === p.name.toLowerCase())); } catch (e) {}
         if (!$('party-friends')) return;
-        el.innerHTML = `<div class="row between wrap"><div class="h2">Friends on now</div><form class="row" onsubmit="event.preventDefault();Party.addFriend(this.n)"><input name="n" class="field" maxlength="16" placeholder="Add by username" aria-label="Friend’s username"><button class="btn">Add</button></form></div>` + (on.length ? on.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted grow">${escapeHtml(p.doing || '')}</span><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="Party.${this.code ? 'inviteFriend' : 'ask'}(this.dataset.n)">${this.code ? 'Invite' : 'Ask to join'}</button></div>`).join('') : `<p class="muted">${fs.length ? 'None of your friends are on right now. Send them your party link.' : 'Add friends by username and you’ll see here when they’re on.'}</p>`);
+        el.innerHTML = `<div class="row between wrap"><div class="h2">Friends on now</div><form class="row" onsubmit="event.preventDefault();Party.addFriend(this.n)"><input name="n" class="field" maxlength="16" placeholder="Add by username" aria-label="Friend’s username"><button class="btn">Add</button></form></div>` + (on.length ? on.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted grow">${escapeHtml(p.doing || '')}</span><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="Party.${this.code ? 'inviteFriend' : 'ask'}(this.dataset.n)">${this.code ? 'Invite' : 'Ask to join'}</button></div>`).join('') : `<p class="muted">${fs.length ? 'None of your friends are on right now. Send them your party link.' : 'Add friends by username and you’ll see here when they’re on.'}</p>`) + (met => met.length ? `<div class="row wrap party-met"><span class="muted">Played with lately:</span>${met.map(n => `<button class="btn sm" data-n="${escapeHtml(n)}" onclick="Party.befriend(this.dataset.n)">${icon('plus')}${escapeHtml(n)}</button>`).join('')}</div>` : '')(store.json('nx_met', []).filter(n => !fs.some(f => f.toLowerCase() === n.toLowerCase())).slice(0, 6));
       },
-      async addFriend(input) { $('friend-input').value = input.value; await addFriend(); input.value = ''; this.renderFriendsOn(); },
+      async befriend(name) { store.setJson('nx_noinvites', store.json('nx_noinvites', []).filter(n => n !== name)); $('friend-input').value = name; await addFriend(); this.renderFriendsOn(); },
+      async addFriend(input) { await this.befriend(input.value); input.value = ''; },
       async inviteFriend(name) { try { await this.post('invite', { code: this.code, name }); showToast(`Invited ${name}`); } catch (e) { showToast(e.message, 4000); } },
       async ask(name) { try { await this.post('ask', { name }); showToast(`Asked ${name}. If they invite you, it pops up here.`, 4000); } catch (e) { showToast(e.message, 4000); } },
       // invites and requests from friends arrive with the "who's online" check
       onCmd(c) {
-        if (c.type === 'party-invite') this.ping(`${c.from} invited you to a party`, 'Join', () => this.join(c.code));
-        if (c.type === 'party-ask') this.ping(`${c.from} wants to play`, 'Invite', async () => { if (!this.code) await this.create(); if (this.code) this.inviteFriend(c.from); });
+        if (store.json('nx_noinvites', []).includes(c.from)) return;
+        if (c.type === 'party-invite') this.ping(`${c.from} invited you to a party`, 'Join', () => this.join(c.code), c.from);
+        if (c.type === 'party-ask') this.ping(`${c.from} wants to play`, 'Invite', async () => { if (!this.code) await this.create(); if (this.code) this.inviteFriend(c.from); }, c.from);
       },
-      ping(text, yes, fn) {
+      ping(text, yes, fn, from) {
         const el = document.createElement('div'); el.className = 'party-ping'; el.setAttribute('role', 'alert');
-        el.innerHTML = `<b>${escapeHtml(text)}</b><span class="row"><button class="btn primary sm">${yes}</button><button class="btn sm">Not now</button></span>`;
-        const [a, b] = el.querySelectorAll('button'); a.onclick = () => { el.remove(); fn(); }; b.onclick = () => el.remove();
+        el.innerHTML = `<b>${escapeHtml(text)}</b><span class="row"><button class="btn primary sm">${yes}</button><button class="btn sm">Not now</button><button class="btn sm ghost">Stop these</button></span>`;
+        const [a, b, c] = el.querySelectorAll('button'); c.onclick = () => { el.remove(); store.setJson('nx_noinvites', [...store.json('nx_noinvites', []), from].slice(-100)); showToast(`You won’t get any more from ${from}`); }; a.onclick = () => { el.remove(); fn(); }; b.onclick = () => el.remove();
         document.body.appendChild(el); playTone(780, 'sine', 0.2); setTimeout(() => el.remove(), 45000);
       },
       copyLink() { const t = this.link(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('Invite link copied'), () => showToast(t, 8000)); },
@@ -10432,7 +10734,14 @@
         const h = this.isHost(), p = this.party;
         this.modal('Party options', `<div class="stack"><button class="btn" onclick="Party.closeModal();Party.openLook()">Change your character</button>${h ? `<button class="btn" onclick="Party.act('lock',{on:${!p.locked}});Party.closeModal()">${p.locked ? 'Unlock the party' : 'Lock the party (nobody new can join)'}</button><button class="btn" onclick="Party.act('reset');Party.closeModal()">Reset the scores</button>` : ''}<button class="btn danger" onclick="Party.closeModal();Party.leave()">Leave the party</button></div>`);
       },
-      manage(id) { const m = this.member(id); if (!m) return; this.modal(m.name, `<div class="stack"><button class="btn" onclick="Party.act('host',{id:'${id}'});Party.closeModal()">Make them the host</button><button class="btn danger" onclick="Party.act('kick',{id:'${id}'});Party.closeModal()">Remove from the party</button></div>`); },
+      async manage(id) {
+        const m = this.member(id); if (!m) return;
+        const known = friends().some(f => f.toLowerCase() === m.name.toLowerCase());
+        this.modal(m.name, `<p class="muted" id="party-h2h">Checking your record…</p><div class="stack" style="margin-top:14px">${known ? '' : `<button class="btn primary" data-n="${escapeHtml(m.name)}" onclick="Party.befriend(this.dataset.n);Party.closeModal()">Add as a friend</button>`}${this.isHost() ? `<button class="btn" onclick="Party.act('host',{id:'${id}'});Party.closeModal()">Make them the host</button><button class="btn danger" onclick="Party.act('kick',{id:'${id}'});Party.closeModal()">Remove from the party</button>` : ''}</div>`);
+        let line = 'No party games between you two yet.';
+        try { const r = await api('/api/party/record?with=' + encodeURIComponent(m.name)); if (r.you + r.them) line = `Party wins against each other: you ${r.you}, ${m.name} ${r.them}.`; } catch (e) { line = ''; }
+        const el = $('party-h2h'); if (el) el.textContent = line;
+      },
       confirmStop() { this.modal('End this game?', `<p class="muted">Nobody gets points for it.</p><div class="row" style="margin-top:14px"><button class="btn danger" onclick="Party.act('stop');Party.closeModal()">End game</button><button class="btn" onclick="Party.closeModal()">Keep playing</button></div>`); },
       openLook() {
         const l = this.look();
@@ -10517,9 +10826,718 @@
         };
       }
     };
-    /* filled in: listen and watch together, QR code */
+
+    /* =========================================================
+       BRICK BREAKER (arcade, solo): ten drawn levels, then made-up ones for ever
+    ========================================================= */
+    // small letter = one hit, capital = two hits, # = steel (never breaks). Ten bricks to a row.
+    const BRICK_LEVELS = [
+      ['Rainbow', 'rrrrrrrrrr oooooooooo yyyyyyyyyy gggggggggg'],
+      ['Checkers', 'b.b.b.b.b. .w.w.w.w.w b.b.b.b.b. .w.w.w.w.w b.b.b.b.b. .w.w.w.w.w'],
+      ['Heart', '.rr....rr. rwwr..rrrr rwrrrrrrrr rrrrrrrrrr .rrrrrrrr. ..rrrrrr.. ...rrrr... ....RR....'],
+      ['Invader', '..g....g.. ...g..g... ..gggggg.. .gg.gg.gg. gggggggggg g.gggggg.g g.g....g.g ..GG..GG..'],
+      ['Smile', '..yyyyyy.. .yyyyyyyy. yyBByyBByy yyBByyBByy yyyyyyyyyy yRyyyyyyRy yyRRRRRRyy .yyyyyyyy. ..yyyyyy..'],
+      ['Castle', 'w.w.ww.w.w wwwwwwwwww .wbwwwwbw. .wwwwwwww. .wwwooWWw. .wwoOOoww. ##.oOOo.##'],
+      ['Fish', '...ooo.... .oowwoo..y ooooooooyy obowwoooyy ooooooooyy .oowwoo..y ...ooo.... .......... bbbb..bbbb'],
+      ['Tunnels', 'pppppppppp #p#p##p#p# .p.p..p.p. PpPpPPpPpP .p.p..p.p. gggggggggg'],
+      ['Diamond', '....BB.... ...BwwB... ..BwbbwB.. .BwbbbbwB. #wbbppbbw# .BwbbbbwB. ..BwbbwB.. ...BwwB... ....BB....'],
+      ['Fortress', 'RRRRRRRRRR RooooooooR RoyyyyyyoR RoyGGGGyoR RoyGppGyoR Roy....yoR Ro......oR ##......##']
+    ];
+    const BRICK_COL = { r: '#fb7185', o: '#fb923c', y: '#fbbf24', g: '#34d399', b: '#60a5fa', p: '#a78bfa', w: '#e2e8f0', '#': '#64748b' };
+    // one level as { name, cells: [{ c, r, col, hits, steel }] }; past the drawn ones, a mirrored random pattern that gets tougher
+    function bricksLevel(n, rnd = Math.random) {
+      let [name, rows] = BRICK_LEVELS[n - 1] || ['Endless', null];
+      if (!rows) {
+        const deep = n - BRICK_LEVELS.length, cols = 'roygbp', tough = Math.min(0.6, 0.15 + deep * 0.03);
+        rows = Array.from({ length: Math.min(9, 5 + Math.floor(deep / 3)) }, (_, r) => {
+          const col = cols[Math.floor(rnd() * cols.length)], steel = r > 1 && r % 3 === 2 ? Math.floor(rnd() * 5) : -1;
+          const half = Array.from({ length: 5 }, (_, c) => c === steel ? '#' : rnd() < 0.2 ? '.' : rnd() < tough ? col.toUpperCase() : col).join('');
+          return half + [...half].reverse().join('');
+        }).join(' ');
+      }
+      const cells = [];
+      rows.split(' ').forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') cells.push({ c, r, col: ch.toLowerCase(), hits: ch === '#' ? 1 : ch === ch.toLowerCase() ? 1 : 2, steel: ch === '#' }); }));
+      return { name, cells };
+    }
+    const bricksPoints = combo => 10 * Math.min(10, Math.max(1, combo)); // each brick in a row without touching the paddle is worth more
+    // which way the ball leaves the paddle: off = -1 (left end) to 1 (right end), as a unit vector pointing up
+    function bricksAngle(off) { const a = Math.max(-1, Math.min(1, off)) * 1.08; return { vx: Math.sin(a), vy: -Math.cos(a) }; }
+    // turn a ball that overlaps a box; false if it only grazes it on the way out
+    function bricksReflect(b, x, y, w, h, r) {
+      const dx = b.x - Math.max(x, Math.min(x + w, b.x)), dy = b.y - Math.max(y, Math.min(y + h, b.y));
+      if (dx * dx + dy * dy > r * r) return false;
+      if (!dx && !dy) { b.vy = -b.vy; return true; }
+      if (dx * b.vx + dy * b.vy >= 0) return false;
+      const side = Math.abs(dx) > Math.abs(dy);
+      if (side ? dx * b.vx < 0 : dy * b.vy >= 0) b.vx = -b.vx; else b.vy = -b.vy;
+      return true;
+    }
+
+    const Bricks = Object.assign({}, ArcadeCanvas, {
+      W: 480, H: 640, bw: 46, bh: 22, x0: 10, y0: 58, r: 7, py: 588, ph: 13,
+      level: 1, lives: 3, score: 0, combo: 0, grid: [], balls: [], drops: [], bits: [], fx: {}, held: new Set(),
+      px: 240, pw: 86, dip: 0, idle: 0, wait: 0, clearT: 0, dry: 0, hitsOnPaddle: 0, zap: null,
+      best: () => store.get('gm_bricks_best', '0'),
+      colours() { this.accent = cssVar('--accent') || '#5eead4'; this.accent2 = cssVar('--accent-2') || '#a78bfa'; this.font = cssVar('--display') || 'sans-serif'; this.calm = document.body.classList.contains('reduce-motion'); },
+      start() { this.lives = 3; this.score = 0; this.colours(); this.load(1); this.play(); playTone(520, 'triangle', 0.1); },
+      load(n) {
+        const l = bricksLevel(n);
+        this.level = n; this.name = l.name; this.grid = []; this.left = 0; this.idle = 0; this.dry = 0; this.clearT = 0;
+        for (const b of l.cells) { b.x = this.x0 + b.c * this.bw; b.y = this.y0 + b.r * this.bh; b.flash = 0; this.grid[b.r * 10 + b.c] = b; if (!b.steel) this.left++; }
+        this.serve();
+      },
+      serve() { this.fx = {}; this.drops = []; this.combo = 0; this.hitsOnPaddle = 0; this.fresh = true; this.balls = [{ x: this.px, y: this.py - this.r, vx: 0, vy: -1, stuck: 8, dull: 0, trail: [] }]; this.hud(); },
+      hud() { $('bricks-level').textContent = this.level; $('bricks-lives').textContent = this.lives; $('bricks-score').textContent = this.score; },
+      onResume() { this.wait = 0.8; }, // a moment to find the ball again
+      speed() { return Math.min(560, 330 + this.level * 14) * (1 + Math.min(0.25, this.hitsOnPaddle * 0.006)) * (this.fx.slow > 0 ? 0.62 : 1); },
+      launch() { for (const b of this.balls) if (b.stuck != null) { this.aim(b); this.fresh = false; playTone(620, 'triangle', 0.06); } },
+      aim(b) { Object.assign(b, bricksAngle((b.x - this.px) / (this.pw / 2 + this.r)), { stuck: null, dull: 0 }); },
+      moveTo(x) { this.px = Math.max(this.pw / 2, Math.min(this.W - this.pw / 2, x)); },
+      key(k, repeat) {
+        if (k === ' ' || k === 'ArrowUp') { if (!repeat) this.launch(); return true; }
+        const d = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[k];
+        if (d) this.held.add(d);
+        return !!d || k === 'ArrowDown';
+      },
+      update(dt) {
+        this.bits = this.bits.filter(p => (p.life -= dt) > 0); for (const p of this.bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.text ? 0 : 700) * dt; }
+        this.dip = Math.max(0, this.dip - dt * 5); if (this.zap && (this.zap.t -= dt) <= 0) this.zap = null;
+        if (this.state !== 'play') return;
+        const dir = [...this.held].reduce((a, b) => a + b, 0);
+        this.pw += ((this.fx.wide > 0 ? 134 : 86) - this.pw) * (1 - Math.exp(-12 * dt));
+        this.moveTo(this.px + dir * 640 * dt);
+        if (this.clearT > 0) { if ((this.clearT -= dt) <= 0) this.load(this.level + 1); return; }
+        if (this.wait > 0) { this.wait -= dt; return; }
+        const flying = this.balls.some(b => b.stuck == null);
+        if (flying) { for (const k in this.fx) this.fx[k] -= dt; this.idle += dt; if (this.idle > 20) this.strike(); }
+        // small fixed moves, so a slow screen plays the same as a fast one and nothing is ever jumped over
+        let d = this.speed() * dt; const n = Math.ceil(d / 3); d /= n;
+        for (let i = 0; i < n && !this.clearT; i++) for (const b of this.balls) this.move(b, d);
+        for (const b of this.balls) { b.trail.push(b.x, b.y); if (b.trail.length > 18) b.trail.splice(0, 2); }
+        for (const p of this.drops) {
+          p.y += 165 * dt;
+          if (p.y > this.py - 9 && p.y < this.py + this.ph + 9 && Math.abs(p.x - this.px) < this.pw / 2 + 24) { p.y = 9999; this.power(p.kind); }
+        }
+        this.drops = this.drops.filter(p => p.y < this.H + 20);
+        this.balls = this.balls.filter(b => b.y < this.H + 20);
+        if (!this.balls.length && !this.clearT) this.lose();
+      },
+      move(b, d) {
+        const { W, r, py, ph, px, pw } = this;
+        if (b.stuck != null) { b.x = Math.max(r, Math.min(W - r, px + Math.max(-pw / 2, Math.min(pw / 2, b.stuck)))); b.y = py - r; return; }
+        b.x += b.vx * d; b.y += b.vy * d;
+        let wall = false;
+        if ((b.x < r && b.vx < 0) || (b.x > W - r && b.vx > 0)) { b.vx = -b.vx; wall = true; }
+        if (b.y < r && b.vy < 0) { b.vy = -b.vy; wall = true; }
+        if (b.vy > 0 && b.y + r >= py && b.y < py + ph && Math.abs(b.x - px) < pw / 2 + r) {
+          b.y = py - r; this.combo = 0; this.dip = 1; this.hitsOnPaddle++;
+          if (this.fx.sticky > 0) { b.stuck = b.x - px; b.trail = []; playTone(260, 'sine', 0.08); } else { this.aim(b); playTone(300, 'triangle', 0.07); }
+          return;
+        }
+        // of the bricks it touches, bounce off the nearest one
+        let hit = null, near = 1e9;
+        const c0 = Math.floor((b.x - r - this.x0) / this.bw), c1 = Math.floor((b.x + r - this.x0) / this.bw), r0 = Math.floor((b.y - r - this.y0) / this.bh), r1 = Math.floor((b.y + r - this.y0) / this.bh);
+        for (let y = Math.max(0, r0); y <= r1; y++) for (let x = Math.max(0, c0); x <= Math.min(9, c1); x++) {
+          const k = this.grid[y * 10 + x]; if (!k) continue;
+          const dist = Math.hypot(b.x - Math.max(k.x, Math.min(k.x + this.bw, b.x)), b.y - Math.max(k.y, Math.min(k.y + this.bh, b.y)));
+          if (dist < near) { near = dist; hit = k; }
+        }
+        if (hit && bricksReflect(b, hit.x, hit.y, this.bw, this.bh, r)) { this.damage(hit); if (hit.steel) wall = true; else b.dull = 0; }
+        if (wall) {
+          playTone(hit ? 900 : 210, 'sine', 0.03, 0.05);
+          if (++b.dull > 12) { const a = Math.atan2(b.vy, b.vx) + (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.2); b.vx = Math.cos(a); b.vy = Math.sin(a); b.dull = 7; } // stuck in a pattern: bend it
+        }
+        if (Math.abs(b.vy) < 0.24) { b.vy = (b.vy < 0 ? -1 : 1) * 0.24; b.vx = Math.sign(b.vx) * Math.sqrt(1 - 0.24 * 0.24); } // never skim sideways for ages
+      },
+      damage(k, free) {
+        k.flash = 1; if (k.steel) return;
+        this.idle = 0; k.hits = free ? 0 : k.hits - 1;
+        if (!free) {
+          this.combo++; const pts = bricksPoints(this.combo); this.score += pts; this.hud();
+          playTone(392 * 2 ** ([0, 2, 4, 7, 9][this.combo % 5] / 12 + Math.min(2, Math.floor(this.combo / 5))), 'triangle', 0.08, 0.09);
+          if (this.combo > 2) this.bits.push({ x: k.x + this.bw / 2, y: k.y, vx: 0, vy: -50, life: 0.6, text: '+' + pts });
+        }
+        if (k.hits > 0) return;
+        delete this.grid[k.r * 10 + k.c]; this.left--;
+        if (!this.calm) for (let i = 0; i < 9; i++) this.bits.push({ x: k.x + Math.random() * this.bw, y: k.y + Math.random() * this.bh, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 180, life: 0.35 + Math.random() * 0.3, col: BRICK_COL[k.col] });
+        this.dry++;
+        if (!this.left) return this.clear();
+        if (!free && this.drops.length < 2 && (Math.random() < 0.13 || this.dry > 11)) { this.dry = 0; this.drops.push({ x: k.x + this.bw / 2, y: k.y, kind: ['wide', 'multi', 'slow', 'sticky'][Math.floor(Math.random() * 4)] }); }
+      },
+      // nothing broken for a long time: lightning takes a brick so a level can always end
+      strike() {
+        const all = this.grid.filter(k => k && !k.steel), k = all[Math.floor(Math.random() * all.length)];
+        this.zap = { x: k.x + this.bw / 2, y: k.y + this.bh / 2, t: 0.35 }; playTone(140, 'sawtooth', 0.2, 0.08); this.damage(k, true); this.idle = 13;
+      },
+      power(kind) {
+        [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.09, 0.09), i * 60));
+        this.bits.push({ x: this.px, y: this.py - 30, vx: 0, vy: -40, life: 1, text: { wide: 'Wide paddle', multi: 'Extra balls', slow: 'Slow ball', sticky: 'Sticky paddle' }[kind] });
+        if (kind !== 'multi') { this.fx[kind] = kind === 'slow' ? 10 : 16; return; }
+        for (const b of [...this.balls]) for (const turn of [-0.4, 0.4]) {
+          if (this.balls.length >= 9) return;
+          const a = Math.atan2(b.vy, b.vx) + turn; this.balls.push({ x: b.x, y: b.y, vx: Math.cos(a), vy: b.stuck != null ? -Math.abs(Math.sin(a)) : Math.sin(a), stuck: null, dull: 0, trail: [] });
+        }
+      },
+      clear() {
+        this.score += this.level * 100; this.hud(); this.balls = []; this.drops = []; this.clearT = 1.3;
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.14, 0.1), i * 90));
+        if (!this.calm) for (let i = 0; i < 50; i++) this.bits.push({ x: Math.random() * this.W, y: 180 + Math.random() * 120, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 320, life: 0.6 + Math.random() * 0.7, col: Object.values(BRICK_COL)[i % 7] });
+      },
+      lose() {
+        this.lives--; playTone(170, 'sawtooth', 0.3, 0.1);
+        if (this.lives > 0) return this.serve();
+        this.hud();
+        const prev = +this.best(), top = this.score > prev; if (top) { store.set('gm_bricks_best', this.score); refreshArcadeBests(); }
+        this.after = 1; this.cover('over', top ? 'New best!' : 'Game over', `You scored ${this.score} and got to level ${this.level}.${top ? '' : ' Your best is ' + prev + '.'}`, 'Play again');
+      },
+      draw() {
+        const g = this.ctx(), { W, H, bw, bh } = this;
+        const text = (s, x, y, size, col = '#eef1ff', a = 1) => { g.globalAlpha = a; g.font = `700 ${size}px ${this.font}`; g.fillStyle = col; g.fillText(s, x, y); g.globalAlpha = 1; };
+        const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#060912'; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(148,163,184,.07)'; for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40) g.fillRect(x - 1, y - 1, 2, 2);
+        for (const k of this.grid) {
+          if (!k) continue;
+          const x = k.x + 1.5, y = k.y + 1.5, w = bw - 3, h = bh - 3;
+          g.fillStyle = BRICK_COL[k.col]; box(x, y, w, h, 4); g.fill();
+          g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 3, y + 2, w - 6, 2); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + h - 3, w - 6, 2);
+          if (k.steel) { g.fillStyle = '#cbd5e1'; for (const i of [6, w - 6]) { g.beginPath(); g.arc(x + i, y + h / 2, 2.2, 0, 7); g.fill(); } g.strokeStyle = '#334155'; g.lineWidth = 2; g.beginPath(); for (let i = 14; i < w - 12; i += 7) { g.moveTo(x + i, y + h - 5); g.lineTo(x + i + 5, y + 5); } g.stroke(); }
+          else if (k.hits > 1) { g.strokeStyle = 'rgba(6,9,18,.75)'; g.lineWidth = 2; box(x + 5, y + 5, w - 10, h - 10, 2); g.stroke(); } // double frame = two hits
+          if (k.flash > 0) { g.fillStyle = `rgba(255,255,255,${k.flash * 0.7})`; box(x, y, w, h, 4); g.fill(); k.flash -= 0.12; }
+        }
+        const paint = { wide: this.accent, multi: '#fbbf24', slow: '#60a5fa', sticky: '#34d399' };
+        for (const p of this.drops) { g.fillStyle = paint[p.kind]; box(p.x - 27, p.y - 10, 54, 20, 10); g.fill(); text({ wide: 'Wide', multi: 'Balls', slow: 'Slow', sticky: 'Sticky' }[p.kind], p.x, p.y + 1, 12.5, '#060912'); }
+        // paddle
+        const py = this.py + this.dip * 4;
+        g.shadowColor = this.accent; g.shadowBlur = 14; g.fillStyle = this.accent; box(this.px - this.pw / 2, py, this.pw, this.ph, 6.5); g.fill(); g.shadowBlur = 0;
+        g.fillStyle = this.accent2; box(this.px - 14, py + 4, 28, this.ph - 8, 2.5); g.fill();
+        if (this.fx.sticky > 0) { g.fillStyle = paint.sticky; for (let x = -this.pw / 2 + 8; x < this.pw / 2 - 4; x += 9) { g.beginPath(); g.arc(this.px + x, py, 3, 0, 7); g.fill(); } }
+        for (const b of this.balls) {
+          for (let i = 0; i < b.trail.length; i += 2) { g.globalAlpha = i / 60; g.fillStyle = this.accent; g.beginPath(); g.arc(b.trail[i], b.trail[i + 1], this.r * (0.4 + i / 32), 0, 7); g.fill(); }
+          g.globalAlpha = 1; g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 10; g.beginPath(); g.arc(b.x, b.y, this.r, 0, 7); g.fill(); g.shadowBlur = 0;
+        }
+        if (this.zap) { g.strokeStyle = '#fde68a'; g.lineWidth = 3; g.beginPath(); g.moveTo(this.zap.x + 14, 0); for (let i = 1; i < 6; i++) g.lineTo(this.zap.x + (i % 2 ? -9 : 9), this.zap.y * i / 6); g.lineTo(this.zap.x, this.zap.y); g.stroke(); }
+        for (const p of this.bits) { if (p.text) text(p.text, Math.max(50, Math.min(W - 50, p.x)), p.y, 15, '#fff', Math.min(1, p.life * 3)); else { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; g.fillRect(p.x - 3, p.y - 3, 6, 6); g.globalAlpha = 1; } }
+        const on = Object.keys(this.fx).filter(k => this.fx[k] > 0).map(k => ({ wide: 'Wide', slow: 'Slow', sticky: 'Sticky' }[k] + ' ' + Math.ceil(this.fx[k])));
+        text(on.join('   '), W / 2, H - 16, 13, '#b3bad8');
+        if (this.combo > 2) text('Combo ' + this.combo, W / 2, 28, 18, '#fbbf24');
+        if (this.state !== 'play') return;
+        if (this.clearT > 0) text('Level clear! +' + this.level * 100, W / 2, 340, 30);
+        else if (this.wait > 0) text('Ready…', W / 2, 400, 26);
+        else if (this.fresh) { text(`Level ${this.level}: ${this.name}`, W / 2, 400, 26); text(matchMedia('(pointer: coarse)').matches ? 'Slide to move, tap to launch' : 'Click or press Space to launch', W / 2, 432, 15, '#b3bad8'); }
+      }
+    });
+    addArcadeGame('bricks', {
+      name: 'Brick Breaker', tint: '#fb923c', card: 'Best %s',
+      svg: '<rect x="3" y="4" width="8" height="4.5" rx="1"/><rect x="13" y="4" width="8" height="4.5" rx="1"/><rect x="8" y="8.5" width="8" height="4.5" rx="1"/><circle cx="16" cy="16" r="1.3"/><path d="M6 20h9"/>',
+      stage: arcadeStage('bricks', 'Brick Breaker', 'Mouse, touch or arrow keys. Hit the ball with the end of the paddle to send it sideways. P pauses.',
+        '<span class="badge">Level <b class="mono" id="bricks-level">1</b></span><span class="badge">Lives <b class="mono" id="bricks-lives">3</b></span><span class="badge accent">Score <b class="mono" id="bricks-score">0</b></span>',
+        'Break every brick. Framed bricks take two hits. The more you break before the ball comes back, the more each one is worth.')
+    }, Bricks);
+    (function initBricks() {
+      const c = $('bricks-canvas'); let from = null, moved = false; // touch: where the finger and the paddle started
+      const scale = () => Bricks.W / c.clientWidth, free = () => !Bricks.wait || Bricks.wait <= 0;
+      window.addEventListener('pointermove', e => {
+        if (Bricks.state !== 'play') return;
+        if (from && e.pointerId === from.id) { const dx = (e.clientX - from.x) * scale() * 1.25; if (Math.abs(dx) > 8) moved = true; Bricks.moveTo(from.px + dx); }
+        else if (e.pointerType === 'mouse') Bricks.moveTo((e.clientX - c.getBoundingClientRect().left) * scale());
+      });
+      c.addEventListener('pointerdown', e => {
+        if (Bricks.state !== 'play') return;
+        e.preventDefault();
+        if (e.pointerType === 'mouse') { if (free()) Bricks.launch(); } else if (!from) { from = { id: e.pointerId, x: e.clientX, px: Bricks.px }; moved = false; }
+      });
+      window.addEventListener('pointerup', e => { if (from && e.pointerId === from.id) { from = null; if (!moved && Bricks.state === 'play' && free()) Bricks.launch(); } });
+      window.addEventListener('pointercancel', () => { from = null; });
+      window.addEventListener('keyup', e => { const d = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d) Bricks.held.delete(d); });
+      window.addEventListener('blur', () => Bricks.held.clear());
+      Bricks.name = ''; Bricks.load(1);
+    })();
+
+    /* ---------- party game: Light Trails (how the messages work: lib/party/trails.js) ---------- */
+    PartyGames.trails = {
+      icon: '🏍️', color: '#8b7bff', blurb: 'Leave a trail, don’t crash, last rider wins.',
+      art: '<svg viewBox="0 0 160 130"><path d="M-6 98h62V34h64v26" fill="none" stroke="#0a0d28" stroke-width="22" stroke-linejoin="round"/><path d="M-6 98h62V34h64v26" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-dasharray="16 9"/><path d="M166 112H98" fill="none" stroke="#fff" stroke-width="20"/><g fill="#0a0d28"><rect x="100" y="52" width="40" height="46" rx="14"/><circle cx="120" cy="62" r="17"/><rect x="62" y="96" width="44" height="32" rx="12"/></g><path d="M108 60a12 12 0 0 1 24 0v5h-24z" fill="#fff"/><rect x="69" y="104" width="13" height="16" rx="5" fill="#fff"/><path d="M30 14l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fff"/></svg>',
+      mount(box, api) {
+        const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], NAMES = ['up', 'right', 'down', 'left'];
+        const KEYS = { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 };
+        // what runs down the middle of each trail, as [colour, dashes] in grid steps, so trails differ by more than colour
+        const INNER = [['#fff', []], ['#0a0d28', [1, 1]], ['#fff', [0.1, 1.4]], ['#0a0d28', []], ['#fff', [2, 1.2]], ['#0a0d28', [0.1, 1.2]]];
+        const touch = matchMedia('(hover: none)').matches || innerWidth < 861, still = () => document.body.classList.contains('reduce-motion');
+        const who = {}, HOW = touch ? 'Swipe the board or use the buttons to turn.' : 'Turn with the arrow keys or WASD.';
+        box.innerHTML = `<p class="tr-say" role="status"></p><div class="tr-board" role="img" aria-label="The grid, with everyone’s light trails"><canvas></canvas><div class="tr-over"></div></div><div class="tr-pads"><button class="btn lg" aria-label="Turn left">↰<span>Left</span></button><button class="btn lg" aria-label="Turn right"><span>Right</span>↱</button></div><div class="tr-scores"></div>`;
+        const q = s => box.querySelector(s), board = q('.tr-board'), cv = q('canvas'), cx = cv.getContext('2d'), over = q('.tr-over'), pads = q('.tr-pads');
+        let v = null, bikes = [], tick = 0, ms = 78, phase = '', goAt = 0, beat = '', bits = [], raf = 0, before = 0;
+        let turns = [], sent = [], no = 0; // my turns the server hasn't confirmed yet, the last two I sent, and how many there have been
+        const mine = () => bikes.find(b => b.id === api.me), say = html => { if (q('.tr-say').innerHTML !== html) q('.tr-say').innerHTML = html; };
+        const lastOf = c => c[c.length - 1], colour = b => PLAYER_COLORS[(who[b.id] || {}).color || 0], name = id => escapeHtml((who[id] || { name: 'Someone' }).name);
+        function posAt(c, n) { let i = c.length - 1; while (i > 0 && c[i][0] > n) i--; const [n0, x, y, d] = c[i]; return [x + DX[d] * (n - n0), y + DY[d] * (n - n0), d]; }
+        // my own bike turns on screen straight away; the server will agree a moment later
+        function corners(b) { if (b.id !== api.me || !turns.length) return b.v; const c = [...b.v]; for (const t of turns) if (t.at >= lastOf(c)[0]) { const [x, y] = posAt(c, t.at); c.push([t.at, x, y, t.d]); } return c; }
+
+        function adopt(view) {
+          const same = v && v.round === view.round;
+          v = view; tick = v.tick; ms = v.speed;
+          bikes = v.bikes.map((b, i) => ({ ...b, i, v: b.v.map(c => [...c]), at: same && bikes[i] ? Math.min(bikes[i].at, b.n) : b.n, ox: 0, oy: 0 }));
+          if (!same) { turns = []; sent = []; bits = []; }
+          const m = mine(); if (m) no = same ? Math.max(no, m.no) : m.no;
+        }
+        function scores() { q('.tr-scores').innerHTML = PG.scores(v.score, id => { const b = bikes.find(x => x.id === id); return `<span class="tr-pips" role="img" aria-label="${v.wins[id]} rounds won">${Array.from({ length: v.need }, (_, i) => `<i class="${i < v.wins[id] ? 'on' : ''}"></i>`).join('')}</span>${phase === 'ride' && b && b.dead ? '<small class="muted">Out</small>' : ''}`; }) + `<p class="muted tr-note">Win ${v.need} rounds, or have the most points after ${v.rounds}.</p>`; }
+        function status() {
+          const m = mine();
+          if (!api.me) return say(`<b>Watching round ${v.round}.</b> You can join in with the next game.`);
+          if (phase === 'count') say(`<b>Round ${v.round} of ${v.rounds}. Yours is the bike marked “You”.</b> ${HOW}`);
+          else if (phase === 'ride') say(m && m.dead ? '<b>You’re out this round.</b> See who lasts longest.' : `<b>Don’t hit a wall or a trail.</b> You can slip through the gaps. ${HOW}`);
+        }
+        function crash(b) {
+          b.dead = true;
+          const [x, y] = posAt(corners(b), b.n);
+          if (!still()) for (let i = 0; i < 26; i++) { const a = Math.random() * 6.3, s = 4 + Math.random() * 16; bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, c: i % 3 ? colour(b) : '#fff' }); }
+          if (b.id === api.me) { turns = []; playTone(90, 'sawtooth', 0.45); if (!still()) { board.classList.remove('hit'); board.offsetWidth; board.classList.add('hit'); } } else playTone(150, 'sawtooth', 0.22);
+          scores(); status();
+        }
+        function onTick([n, speed, ...changes]) {
+          if (!v || n <= tick) return;
+          if (n > tick + 1 && api.me) api.act({ sync: 1 }); // missed something: ask for the whole picture
+          tick = n; ms = speed;
+          if (phase !== 'ride') { phase = 'ride'; v.phase = 'ride'; showGo(); scores(); status(); }
+          const odd = {}; for (const c of changes) odd[c[1]] = c;
+          for (const b of bikes) {
+            const c = odd[b.i];
+            if (b.dead) continue;
+            if (!c) b.n++;
+            else if (c[0] === 'x') crash(b);
+            else if (c[0] === 't') {
+              const [x, y] = posAt(corners(b), b.at); // others can turn a step or two in the past: slide there, don't jump
+              if (c[2] >= lastOf(b.v)[0]) b.v.push(c.slice(2, 6));
+              b.n = c[6]; if (b.id === api.me) turns = turns.filter(t => t.no > c[7]);
+              const [x2, y2] = posAt(corners(b), b.at); b.ox += x - x2; b.oy += y - y2;
+            }
+          }
+        }
+        function steer(d) {
+          const m = mine();
+          if (!m || m.dead || turns.length > 1 || (phase !== 'ride' && phase !== 'count')) return;
+          const c = lastOf(corners(m));
+          if ((c[3] - d) % 2 === 0) return;
+          const at = Math.max(Math.ceil(m.at - 0.3), c[0] + (corners(m).length > 1 ? 1 : 0), 0);
+          turns.push({ d, at, no: ++no, t: 0 }); sent = [...sent, [d, at]].slice(-2);
+          api.act({ q: sent, no, round: v.round });
+          playTone(d % 2 ? 340 : 290, 'square', 0.035, 0.05);
+        }
+        const veer = by => { const m = mine(); if (m) steer((lastOf(corners(m))[3] + by + 4) % 4); };
+
+        function showGo() { over.innerHTML = '<div class="tr-num go">Go!</div>'; beat = 'go'; playTone(880, 'square', 0.2); setTimeout(() => { if (beat === 'go') over.innerHTML = ''; }, 600); }
+        function frame(now) {
+          raf = requestAnimationFrame(frame);
+          const dt = Math.min(100, now - before); before = now;
+          if (!v || currentTab !== 'party') return;
+          if (phase === 'count') { const n = String(Math.max(1, Math.min(3, Math.ceil((goAt - now) / 1000)))); if (n !== beat) { beat = n; over.innerHTML = `<div class="tr-num">${n}</div>`; playTone(440, 'square', 0.1); } }
+          const wide = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)), s = wide / v.w;
+          if (cv.width !== wide || cv.height !== Math.round(s * v.h)) { cv.width = wide; cv.height = Math.round(s * v.h); board.style.setProperty('--cell', cv.clientWidth / v.w + 'px'); }
+          if (phase === 'ride') turns = turns.filter(t => (t.t += dt) < 700); // never confirmed: the server had other ideas
+          cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+          cx.setTransform(s, 0, 0, s, s / 2, s / 2); cx.lineJoin = cx.lineCap = 'round';
+          const px = cv.width / cv.clientWidth / s; // one screen pixel, in grid steps
+          for (const b of bikes) {
+            const gap = b.n - b.at;
+            b.at = gap > 6 ? b.n - 1 : Math.min(b.n, b.at + dt / ms * Math.max(0.4, 1 + (gap - 1) * 0.5)); // stay about a step behind, so uneven messages don't show
+            const k = Math.exp(-dt / 45); b.ox *= k; b.oy *= k;
+            const c = corners(b), p = new Path2D(), [hx, hy] = posAt(c, b.at);
+            for (let a = 0; a <= b.at;) { // each stretch between two gaps
+              const into = (a + b.off) % v.period; if (into < v.gap) { a += v.gap - into; continue; }
+              const end = Math.min(b.at, a + v.period - into - 1);
+              p.moveTo(...posAt(c, a).slice(0, 2)); for (const t of c) if (t[0] > a && t[0] < end) p.lineTo(t[1], t[2]);
+              if (end === b.at) p.lineTo(hx + b.ox, hy + b.oy); else p.lineTo(...posAt(c, end).slice(0, 2));
+              a += v.period - into;
+            }
+            cx.setLineDash([]); cx.strokeStyle = colour(b);
+            cx.globalAlpha = b.dead ? 0.08 : 0.28; cx.lineWidth = 1.7; cx.stroke(p);
+            cx.globalAlpha = b.dead ? 0.5 : 1; cx.lineWidth = 0.9; cx.stroke(p);
+            cx.strokeStyle = INNER[b.i][0]; cx.setLineDash(INNER[b.i][1]); cx.lineWidth = 0.3; cx.stroke(p); cx.setLineDash([]);
+          }
+          cx.globalAlpha = 1;
+          for (const b of bikes) rider(b, px, now);
+          for (const p of bits) { p.t += dt; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; cx.globalAlpha = Math.max(0, 1 - p.t / 650); cx.fillStyle = p.c; cx.fillRect(p.x - 0.3, p.y - 0.3, 0.6, 0.6); }
+          bits = bits.filter(p => p.t < 650); cx.globalAlpha = 1;
+        }
+        function rider(b, px, now) {
+          const c = corners(b), [x0, y0] = posAt(c, b.at), d = b.at < b.n || !b.n ? posAt(c, b.at)[2] : lastOf(c)[3], x = x0 + b.ox, y = y0 + b.oy, me = b.id === api.me, p = who[b.id] || {}, r = Math.max(0.85, 5 * px);
+          if (b.dead) { cx.strokeStyle = '#0a0d28'; cx.lineWidth = 5 * px; const cross = () => { cx.beginPath(); cx.moveTo(x - r, y - r); cx.lineTo(x + r, y + r); cx.moveTo(x + r, y - r); cx.lineTo(x - r, y + r); cx.stroke(); }; cross(); cx.strokeStyle = '#fff'; cx.lineWidth = 2 * px; cross(); return; }
+          cx.save(); cx.translate(x, y); cx.rotate(d * Math.PI / 2);
+          cx.fillStyle = '#fff'; cx.strokeStyle = '#0a0d28'; cx.lineWidth = 1.5 * px;
+          cx.beginPath(); cx.roundRect(-r * 0.75, -r * 1.1, r * 1.5, r * 2.5, r * 0.7); cx.fill(); cx.stroke();
+          cx.fillStyle = colour(b); cx.beginPath(); cx.roundRect(-r * 0.42, -r * 0.7, r * 0.84, r * 0.9, r * 0.3); cx.fill();
+          if (phase === 'count') { // which way it's about to go
+            cx.strokeStyle = me ? '#fff' : colour(b); cx.lineWidth = 2.5 * px;
+            for (let i = 0; i < 3; i++) { const u = -r * 2.2 - i * 6 * px; cx.globalAlpha = still() ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(now / 130 - i)); cx.beginPath(); cx.moveTo(-5 * px, u); cx.lineTo(0, u - 4 * px); cx.lineTo(5 * px, u); cx.stroke(); }
+          }
+          cx.restore(); cx.globalAlpha = 1;
+          if (me && phase === 'count') { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5 * px; cx.beginPath(); cx.arc(x, y, (still() ? 18 : 16 + 5 * Math.sin(now / 160)) * px, 0, 7); cx.stroke(); }
+          // name tag: above the bike, or below when it's near the top or heading up
+          const up = d === 0 || y < 34 * px ? 1 : -1, text = me ? 'You' : p.name || '', big = me ? 13 : 11;
+          cx.font = `800 ${big * px}px Inter, system-ui, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+          const w = cx.measureText(text).width + 24 * px, tx = Math.max(w / 2, Math.min(v.w - 1 - w / 2, x)), ty = y + up * (phase === 'count' && me ? 34 : 20) * px;
+          cx.globalAlpha = me || phase === 'count' ? 1 : 0.8; cx.fillStyle = me ? '#fff' : colour(b);
+          cx.beginPath(); cx.roundRect(tx - w / 2, ty - 8.5 * px, w, 17 * px, 9 * px); cx.fill();
+          cx.fillStyle = '#0a0d28'; cx.fillText(text, tx + 7 * px, ty + 0.5 * px); cx.font = `${11 * px}px sans-serif`; cx.fillText(p.avatar || '', tx - w / 2 + 11 * px, ty + 0.5 * px); cx.globalAlpha = 1;
+        }
+
+        const key = e => {
+          const d = KEYS[e.key.toLowerCase()], el = document.activeElement;
+          if (d === undefined || !api.me || currentTab !== 'party' || e.ctrlKey || e.metaKey || e.altKey || (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) || document.querySelector('.modal:not(.hidden)')) return;
+          e.preventDefault(); if (!e.repeat) steer(d);
+        };
+        window.addEventListener('keydown', key);
+        let from = null; // a swipe turns as soon as it's clear which way it goes; keep sliding to turn again
+        board.onpointerdown = e => { from = [e.clientX, e.clientY]; if (api.me) { board.setPointerCapture(e.pointerId); if (document.activeElement) document.activeElement.blur(); } };
+        board.onpointermove = e => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; if (Math.max(Math.abs(x), Math.abs(y)) < 16) return; steer(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0)); from = [e.clientX, e.clientY]; };
+        board.onpointerup = board.onpointercancel = () => { from = null; };
+        [...pads.children].forEach((b, i) => { const by = i ? 1 : -1; b.onpointerdown = e => { e.preventDefault(); veer(by); }; b.onclick = e => { if (!e.detail) veer(by); }; }); // detail 0: pressed with a keyboard
+        raf = requestAnimationFrame(frame);
+        return {
+          update(view) {
+            for (const p of api.players()) who[p.id] = p;
+            const was = v && v.round + phase;
+            adopt(view); phase = v.phase;
+            board.style.setProperty('--w', v.w); board.style.setProperty('--h', v.h); pads.classList.toggle('hidden', !api.me);
+            if (phase === 'count') goAt = performance.now() + v.ms;
+            if (v.round + phase === was) { scores(); return; }
+            if (phase === 'count') { beat = ''; if (v.round === 1 && touch) box.scrollIntoView({ block: 'start' }); }
+            else if (phase === 'ride') over.innerHTML = '';
+            else {
+              beat = 'show'; const { winner, rows } = v.result, won = winner && winner === api.me;
+              over.innerHTML = `<div class="tr-card"><div class="h2">${won ? 'You win the round!' : winner ? `${name(winner)} wins the round` : 'Nobody wins that one'}</div>${rows.map(r => `<div class="lb-row ${r.id === api.me ? 'me' : ''}">${api.chip(r.id)}<span class="grow"></span><b class="mono">+${r.pts}</b></div>`).join('')}</div>`;
+              say(`<b>${won ? 'You were the last one riding.' : winner ? `${name(winner)} was the last one riding.` : 'The last riders went out together.'}</b> You get a point for everyone you outlast.`);
+              if (won) [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.2), i * 110)); else playTone(392, 'triangle', 0.2);
+            }
+            scores(); status();
+          },
+          fx(n, d) { if (n === 't') onTick(d); else if (n === 'v') adopt(d); },
+          destroy() { cancelAnimationFrame(raf); window.removeEventListener('keydown', key); }
+        };
+      }
+    };
+    /* =========================================================
+       8m. TOGETHER: listen and watch with your party, and the QR code for invites.
+       One person shares and is in charge. Their browser sends what it is playing; everyone who
+       joins in follows. A follower never sends anything, so the two can't chase each other.
+    ========================================================= */
+    // what someone shared, as the video player's own kind of item; null unless it is a plain web link
+    function tgVideo(src) { return /^https?:\/\//i.test(src) ? parseVideoUrl(src) : null; }
+    async function tgStation(id) {
+      const st = findStation(id) || store.json('nx_recent_custom', []).find(s => s.id === id);
+      if (st || !/^rb-[0-9a-f-]{36}$/i.test(id)) return st || null;
+      try { return rbToStation((await rbQuery('/json/stations/byuuid/' + id.slice(3)))[0]); } catch (e) { return null; }
+    }
+
+    const Together = {
+      m: null, at: 0, who: '', mine: false, // what the party is sharing, when we heard it, and who by
+      source: '', sent: null,               // sharing: which of our players, and the last thing we sent
+      as: '',                               // following: '' not answered, 'on' in step, 'left' on their own, 'no' not now
+      key: '', item: null, met: false, off: 0, retry: 0, hold: 0,
+
+      /* ---------- the person sharing ---------- */
+      // what one of our players is doing. null: nothing on, undefined: still finding it, {own}: can't be shared
+      now(source) {
+        if (source === 'video') {
+          const v = VideoPlayer, it = v.item;
+          if (!it || !v.mode) return null;
+          let pos = v.time().cur;
+          // Vimeo, Dailymotion and YouTube's own player don't tell us where they are, so count from when it opened
+          if (v.mode === 'native') { if (this.native !== it) { this.native = it; this.nativeAt = Date.now(); } pos = (Date.now() - this.nativeAt) / 1000; }
+          return { kind: 'video', src: it.url, title: it.title || (it.type === 'direct' ? $('vid-title').textContent : ''), pos, playing: this.videoOn() };
+        }
+        const c = Player.current, el = Player.el;
+        if (!c) return null;
+        if (c.kind === 'station') return { kind: 'radio', src: c.id, title: c.name, pos: 0, playing: this.radioOn() };
+        if (c.source === 'file') return { own: true };
+        if (!el || Player.state === 'loading') return undefined;
+        // a song plays in the followers' video player, from the same YouTube video or audio link
+        return { kind: 'video', src: c.source === 'youtube' ? 'https://www.youtube.com/watch?v=' + Player.ytIds[Player.ytTry - 1] : el.src, title: `♪ ${c.title}, ${c.artist}`, pos: el.currentTime, playing: !el.paused };
+      },
+      videoOn() {
+        const v = VideoPlayer;
+        if (v.mode === 'native') return true;
+        if (v.mode === 'embed') return !!(v.yt && v.ytReady && [1, 3].includes(v.yt.getPlayerState())); // 3: buffering
+        return !$('vid').paused;
+      },
+      radioOn() { return ['playing', 'loading'].includes(Player.state); },
+      share(source) {
+        const s = this.now(source);
+        if (!s) { showToast(s === null ? 'Put something on first, then share it.' : 'That’s still loading. Try again in a moment.'); return false; }
+        if (s.own || (s.kind === 'video' && !tgVideo(s.src))) { showToast('That’s a file on your own device, so your party can’t open it. Links and radio stations work.', 5000); return false; }
+        this.source = source; this.as = '';
+        if (source === 'video') this.normalSpeed();
+        this.send(s);
+        return true;
+      },
+      send(s) { this.sent = { ...s, at: Date.now() }; Party.act('media', s); },
+      stop() { this.source = ''; Party.act('media', { stop: true }); },
+      lead() {
+        const s = this.now(this.source), l = this.sent, t = Date.now();
+        if (s === undefined) return;
+        if (!s || s.own) { this.stop(); showToast(s ? 'Stopped sharing. Files on your own device can’t be shared.' : 'You stopped sharing with your party.'); return; }
+        const jump = Math.abs(s.pos - l.pos - (l.playing ? (t - l.at) / 1000 : 0)) > 1;
+        if (s.src !== l.src || s.title !== l.title || s.playing !== l.playing || jump || (s.kind === 'video' && t - l.at > 10000)) this.send(s);
+      },
+
+      /* ---------- everyone else ---------- */
+      where() { return this.m.pos + (this.m.playing ? (this.m.age + Date.now() - this.at) / 1000 : 0); },
+      join() {
+        if (!this.m || this.mine) { showToast('They’ve stopped sharing.'); return; }
+        const same = this.item && this.key === this.m.kind + this.m.src && (this.m.kind === 'radio' || VideoPlayer.item === this.item);
+        this.as = 'on';
+        if (this.m.kind === 'video') switchMainTab('video');
+        if (same) { this.fresh(); this.normalSpeed(); } else this.open();
+        this.tick();
+      },
+      fresh() { this.met = false; this.off = this.retry = this.hold = 0; },
+      async open() {
+        const m = this.m, key = this.key = m.kind + m.src;
+        this.item = null; this.fresh();
+        if (m.kind === 'video') {
+          this.item = { ...tgVideo(m.src), title: m.title, author: '' };
+          if (!m.title) delete this.item.title; // the player looks it up
+          VideoPlayer.load(this.item);
+          return;
+        }
+        const st = await tgStation(m.src);
+        if (key !== this.key || this.as !== 'on') return;
+        if (!st) { this.as = 'no'; showToast('That station can’t be found from here.'); this.render(); return; }
+        if (this.videoOn() && VideoPlayer.mode) VideoPlayer.mode === 'native' ? VideoPlayer.teardown() : this.play(false);
+        this.item = st;
+      },
+      play(on) {
+        const v = VideoPlayer;
+        if (v.mode === 'embed') { if (v.ytReady) on ? v.yt.playVideo() : v.yt.pauseVideo(); }
+        else if (!on) $('vid').pause();
+        else $('vid').play().catch(e => { if (e.name === 'NotAllowedError') v.showBigPlay(); });
+      },
+      drop() { this.as = 'left'; this.render(); },
+      follow() {
+        const m = this.m, t = Date.now(), video = m.kind === 'video';
+        if (this.key !== m.kind + m.src) { showToast(`${this.who} put on ${this.what()}`); this.open(); return; }
+        if (!this.item) return; // still looking the station up
+        if (video && VideoPlayer.item !== this.item) return this.drop();
+        if (video && VideoPlayer.mode === 'native') return;
+        const have = video ? this.videoOn() : this.radioOn() && Player.current.id === this.item.id;
+        const { cur, dur } = video ? VideoPlayer.time() : { cur: 0, dur: 0 };
+        const ended = dur > 0 && cur > dur - 0.7;
+        if (have === m.playing) { this.met = true; this.off = 0; }
+        else if (this.met && !ended) { if (++this.off > 1) return this.drop(); } // it was right and then it wasn't: they pressed something
+        else if (!this.met && t > this.retry) {
+          this.retry = t + 2000;
+          if (video) this.play(m.playing);
+          else if (Player.current && Player.current.id === this.item.id) Player.toggle();
+          else if (m.playing) Player.playStation(this.item);
+        }
+        // small differences are left alone, and a slow connection gets a few seconds to catch up
+        const to = this.where();
+        if (dur && Math.abs(to - cur) > 1.5 && to < dur - 1 && t > this.hold) {
+          this.hold = t + 4000;
+          this.seek(to);
+          if (ended && m.playing) { this.met = false; this.retry = t + 2000; this.play(true); }
+        }
+      },
+
+      /* ---------- both ---------- */
+      onParty(p) {
+        const m = (p && p.media) || null, was = this.m;
+        if (m !== was) {
+          const ok = m && (m.kind === 'video' ? tgVideo(m.src) : /^[\w-]{1,64}$/.test(m.src));
+          const to = was && this.where(), playing = was && was.playing;
+          this.m = ok ? m : null; this.at = Date.now();
+          const mine = !!this.m && m.by === Party.id;
+          if (this.mine && !mine) this.source = '';
+          this.mine = mine;
+          if (!this.m || !was || m.by !== was.by) {
+            if (this.as === 'on') showToast(`${this.who} stopped sharing`);
+            this.as = this.key = ''; this.item = null;
+            if (this.m) this.who = (Party.member(m.by) || { name: 'Someone' }).name;
+            if (this.m && !mine && currentTab !== 'party' && !Party.game) Party.ping(`${this.who} is ${this.verb()} ${this.what()}`, this.joinText(), () => this.join());
+          } else {
+            if (playing !== m.playing) { this.met = false; this.off = this.retry = 0; }
+            if (Math.abs(to - this.where()) > 1) this.hold = 0; // they skipped, so go there now
+          }
+        }
+        if (this.mine && !this.source) Party.act('media', { stop: true }); // we refreshed the page, so nothing is playing here
+        this.render();
+      },
+      tick() {
+        if (!Party.party) return;
+        if (this.mine && this.source) this.lead(); else if (this.m && this.as === 'on') this.follow();
+        this.render();
+      },
+      normalSpeed() { while (VideoPlayer.speedIdx) this.speed(); },
+      videoShared() { return (this.mine && this.source === 'video') || (this.as === 'on' && !!this.item && VideoPlayer.item === this.item); },
+
+      /* ---------- what's on screen ---------- */
+      song() { return this.m.kind === 'radio' || this.m.title.startsWith('♪'); },
+      verb() { return this.song() ? 'listening to' : 'watching'; },
+      joinText() { return this.song() ? 'Listen together' : 'Watch together'; },
+      what() {
+        if (this.m.kind === 'radio') return (findStation(this.m.src) || { name: this.m.title || 'a radio station' }).name;
+        return this.m.title || 'a video';
+      },
+      card(slot) {
+        const m = this.m, b = (label, fn, cls = '') => `<button class="btn ${cls}" onclick="Together.${fn}">${label}</button>`;
+        let title, note = '', btns;
+        if (this.mine) {
+          title = `You’re sharing ${this.what()}`;
+          note = m.kind === 'radio' ? 'Your party can listen along.' : 'Play, pause and skip as usual. Your party follows.';
+          btns = b('Stop sharing', 'stop()');
+        } else {
+          title = `${this.who} is ${this.verb()} ${this.what()}`;
+          if (this.as === 'on') { note = m.kind === 'video' && VideoPlayer.mode === 'native' ? 'This video’s own player can’t be kept in step, so press play at the same time.' : `You’re in step with ${this.who}.`; btns = b('Leave', `answer('no')`); }
+          else if (this.as === 'left') { note = 'You’re on your own now.'; btns = b('Rejoin', 'join()', 'primary') + b('Leave', `answer('no')`); }
+          else if (this.as === 'no') btns = b('Join in', 'join()');
+          else btns = b(this.joinText(), 'join()', 'primary') + b('Not now', `answer('no')`);
+          if (m.kind === 'video' && !this.as) note = 'From ' + new URL(tgVideo(m.src).url).hostname.replace(/^www\./, '');
+          if (slot && Party.isHost()) btns += b('Stop for everyone', 'stop()', 'ghost');
+        }
+        return `<div class="tg-card" role="group" aria-label="Listen or watch together">${icon(this.song() ? 'radio' : 'film')}<div class="grow"><b>${escapeHtml(title)}</b>${note ? `<small>${escapeHtml(note)}</small>` : ''}</div><div class="row wrap">${btns}</div></div>`;
+      },
+      answer(a) { this.as = a; this.render(); },
+      put(id, html) {
+        const el = $(id); if (!el || el.tgHtml === html) return;
+        const focus = el.contains(document.activeElement);
+        el.innerHTML = el.tgHtml = html;
+        if (focus && el.querySelector('button')) el.querySelector('button').focus();
+      },
+      render() {
+        const m = this.m, on = !!Party.party;
+        this.put('party-media', !on ? '' : m ? this.card(true) : `<button class="btn" onclick="Together.menu()">${icon('music')}Listen or watch together</button>`);
+        for (const [source, kind, any] of [['video', 'video', VideoPlayer.item], ['music', 'radio', Player.current]]) {
+          const here = m && (this.mine ? this.source === source : m.kind === kind);
+          this.put('tg-' + source, !on ? '' : here ? this.card() : any && (!m || this.mine) ? `<button class="btn" onclick="Together.share('${source}')">${icon('users')}Share with party</button>` : '');
+        }
+      },
+      menu() {
+        const vid = this.now('video'), mus = this.now('music'), source = vid && (vid.playing || !mus) ? 'video' : 'music', s = source === 'video' ? vid : mus;
+        const title = s && !s.own && (s.title || 'your video');
+        Party.modal('Listen or watch together', `<div class="stack tg-menu">
+          <button class="btn primary" ${s ? '' : 'disabled'} onclick="if(Together.share('${source}'))Party.closeModal()"><span class="truncate">${title ? 'Share ' + escapeHtml(title) : s ? 'Share what’s playing now' : 'Nothing is playing right now'}</span></button>
+          <form class="stack-sm" onsubmit="event.preventDefault();Together.startStation(this.s.value)"><label for="tg-station">Pick a radio station</label><div class="row"><select id="tg-station" name="s" class="field">${allStations().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('')}</select><button class="btn">Play</button></div></form>
+          <form class="stack-sm" onsubmit="event.preventDefault();Together.startLink(this.u.value)"><label for="tg-link">Or paste a video link</label><div class="row"><input id="tg-link" name="u" class="field" placeholder="YouTube, Vimeo or a video file" autocomplete="off" inputmode="url"><button class="btn">Play</button></div></form>
+          <p class="muted">Friends choose whether to join in, and can leave whenever they like.</p></div>`);
+      },
+      startStation(id) { const st = findStation(id); if (!st) return; Party.closeModal(); Player.playStation(st); this.share('music'); },
+      startLink(url) {
+        const it = parseVideoUrl(url);
+        if (!it) { showToast('That does not look like a video link'); return; }
+        Party.closeModal(); switchMainTab('video'); VideoPlayer.load(it); this.share('video');
+      }
+    };
+
+    // the video player's own buttons, keys and queue, while watching together
+    (() => {
+      const { seekTo, cycleSpeed, onEnded } = VideoPlayer, v = VideoPlayer;
+      Together.seek = seekTo.bind(v); Together.speed = cycleSpeed.bind(v);
+      v.seekTo = s => { if (Together.as === 'on' && Together.videoShared()) Together.drop(); seekTo.call(v, s); };
+      v.cycleSpeed = () => { if (Together.videoShared()) showToast('The speed stays at 1× while you’re watching together.'); else cycleSpeed.call(v); };
+      v.onEnded = () => { if (Together.as === 'on' && Together.videoShared()) v.updateUI(); else onEnded.call(v); }; // the person sharing picks what's next
+      // a position update every few seconds shouldn't redraw the whole lobby
+      const onParty = Party.onParty;
+      Party.onParty = function (d) {
+        if (this.party && JSON.stringify({ ...this.party, media: 0 }) === JSON.stringify({ ...d, media: 0 })) { this.party = d; this.tell(); } else onParty.call(this, d);
+      };
+      for (const [id, before] of [['tg-video', 'vstatus'], ['tg-music', 'np-status']]) {
+        if ($(id)) continue; // a saved copy of the page already has them
+        const el = document.createElement('div'); el.id = id; el.className = 'tg-bar';
+        $(before).before(el);
+      }
+      Party.listeners.push(p => Together.onParty(p));
+      setInterval(() => Together.tick(), 250);
+    })();
+
+    /* ---------- QR codes: byte mode, error correction M, versions 1 to 10 (up to 213 bytes) ---------- */
+    function qrMatrix(text) {
+      const data = [...new TextEncoder().encode(text)];
+      //           [error correction bytes per block, blocks, all bytes] for each version
+      const V = [0, [10, 1, 26], [16, 1, 44], [26, 1, 70], [18, 2, 100], [24, 2, 134], [16, 4, 172], [18, 4, 196], [22, 4, 242], [22, 5, 292], [26, 5, 346]];
+      const v = V.findIndex(([ec, n, all], i) => i && data.length + (i > 9 ? 3 : 2) <= all - ec * n);
+      if (v < 0) return null;
+      const [ec, blocks, all] = V[v], room = all - ec * blocks, size = 17 + 4 * v;
+
+      // the message: mode, length, bytes, end mark, padding
+      let bits = '0100' + data.length.toString(2).padStart(v > 9 ? 16 : 8, '0') + data.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
+      const words = bits.match(/.{8}/g).map(b => parseInt(b, 2)); // always whole bytes: 4 + 8 or 16 + 8n + 4
+      for (let i = 0; words.length < room; i++) words.push(i % 2 ? 17 : 236);
+
+      // Reed-Solomon error correction for each block, then the blocks interleaved
+      const exp = [], log = []; for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x = x * 2 ^ (x > 127 ? 0x11d : 0); }
+      const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+      let gen = [1]; for (let i = 0; i < ec; i++) gen = [...gen, 0].map((c, j) => c ^ mul(gen[j - 1], exp[i]));
+      const short = blocks - room % blocks, len = Math.floor(room / blocks), D = [], E = [];
+      for (let b = 0, at = 0; b < blocks; b++) {
+        const d = words.slice(at, at += len + (b >= short ? 1 : 0)), rem = [...d, ...Array(ec).fill(0)];
+        for (let i = 0; i < d.length; i++) { const f = rem[i]; gen.forEach((g, j) => { rem[i + j] ^= mul(g, f); }); }
+        D.push(d); E.push(rem.slice(d.length));
+      }
+      const mix = (bs, n) => Array.from({ length: n }, (_, i) => bs.map(b => b[i])).flat().filter(x => x !== undefined);
+      bits = [...mix(D, len + 1), ...mix(E, ec)].map(b => b.toString(2).padStart(8, '0')).join('');
+
+      // the fixed patterns; anything still undefined afterwards holds data
+      const grid = Array.from({ length: size }, () => Array(size));
+      const finder = (r, c) => { for (let y = -1; y < 8; y++) for (let x = -1; x < 8; x++) if (grid[r + y] && c + x >= 0 && c + x < size) { const d = Math.max(Math.abs(y - 3), Math.abs(x - 3)); grid[r + y][c + x] = +(d !== 2 && d !== 4); } };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      const mid = v < 2 ? [] : v < 7 ? [6, size - 7] : [6, 2 * v + 8, size - 7];
+      for (const r of mid) for (const c of mid) if (grid[r][c] === undefined) for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) grid[r + y][c + x] = +(Math.max(Math.abs(y), Math.abs(x)) !== 1);
+      for (let i = 8; i < size - 8; i++) grid[6][i] = grid[i][6] = +(i % 2 === 0);
+      const check = (n, poly, len) => { let r = n << len; for (let i = 31 - Math.clz32(r); i >= len; i--) if (r >> i & 1) r ^= poly << i - len; return n << len | r; };
+      if (v > 6) { const n = check(v, 0x1f25, 12); for (let i = 0; i < 18; i++) { const a = Math.floor(i / 3), b = size - 11 + i % 3; grid[a][b] = grid[b][a] = n >> i & 1; } }
+      const format = (g, mask) => { // level M is 00
+        const n = check(mask, 0x537, 10) ^ 0x5412;
+        for (let i = 0; i < 15; i++) {
+          const bit = n >> i & 1;
+          g[i < 6 ? i : i < 8 ? i + 1 : size - 15 + i][8] = bit;
+          g[8][i < 8 ? size - 1 - i : i < 9 ? 7 : 14 - i] = bit;
+        }
+        g[size - 8][8] = 1;
+      };
+      format(grid, 0); // keeps those squares free of data
+
+      const path = []; // two columns at a time from the right, up then down, skipping the timing column
+      for (let c = size - 1, up = true; c > 0; c -= 2, up = !up) { if (c === 6) c--; for (let i = 0; i < size; i++) for (const x of [c, c - 1]) { const r = up ? size - 1 - i : i; if (grid[r][x] === undefined) path.push([r, x]); } }
+      const masks = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2, (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+      let best = null, low = Infinity;
+      masks.forEach((f, m) => {
+        const g = grid.map(r => [...r]);
+        path.forEach(([r, c], i) => { g[r][c] = (bits[i] === '1' ? 1 : 0) ^ (f(r, c) ? 0 : 1); });
+        format(g, m);
+        // how hard it would be to scan: long runs, solid squares, things that look like a corner, and too dark or light
+        let p = 0, dark = 0;
+        for (const s of [...g, ...g.map((_, c) => g.map(r => r[c]))].map(r => r.join(''))) {
+          for (const run of s.match(/0{5,}|1{5,}/g) || []) p += run.length - 2;
+          p += 40 * (s.match(/(?=10111010000|00001011101)/g) || []).length;
+        }
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) { dark += g[r][c]; if (r && c && g[r][c] === g[r - 1][c] && g[r][c] === g[r][c - 1] && g[r][c] === g[r - 1][c - 1]) p += 3; }
+        p += 10 * Math.floor(Math.abs(dark / size / size - 0.5) * 20);
+        if (p < low) { low = p; best = g; }
+      });
+      return best;
+    }
+    function qrSvg(text) {
+      const g = qrMatrix(text); if (!g) return '';
+      const n = g.length + 8;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code for the link"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path fill="#000" d="${g.map((r, y) => r.map((d, x) => d ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('')}"/></svg>`;
+    }
     /* filled in: two-player games inside a party */
     function openFind() { showToast('Search is on its way'); }
+    function onCatalogue() {}
+    function similarGames(g, n) { return ALL_GAMES.filter(x => x.cat === g.cat && x.id !== g.id).slice(0, n); }
+    /* ---------- one-time note about what's new ---------- */
+    function whatsNew() {
+      if (!Auth.get() || store.get('nx_whatsnew') === '1' || Party.code) return;
+      store.set('nx_whatsnew', '1');
+      Party.modal('New on LS Arcade', `<div class="stack">
+        <div class="set-row"><div><div class="t">Play in a party</div><div class="d">Up to 8 friends on one link, with eight new party games.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('party')">Have a look</button></div>
+        <div class="set-row"><div><div class="t">Change the whole look</div><div class="d">The site you know is still the default. There are new looks to try, and you can make your own.</div></div><button class="btn sm" onclick="Party.closeModal();openThemes()">Themes</button></div>
+        <div class="set-row"><div><div class="t">Find anything</div><div class="d">Search every game, station and page from one box.</div></div><button class="btn sm" onclick="Party.closeModal();openFind()">Search</button></div>
+      </div>`);
+    }
     /* filled in: daily quests */
 
     /* =========================================================
@@ -10599,6 +11617,7 @@
       initAdmin();
       initParty();
       initGate();
+      setTimeout(whatsNew, 1500);
       applySeason();
       registerServiceWorker();
       initVideo();

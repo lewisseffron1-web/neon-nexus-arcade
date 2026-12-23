@@ -70,6 +70,8 @@
         const before = this.party; this.party = d;
         if (this.game && !d.playing) this.endStage();
         if (d.result && !(before && before.result && before.result.n === d.result.n)) { const mine = d.result.places.find(p => p.id === this.id); playTone(mine && mine.place === 1 ? 988 : 520, 'triangle', 0.25); if (mine && mine.place === 1) store.set('nx_party_wins', (+store.get('nx_party_wins', '0') || 0) + 1); if (mine) store.set('nx_party_played', (+store.get('nx_party_played', '0') || 0) + 1); }
+        const names = d.members.filter(m => m.id !== this.id).map(m => m.name), met = store.json('nx_met', []);
+        if (names.some(n => !met.includes(n))) store.setJson('nx_met', [...new Set([...names, ...met])].slice(0, 12));
         this.tell(); this.render();
       },
       onGame(d) {
@@ -96,7 +98,7 @@
       slot(m, n) {
         if (!m) return `<button class="pslot open" onclick="Party.invite()"><em>P${n}</em><i>+</i><b>Invite</b><small>Send the link</small><u>Open</u></button>`;
         const p = this.party, state = !m.online ? 'Reconnecting' : m.ready ? 'Ready' : m.id === p.host ? 'Host' : 'In the lobby';
-        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : this.isHost() ? `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="Manage ${escapeHtml(m.name)}">⋯</button>` : ''}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
+        return `<div class="pslot ${m.ready ? 'ready' : ''} ${m.online ? '' : 'away'}" style="--c:${PLAYER_COLORS[m.color]}"><em>P${n}</em>${m.id === this.id ? `<button class="pslot-edit" onclick="Party.openLook()" aria-label="Change your character">✎</button>` : `<button class="pslot-edit" onclick="Party.manage('${m.id}')" aria-label="More about ${escapeHtml(m.name)}">⋯</button>`}<i>${escapeHtml(m.avatar)}</i><b>${escapeHtml(m.name)}</b><small>Level ${m.level} · ${m.points} pts${m.wins ? ' · ' + m.wins + ' won' : ''}</small><u>${state}</u></div>`;
       },
       slotsHtml(min) { const ms = this.party.members, n = Math.min(8, Math.max(min, ms.length + 1)); let h = ''; for (let i = 0; i < n; i++) h += this.slot(ms[i], i + 1); return `<div class="pslots n${n}">${h}</div>`; },
       soloSlots() {
@@ -161,9 +163,10 @@
       },
       sideHtml() {
         const el = $('party-side'); if (!el) return;
-        el.innerHTML = `<div class="panel pad-sm party-chat"><div class="party-reacts">${REACTIONS.map(e => `<button onclick="Party.act('react',{e:'${e}'})" aria-label="React ${e}">${e}</button>`).join('')}</div><div class="party-reacts sounds">${PARTY_SOUNDS.map(id => { const s = SFX_LIST.find(x => x.id === id); return s ? `<button onclick="Party.act('sound',{id:'${id}'})" title="Play ${escapeHtml(s.name)} for everyone" aria-label="Play ${escapeHtml(s.name)} for everyone">${s.e}</button>` : ''; }).join('')}</div><div id="party-chat-log" class="party-log" aria-live="polite"></div><form class="row" onsubmit="event.preventDefault();Party.sendChat()"><input id="party-chat-input" class="field" maxlength="200" placeholder="Message your party" aria-label="Message your party" autocomplete="off"><button class="btn primary icon" aria-label="Send">${icon('send')}</button></form></div>`;
+        el.innerHTML = `<div class="panel pad-sm party-chat"><div class="party-reacts">${REACTIONS.map(e => `<button onclick="Party.act('react',{e:'${e}'})" aria-label="React ${e}">${e}</button>`).join('')}</div><div class="party-reacts sounds">${[...new Set([...sfxFavs(), ...PARTY_SOUNDS])].filter(id => SFX_LIST.some(x => x.id === id)).slice(0, 5).map(id => { const s = SFX_LIST.find(x => x.id === id); return s ? `<button onclick="Party.act('sound',{id:'${id}'})" title="Play ${escapeHtml(s.name)} for everyone" aria-label="Play ${escapeHtml(s.name)} for everyone">${s.e}</button>` : ''; }).join('')}<button onclick="Party.moreSounds()" aria-label="More sounds" title="More sounds">⋯</button></div><div id="party-chat-log" class="party-log" aria-live="polite"></div><form class="row" onsubmit="event.preventDefault();Party.sendChat()"><input id="party-chat-input" class="field" maxlength="200" placeholder="Message your party" aria-label="Message your party" autocomplete="off"><button class="btn primary icon" aria-label="Send">${icon('send')}</button></form></div>`;
         this.renderChat();
       },
+      moreSounds() { this.modal('Play a sound for everyone', `<div class="party-pads">${SFX_LIST.map(s => `<button onclick="Party.act('sound',{id:'${s.id}'})"><i>${s.e}</i>${escapeHtml(s.name)}</button>`).join('')}</div>`); },
       sendChat() { const i = $('party-chat-input'), t = i.value.trim(); if (!t) return; i.value = ''; this.act('chat', { text: t }); },
       renderChat() {
         const el = $('party-chat-log'); if (!el) return;
@@ -175,20 +178,22 @@
         const fs = friends(); let on = [];
         try { on = (await fetchJson('/api/online', 6000)).people.filter(p => p.account && fs.some(f => f.toLowerCase() === p.name.toLowerCase())); } catch (e) {}
         if (!$('party-friends')) return;
-        el.innerHTML = `<div class="row between wrap"><div class="h2">Friends on now</div><form class="row" onsubmit="event.preventDefault();Party.addFriend(this.n)"><input name="n" class="field" maxlength="16" placeholder="Add by username" aria-label="Friend’s username"><button class="btn">Add</button></form></div>` + (on.length ? on.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted grow">${escapeHtml(p.doing || '')}</span><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="Party.${this.code ? 'inviteFriend' : 'ask'}(this.dataset.n)">${this.code ? 'Invite' : 'Ask to join'}</button></div>`).join('') : `<p class="muted">${fs.length ? 'None of your friends are on right now. Send them your party link.' : 'Add friends by username and you’ll see here when they’re on.'}</p>`);
+        el.innerHTML = `<div class="row between wrap"><div class="h2">Friends on now</div><form class="row" onsubmit="event.preventDefault();Party.addFriend(this.n)"><input name="n" class="field" maxlength="16" placeholder="Add by username" aria-label="Friend’s username"><button class="btn">Add</button></form></div>` + (on.length ? on.map(p => `<div class="online-row"><span class="dot"></span><b>${escapeHtml(p.name)}</b><span class="muted grow">${escapeHtml(p.doing || '')}</span><button class="btn sm" data-n="${escapeHtml(p.name)}" onclick="Party.${this.code ? 'inviteFriend' : 'ask'}(this.dataset.n)">${this.code ? 'Invite' : 'Ask to join'}</button></div>`).join('') : `<p class="muted">${fs.length ? 'None of your friends are on right now. Send them your party link.' : 'Add friends by username and you’ll see here when they’re on.'}</p>`) + (met => met.length ? `<div class="row wrap party-met"><span class="muted">Played with lately:</span>${met.map(n => `<button class="btn sm" data-n="${escapeHtml(n)}" onclick="Party.befriend(this.dataset.n)">${icon('plus')}${escapeHtml(n)}</button>`).join('')}</div>` : '')(store.json('nx_met', []).filter(n => !fs.some(f => f.toLowerCase() === n.toLowerCase())).slice(0, 6));
       },
-      async addFriend(input) { $('friend-input').value = input.value; await addFriend(); input.value = ''; this.renderFriendsOn(); },
+      async befriend(name) { store.setJson('nx_noinvites', store.json('nx_noinvites', []).filter(n => n !== name)); $('friend-input').value = name; await addFriend(); this.renderFriendsOn(); },
+      async addFriend(input) { await this.befriend(input.value); input.value = ''; },
       async inviteFriend(name) { try { await this.post('invite', { code: this.code, name }); showToast(`Invited ${name}`); } catch (e) { showToast(e.message, 4000); } },
       async ask(name) { try { await this.post('ask', { name }); showToast(`Asked ${name}. If they invite you, it pops up here.`, 4000); } catch (e) { showToast(e.message, 4000); } },
       // invites and requests from friends arrive with the "who's online" check
       onCmd(c) {
-        if (c.type === 'party-invite') this.ping(`${c.from} invited you to a party`, 'Join', () => this.join(c.code));
-        if (c.type === 'party-ask') this.ping(`${c.from} wants to play`, 'Invite', async () => { if (!this.code) await this.create(); if (this.code) this.inviteFriend(c.from); });
+        if (store.json('nx_noinvites', []).includes(c.from)) return;
+        if (c.type === 'party-invite') this.ping(`${c.from} invited you to a party`, 'Join', () => this.join(c.code), c.from);
+        if (c.type === 'party-ask') this.ping(`${c.from} wants to play`, 'Invite', async () => { if (!this.code) await this.create(); if (this.code) this.inviteFriend(c.from); }, c.from);
       },
-      ping(text, yes, fn) {
+      ping(text, yes, fn, from) {
         const el = document.createElement('div'); el.className = 'party-ping'; el.setAttribute('role', 'alert');
-        el.innerHTML = `<b>${escapeHtml(text)}</b><span class="row"><button class="btn primary sm">${yes}</button><button class="btn sm">Not now</button></span>`;
-        const [a, b] = el.querySelectorAll('button'); a.onclick = () => { el.remove(); fn(); }; b.onclick = () => el.remove();
+        el.innerHTML = `<b>${escapeHtml(text)}</b><span class="row"><button class="btn primary sm">${yes}</button><button class="btn sm">Not now</button><button class="btn sm ghost">Stop these</button></span>`;
+        const [a, b, c] = el.querySelectorAll('button'); c.onclick = () => { el.remove(); store.setJson('nx_noinvites', [...store.json('nx_noinvites', []), from].slice(-100)); showToast(`You won’t get any more from ${from}`); }; a.onclick = () => { el.remove(); fn(); }; b.onclick = () => el.remove();
         document.body.appendChild(el); playTone(780, 'sine', 0.2); setTimeout(() => el.remove(), 45000);
       },
       copyLink() { const t = this.link(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('Invite link copied'), () => showToast(t, 8000)); },
@@ -203,7 +208,14 @@
         const h = this.isHost(), p = this.party;
         this.modal('Party options', `<div class="stack"><button class="btn" onclick="Party.closeModal();Party.openLook()">Change your character</button>${h ? `<button class="btn" onclick="Party.act('lock',{on:${!p.locked}});Party.closeModal()">${p.locked ? 'Unlock the party' : 'Lock the party (nobody new can join)'}</button><button class="btn" onclick="Party.act('reset');Party.closeModal()">Reset the scores</button>` : ''}<button class="btn danger" onclick="Party.closeModal();Party.leave()">Leave the party</button></div>`);
       },
-      manage(id) { const m = this.member(id); if (!m) return; this.modal(m.name, `<div class="stack"><button class="btn" onclick="Party.act('host',{id:'${id}'});Party.closeModal()">Make them the host</button><button class="btn danger" onclick="Party.act('kick',{id:'${id}'});Party.closeModal()">Remove from the party</button></div>`); },
+      async manage(id) {
+        const m = this.member(id); if (!m) return;
+        const known = friends().some(f => f.toLowerCase() === m.name.toLowerCase());
+        this.modal(m.name, `<p class="muted" id="party-h2h">Checking your record…</p><div class="stack" style="margin-top:14px">${known ? '' : `<button class="btn primary" data-n="${escapeHtml(m.name)}" onclick="Party.befriend(this.dataset.n);Party.closeModal()">Add as a friend</button>`}${this.isHost() ? `<button class="btn" onclick="Party.act('host',{id:'${id}'});Party.closeModal()">Make them the host</button><button class="btn danger" onclick="Party.act('kick',{id:'${id}'});Party.closeModal()">Remove from the party</button>` : ''}</div>`);
+        let line = 'No party games between you two yet.';
+        try { const r = await api('/api/party/record?with=' + encodeURIComponent(m.name)); if (r.you + r.them) line = `Party wins against each other: you ${r.you}, ${m.name} ${r.them}.`; } catch (e) { line = ''; }
+        const el = $('party-h2h'); if (el) el.textContent = line;
+      },
       confirmStop() { this.modal('End this game?', `<p class="muted">Nobody gets points for it.</p><div class="row" style="margin-top:14px"><button class="btn danger" onclick="Party.act('stop');Party.closeModal()">End game</button><button class="btn" onclick="Party.closeModal()">Keep playing</button></div>`); },
       openLook() {
         const l = this.look();

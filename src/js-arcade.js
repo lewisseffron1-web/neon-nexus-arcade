@@ -3,9 +3,11 @@
        5. ARCADE
     ========================================================= */
     let currentArcadeGame = 'snake';
+    const ARCADE_GAMES = ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'];
+    const ARCADE_NEW = {}; // games that add themselves with addArcadeGame (src/games/solo-*.js)
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
-      ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'].forEach(id => {
+      ARCADE_GAMES.forEach(id => {
         $('arcade-' + id).classList.toggle('hidden', id !== gameId);
         $('ag-btn-' + id).classList.toggle('active', id === gameId);
       });
@@ -28,6 +30,7 @@
       }
       if (typeof Orbit !== 'undefined') Orbit.resize();
       if (typeof Pong !== 'undefined') Pong.resize();
+      if (ARCADE_NEW[currentArcadeGame]) ARCADE_NEW[currentArcadeGame].resize();
     }
     function refreshArcadeBests() {
       $('stat-snake-best').textContent = store.get('gm_snake_best', '0');
@@ -37,8 +40,69 @@
       $('stat-orbit-best').textContent = store.get('gm_orbit_level', '1');
       $('stat-type-best').textContent = Math.max(+store.get('gm_type_best_15', '0'), +store.get('gm_type_best_30', '0'), +store.get('gm_type_best_60', '0'));
       $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
+      for (const id in ARCADE_NEW) $('stat-' + id + '-best').textContent = ARCADE_NEW[id].best();
     }
     function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+    /* --- Games that bring their own card and stage --- */
+    // o: { name, svg, tint, card (small line, with %s where the best goes), stage (html) }. game: { resize(), best() }, plus ArcadeCanvas for canvas games
+    function addArcadeGame(id, o, game) {
+      game.id = id; ARCADE_NEW[id] = game; ARCADE_GAMES.push(id); ARCADE_NAMES[id] = o.name;
+      ['ag-btn-' + id, 'arcade-' + id].forEach(x => { if ($(x)) $(x).remove(); }); // a downloaded copy of the site already has them
+      document.querySelector('#section-arcade .game-picker').insertAdjacentHTML('beforeend', `<button class="game-card" id="ag-btn-${id}" onclick="switchArcadeGame('${id}')"><span class="gi" style="background:${o.tint}24;color:${o.tint}"><svg class="ico lg" viewBox="0 0 24 24" aria-hidden="true">${o.svg}</svg></span><span><b>${o.name}</b><small>${o.card.replace('%s', `<span class="mono" id="stat-${id}-best"></span>`)}</small></span></button>`);
+      $('section-arcade').insertAdjacentHTML('beforeend', `<div id="arcade-${id}" class="arcade-panel panel pad hidden">${o.stage}</div>`);
+    }
+    // the stage of a canvas game: heading, badges, canvas and the cover with its one button
+    function arcadeStage(id, name, help, badges, intro) {
+      return `<div class="row between wrap" style="margin-bottom:16px"><div><div class="h2">${name}</div><div class="muted" style="font-size:12.5px">${help}</div></div><div class="row wrap">${badges}<button class="btn" onclick="ARCADE_NEW.${id}.pause()">${icon('pause')}Pause</button></div></div>
+        <div class="arena solo-wrap ${id}-wrap"><canvas id="${id}-canvas" role="img" aria-label="${name}"></canvas><div id="${id}-overlay" class="arena-overlay"><div class="h2" id="${id}-title" role="status">${name}</div><div class="muted" id="${id}-sub" style="max-width:300px">${intro}</div><button class="btn primary lg" id="${id}-btn" onclick="ARCADE_NEW.${id}.press()">Play</button></div></div>`;
+    }
+    // shared by canvas games; each one adds W, H, start(), update(dt), draw(), colours(), key(k)
+    const ArcadeCanvas = {
+      state: 'ready', raf: 0, after: 0, coverAt: 0, // ready | play | pause | over; `after` keeps drawing for a moment once a round ends
+      visible() { return currentTab === 'arcade' && currentArcadeGame === this.id && !document.hidden && !document.querySelector('.modal:not(.hidden)'); },
+      cover(state, title, sub, btn) {
+        this.state = state; this.coverAt = performance.now();
+        $(this.id + '-title').textContent = title; $(this.id + '-sub').textContent = sub; $(this.id + '-btn').textContent = btn;
+        $(this.id + '-overlay').classList.remove('hidden');
+      },
+      play() {
+        this.state = 'play'; $(this.id + '-overlay').classList.add('hidden');
+        const w = $(this.id + '-canvas').parentNode, r = w.getBoundingClientRect();
+        if (r.top < 60 || r.bottom > innerHeight - (innerWidth < 860 ? 70 : 0)) w.scrollIntoView({ block: 'center' });
+        this.loop();
+      },
+      pause() { if (this.state !== 'play') return; cancelAnimationFrame(this.raf); this.cover('pause', 'Paused', 'Your game is waiting for you.', 'Carry on'); },
+      press() { if (this.state === 'pause') { if (this.onResume) this.onResume(); this.play(); } else this.start(); },
+      loop() {
+        cancelAnimationFrame(this.raf);
+        let last = performance.now();
+        const step = now => {
+          if (!this.visible()) { this.pause(); return; }
+          const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+          this.update(dt); this.draw();
+          if (this.state === 'play' || (this.after -= dt) > 0) this.raf = requestAnimationFrame(step);
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      resize() {
+        const c = $(this.id + '-canvas'); if (!c.clientWidth) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+        this.colours(); this.draw();
+      },
+      ctx() { const c = $(this.id + '-canvas'), g = c.getContext('2d'), s = c.width / this.W; g.setTransform(s, 0, 0, s, 0, 0); return g; }
+    };
+    window.addEventListener('keydown', e => {
+      const g = currentTab === 'arcade' && ARCADE_NEW[currentArcadeGame];
+      if (!g || !g.key || e.ctrlKey || e.metaKey || e.altKey || !g.visible()) return;
+      const t = e.target.closest && e.target.closest('button, a, input, select, textarea'), playing = g.state === 'play';
+      if (t && (!/^(BUTTON|A)$/.test(t.tagName) || (!playing && t.id !== 'ag-btn-' + g.id))) return; // leave other controls alone
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, go = k === ' ' || k === 'Enter';
+      if (playing) { if (k === 'p') g.pause(); else if (g.key(k, e.repeat)) e.preventDefault(); }
+      else if (go || (k === 'p' && g.state === 'pause')) { e.preventDefault(); if (!e.repeat && performance.now() - g.coverAt > 500) g.press(); }
+    });
+    document.addEventListener('visibilitychange', () => { const g = ARCADE_NEW[currentArcadeGame]; if (!g) return; if (!document.hidden) g.resize(); else if (g.pause) g.pause(); });
 
     /* --- Snake --- */
     const SNAKE_GRID = 20;
