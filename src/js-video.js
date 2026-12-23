@@ -21,6 +21,9 @@
       if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
       if (id && /^[\w-]{11}$/.test(id)) return { type: 'youtube', id, start, url: 'https://www.youtube.com/watch?v=' + id };
       if (host === 'vimeo.com' || host === 'player.vimeo.com') { const m = u.pathname.match(/(?:^|\/)(\d{5,12})(?:\/|$)/); if (m) return { type: 'vimeo', id: m[1], url: 'https://vimeo.com/' + m[1] }; }
+      const short = (host === 'vm.tiktok.com' || host === 'vt.tiktok.com') ? u.pathname.match(/^\/([\w-]{5,30})\/?$/) : host === 'tiktok.com' && u.pathname.match(/^\/t\/([\w-]{5,30})\/?$/);
+      if (short) return { type: 'tiktok', id: short[1], short: true, title: 'TikTok video', url: 'https://vm.tiktok.com/' + short[1] + '/' };
+      if (host === 'tiktok.com') { const m = u.pathname.match(/^(?:\/(@[\w.-]*)\/(?:video|photo)|\/player\/v1|\/embed(?:\/v2)?|\/v)\/(\d{15,22})(?:\.html)?\/?$/); if (m) return { type: 'tiktok', id: m[2], title: 'TikTok video', author: m[1] || '', url: `https://www.tiktok.com/${m[1] || '@'}/video/${m[2]}` }; }
       if (host === 'dailymotion.com' || host === 'dai.ly') { const m = u.pathname.match(/(?:\/video\/|^\/)([a-z0-9]{5,12})/i); if (m) return { type: 'dailymotion', id: m[1], url: 'https://www.dailymotion.com/video/' + m[1] }; }
       if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u.pathname + u.search) || /\.m3u8/i.test(u.href)) return { type: 'direct', url: u.href, id: 'd-' + u.href };
       return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
@@ -84,6 +87,7 @@
         this.teardown();
         const token = this.token;
         this.item = item;
+        $('player').classList.toggle('tall', item.type === 'tiktok');
         this.speedIdx = 0; $('vspeed').textContent = '1×';
         $('video-url').value = item.url;
         $('vcenter').innerHTML = '<span class="spinner" style="width:34px;height:34px;border-width:3px"></span>';
@@ -105,9 +109,36 @@
         if (item.type === 'direct') { this.playDirect(item.url, token, 'Direct file'); this.saveHistory(item); return; }
         if (item.type === 'vimeo') { this.saveHistory(item); this.playNative(`https://player.vimeo.com/video/${item.id}?autoplay=1&dnt=1`, 'Vimeo player'); return; }
         if (item.type === 'dailymotion') { this.saveHistory(item); this.playNative(`https://www.dailymotion.com/embed/video/${item.id}?autoplay=1`, 'Dailymotion player'); return; }
+        if (item.type === 'tiktok') { this.saveHistory(item); this.playTikTok(item, token); return; }
         this.saveHistory(item);
         this.status('Loading YouTube’s player…', true);
         this.playEmbed(item, token);
+      },
+
+      loadTikTok() {
+        const item = parseVideoUrl($('tiktok-url').value);
+        if (!item || item.type !== 'tiktok') { showToast('Paste a link to one TikTok video'); return; }
+        $('tiktok-url').value = '';
+        this.load(item);
+        $('player').scrollIntoView({ block: 'center' });
+      },
+      // TikTok's own player. Links from the phone app are short, so TikTok is asked for the video's number first;
+      // it only answers through the proxy, because it doesn't let other sites' pages ask.
+      async playTikTok(item, token) {
+        let id = item.id;
+        if (item.short) {
+          this.mode = 'native';
+          this.status('Finding that TikTok…', true);
+          const d = await fetchJson(viaProxy('https://www.tiktok.com/oembed?url=' + encodeURIComponent(item.url)), 8000).catch(() => null);
+          if (token !== this.token) return;
+          id = String(d && d.embed_product_id);
+          if (!/^\d{15,22}$/.test(id)) {
+            this.status('');
+            $('vcenter').innerHTML = '<div class="h2">Can’t open this short link</div><div class="muted" style="font-size:13px">Open it in a browser, then copy the full tiktok.com address from there.</div>';
+            return;
+          }
+        }
+        this.playNative(`https://www.tiktok.com/player/v1/${id}?autoplay=1&description=1&music_info=1`, 'TikTok player');
       },
 
       // A direct file or stream in the site's own <video>.
@@ -151,7 +182,7 @@
         this.playNative(this.nativeYouTubeUrl(item, m === 2), m === 2 ? 'YouTube player (standard)' : 'YouTube player (privacy)');
         showToast(`Method ${m + 1} of 4: ${m === 2 ? 'YouTube’s standard player' : 'YouTube’s privacy player'}`);
       },
-      // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion).
+      // Plays inside the site using the video site's own player and controls (YouTube, Vimeo, Dailymotion, TikTok).
       playNative(src, label) {
         if (this.yt) { try { this.yt.destroy(); } catch (e) {} this.yt = null; this.ytReady = false; }
         clearInterval(this.ytTimer);

@@ -3,8 +3,8 @@
 A separate Cloudflare Worker (`ls-arcade-proxy`). It fetches approved outside sites for the arcade,
 so those sites see Cloudflare's address, not the visitor's.
 
-- **Through the proxy:** html5games.com / Famobi games (their pages, game files, sounds, pictures and Famobi's own game APIs), YouTube thumbnails and YouTube title lookups.
-- **Direct from the visitor:** ads, payments, Google sign-in, Firebase, and YouTube's player and video. See "Limits" below for why.
+- **Through the proxy:** html5games.com / Famobi games (their pages, game files, sounds, pictures and Famobi's own game APIs), YouTube thumbnails and YouTube title lookups, and TikTok's link lookup (turns a short phone link into the video's number).
+- **Direct from the visitor:** ads, payments, Google sign-in, Firebase, and YouTube's and TikTok's players and video. See "Limits" below for why.
 
 It is a separate Worker from the main site (`../wrangler.toml`) on purpose:
 
@@ -48,7 +48,7 @@ Edit `allowlist.js`, then redeploy:
 
 For a quick test without a code change, set `EXTRA_HOSTS` in `wrangler.toml`, or in the dashboard under the Worker's Settings, Variables. It takes a comma-separated list of exact host names.
 
-The arcade itself only sends Famobi games and YouTube pictures and titles to the proxy (`viaProxy()` in `src/js-core.js`). Other links stay direct unless code calls `viaProxy()` for them.
+The arcade itself only sends Famobi games and YouTube pictures and titles and TikTok link lookups to the proxy (`viaProxy()` in `src/js-core.js`). Other links stay direct unless code calls `viaProxy()` for them.
 
 ## Deploy (after you approve)
 

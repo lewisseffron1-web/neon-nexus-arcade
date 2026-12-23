@@ -15,6 +15,7 @@
  *   payments and logins (xsolla, firebase, google apis): need the visitor's real session
  *   YouTube's player and video (youtube.com/embed, googlevideo.com): video links are locked to
  *     the IP that loaded the player, so playback breaks if the player loads through the proxy
+ *   TikTok's player and video: relaying video isn't allowed by TikTok, or on Cloudflare's free plan
  */
 export const ALLOW = [
   // html5games.com / Famobi games: the play page, game files, pictures and Famobi's own game APIs
@@ -23,5 +24,7 @@ export const ALLOW = [
   // YouTube: thumbnails and the title lookup only
   { host: 'i.ytimg.com', kind: 'image' },
   { host: 'www.youtube.com', paths: ['/oembed'], kind: 'api' },
-  { host: 'www.youtube-nocookie.com', paths: ['/oembed'], kind: 'api' }
+  { host: 'www.youtube-nocookie.com', paths: ['/oembed'], kind: 'api' },
+  // TikTok: the link lookup only
+  { host: 'www.tiktok.com', paths: ['/oembed'], kind: 'api' }
 ];

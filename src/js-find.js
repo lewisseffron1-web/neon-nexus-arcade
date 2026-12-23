@@ -18,7 +18,7 @@
         tab('home', 'home', 'start quests challenges'); tab('party', 'users', 'friends multiplayer together');
         tab('chess', 'crown', 'board'); tab('arcade', 'gamepad', 'reflex'); tab('games', 'grid', 'browser all');
         tab('radar', 'radar', 'quiz daily rare'); tab('world', 'globe', 'map countries geography'); tab('music', 'radio', 'songs charts radio');
-        tab('video', 'tv', 'youtube watch cinema player'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
+        tab('video', 'tv', 'youtube tiktok watch cinema player'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
         add('Go to', 'flags', 'Flag game', '🏳️', 'Guess the flag from its squares', 'world countries', () => { switchMainTab('world'); setWorldMode('flags'); });
         add('Go to', 'map', 'World map quiz', icon('globe'), 'Name every country', 'countries', () => { switchMainTab('world'); setWorldMode('map'); });
         add('Go to', 'puzzles', 'Chess puzzles', icon('puzzle'), 'Find the mate', 'tactics', () => { switchMainTab('chess'); setChessMode('puzzle'); });

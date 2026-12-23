@@ -695,7 +695,7 @@
           <div class="stack" style="gap:18px">
             <div class="panel pad-sm url-card">
               <form class="url-bar" onsubmit="event.preventDefault(); VideoPlayer.loadFromInput()">
-                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube, Vimeo or Dailymotion link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
+                <div class="search"><svg class="ico"><use href="#i-link"/></svg><input id="video-url" class="field" type="text" placeholder="Paste a YouTube, TikTok, Vimeo or Dailymotion link, or a direct .mp4 / .m3u8 URL…" autocomplete="off" spellcheck="false"></div>
                 <button class="btn primary" type="submit"><svg class="ico"><use href="#i-play"/></svg>Play</button>
                 <button class="btn icon" type="button" onclick="VideoPlayer.queueFromInput()" title="Add to queue"><svg class="ico"><use href="#i-plus"/></svg></button>
               </form>
@@ -752,13 +752,20 @@
             <div class="np-status" id="vstatus"></div>
           </div>
 
-          <div class="panel pad video-side">
+          <div class="stack video-side">
+          <div class="panel pad">
+            <label class="h2" for="tiktok-url">TikTok</label>
+            <div class="muted" style="margin:4px 0 10px;font-size:13px">In TikTok press Share, then Copy link, and paste it here.</div>
+            <form class="row" onsubmit="event.preventDefault(); VideoPlayer.loadTikTok()"><input id="tiktok-url" class="field" placeholder="TikTok link" inputmode="url" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">Play</button></form>
+          </div>
+          <div class="panel pad">
             <div class="tabs-line">
               <button class="active" id="vtab-queue" onclick="setVideoTab('queue')">Up next <span class="count" id="vqueue-count">0</span></button>
               <button id="vtab-history" onclick="setVideoTab('history')">Watched</button>
             </div>
             <div id="vqueue" class="stack-sm"></div>
             <div id="vhistory" class="stack-sm hidden"></div>
+          </div>
           </div>
         </div>
       </section>

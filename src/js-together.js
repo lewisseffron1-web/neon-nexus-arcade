@@ -24,7 +24,7 @@
           const v = VideoPlayer, it = v.item;
           if (!it || !v.mode) return null;
           let pos = v.time().cur;
-          // Vimeo, Dailymotion and YouTube's own player don't tell us where they are, so count from when it opened
+          // Vimeo, Dailymotion, TikTok and YouTube's own player don't tell us where they are, so count from when it opened
           if (v.mode === 'native') { if (this.native !== it) { this.native = it; this.nativeAt = Date.now(); } pos = (Date.now() - this.nativeAt) / 1000; }
           return { kind: 'video', src: it.url, title: it.title || (it.type === 'direct' ? $('vid-title').textContent : ''), pos, playing: this.videoOn() };
         }
@@ -200,7 +200,7 @@
         Party.modal('Listen or watch together', `<div class="stack tg-menu">
           <button class="btn primary" ${s ? '' : 'disabled'} onclick="if(Together.share('${source}'))Party.closeModal()"><span class="truncate">${title ? 'Share ' + escapeHtml(title) : s ? 'Share what’s playing now' : 'Nothing is playing right now'}</span></button>
           <form class="stack-sm" onsubmit="event.preventDefault();Together.startStation(this.s.value)"><label for="tg-station">Pick a radio station</label><div class="row"><select id="tg-station" name="s" class="field">${allStations().map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('')}</select><button class="btn">Play</button></div></form>
-          <form class="stack-sm" onsubmit="event.preventDefault();Together.startLink(this.u.value)"><label for="tg-link">Or paste a video link</label><div class="row"><input id="tg-link" name="u" class="field" placeholder="YouTube, Vimeo or a video file" autocomplete="off" inputmode="url"><button class="btn">Play</button></div></form>
+          <form class="stack-sm" onsubmit="event.preventDefault();Together.startLink(this.u.value)"><label for="tg-link">Or paste a video link</label><div class="row"><input id="tg-link" name="u" class="field" placeholder="YouTube, TikTok, Vimeo or a video file" autocomplete="off" inputmode="url"><button class="btn">Play</button></div></form>
           <p class="muted">Friends choose whether to join in, and can leave whenever they like.</p></div>`);
       },
       startStation(id) { const st = findStation(id); if (!st) return; Party.closeModal(); Player.playStation(st); this.share('music'); },

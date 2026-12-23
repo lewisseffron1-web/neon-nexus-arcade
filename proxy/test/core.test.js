@@ -23,6 +23,8 @@ test('allowlist matching', () => {
   assert.ok(findEntry('www.youtube.com', '/oembed', allow));
   assert.equal(findEntry('www.youtube.com', '/embed/abc', allow), null, 'YouTube player stays direct');
   assert.equal(findEntry('googlevideo.com', '/', allow), null);
+  assert.ok(findEntry('www.tiktok.com', '/oembed', allow));
+  assert.equal(findEntry('www.tiktok.com', '/player/v1/6718335390845095173', allow), null, 'TikTok player stays direct');
   assert.ok(findEntry('echo.example.org', '/', allow).ws, 'EXTRA_HOSTS entries');
   assert.equal(buildAllow([{ host: '127.0.0.1' }, { host: 'localhost' }], 'evil.workers.dev').length, 0, 'unsafe entries dropped even if listed');
 });
