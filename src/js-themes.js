@@ -28,15 +28,41 @@
     const CUSTOM_DEFAULT = { bg: '#10131f', panel: '#1c2133', accent: '#ff7ac6', accent2: '#7ad7ff' };
     function customTheme() { return { ...CUSTOM_DEFAULT, ...store.json('nx_custom_theme', {}) }; }
     const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
-    const inkOn = hex => lum(hex) > .3 ? '#10131f' : '#ffffff';
-    const CUSTOM_VARS = ['--bg', '--bg-2', '--panel', '--panel-solid', '--accent', '--accent-2', '--accent-ink', '--accent-soft', '--accent-line', '--text', '--muted', '--faint', '--hi', '--shade', '--shade-rail', '--pop', '--pop-dock'];
+    const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    const worst = (col, on) => Math.min(...on.map(s => contrast(col, s)));
+    // text colour for these backgrounds: the softer pair when it reads, pure black or white when only that does
+    const inkOn = (...on) => { const best = pair => pair.reduce((a, b) => worst(b, on) > worst(a, on) ? b : a), soft = best(['#eef1ff', '#10131f']); return worst(soft, on) >= 4.5 ? soft : best(['#ffffff', '#000000']); };
+    // Everything written on one background. Picked colours used as text move towards the text colour until they read (4.5:1).
+    function inkSet(pre, base, c, also = []) {
+      const ink = inkOn(base, ...also), dark = lum(ink) < .3, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
+      const safe = (col, k) => worst(ink, [base, ...also].map(s => mixHex(s, col, k))) >= 4.5;
+      const hi = safe(ink, .1) ? ink : dark ? '#ffffff' : '#000000', low = dark ? mixHex(base, '#000000', .35) : '#000000', lo = safe(low, .32) ? low : dark ? '#ffffff' : '#000000';
+      const soft = [.15, .1, .05, 0].find(k => safe(c.accent, k)) || 0;
+      const on = [base, ...also].flatMap(s => [s, mixHex(s, hi, .1), mixHex(s, lo, .32), mixHex(s, c.accent, soft)]);
+      const fit = col => { for (let k = 0; k < 1; k += .1) { const m = mixHex(col, ink, k); if (worst(m, on) >= 4.5) return m; } return ink; };
+      const accent = fit(c.accent), ok = fit('#34d399'), warn = fit('#fbbf24'), bad = fit('#fb7185'), h = rgb(hi), n = rgb(ink), out = {};
+      const set = { text: ink, muted: fit(mixHex(ink, base, .28)), faint: fit(mixHex(ink, base, .42)), 'accent-t': accent, 'accent2-t': fit(c.accent2), 'accent-line': accent + '90', 'accent-soft': `rgb(${rgb(c.accent)} / ${soft})`,
+        ok, warn, bad, 'ok-text': ok, 'warn-text': warn, 'bad-text': bad, info: fit('#60a5fa'), hi: h, lo: rgb(lo), raise: `rgb(${h} / .045)`, 'raise-2': `rgb(${h} / .08)`, line: `rgb(${n} / .12)`, 'line-2': `rgb(${n} / .26)` };
+      for (const k in set) out[`--${pre}${k}`] = set[k];
+      return out;
+    }
+    function customVars(c) {
+      const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
+      const glow = [mixHex(c.bg, c.accent, .16), mixHex(c.bg, c.accent2, .12)], glowOk = worst(inkOn(c.bg, ...glow), [c.bg, ...glow]) >= 4.5; // the drifting background glow, if text still reads over it
+      const end = mixHex(c.accent, c.accent2, .45), blend = worst(inkOn(c.accent, end), [c.accent, end]) >= 4.5, night = inkSet('d-', '#0a0d18', c);
+      return { '--bg': c.bg, '--bg-2': c.bg, '--panel': c.panel, '--panel-solid': c.panel, '--accent': c.accent, '--accent-2': c.accent2, '--accent-ink': blend ? inkOn(c.accent, end) : inkOn(c.accent), '--accent-end': blend ? end : c.accent, '--glow': glowOk ? 1 : 0,
+        '--slot': worst(inkOn(c.panel), [c.panel]) > 8 ? '20%' : '0%', '--shade': rgb(c.bg), '--shade-rail': rgb(c.panel), '--pop': rgb(c.panel), '--pop-dock': rgb(c.panel), '--accent-game': night['--d-accent-t'], '--accent-2-game': night['--d-accent2-t'],
+        ...inkSet('', c.bg, c, glowOk ? glow : []), ...inkSet('p-', c.panel, c), ...night };
+    }
+    let customSet = [];
     function applyCustomVars(on) {
-      const s = document.body.style; CUSTOM_VARS.forEach(v => s.removeProperty(v));
+      const s = document.body.style; customSet.forEach(v => s.removeProperty(v)); customSet = [];
       if (!on) return false;
-      const c = customTheme(), light = lum(c.panel) > .3, ink = inkOn(c.panel), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
-      const set = { '--bg': c.bg, '--bg-2': c.bg, '--panel': c.panel, '--panel-solid': c.panel, '--accent': c.accent, '--accent-2': c.accent2, '--accent-ink': inkOn(c.accent), '--accent-soft': c.accent + '26', '--accent-line': c.accent + '70', '--text': ink, '--muted': `color-mix(in srgb, ${ink} 72%, ${c.panel})`, '--faint': `color-mix(in srgb, ${ink} 55%, ${c.panel})`, '--hi': rgb(ink), '--shade': rgb(c.bg), '--shade-rail': rgb(c.panel), '--pop': rgb(c.panel), '--pop-dock': rgb(c.panel) };
-      for (const k in set) s.setProperty(k, set[k]);
-      return light;
+      const c = customTheme(), vars = customVars(c);
+      for (const k in vars) s.setProperty(k, vars[k]);
+      customSet = Object.keys(vars);
+      return lum(inkOn(c.panel)) < .3;
     }
     function changeTheme(id, quiet) {
       const t = themeOf(id), body = document.body;
@@ -49,20 +75,22 @@
       if (!quiet) { store.set('gm_theme', t.id); playTone(520, 'triangle', 0.08); }
       if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
       if (typeof sizeBoard === 'function') requestAnimationFrame(() => { sizeBoard(); resizeArcadeCanvases(); });
-      renderThemes();
+      renderThemes(quiet);
     }
     // swatches are drawn in the theme's own colours: rail, title, panel and two tiles
     function themeCard(t) {
       const c = customTheme(), sw = t.sw || [c.bg, c.panel, c.accent, c.accent2], on = store.get('gm_theme', 'aurora') === t.id;
       return `<button class="theme-card ${on ? 'on' : ''}" aria-pressed="${on}" onclick="changeTheme('${t.id}')"><svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="${sw[0]}"/><rect width="20" height="90" fill="${sw[1]}"/><rect x="5" y="8" width="10" height="10" rx="2" fill="${sw[2]}"/><rect x="30" y="10" width="60" height="8" fill="${sw[2]}"/><rect x="30" y="26" width="120" height="26" rx="3" fill="${sw[1]}"/><rect x="36" y="33" width="30" height="12" rx="2" fill="${sw[2]}"/><rect x="30" y="59" width="36" height="24" rx="3" fill="${sw[3]}"/><rect x="72" y="59" width="36" height="24" rx="3" fill="${sw[1]}"/><rect x="114" y="59" width="36" height="24" rx="3" fill="${sw[2]}"/></svg><b>${t.name}</b><small>${t.desc}</small></button>`;
     }
-    function renderThemes() {
+    function renderThemes(live) {
       const el = $('theme-grid'); if (!el || $('theme-modal').classList.contains('hidden')) return;
+      // choosing colours: leave the pickers alone (redrawing would close the one in use), just refresh the preview
+      if (live && store.get('gm_theme') === 'custom' && el.querySelector('.theme-own')) { el.querySelector('.theme-card.on').outerHTML = themeCard(themeOf('custom')); return; }
       const y = el.parentNode.scrollTop, c = customTheme(), orig = THEME_LIST.slice(0, 6), mine = store.get('gm_theme', 'aurora') === 'custom';
-      el.innerHTML = `<div class="h3">Original</div><div class="theme-row">${orig.map(themeCard).join('')}</div><div class="h3">New looks</div><div class="theme-row">${THEME_LIST.slice(6).map(themeCard).join('')}</div>` + (mine ? `<div class="theme-own">${[['bg', 'Background'], ['panel', 'Panels'], ['accent', 'Main colour'], ['accent2', 'Second colour']].map(([k, l]) => `<label><input type="color" value="${c[k]}" onchange="setCustomColor('${k}',this.value)">${l}</label>`).join('')}</div>` : '');
+      el.innerHTML = `<div class="h3">Original</div><div class="theme-row">${orig.map(themeCard).join('')}</div><div class="h3">New looks</div><div class="theme-row">${THEME_LIST.slice(6).map(themeCard).join('')}</div>` + (mine ? `<div class="theme-own">${[['bg', 'Background'], ['panel', 'Panels'], ['accent', 'Main colour'], ['accent2', 'Second colour']].map(([k, l]) => `<label><input type="color" value="${c[k]}" oninput="setCustomColor('${k}',this.value)">${l}</label>`).join('')}</div>` : '');
       el.parentNode.scrollTop = y;
     }
-    function setCustomColor(k, v) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; store.setJson('nx_custom_theme', { ...customTheme(), [k]: v }); changeTheme('custom'); }
+    function setCustomColor(k, v) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; store.setJson('nx_custom_theme', { ...customTheme(), [k]: v }); changeTheme('custom', true); }
     function randomTheme() { const now = store.get('gm_theme', 'aurora'), pool = THEMES.filter(t => t !== now && t !== 'custom'); changeTheme(pool[Math.floor(Math.random() * pool.length)]); showToast(themeOf(store.get('gm_theme')).name); }
     function openThemes() { $('theme-modal').classList.remove('hidden'); renderThemes(); }
     function closeThemes() { $('theme-modal').classList.add('hidden'); }

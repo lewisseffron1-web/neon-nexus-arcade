@@ -42,7 +42,7 @@
       $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
       for (const id in ARCADE_NEW) $('stat-' + id + '-best').textContent = ARCADE_NEW[id].best();
     }
-    function cssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+    function cssVar(name) { const s = getComputedStyle(document.body); return (s.getPropertyValue(name + '-game') || s.getPropertyValue(name)).trim(); }
 
     /* --- Games that bring their own card and stage --- */
     // o: { name, svg, tint, card (small line, with %s where the best goes), stage (html) }. game: { resize(), best() }, plus ArcadeCanvas for canvas games

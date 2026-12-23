@@ -15,3 +15,4 @@
     body.light [style*="color:#fdba74"] { color: #9a4200 !important; } body.light :is(.radar-scope, .score-ring) [stroke^="rgba(255"] { stroke: var(--line-2); } body.light #home-stations .st-row { background: var(--raise) !important; }
     body.newlook #section-home:not(.hidden) { display: flex; flex-direction: column; } body.newlook #home-party { order: -1; margin: 0 0 18px; }
     @media (min-width: 861px) { body.xmas:is(.theme-table, .theme-pier) .brand::after { font-size: 17px; top: -5px; right: -17px; } } /* the hat sits beside the written name, not on it */
+    :where(body.light) .arena-feature .af-text { color: inherit; } /* the announcement style in styles.css makes it white; the original looks keep that */

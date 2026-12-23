@@ -1,0 +1,32 @@
+    /* =========================================================
+       Theme: Your own. The default layout in four picked colours. js-themes.js works out readable text for three
+       backgrounds: the page (no prefix), panels (p-) and the parts that are always dark (d-).
+       ========================================================= */
+    body.theme-custom {
+      :is(.panel, .rail, .modal-card, .gate-card, .af-card, .dock, .toast, .online-pop, .sleep-menu, .party-pill, .party-ping, .panic-move-bar, .showroom-bar, .watched-badge, .react-float small, .ptile, .pslot, .quests, .game-tile, .game-card, .arena-feature, .tr-card, .dg-cover, .sfx-pad) { --text: var(--p-text); --muted: var(--p-muted); --faint: var(--p-faint); --accent-line: var(--p-accent-line); --accent-soft: var(--p-accent-soft); --accent-t: var(--p-accent-t); --accent2-t: var(--p-accent2-t); --ok: var(--p-ok); --warn: var(--p-warn); --bad: var(--p-bad); --ok-text: var(--p-ok-text); --warn-text: var(--p-warn-text); --bad-text: var(--p-bad-text); --info: var(--p-info); --hi: var(--p-hi); --lo: var(--p-lo); --raise: var(--p-raise); --raise-2: var(--p-raise-2); --line: var(--p-line); --line-2: var(--p-line-2); color: var(--text); }
+      :is(.np-card, .player, .gv-stage, .arena, .arena-overlay, .board-banner, .flag-wrap, .tr-over) { --text: var(--d-text); --muted: var(--d-muted); --faint: var(--d-faint); --accent-line: var(--d-accent-line); --accent-soft: var(--d-accent-soft); --accent-t: var(--d-accent-t); --accent2-t: var(--d-accent2-t); --ok: var(--d-ok); --warn: var(--d-warn); --bad: var(--d-bad); --ok-text: var(--d-ok-text); --warn-text: var(--d-warn-text); --bad-text: var(--d-bad-text); --info: var(--d-info); --hi: var(--d-hi); --lo: var(--d-lo); --raise: var(--d-raise); --raise-2: var(--d-raise-2); --line: var(--d-line); --line-2: var(--d-line-2); --shade: 5 7 15; --panel-solid: #0a0d18; color: var(--text); }
+      .tr-card { --panel-solid: var(--panel); --text: var(--p-text); --muted: var(--p-muted); --faint: var(--p-faint); --accent-line: var(--p-accent-line); --accent-soft: var(--p-accent-soft); --accent-t: var(--p-accent-t); --accent2-t: var(--p-accent2-t); --ok: var(--p-ok); --warn: var(--p-warn); --bad: var(--p-bad); --ok-text: var(--p-ok-text); --warn-text: var(--p-warn-text); --bad-text: var(--p-bad-text); --info: var(--p-info); --hi: var(--p-hi); --lo: var(--p-lo); --raise: var(--p-raise); --raise-2: var(--p-raise-2); --line: var(--p-line); --line-2: var(--p-line-2); color: var(--text); }
+      .arena, .flag-wrap { background-color: #0a0d18; } .board-banner { background: rgb(5 7 15 / .8); }
+      select option { color: var(--p-text); }
+      .rail, .dock, .toast, .online-pop, .party-pill, .party-ping, .sleep-menu { background: var(--panel); } .ambient { opacity: var(--glow); }
+
+      --sq-light: #eef1f8; --sq-dark: #5c6890; .coord, .ach { opacity: 1; } .ach:not(.on) .ach-e { opacity: .5; }
+      .badge.accent { background: none; } [style*="#fdba74"], .pm-pill { color: var(--warn) !important; } .af-title { color: var(--text) !important; }
+      .logo-tile .l1 { text-shadow: 0 0 2px #000, 0 1px 8px rgb(0 0 0 / .8); }
+      .sfx-pad { background: color-mix(in srgb, var(--pc) var(--slot), var(--panel)); border-color: var(--pc); } .sfx-pad kbd { background: none; color: var(--text); }
+
+      /* the picked colours as text */
+      :is(a:not([class]), .rail-btn.active .ico, .btn.on .ico, .tile .tile-ico, .mode-btn.active .ico, .moves-box .m.cur, .songs-note .ico, .af-tag, .rv-sum-row.acc b, .type-words .g, .duel-bigcode, .duel-count, .bl-gap.full, .bl-mine, .dg-letters.known, .dg-answer, .party-code, .party-bigcode, .mine .bomb-hint, .tg-card > .ico, .vs-who.won small, .bx-say b.go, [style*="color:var(--accent)"]) { color: var(--accent-t) !important; }
+      .np-station, .glass-btn.on { color: var(--np-c1, var(--accent-t)); }
+      .hero h2 em { background-image: linear-gradient(90deg, var(--accent-t), var(--accent2-t)); }
+      .pslot { background: color-mix(in srgb, var(--c) var(--slot), var(--panel)); } .pslot.open { background: var(--panel); } .pslot > :is(em, u), .party-log b { color: var(--text); }
+      .party-log b { text-decoration: underline 3px var(--c); text-underline-offset: 3px; }
+
+      /* the picked colours as fills: kept as picked, with an edge so they show up on any panel */
+      .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-end)); border-color: var(--line-2); } .brand, .lvl-badge, .gate-logo { background: var(--accent); border: 1px solid var(--line-2); }
+      :is(.xp-bar, .pg-time, .radar-timer, .duel-bar, .review-progress, .pt-bar, .quest-bar, .switch span) { box-shadow: 0 0 0 1px var(--line-2); } .switch input:checked + span::after { background: var(--accent-ink); }
+      input[type=range].slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent-t) var(--val), var(--line-2) var(--val)); } input[type=range].slider::-webkit-slider-thumb { background: var(--text); } input[type=range].slider::-moz-range-progress { background: var(--accent-t); } input[type=range].slider::-moz-range-thumb { background: var(--text); }
+      .seg button.active { background: var(--accent); color: var(--accent-ink); }
+      .theme-card.on { border-color: var(--accent-t); box-shadow: 0 0 0 2px var(--accent-t); }
+      .theme-own input { border: 1px solid var(--line-2); border-radius: 8px; padding: 3px; cursor: pointer; } :focus-visible { outline-color: var(--accent-t); } .game-tile, .game-card, .ptile { border-color: var(--line-2); }
+    }
