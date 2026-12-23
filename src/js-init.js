@@ -24,6 +24,7 @@
         return;
       }
       if (currentTab === 'sounds') { sfxKey(e); return; }
+      if (currentTab === 'tiktok') { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); TikTok.go(e.key === 'ArrowDown' ? 1 : -1); } return; }
       if (currentTab === 'video') {
         const k = e.key.toLowerCase();
         if (k === ' ' || k === 'k') { e.preventDefault(); VideoPlayer.toggle(); }

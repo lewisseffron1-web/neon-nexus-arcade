@@ -82,6 +82,7 @@
     <button class="rail-btn" data-tab="world" onclick="switchMainTab('world')"><svg class="ico"><use href="#i-globe"/></svg>World</button>
     <button class="rail-btn" data-tab="music" onclick="switchMainTab('music')"><svg class="ico"><use href="#i-radio"/></svg>Music<span id="rail-live-dot" class="live-dot hidden"></span></button>
     <button class="rail-btn" data-tab="video" onclick="switchMainTab('video')"><svg class="ico"><use href="#i-tv"/></svg>Video</button>
+    <button class="rail-btn" data-tab="tiktok" onclick="switchMainTab('tiktok')"><svg class="ico"><use href="#i-film"/></svg>TikTok</button>
     <button class="rail-btn" data-tab="profile" onclick="switchMainTab('profile')"><svg class="ico"><use href="#i-trophy"/></svg>Profile</button>
     <button class="rail-btn admin-only hidden" data-tab="admin" onclick="switchMainTab('admin')"><span style="font-size:20px;line-height:1">🛡️</span>Admin</button>
     <button class="rail-btn" data-tab="sounds" onclick="switchMainTab('sounds')"><svg class="ico"><use href="#i-pads"/></svg>Sounds</button>
@@ -768,6 +769,12 @@
           </div>
           </div>
         </div>
+      </section>
+
+      <!-- =================== TIKTOK =================== -->
+      <section id="section-tiktok" class="view hidden">
+        <form class="row tt-add" onsubmit="event.preventDefault(); TikTok.add()"><input id="tt-url" class="field" aria-label="TikTok link" placeholder="Paste a TikTok link to add it" inputmode="url" autocomplete="off" spellcheck="false"><button class="btn primary" type="submit">Add</button></form>
+        <div id="tt-feed" class="tt-feed" tabindex="0" role="region" aria-label="TikToks"></div>
       </section>
 
       <!-- =================== PROFILE =================== -->

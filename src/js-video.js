@@ -29,6 +29,15 @@
       return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
     }
 
+    const tiktokPlayer = id => `https://www.tiktok.com/player/v1/${id}?autoplay=1&description=1&music_info=1`;
+    // The video's number. Links from the phone app are short, so TikTok is asked which video they mean; it only
+    // answers through the proxy, because it doesn't let other sites' pages ask. '' when it can't be found.
+    async function tiktokId(item) {
+      if (!item.short) return item.id;
+      const d = await fetchJson(viaProxy('https://www.tiktok.com/oembed?url=' + encodeURIComponent(item.url)), 8000).catch(() => null);
+      return d && /^\d{15,22}$/.test(d.embed_product_id) ? d.embed_product_id : '';
+    }
+
     const VideoPlayer = {
       engine: 'auto', item: null, mode: null, // mode: 'direct' | 'embed'
       hls: null, yt: null, ytReady: false, ytTimer: null, idleTimer: null, token: 0,
@@ -122,23 +131,14 @@
         this.load(item);
         $('player').scrollIntoView({ block: 'center' });
       },
-      // TikTok's own player. Links from the phone app are short, so TikTok is asked for the video's number first;
-      // it only answers through the proxy, because it doesn't let other sites' pages ask.
       async playTikTok(item, token) {
-        let id = item.id;
-        if (item.short) {
-          this.mode = 'native';
-          this.status('Finding that TikTok…', true);
-          const d = await fetchJson(viaProxy('https://www.tiktok.com/oembed?url=' + encodeURIComponent(item.url)), 8000).catch(() => null);
-          if (token !== this.token) return;
-          id = String(d && d.embed_product_id);
-          if (!/^\d{15,22}$/.test(id)) {
-            this.status('');
-            $('vcenter').innerHTML = '<div class="h2">Can’t open this short link</div><div class="muted" style="font-size:13px">Open it in a browser, then copy the full tiktok.com address from there.</div>';
-            return;
-          }
-        }
-        this.playNative(`https://www.tiktok.com/player/v1/${id}?autoplay=1&description=1&music_info=1`, 'TikTok player');
+        this.mode = 'native';
+        this.status('Finding that TikTok…', true);
+        const id = await tiktokId(item);
+        if (token !== this.token) return;
+        this.status('');
+        if (id) { this.playNative(tiktokPlayer(id), 'TikTok player'); return; }
+        $('vcenter').innerHTML = '<div class="h2">Can’t open this short link</div><div class="muted" style="font-size:13px">Open it in a browser, then copy the full tiktok.com address from there.</div>';
       },
 
       // A direct file or stream in the site's own <video>.

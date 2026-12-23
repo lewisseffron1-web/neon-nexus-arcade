@@ -2,7 +2,7 @@
     /* =========================================================
        8h. EXTRAS: continue where you left off, random game, time played, friends
     ========================================================= */
-    const SECTION_NAMES = { home: 'Home', party: 'Party', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', sounds: 'Soundboard', profile: 'Profile' };
+    const SECTION_NAMES = { home: 'Home', party: 'Party', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', tiktok: 'TikTok', sounds: 'Soundboard', profile: 'Profile' };
     const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test' };
     function rawSet(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } // no sync trigger
     function rememberSpot() {

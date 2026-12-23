@@ -18,7 +18,7 @@
         tab('home', 'home', 'start quests challenges'); tab('party', 'users', 'friends multiplayer together');
         tab('chess', 'crown', 'board'); tab('arcade', 'gamepad', 'reflex'); tab('games', 'grid', 'browser all');
         tab('radar', 'radar', 'quiz daily rare'); tab('world', 'globe', 'map countries geography'); tab('music', 'radio', 'songs charts radio');
-        tab('video', 'tv', 'youtube tiktok watch cinema player'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
+        tab('video', 'tv', 'youtube watch cinema player'); tab('tiktok', 'film', 'scroll feed short videos'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
         add('Go to', 'flags', 'Flag game', '🏳️', 'Guess the flag from its squares', 'world countries', () => { switchMainTab('world'); setWorldMode('flags'); });
         add('Go to', 'map', 'World map quiz', icon('globe'), 'Name every country', 'countries', () => { switchMainTab('world'); setWorldMode('map'); });
         add('Go to', 'puzzles', 'Chess puzzles', icon('puzzle'), 'Find the mate', 'tactics', () => { switchMainTab('chess'); setChessMode('puzzle'); });
@@ -143,6 +143,7 @@
         ['arcade', 'Arcade', [['← ↑ → ↓', 'Steer in Snake (or W A S D)'], ['_', 'Start a game, or pause Snake and Pong'], ['↑ ↓', 'Move in Pong (or W and S)'], ['P', 'Pause Pong and the newer games'], ['_', 'Shoot in Orbit Pins (or Enter)']]],
         ['music', 'Music', [['_', 'Play or pause'], ['← →', 'Last or next'], ['↑ ↓', 'Volume'], ['M', 'Mute']]],
         ['video', 'Video', [['_', 'Play or pause (or K)'], ['← →', 'Skip 5 seconds'], ['J L', 'Skip 10 seconds'], ['↑ ↓', 'Volume'], ['F', 'Full screen'], ['M', 'Mute'], ['T', 'Cinema mode'], ['N', 'Next in the queue']]],
+        ['tiktok', 'TikTok', [['↑ ↓', 'Last or next TikTok']]],
         ['sounds', 'Soundboard', [['1 Q A', 'Play a pad (its key is on it)'], ['_', 'Stop everything (or Esc)']]],
         ['chess', 'Chess', [['Esc', 'Clear arrows and premoves'], ['← →', 'Step through a game review']]],
         ['world', 'World quiz', [['Enter', 'Accept a small typo']]]

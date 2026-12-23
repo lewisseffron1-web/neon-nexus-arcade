@@ -79,7 +79,7 @@
       if (currentTab === 'arcade') return 'Playing ' + (ARCADE_NAMES[currentArcadeGame] || 'the arcade');
       if (currentTab === 'world') return worldMode === 'flags' ? 'Playing the Flag game' : 'Playing the World quiz';
       if (currentTab === 'games' && Games.current) return 'Playing ' + Games.current.title.slice(0, 22);
-      return ({ home: 'On the home page', chess: 'Playing chess', radar: 'Playing Off the Radar', music: 'Listening to music', video: 'Watching a video', sounds: 'On the soundboard', profile: 'Checking their profile', games: 'Browsing games' })[currentTab] || 'Browsing';
+      return ({ home: 'On the home page', chess: 'Playing chess', radar: 'Playing Off the Radar', music: 'Listening to music', video: 'Watching a video', tiktok: 'Scrolling TikToks', sounds: 'On the soundboard', profile: 'Checking their profile', games: 'Browsing games' })[currentTab] || 'Browsing';
     }
     async function pingOnline() {
       if (!serverAvailable || document.hidden) return;

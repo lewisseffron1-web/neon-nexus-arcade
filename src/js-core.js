@@ -178,6 +178,7 @@
       world:  ['World Map Quiz', 'Name every country before the clock runs out'],
       music:  ['Music Centre', 'Live radio, chart songs, any artist and your own files'],
       video:  ['LS Player', 'Paste a link and watch, without the clutter'],
+      tiktok: ['TikTok', 'Scroll through TikToks you and your friends add'],
       sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
     };
     let currentTab = 'home';
@@ -208,6 +209,7 @@
       if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
+      if (tab === 'tiktok') TikTok.open(); else if (typeof TikTok !== 'undefined') TikTok.close();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
       updateDock();
       try { history.replaceState(null, '', '#' + tab); } catch (e) {}

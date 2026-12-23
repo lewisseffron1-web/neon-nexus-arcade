@@ -154,7 +154,7 @@
       if (lastLookup) adminLookup(lastLookup, true);
       adminShowBoard();
     }
-    const ADMIN_TABS = [['chess', '♟️ Chess'], ['arcade', '🕹️ Arcade'], ['games', '🎮 Games'], ['radar', '📡 Radar'], ['world', '🌍 World'], ['music', '🎵 Music'], ['video', '📺 Video'], ['sounds', '🔊 Sounds']];
+    const ADMIN_TABS = [['chess', '♟️ Chess'], ['arcade', '🕹️ Arcade'], ['games', '🎮 Games'], ['radar', '📡 Radar'], ['world', '🌍 World'], ['music', '🎵 Music'], ['video', '📺 Video'], ['tiktok', '📱 TikTok'], ['sounds', '🔊 Sounds']];
     let adminBoard = 'radar';
     function adminMessage(i) {
       const p = adminData.people[i]; if (!p) return;

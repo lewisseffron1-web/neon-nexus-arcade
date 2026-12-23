@@ -23,6 +23,7 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Flag game** (in the World tab): six squares hide a flag, and each wrong guess uncovers another. It has streaks and region filters. The flag images are served from `flags/` (from flag-icons, MIT licence).
 - **Off the Radar**: a daily set of 7 questions (plus unlimited play). Any correct answer scores, but the rarer the answer, the more points it's worth.
 - **Nexus Player**: paste a YouTube, TikTok or direct video link to play it in a custom player, with a queue, history, cinema mode, picture-in-picture and keyboard shortcuts.
+- **TikTok** (`lib/tiktoks.js`, `src/js-tiktok.js`): a shared list of TikToks to scroll through in TikTok's own player. Anyone can watch, signed-in people can add, and the admin can remove any of them.
 - **Arcade**: Brick Breaker, Mine Sweep, Stack, Neon Snake, Orbit Pins, Typing Test, Word Ladder (daily), Four in a Row (2 players or vs bot), Pong (vs CPU or 2 players), Aim Trainer, CPS Test and Reaction Time.
 - **Home daily hub**: today's Off the Radar, a daily flag and a daily mate-in-one, with a streak calendar.
 - **Chess game review**: every move rated by the engine, with accuracy, an evaluation bar and the best move.
