@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nimbus Nine</title>
+<link rel="stylesheet" href="nimbus.css">
+</head>
+<body>
+<canvas id="gl" aria-label="The golf course. Drag left or right to aim."></canvas>
+<div id="pin" class="hidden" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <header>
+    <div class="hole"><b id="h-name"></b><span id="h-info"></span></div>
+    <div class="wind" aria-label="Wind, as you face the shot"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><path class="tick" d="M30 1v6M30 53v6M1 30h6M53 30h6"/><path id="needle" d="M30 8l9 14h-5.5v28l-3.5-4-3.5 4V22H21z"/></svg><div><b id="wind-w"></b><span id="wind-n"></span></div></div>
+    <button id="b-menu">Menu</button>
+  </header>
+  <p id="tip" role="status"></p>
+  <canvas id="map" aria-label="Mini map. Tap it to aim there."></canvas>
+  <footer>
+    <div class="club">
+      <button id="b-down" aria-label="Shorter club">−</button>
+      <div><b id="c-name"></b><span id="c-info"></span></div>
+      <button id="b-up" aria-label="Longer club">+</button>
+    </div>
+    <div class="swing">
+      <div id="bar"><i id="fill"></i><i id="mark"></i></div>
+      <button id="b-swing">Hold to swing</button>
+    </div>
+    <div class="right">
+      <button id="b-view">See the green</button>
+      <div id="strike" role="group" aria-label="Where to strike the ball. Use W A S D, X to reset."><i id="dot"></i></div>
+    </div>
+  </footer>
+</div>
+
+<main id="menu">
+  <h1>Nimbus Nine</h1>
+  <p class="lead">Golf on islands above the clouds.</p>
+  <div id="tabs" role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="friends">Friends</button><button role="tab" data-tab="settings">Settings</button><button role="tab" data-tab="help">How to play</button></div>
+  <div id="tab-play">
+    <button id="b-resume" class="big hidden">Keep playing</button>
+    <div id="courses" class="courses"></div>
+    <button id="b-round" class="big" disabled>Loading…</button>
+    <p id="best"></p>
+    <h2>Or practise one hole</h2>
+    <div id="holes"></div>
+  </div>
+  <div id="tab-friends" class="hidden">
+    <label class="field">Your name <input id="name" data-set="name" maxlength="16" autocomplete="nickname"></label>
+    <p id="net-msg" role="status"></p>
+    <div id="net-out">
+      <p>Up to 8 of you play the same holes at the same time. Nobody needs an account.</p>
+      <button id="net-make" class="big">Start a round with friends</button>
+      <form id="net-join"><label class="field">Or join with a code <input id="net-join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>Join</button></form>
+    </div>
+    <div id="net-in" class="hidden">
+      <p>Send your friends this code or link.</p>
+      <div id="net-code"></div>
+      <div class="row"><input id="net-link" readonly aria-label="Link to this round"><button id="net-copy">Copy link</button></div>
+      <h2>Players</h2><ul id="net-who"></ul>
+      <p id="net-wait"></p>
+      <div id="net-pick"><div id="net-courses" class="courses"></div><button id="net-start" class="big">Start the round</button></div>
+      <button id="net-leave">Leave this round</button>
+    </div>
+  </div>
+  <div id="tab-settings" class="hidden">
+    <label class="field">Distances <select data-set="units"><option value="m">Metres</option><option value="yd">Yards</option></select></label>
+    <label class="field">Picture quality <select data-set="quality"><option value="auto">Automatic (keeps it smooth)</option><option value="high">Best</option><option value="low">Fastest</option></select></label>
+    <label class="field">Aiming speed <input type="range" min="40" max="220" data-set="aim"></label>
+    <label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label>
+    <label class="check"><input type="checkbox" data-set="slope"> Show slope lines when putting</label>
+  </div>
+  <div id="tab-help" class="hidden"><ul>
+    <li><b>Aim</b> by dragging, with the left and right arrow keys, or by tapping the mini map. Pinch or scroll to zoom.</li>
+    <li><b>Swing</b> by holding the button or Space, and let go at the power you want. The white mark is about right with no wind: to the flag, or to the next safe landing spot on a long hole. Allowing for the wind is up to you. Changed your mind? Slide off the button before letting go, or press Esc.</li>
+    <li><b>Wind</b> pushes the ball the way the dial points. A longer arrow is a stronger wind, and you can see it in the flag and the specks in the air.</li>
+    <li><b>Change club</b> with + and −, or the up and down arrow keys.</li>
+    <li><b>Strike point</b>: tap the white ball. Low stops it sooner, high makes it run, and a side bends it the other way.</li>
+    <li><b>Water and clouds</b> cost one stroke, and you play again from the same spot.</li>
+    <li><b>Putting</b>: lines close together mean a steep slope. The ball rolls across them, downhill.</li>
+  </ul></div>
+</main>
+
+<section id="card" class="hidden" role="dialog" aria-modal="true" aria-labelledby="card-t">
+  <h2 id="card-t"></h2><p id="card-s"></p>
+  <table><tbody id="card-b"></tbody></table>
+  <div class="row"><button id="b-next" class="big"></button><button id="b-again" class="big plain">Play it again</button></div>
+</section>
+<script src="nimbus.js"></script>
+</body>
+</html>

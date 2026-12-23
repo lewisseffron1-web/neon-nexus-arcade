@@ -1,0 +1,98 @@
+//! Checks every hole can be played, by having a simple bot play it.
+use nimbus::ball::*;
+use nimbus::course::*;
+use nimbus::game::*;
+
+/// Try many swings from here and keep the one that ends nearest the target.
+fn best(g: &Game) -> (usize, f32, f32) {
+    let t = g.target();
+    let straight = (t.0 - g.ball.p.x).atan2(t.1 - g.ball.p.z);
+    let on_green = g.lie() == Ground::Green;
+    let mut top = (f32::MAX, (0, 0.0, 0.0));
+    for club in if on_green { PUTTER..7 } else { 0..PUTTER } { for turn in -6..=6 { for power in 1..=25 {
+        let yaw = straight + turn as f32 * if on_green { 0.035 } else { 0.03 };
+        let mut b = g.ball;
+        b.hit(club, yaw, power as f32 / 25.0, (0., 0.), lie(g.lie(), club));
+        let mut end = 0;
+        while b.moving { end = b.step(&g.course, g.wind); }
+        let score = if end & HOLED != 0 { -1.0 } else if end & LOST != 0 { 1e6 } else { (b.p.x - t.0).hypot(b.p.z - t.1) };
+        if score < top.0 { top = (score, (club, yaw, power as f32 / 25.0)); }
+    } } }
+    top.1
+}
+
+#[test] fn a_bot_can_finish_every_hole() {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| for _ in 0..4 { s.spawn(|| loop {
+        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= HOLES.len() { break; }
+        let mut g = Game::new(); g.load(i, 8);
+        let mut log = vec![];
+        while g.phase != Phase::Done {
+            let (club, yaw, power) = best(&g);
+            g.club = club; g.yaw = yaw; g.shoot(power);
+            while matches!(g.phase, Phase::Moving | Phase::Lost) { g.tick(); }
+            log.push(format!("{} {:.0}% -> {:.1}m left", CLUBS[club].name, power * 100.0, g.to_pin()));
+        }
+        println!("{} par {}: {} {:?}", i + 1, HOLES[i].par, g.strokes, log);
+        assert!(g.strokes <= HOLES[i].par + 1, "hole {} took {}", i + 1, g.strokes);
+    }); });
+}
+#[test] fn tees_pins_and_stops_are_on_land() {
+    for i in 0..HOLES.len() {
+        let c = Course::new(i);
+        assert_eq!(c.ground(0., 0.), Ground::Fairway, "tee {}", i + 1);
+        assert_eq!(c.ground(c.pin.x, c.pin.z), Ground::Green);
+        assert!(c.edge(c.pin.x, c.pin.z) < -10.0);
+        for v in c.hole.via { assert!(c.edge(v.0, v.1) < -5.0 && c.ground(v.0, v.1) != Ground::Water, "hole {} via {:?}", i + 1, v); }
+        assert_eq!(c.trees.len() as u32, c.hole.trees, "hole {} trees", i + 1);
+    }
+}
+#[test] fn clubs_get_shorter_and_a_lost_ball_costs_a_stroke() {
+    let r = reaches(); println!("{r:?}");
+    assert!(r[..6].windows(2).all(|w| w[0] > w[1] * 1.12));
+    let mut g = Game::new();
+    let tee = g.ball.p;
+    g.club = 0; g.yaw = 1.6; g.shoot(1.0);
+    while g.phase != Phase::Aim { g.tick(); }
+    assert_eq!((g.strokes, g.ball.p), (2, tee));
+}
+#[test] fn wind_and_strike_bend_the_ball() {
+    let c = Course::new(5);
+    let land = |strike: (f32, f32), wind: f32| { let mut b = Ball::at(&c, 0., 0.); b.hit(2, 0.0, 1.0, strike, 1.0); while b.step(&c, nimbus::math::v3(wind, 0., 0.)) == 0 && b.p.y > -20.0 {} b.p.x };
+    assert!(land((0.8, 0.), 0.0) > 5.0 && land((-0.8, 0.), 0.0) < -5.0 && land((0., 0.), 5.0) > 3.0);
+}
+#[test] fn meshes_are_sound() {
+    for i in 0..HOLES.len() { let m = nimbus::render::world(&Course::new(i)); let n = (m.v.len() / 12) as u32; println!("{} verts {} tris", n, m.i.len() / 3); assert!(m.i.iter().all(|&k| k < n) && m.v.iter().all(|x| x.is_finite())); }
+}
+#[test] fn water_costs_a_stroke_and_puts_you_back() {
+    let mut g = Game::new(); g.load(9, 1);
+    let tee = g.ball.p;
+    g.club = 4; g.yaw = 0.0; g.shoot(0.85);
+    let mut seen = 0;
+    while g.phase != Phase::Aim { g.tick(); seen |= g.events; }
+    assert!(seen & WATER != 0 && seen & LOST != 0);
+    assert_eq!((g.strokes, g.ball.p), (2, tee));
+}
+#[test] fn the_ground_is_smooth() { // no steps or cliffs to trip a rolling ball
+    for i in 0..HOLES.len() { let c = Course::new(i); let (x0, z0, x1, z1) = c.bounds();
+        for k in 0..20000 { let (x, z) = (x0 + (x1 - x0) * nimbus::math::hash(k, 1), z0 + (z1 - z0) * nimbus::math::hash(k, 2));
+            if c.edge(x, z) < -0.5 { let n = c.normal(x, z); assert!(c.height(x, z) < c.top - 0.5); assert!(n.y > 0.72, "hole {} is too steep at {x:.0},{z:.0}: {:.2}", i + 1, n.y); } } }
+}
+/// What a new player does: take the club and direction offered, and stop the bar on the white mark.
+#[test] fn following_the_white_mark_keeps_the_first_shot_safe() {
+    let mut bad = vec![];
+    for i in 0..HOLES.len() {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default();
+        let p = g.mark; g.shoot(p);
+        while g.phase == Phase::Moving { g.tick(); }
+        if g.phase == Phase::Lost { bad.push(format!("{} {} {:.0}% ended at {:.0},{:.0}", i + 1, CLUBS[g.club].name, p * 100., g.ball.p.x, g.ball.p.z)); }
+    }
+    assert!(bad.is_empty(), "{bad:#?}");
+    // and carrying on that way finishes the hole
+    for i in 0..HOLES.len() {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default();
+        while g.phase != Phase::Done { let p = g.mark; g.shoot(p); while matches!(g.phase, Phase::Moving | Phase::Lost) { g.tick(); } }
+        println!("hole {} par {}: {}", i + 1, HOLES[i].par, g.strokes);
+        assert!(g.strokes <= HOLES[i].par + 3, "hole {} took {}", i + 1, g.strokes);
+    }
+}

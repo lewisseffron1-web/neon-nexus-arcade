@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;                       // never touch other sites
   if (url.pathname.startsWith('/api/') || url.pathname === '/events') return; // live data stays live
-  if (url.pathname.startsWith('/oss/') || url.pathname.startsWith('/arena')) return; // games load straight from the server
+  if (url.pathname.startsWith('/oss/') || url.pathname.startsWith('/arena') || url.pathname.startsWith('/nimbus')) return; // games load straight from the server
   // Flags and icons rarely change: serve from the cache, fill it on first use.
   if (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/icons/')) {
     e.respondWith(caches.open(VERSION).then(async c => {
