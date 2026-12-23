@@ -1,7 +1,7 @@
     /* ---------- party game: Light Trails (how the messages work: lib/party/trails.js) ---------- */
     PartyGames.trails = {
       icon: '🏍️', color: '#8b7bff', blurb: 'Leave a trail, don’t crash, last rider wins.',
-      art: '<svg viewBox="0 0 160 130"><path d="M-6 98h62V34h64v26" fill="none" stroke="#0a0d28" stroke-width="22" stroke-linejoin="round"/><path d="M-6 98h62V34h64v26" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-dasharray="16 9"/><path d="M166 112H98" fill="none" stroke="#fff" stroke-width="20"/><g fill="#0a0d28"><rect x="100" y="52" width="40" height="46" rx="14"/><circle cx="120" cy="62" r="17"/><rect x="62" y="96" width="44" height="32" rx="12"/></g><path d="M108 60a12 12 0 0 1 24 0v5h-24z" fill="#fff"/><rect x="69" y="104" width="13" height="16" rx="5" fill="#fff"/><path d="M30 14l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fff"/></svg>',
+      art: '<svg viewBox="0 0 160 130"><path d="M-20 30h64v66h36" fill="none" stroke="#0a0d28" stroke-width="22" stroke-linejoin="round"/><path d="M-20 30h64v66h36" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-dasharray="15 8"/><path d="M66 84c4-28 26-36 46-32 16 3 26 14 30 34z" fill="#0a0d28"/><path d="M90 66c6-8 16-9 24-5l6 11H88z" fill="#fff"/><g fill="#fff" stroke="#0a0d28" stroke-width="10"><circle cx="78" cy="92" r="19"/><circle cx="133" cy="92" r="19"/></g><g fill="#0a0d28"><circle cx="78" cy="92" r="6"/><circle cx="133" cy="92" r="6"/><path d="M108 14l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fff"/></g></svg>',
       mount(box, api) {
         const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], NAMES = ['up', 'right', 'down', 'left'];
         const KEYS = { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 };
@@ -30,7 +30,7 @@
         function status() {
           const m = mine();
           if (!api.me) return say(`<b>Watching round ${v.round}.</b> You can join in with the next game.`);
-          if (phase === 'count') say(`<b>Round ${v.round} of ${v.rounds}. Yours is the bike marked “You”.</b> ${HOW}`);
+          if (phase === 'count') say(`<b>Round ${v.round} of ${v.rounds}. Yours says “You”.</b> ${HOW}`);
           else if (phase === 'ride') say(m && m.dead ? '<b>You’re out this round.</b> See who lasts longest.' : `<b>Don’t hit a wall or a trail.</b> You can slip through the gaps.`);
         }
         function crash(b) {
@@ -119,7 +119,7 @@
           cx.restore(); cx.globalAlpha = 1;
           if (me && phase === 'count') { cx.strokeStyle = '#fff'; cx.lineWidth = 2.5 * px; cx.beginPath(); cx.arc(x, y, (still() ? 22 : 22 + 5 * Math.sin(now / 160)) * px, 0, 7); cx.stroke(); }
           // name tag: above the bike, or below when it's near the top or heading up
-          const up = d === 0 || y < 34 * px ? 1 : -1, text = me ? 'You' : p.name || '', big = me ? 13 : 11;
+          const up = d === 0 || y < 46 * px ? 1 : -1, text = me ? 'You' : p.name || '', big = me ? 13 : 11;
           cx.font = `800 ${big * px}px Inter, system-ui, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
           const w = cx.measureText(text).width + 24 * px, tx = Math.max(w / 2, Math.min(v.w - 1 - w / 2, x)), ty = y + up * (phase === 'count' && me ? 34 : 20) * px;
           cx.globalAlpha = me || phase === 'count' ? 1 : 0.8; cx.fillStyle = me ? '#fff' : colour(b);

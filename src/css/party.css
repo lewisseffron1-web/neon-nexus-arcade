@@ -91,3 +91,6 @@
       .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #party-stage { padding: 12px; min-height: 340px; }
       .party-pill { left: 12px; bottom: 84px; } .step { width: 30%; } .look-grid { grid-template-columns: repeat(6, 1fr); }
     }
+
+    /* phones: keep the panic button in reach but off the board during a party game */
+    @media (max-width: 860px) { body[data-tab="party"]:has(.party-live) .panic-btn.usual-spot:not(.moving) { left: auto !important; right: 116px !important; top: 10px !important; width: 44px !important; height: 44px !important; } body[data-tab="party"]:has(.party-live) #page-sub { display: none; } }

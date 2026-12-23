@@ -36,6 +36,7 @@
       b.classList.toggle('hidden', !panic.enabled && !panicMoving);
       b.classList.toggle('moving', panicMoving);
       b.classList.toggle('ghost', panic.opacity <= 0.02);
+      b.classList.toggle('usual-spot', panic.x === PANIC_DEFAULTS.x && panic.y === PANIC_DEFAULTS.y); // never moved by hand
       const size = Math.max(24, Math.min(220, panic.size));
       b.style.width = b.style.height = size + 'px';
       b.style.opacity = panicMoving ? 1 : panic.opacity;
