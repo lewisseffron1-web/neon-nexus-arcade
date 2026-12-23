@@ -43,8 +43,9 @@ test('only the crew see the word, clues are checked, and a full round scores eac
   assert.ok(!/[<>]/.test(ps[0].view.clues[before].text));
 
   // the word can't be shouted in the chat by the crew
-  await crew[0].act('chat', { text: 'it is ' + word }); await crew[1].act('chat', { text: 'who is it' });
+  await crew[0].act('chat', { text: 'it is ' + word }); await watcher.act('chat', { text: word + '!' }); await crew[1].act('chat', { text: 'who is it' });
   await until(() => bad.chat.some(l => l.text === 'who is it')); assert.ok(!bad.chat.some(l => l.text.includes(word)));
+  assert.ok(![bad, crew[1], watcher].some(p => p.fx.some(f => /wasn’t sent/.test(f.data))), 'only the person who said it is told');
 
   await toVote(ps);
   await crew[0].play({ t: 'vote', id: crew[0].id }); await crew[0].play({ t: 'vote', id: 'nobody' }); assert.equal(ps[0].view.voted.length, 0);

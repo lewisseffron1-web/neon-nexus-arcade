@@ -36,6 +36,8 @@ test('lies, merging, picking, likes and scores; the truth stays secret until it 
   for (const text of ['', '...', 7, null, {}]) await a.play({ t: 'lie', text });
   assert.equal(a.view.done.length, 0);
   await a.play({ t: 'lie', text: 'zorgle <i>pie' }); await until(() => b.view.done.length === 1); assert.equal(b.view.lie, null);
+  await a.act('chat', { text: 'is it ' + x.a }); await w.act('chat', { text: x.a }); await w.act('chat', { text: 'good luck' });
+  await until(() => b.chat.some(l => l.text === 'good luck')); assert.equal(b.chat.filter(l => l.from).length, 1); assert.ok(![b, w].some(p => p.fx.some(f => f.name === 'no')));
   await b.play({ t: 'lie', text: 'Zorgle iPies.' }); await c.play({ t: 'lie', text: 'quibble' });
   await phase(a, 'pick'); // Dan wrote nothing, so house lies fill the gaps
   assert.equal(a.view.options.length, 5, 'a merged lie, a lie, two house lies to fill the gaps, and the truth');
@@ -43,6 +45,7 @@ test('lies, merging, picking, likes and scores; the truth stays secret until it 
   const known = new Set(['ZORGLE IPIE', 'QUIBBLE', ...x.lies.map(l => l.toUpperCase())]), truth = a.view.options.findIndex(o => !known.has(o)); assert.ok(truth >= 0);
   for (const p of [...ps, w]) { assert.deepEqual(p.view.shown, []); assert.ok(!/truth|house/.test(JSON.stringify(p.view))); }
   assert.equal(a.view.own, lie); assert.equal(b.view.own, lie); assert.equal(w.view.own, -1);
+  await w.act('chat', { text: x.a }); await b.act('chat', { text: 'maybe ' + x.a }); await until(() => a.chat.some(l => l.text.startsWith('maybe'))); assert.ok(!a.chat.some(l => l.text === x.a));
   await a.play({ t: 'pick', i: lie }); for (const i of [99, -1, 'x', null, 1.5]) await a.play({ t: 'pick', i }); assert.equal(a.view.done.length, 0);
   await a.play({ t: 'pick', i: truth }); await b.play({ t: 'pick', i: quib }); await c.play({ t: 'pick', i: lie });
   await until(() => c.view.pick === lie); assert.equal(d.view.pick, null);

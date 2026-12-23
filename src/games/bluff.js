@@ -20,8 +20,8 @@
     const talkNames = (api, ids) => { const n = ids.map(id => (api.player(id) || Party.member(id) || { name: 'someone who left' }).name); return escapeHtml(n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''); };
 
     PartyGames.bluff = {
-      icon: '🤥', color: '#a78bfa', blurb: 'Write a lie, spot the truth, fool your friends.',
-      art: '<svg viewBox="0 0 160 130"><circle cx="62" cy="68" r="46" fill="#fff"/><path d="M20 50a44 44 0 0 1 84 0c-22-13-62-13-84 0z" fill="#0a0d28"/><circle cx="48" cy="64" r="6.5" fill="#0a0d28"/><circle cx="78" cy="64" r="6.5" fill="#0a0d28"/><path d="M66 70h72a8 8 0 0 1 0 17H66a8.500 8.500 0 0 1 0-17z" fill="#fff" stroke="#0a0d28" stroke-width="6"/><path d="M44 96q14 10 30 2" stroke="#0a0d28" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M134 66c-2-16 6-24 16-26 0 14-4 22-16 26z" fill="#0a0d28"/></svg>',
+      icon: '🤥', color: '#5fd35f', blurb: 'Write a lie, spot the truth, fool your friends.',
+      art: '<svg viewBox="0 0 160 130"><circle cx="62" cy="68" r="46" fill="#fff"/><path d="M20 50a44 44 0 0 1 84 0c-22-13-62-13-84 0z" fill="#0a0d28"/><circle cx="48" cy="64" r="6.5" fill="#0a0d28"/><circle cx="78" cy="64" r="6.5" fill="#0a0d28"/><path d="M66 70h72a8 8 0 0 1 0 17H66a8.5 8.5 0 0 1 0-17z" fill="#fff" stroke="#0a0d28" stroke-width="6"/><path d="M44 96q14 10 30 2" stroke="#0a0d28" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M134 66c-2-16 6-24 16-26 0 14-4 22-16 26z" fill="#0a0d28"/></svg>',
       mount(box, api) {
         box.innerHTML = '<div class="row between"><span class="muted bl-round"></span><span class="bl-double"></span></div><div class="pg-time"></div><div class="bl-q"></div><p class="bl-now" aria-live="polite"></p><div class="bl-do"></div><div class="bl-stage" aria-live="polite"></div><div class="bl-list"></div><div class="bl-who"></div>';
         const at = c => box.querySelector('.' + c);
