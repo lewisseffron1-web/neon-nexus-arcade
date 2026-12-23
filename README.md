@@ -32,6 +32,10 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Themes**: Original (the default) and its five colour versions, eleven new looks, and make-your-own colours. Each new look is one file in `src/themes/`, listed in `src/js-themes.js`.
 - Sounds toggle and a **Download** button that saves a standalone copy.
 
+## Cloudflare proxy for outside games
+
+html5games.com games, and YouTube thumbnails and titles, load through a separate Cloudflare Worker in `proxy/`, so those sites see Cloudflare instead of the visitor. It has its own allowlist, SSRF blocks and rate limit, and doesn't touch the main Worker. YouTube's player, ads and payments stay direct. Settings has an on/off switch, and each game has a "Play direct" link. Setup, approved sites, testing and limits are in `proxy/README.md`.
+
 ## Accounts, leaderboards and duels
 
 - **Profile tab**: sign up with a username and password (no email). Passwords are hashed with scrypt. Progress (scores, streaks, settings) syncs between devices. The tab also has leaderboards (today's Off the Radar, XP, Orbit Pins, Snake, flag streak, typing, fastest world run), XP levels and 28 achievements.

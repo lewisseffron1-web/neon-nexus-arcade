@@ -94,7 +94,7 @@
     function moreGames() { Games.shown += GAMES_PAGE * 2; renderGames(); }
     function gameTileHtml(g, from) {
       return `<button class="game-tile" onclick="openGame('${from}', '${escapeHtml(g.id)}')" title="${escapeHtml(g.title)}">
-        <span class="gt-img">${g.thumb ? `<img src="${escapeHtml(g.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
+        <span class="gt-img">${g.thumb ? `<img src="${escapeHtml(g.h5 && proxyThumbsOn() ? viaProxy(g.thumb) : g.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="gt-play">${icon('play')}</span>${gameIsFav(g.id) ? '<span class="gt-fav">♥</span>' : ''}</span>
         <span class="gt-meta"><span class="gt-title truncate">${escapeHtml(g.title)}</span><span class="gt-cat">${escapeHtml(g.cat)}</span></span>
       </button>`;
     }
@@ -169,8 +169,11 @@
         f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
         f.setAttribute('referrerpolicy', 'no-referrer');
       } else {
-        // a game on Famobi's own site: it keeps its own saves there, and can't steer this page away
-        f.src = g.url;
+        // a game on Famobi's site, through the arcade's Cloudflare proxy when it's on (or straight from Famobi):
+        // it keeps its own saves there, and can't steer this page away
+        const direct = !proxyOn() || Games.direct === g.id;
+        f.src = direct ? g.url : viaProxy(g.url);
+        if (!direct) $('gv-desc').insertAdjacentHTML('beforeend', `<br><span class="muted" style="font-size:12px">Loading through LS Arcade's Cloudflare proxy. Not working? <a href="#" onclick="event.preventDefault();playGameDirect()">Play direct from Famobi</a></span>`);
         f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms');
         f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       }
@@ -190,6 +193,8 @@
       renderGames();
     }
     function reloadGame() { if (Games.current) playGame(Games.current); }
+    // some games refuse to run through the proxy: play this one straight from Famobi for the rest of this visit
+    function playGameDirect() { if (Games.current) { Games.direct = Games.current.id; playGame(Games.current); } }
     function gameFullscreen() {
       const st = $('gv-stage');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
