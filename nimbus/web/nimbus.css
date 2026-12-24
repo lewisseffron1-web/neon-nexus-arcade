@@ -78,5 +78,5 @@ table { width: 100%; margin: 16px 0 20px; border-collapse: collapse; font-varian
   #map { left: 10px; bottom: calc(var(--e) + 72px); width: 84px; height: 146px; } #tip { font-size: 15px; top: 76px; } #won b { font-size: 34px; } #meter { right: 18px; }
   #bag { right: 10px; bottom: calc(var(--e) + 196px); } #bag button { grid-template-columns: 38px; padding: 5px; } #bag b, #bag span { display: none; }
 }
-@media (max-height: 460px) { #map { width: 78px; height: 128px; } footer { left: 104px; } #strike { width: 52px; height: 52px; } .right { flex-direction: row; align-items: flex-end; } #bag { bottom: calc(var(--e) + 70px); grid-auto-flow: column; } #tip { top: 72px; } h1 { font-size: 42px; } }
+@media (max-height: 460px) { #map { width: 78px; height: 128px; } footer { left: 104px; } #strike { width: 52px; height: 52px; } .right { flex-direction: row; align-items: flex-end; } #bag { bottom: calc(var(--e) + 70px); grid-auto-flow: column; } #tip { top: 14px; left: 63%; max-width: 48%; font-size: 14px; } #clubs { padding: 4px; } #clubs i { display: none; } #clubs button { padding: 4px 8px; min-width: 62px; } h1 { font-size: 42px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

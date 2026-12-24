@@ -177,7 +177,7 @@
   function release() { if (!hold) return; hold = 0; if (canPlay()) swing(power); }
   const stop = () => { hold = 0; pull = null; power = 0; ex.pull(0); };
   // pull back from the ball like a slingshot: further is harder, and the ball goes the opposite way
-  const FULL = () => Math.max(120, Math.min(230, Math.min(innerWidth, innerHeight) * .34));
+  const FULL = () => Math.max(74, Math.min(230, Math.min(innerWidth, innerHeight) * .34, innerHeight - pull.y - 12)); // a full pull always fits under the ball
   const onBall = (x, y, touch) => { if (!canPlay() || out[49] || out[130] <= 0) return false; const r = touch ? 74 : 62; return Math.hypot(x - (out[128] * .5 + .5) * innerWidth, y - (.5 - out[129] * .5) * innerHeight) < r; };
   function pullTo(x, y) {
     const dx = x - pull.x, dy = y - pull.y, d = Math.hypot(dx, dy), putt = out[35] === PUTTER; if (d < 9) { power = 0; ex.pull(0); ex.turn(pull.yaw - out[55]); return; }
