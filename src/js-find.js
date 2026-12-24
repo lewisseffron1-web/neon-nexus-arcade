@@ -19,6 +19,7 @@
         tab('chess', 'crown', 'board'); tab('arcade', 'gamepad', 'reflex'); tab('games', 'grid', 'browser all');
         tab('radar', 'radar', 'quiz daily rare'); tab('world', 'globe', 'map countries geography'); tab('music', 'radio', 'songs charts radio');
         tab('video', 'tv', 'youtube watch cinema player'); tab('tiktok', 'film', 'scroll feed short videos'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
+        add('Go to', 'ai', 'AI', icon('bot'), 'Chat to an AI that works offline', 'chatbot assistant ask question homework help gpt', openAI);
         add('Go to', 'flags', 'Flag game', '🏳️', 'Guess the flag from its squares', 'world countries', () => { switchMainTab('world'); setWorldMode('flags'); });
         add('Go to', 'map', 'World map quiz', icon('globe'), 'Name every country', 'countries', () => { switchMainTab('world'); setWorldMode('map'); });
         add('Go to', 'puzzles', 'Chess puzzles', icon('puzzle'), 'Find the mate', 'tactics', () => { switchMainTab('chess'); setChessMode('puzzle'); });

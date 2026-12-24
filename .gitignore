@@ -3,3 +3,5 @@ node_modules/
 /cf/dist/
 .wrangler/
 /.dev.vars
+/cf/ai-model/pieces/
+/cf/ai-model/*.gguf

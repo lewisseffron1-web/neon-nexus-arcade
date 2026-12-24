@@ -72,6 +72,8 @@
       body.classList.add('theme-' + t.id); body.classList.toggle('light', !!t.light || light);
       body.classList.toggle('newlook', THEMES.indexOf(t.id) > 5 && t.id !== 'custom'); // new looks put the party first on Home
       const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = t.id === 'custom' ? customTheme().bg : t.sw[0];
+      const [bg, panel, accent, accent2] = t.sw || Object.values(customTheme()), look = { bg, panel, accent, accent2 };
+      rawSet('ai_look', { ...customVars(look), 'color-scheme': lum(inkOn(bg)) < .3 ? 'light' : 'dark' }); // the AI page (ai/web) wears the same colours
       if (!quiet) { store.set('gm_theme', t.id); playTone(520, 'triangle', 0.08); }
       if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
       if (typeof sizeBoard === 'function') requestAnimationFrame(() => { sizeBoard(); resizeArcadeCanvases(); });

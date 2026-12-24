@@ -10,6 +10,7 @@ import app from '../server.js';
 import store from '../lib/store.js';
 import host from '../lib/host.js';
 import play from '../lib/play.js';
+import ai from './ai-file.js';
 
 export default {
   async fetch(request, env) {
@@ -17,6 +18,7 @@ export default {
     if (pathname.startsWith('/api/') || pathname === '/events' || pathname === '/healthz') {
       return env.HUB.get(env.HUB.idFromName('hub')).fetch(request);
     }
+    if (pathname === ai.PATH) return ai.aiFile(request, env.AI_MODEL);
     return env.ASSETS.fetch(request);
   }
 };
