@@ -11,21 +11,22 @@ use course::{COURSES, HOLES};
 use game::*;
 use math::*;
 
-struct State { g: Game, world: render::Mesh, moving: render::Mesh, map: (usize, usize, Vec<u8>), light: (M4, f32, f32), acc: f32, time: f32, out: [f32; 192], info: String }
+struct State { g: Game, field: render::Field, puffs: Vec<u8>, world: render::Mesh, moving: render::Mesh, map: (usize, usize, Vec<u8>), light: (M4, f32, f32), acc: f32, time: f32, out: [f32; 192], info: String }
 static mut S: Option<State> = None;
 fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
 
 #[no_mangle] pub extern "C" fn init() {
     let list = |f: fn(&course::Hole) -> String| HOLES.iter().map(f).collect::<Vec<_>>().join(",");
-    let info = format!("{{\"courses\":{:?},\"holes\":[{}],\"clubs\":[{}]}}", COURSES, list(|h| format!("{{\"name\":\"{}\",\"tip\":\"{}\",\"par\":{}}}", h.name, h.tip, h.par)),
+    let info = format!("{{\"kit\":{:?},\"courses\":{:?},\"holes\":[{}],\"clubs\":[{}]}}", render::KIT, COURSES, list(|h| format!("{{\"name\":\"{}\",\"tip\":\"{}\",\"par\":{}}}", h.name, h.tip, h.par)),
         ball::CLUBS.iter().map(|c| format!("\"{}\"", c.name)).collect::<Vec<_>>().join(","));
     let g = Game::new();
     let world = render::world(&g.course);
     let map = render::map(&g.course);
+    let field = render::field(&g.course, &world.props);
     let light = render::light(&g.course);
-    unsafe { S = Some(State { g, world, map, light, moving: render::Mesh::default(), acc: 0.0, time: 0.0, out: [0.0; 192], info }); }
+    unsafe { S = Some(State { g, field, puffs: render::puffs(), world, map, light, moving: render::Mesh::default(), acc: 0.0, time: 0.0, out: [0.0; 192], info }); }
 }
-#[no_mangle] pub extern "C" fn load_hole(i: u32, seed: i32) { let s = st(); s.g.load(i as usize, seed); s.world = render::world(&s.g.course); s.map = render::map(&s.g.course); s.light = render::light(&s.g.course); s.acc = 0.0; }
+#[no_mangle] pub extern "C" fn load_hole(i: u32, seed: i32) { let s = st(); s.g.load(i as usize, seed); s.world = render::world(&s.g.course); s.field = render::field(&s.g.course, &s.world.props); s.map = render::map(&s.g.course); s.light = render::light(&s.g.course); s.acc = 0.0; }
 /// The most strokes this hole can cost. Loading a hole puts it back to ten.
 #[no_mangle] pub extern "C" fn limit(n: u32) { st().g.limit = n.clamp(1, MAX_STROKES); }
 #[no_mangle] pub extern "C" fn time_up() { st().g.time_up(); }
@@ -101,8 +102,13 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
     core::mem::take(&mut s.g.events)
 }
 #[no_mangle] pub extern "C" fn out_ptr() -> *const f32 { st().out.as_ptr() }
-#[no_mangle] pub extern "C" fn cast_from() -> usize { st().world.cast.0 }
-#[no_mangle] pub extern "C" fn cast_len() -> usize { st().world.cast.1 }
+#[no_mangle] pub extern "C" fn props_ptr(which: u32) -> *const f32 { mesh(which).props.as_ptr() }
+#[no_mangle] pub extern "C" fn props_len(which: u32) -> usize { mesh(which).props.len() }
+#[no_mangle] pub extern "C" fn field_w() -> usize { st().field.w }
+#[no_mangle] pub extern "C" fn field_h() -> usize { st().field.h }
+#[no_mangle] pub extern "C" fn ground_ptr() -> *const f32 { st().field.ground.as_ptr() }
+#[no_mangle] pub extern "C" fn light_ptr() -> *const u8 { st().field.light.as_ptr() }
+#[no_mangle] pub extern "C" fn puffs_ptr() -> *const u8 { st().puffs.as_ptr() }
 #[no_mangle] pub extern "C" fn map_ptr() -> *const u8 { st().map.2.as_ptr() }
 #[no_mangle] pub extern "C" fn map_w() -> usize { st().map.0 }
 #[no_mangle] pub extern "C" fn map_h() -> usize { st().map.1 }

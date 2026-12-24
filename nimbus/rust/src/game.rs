@@ -25,6 +25,8 @@ pub struct Game {
     pub hole: usize, pub course: Course, pub reach: [f32; CLUBS.len()],
     pub ball: Ball, pub from: V3, pub phase: Phase, pub wait: f32,
     pub strokes: u32, /* the hole ends here, holed or not */ pub limit: u32, pub yaw: f32, pub club: usize, pub strike: (f32, f32), pub wind: V3,
+    /// which way round the ball is, only to draw it
+    pub turned: [V3; 3],
     pub trail: Vec<V3>, pub events: u32, pub last: f32, pub overview: bool,
     pub eye: V3, pub at: V3, pub zoom: f32, pub tilt: f32, pub showcase: bool,
     rig: Rig, /* where the camera was when it last had to change its mind, fading out */ off: (V3, V3, f32), view: (bool, bool, usize), was: V3, launch: f32, held: V3, spin: f32,
@@ -46,7 +48,7 @@ impl Game {
     pub fn new() -> Game {
         let course = Course::new(0);
         let o = V3::default();
-        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: o, phase: Phase::Aim, wait: 0.0, strokes: 0, limit: MAX_STROKES, yaw: 0.0, club: 0, strike: (0., 0.), wind: o, trail: vec![], events: 0, last: 0.0, overview: false,
+        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: o, phase: Phase::Aim, wait: 0.0, strokes: 0, limit: MAX_STROKES, yaw: 0.0, club: 0, strike: (0., 0.), wind: o, turned: [v3(1., 0., 0.), v3(0., 1., 0.), v3(0., 0., 1.)], trail: vec![], events: 0, last: 0.0, overview: false,
             eye: o, at: o, zoom: 1.0, tilt: 1.0, showcase: false, rig: Rig::default(), off: (o, o, 9.0), view: (false, false, 0), was: o, launch: 9.0, held: o, spin: 0.0, mark: 1.0, pull: 0.0, swing: None, rings: vec![], bag: vec![], armed: None, bits: vec![], paint: [0.98, 0.98, 0.96], others: [None; 8] };
         g.load(0, 1);
         g
@@ -165,6 +167,10 @@ impl Game {
                 let ev = self.ball.step(&self.course, self.wind);
                 self.events |= ev;
                 let p = self.ball.p;
+                { // rolling forwards on the ground, and spinning back a little in the air
+                    let v = self.ball.v; let axis = v3(v.z, 0., -v.x) * (1.0 / v.hlen().max(1e-4)); let a = v.hlen() * DT / RADIUS * if self.ball.rolling { 1.0 } else { -0.2 };
+                    self.turned = self.turned.map(|q| (q + axis.cross(q) * a.sin() + axis.cross(axis.cross(q)) * (1.0 - a.cos())).norm());
+                }
                 for i in 0..self.rings.len() {
                     let r = self.rings[i];
                     let f = v3(r.yaw.sin(), 0., r.yaw.cos());

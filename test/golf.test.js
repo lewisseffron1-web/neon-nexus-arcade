@@ -36,3 +36,15 @@ test('today’s golf board: fewest strokes first, ties share a place, and a wors
   for (const bad of [2, 31, 'x']) assert.equal((await send(ann, bad)).status, 400);
   assert.equal((await send(ann, 9, day - 3)).status, 400);
 });
+test('every model the golf game places is in the file of models, and the site hands that file out', async () => {
+  const fs = require('node:fs'), web = require('node:path').join(__dirname, '../nimbus/web/');
+  const ex = (await WebAssembly.instantiate(fs.readFileSync(web + 'nimbus.wasm'), {})).instance.exports; ex.init();
+  const { kit } = JSON.parse(new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.info_ptr(), ex.info_len())));
+  const b = Buffer.from(await (await fetch(H.BASE + '/nimbus/kit.bin')).arrayBuffer()), n = b.readUInt32LE(0), table = JSON.parse(b.toString('utf8', 4, 4 + n));
+  assert.ok(kit.length > 30); assert.deepEqual(kit.filter(k => !table[k]?.[1]), []);
+  const last = Math.max(...Object.values(table).map(m => m[0] + m[1])), at = b.length - last * 4, points = (at - 4 - n) / 16;
+  let most = 0; for (let i = at; i < b.length; i += 4) most = Math.max(most, b.readUInt32LE(i));
+  assert.equal(points % 1, 0); assert.ok(most < points, 'a triangle points past the end of the list');
+  // every row names a model that exists, on every hole
+  for (let h = 0; h < 27; h++) { ex.load_hole(h, 5); ex.frame(.016, 1.6); for (const m of [0, 1]) { const d = new Float32Array(ex.memory.buffer, ex.props_ptr(m), ex.props_len(m)); for (let i = 0; i < d.length; i += 17) assert.ok(kit[d[i]] && d.subarray(i, i + 17).every(Number.isFinite), `hole ${h + 1}`); } }
+});
