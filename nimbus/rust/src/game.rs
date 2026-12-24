@@ -24,7 +24,7 @@ pub struct Rig { yaw: Glide, back: Glide, up: Glide, ahead: Glide, lift: Glide }
 pub struct Game {
     pub hole: usize, pub course: Course, pub reach: [f32; CLUBS.len()],
     pub ball: Ball, pub from: V3, pub phase: Phase, pub wait: f32,
-    pub strokes: u32, pub yaw: f32, pub club: usize, pub strike: (f32, f32), pub wind: V3,
+    pub strokes: u32, /* the hole ends here, holed or not */ pub limit: u32, pub yaw: f32, pub club: usize, pub strike: (f32, f32), pub wind: V3,
     pub trail: Vec<V3>, pub events: u32, pub last: f32, pub overview: bool,
     pub eye: V3, pub at: V3, pub zoom: f32, pub tilt: f32, pub showcase: bool,
     rig: Rig, /* where the camera was when it last had to change its mind, fading out */ off: (V3, V3, f32), view: (bool, bool, usize), was: V3, launch: f32, held: V3, spin: f32,
@@ -37,11 +37,14 @@ pub struct Game {
     pub others: [Option<(V3, V3)>; 8],
 }
 
+/// The wind this seed brings.
+pub fn wind(seed: i32) -> V3 { let (a, s) = (hash(seed, 5) * core::f32::consts::TAU, 0.5 + 5.0 * hash(seed, 6)); v3(a.sin() * s, 0., a.cos() * s) }
+
 impl Game {
     pub fn new() -> Game {
         let course = Course::new(0);
         let o = V3::default();
-        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: o, phase: Phase::Aim, wait: 0.0, strokes: 0, yaw: 0.0, club: 0, strike: (0., 0.), wind: o, trail: vec![], events: 0, last: 0.0, overview: false,
+        let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: o, phase: Phase::Aim, wait: 0.0, strokes: 0, limit: MAX_STROKES, yaw: 0.0, club: 0, strike: (0., 0.), wind: o, trail: vec![], events: 0, last: 0.0, overview: false,
             eye: o, at: o, zoom: 1.0, tilt: 1.0, showcase: false, rig: Rig::default(), off: (o, o, 9.0), view: (false, false, 0), was: o, launch: 9.0, held: o, spin: 0.0, mark: 1.0, pull: 0.0, swing: None, rings: vec![], bag: vec![], armed: None, bits: vec![], others: [None; 8] };
         g.load(0, 1);
         g
@@ -50,8 +53,7 @@ impl Game {
     pub fn load(&mut self, i: usize, seed: i32) {
         self.others = [None; 8]; self.hole = i.min(HOLES.len() - 1); self.course = Course::new(i);
         self.ball = Ball::at(&self.course, 0., 0.); self.strokes = 0; self.trail.clear(); self.bits.clear(); self.last = 0.0; self.events = 0; self.pull = 0.0; self.swing = None; self.armed = None;
-        let (a, s) = (hash(seed, 5) * core::f32::consts::TAU, 0.5 + 5.0 * hash(seed, 6));
-        self.wind = v3(a.sin() * s, 0., a.cos() * s);
+        self.wind = wind(seed); self.limit = MAX_STROKES;
         self.hang_rings(seed);
         self.ready();
         let t = self.pose(); self.rig = Rig { yaw: Glide::at(t[0]), back: Glide::at(t[1]), up: Glide::at(t[2]), ahead: Glide::at(t[3]), lift: Glide::at(t[4]) };
@@ -185,7 +187,10 @@ impl Game {
             _ => {}
         }
     }
-    fn next(&mut self) { if self.strokes >= MAX_STROKES { self.strokes = MAX_STROKES; self.phase = Phase::Done; } else { self.ready(); } }
+    fn next(&mut self) { if !self.over() { self.ready(); } }
+    fn over(&mut self) -> bool { let o = self.strokes >= self.limit; if o { self.strokes = self.limit; self.phase = Phase::Done; } o }
+    /// The shot clock ran out: a stroke gone, but the aim stays as it was.
+    pub fn time_up(&mut self) { if self.phase == Phase::Aim && self.swing.is_none() { self.strokes += 1; self.pull = 0.0; self.over(); } }
 
     /// Where the camera would like to sit, around the ball: heading, distance back, height, and the point it looks at (ahead, up).
     fn pose(&self) -> [f32; 5] {

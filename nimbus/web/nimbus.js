@@ -17,6 +17,14 @@
     { name: 'Glide', does: 'Floats down slowly and flies further', col: '#9e73ff', icon: 'M2 13C8 5 14 3 22 3c-1 7-5 13-13 15l-3 3 1-5z' },
     { name: 'Skimmer', does: 'Skips over water up to three times', col: '#1fd9a8', icon: 'M2 18c3-3 5-3 7 0s5 3 7 0 4-3 6 0M3 11c3-6 6-6 8 0M12 11c2-4 5-4 7 0' }
   ];
+  const WINDS = [[1, 'Calm'], [2.5, 'Light'], [4, 'Breezy'], [9, 'Strong']], windName = w => WINDS.find(x => w < x[0])[1];
+  // what the host of a round with friends can choose, besides the course. The first of each is the usual one.
+  const RULES = [
+    ['Holes', [9, 'All nine'], [6, 'First six'], [3, 'First three']],
+    ['Wind', ['', 'Any'], ...WINDS.map(w => [w[1], w[1]])],
+    ['Time for each shot', [0, 'No limit'], [30, '30 seconds'], [20, '20 seconds'], [15, '15 seconds'], [10, '10 seconds']],
+    ['Most strokes on a hole', [() => 10, 'Ten'], [par => par + 3, '3 over par'], [par => par * 2, 'Double par']]
+  ];
   const S = { units: 'm', aim: 100, volume: 70, quality: 'auto', slope: true, name: 'Guest ' + (1000 + Math.random() * 9000 | 0), ...load('settings', {}) };
   let ex, info, gl, out, playing = false, mode = 'round', course = 0, scores = [], lostTo = 0, hold = 0, pull = null, power = 0, phase = AIM, last = 0, tipUntil = 0, zoom = 1, note = 0, scale = 1, slow = 0;
   const tags = FRIENDS.map(c => { const e = document.createElement('div'); e.className = 'tag hidden'; e.style.color = c; document.body.append(e); return e; });
@@ -38,11 +46,11 @@
   // mode: 'round' (nine holes alone), 'single' (one hole) or 'net' (with friends, who all get the same wind)
   function start(i, how, seed = Math.random() * 1e9 | 0) {
     mode = how; course = i / 9 | 0; if (how === 'round' && i % 9 === 0) scores = []; playing = true; hold = 0; pull = null; phase = AIM; if (i % 9 === 0 || how === 'single') ex.empty_bag(); ex.showcase(0);
-    ex.load_hole(i, seed); ex.zoom(zoom = 1); Draw.hole(); paintMap(); $('menu').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); say(info.holes[i].tip, 9000); $('gl').focus();
+    ex.load_hole(i, seed); if (how === 'net') ex.limit(Net.rule(4)(info.holes[i].par)); ex.zoom(zoom = 1); Draw.hole(); paintMap(); $('menu').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); say(info.holes[i].tip, 9000); $('gl').focus();
   }
   function say(t, ms) { $('tip').textContent = t; tipUntil = performance.now() + ms; }
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  const parOf = c => info.holes.slice(c * 9, c * 9 + 9).reduce((a, h) => a + h.par, 0);
+  const parOf = (c, n = 9) => info.holes.slice(c * 9, c * 9 + n).reduce((a, h) => a + h.par, 0);
   const vsPar = (n, par) => n === par ? 'level par' : `${Math.abs(n - par)} ${n < par ? 'under' : 'over'} par`;
   function menu(tab) {
     playing = false; hold = 0; pull = null; ex.pull(0); ex.showcase(1); for (const id of ['hud', 'pin', 'card', 'meter']) $(id).classList.add('hidden'); for (const t of tags) t.classList.add('hidden'); $('menu').classList.remove('hidden');
@@ -52,7 +60,8 @@
   function showTab(t) { for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); $('tab-' + b.dataset.tab).classList.toggle('hidden', !on); } }
   function drawCourses() {
     const h = load('holes', []), b = load('best_' + course, 0);
-    for (const box of [$('courses'), $('net-courses')]) box.replaceChildren(...info.courses.map((c, i) => { const e = el('button', { className: 'course c' + i, onclick: () => { course = i; drawCourses(); if (!started() && !Net.live) { ex.load_hole(i * 9, 1); Draw.hole(); } } }, el('b', { textContent: c }), el('span', { textContent: `9 holes, par ${parOf(i)}` })); e.setAttribute('aria-pressed', i === course); return e; }));
+    const n = Net.rule(1, Net.rules);
+    for (const net of [false, true]) $(net ? 'net-courses' : 'courses').replaceChildren(...info.courses.map((c, i) => { const e = el('button', { className: 'course c' + i, onclick: () => { if (net) Net.choose(0, i); else { course = i; drawCourses(); } if (!started() && !Net.live) { ex.load_hole(i * 9, 1); Draw.hole(); } } }, el('b', { textContent: c }), el('span', { textContent: `${net ? n : 9} holes, par ${parOf(i, net ? n : 9)}` })); e.setAttribute('aria-pressed', i === (net ? Net.rules[0] : course)); return e; }));
     $('best').textContent = b ? `Your best round here: ${b} (${vsPar(b, parOf(course))})` : '';
     $('b-round').textContent = `Play ${info.courses[course]}`;
     $('holes').replaceChildren(...info.holes.slice(course * 9, course * 9 + 9).map((x, i) => el('button', { onclick: () => Net.busy() || start(course * 9 + i, 'single') }, `${i + 1}. ${x.name}`, el('span', { textContent: `Par ${x.par}${h[course * 9 + i] ? `, best ${h[course * 9 + i]}` : ''}` }))));
@@ -62,7 +71,7 @@
     const i = out[34], n = out[33], par = info.holes[i].par, d = n - par, best = load('holes', []), sunk = ev & HOLED, k = i % 9;
     if (sunk && (!best[i] || n < best[i])) { best[i] = n; save('holes', best); }
     $('card-t').textContent = !sunk ? 'Picked up' : n === 1 ? 'Hole in one!' : ({ '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' })[d] || `${d} over par`;
-    $('card-s').textContent = !sunk ? 'Ten strokes is the most a hole can cost.' : `${n} stroke${n > 1 ? 's' : ''} on ${info.holes[i].name}.`;
+    $('card-s').textContent = !sunk ? `${n} strokes is the most this hole can cost.` : `${n} stroke${n > 1 ? 's' : ''} on ${info.holes[i].name}.`;
     $('card').classList.toggle('net', mode === 'net');
     if (mode === 'net') Net.finished(i, n);
     else {
@@ -80,7 +89,8 @@
   // ---------------------------------------------------------------- friends: everyone plays the same hole at once, and the next one starts when all are done
   // shortcut: each browser counts its own strokes, so a cheat could lie. Move scoring to the server if it ever feeds a public leaderboard.
   const Net = {
-    seat: null, players: [], live: false, h: null, w: 0, scores: {}, timer: 0, es: null, sent: 0,
+    // rules: the course, then a choice from each of RULES. on: the ones the round was started with
+    rules: [0, 0, 0, 0, 0], on: [0, 0, 0, 0, 0], due: 0, seat: null, players: [], live: false, h: null, w: 0, scores: {}, timer: 0, es: null, sent: 0,
     async post(path, body) { try { const r = await fetch('/api/play/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return await r.json(); } catch (e) { return { ok: false, error: 'Can’t reach the server. Check your connection and try again.' }; } },
     say(t) { $('net-msg').textContent = t; },
     async enter(path, code) { // create or join
@@ -89,7 +99,7 @@
       this.attach({ code: r.code, token: r.token, seat: r.seat });
     },
     attach(seat) {
-      this.seat = seat; this.clear(); try { sessionStorage.setItem('nimbus_seat', JSON.stringify(seat)); } catch (e) {}
+      this.seat = seat; this.rules = [0, 0, 0, 0, 0]; this.clear(); try { sessionStorage.setItem('nimbus_seat', JSON.stringify(seat)); } catch (e) {}
       history.replaceState(null, '', '#' + seat.code);
       const es = this.es = new EventSource(`/api/play/events?code=${seat.code}&token=${seat.token}`), on = (n, f) => es.addEventListener(n, e => { if (this.es === es) f(JSON.parse(e.data)); });
       on('room', r => { const was = this.players; this.players = r.players; for (const p of was) if (!r.players.some(q => q.seat === p.seat)) ex.other(p.seat, 0, 0, 0, 0); this.draw(); this.check(); });
@@ -113,27 +123,38 @@
     take(from, d, old) {
       if (!d || typeof d !== 'object') return; const hole = Number.isInteger(d.h) && d.h >= 0 && d.h < info.holes.length;
       if (d.t === 'reset' && (old || from === this.host())) this.clear();
-      else if (d.t === 'hole' && hole && Number.isInteger(d.w) && (old || from === this.host())) { clearTimeout(this.timer); this.timer = 0; this.h = d.h; this.w = d.w; this.live = true; if (!old) start(d.h, 'net', d.w); }
+      else if (d.t === 'hole' && hole && Number.isInteger(d.w) && (old || from === this.host())) { this.on = this.rules; clearTimeout(this.timer); this.timer = 0; this.h = d.h; this.w = d.w; this.live = true; if (!old) start(d.h, 'net', d.w); }
+      else if (d.t === 'rules' && (old || from === this.host()) && Array.isArray(d.r) && d.r.length === 5 && d.r.every((v, i) => Number.isInteger(v) && v >= 0 && v < (i ? RULES[i - 1].length - 1 : info.courses.length))) { this.rules = d.r; this.draw(); drawCourses(); }
       else if (d.t === 'done' && hole && Number.isInteger(d.n) && d.n > 0 && d.n <= 10) { (this.scores[from] = this.scores[from] || {})[d.h] = d.n; if (!old) { ex.other(from, 0, 0, 0, 0); this.check(); } }
       else if (d.t === 's' && !old && mode === 'net' && d.h === this.h && from !== this.seat.seat && Array.isArray(d.p) && d.p.length === 3 && d.p.every(Number.isFinite)) ex.other(from, 1, ...d.p);
     },
     // after joining or losing the connection for a moment
     catchUp(live) { if (this.h === null) return; if (!(live && mode === 'net' && out && out[34] === this.h)) { start(this.h, 'net', this.w); if (this.did(this.seat.seat)) { playing = false; phase = DONE; $('hud').classList.add('hidden'); $('card-t').textContent = 'Hole finished'; $('card-s').textContent = ''; $('card').classList.remove('hidden'); } } this.check(); },
     did(seat) { return (this.scores[seat] || {})[this.h]; },
-    async begin() { if (!this.isHost()) return; const h = course * 9; if (await this.tell({ t: 'reset' })) await this.go(h); },
-    go(h) { return this.tell({ t: 'hole', h, w: Math.random() * 1e9 | 0 }); },
+    rule(i, r = this.on) { return RULES[i - 1][r[i] + 1][0]; },
+    choose(i, v) { if (this.isHost() && !this.live) this.tell({ t: 'rules', r: this.rules.map((x, k) => k === i ? v : x) }); },
+    // a reset forgets everything said before it, so say the rules again
+    async begin() { if (this.isHost() && await this.tell({ t: 'reset' }) && await this.tell({ t: 'rules', r: this.rules })) await this.go(this.rules[0] * 9); },
+    go(h) { const want = this.rule(2, this.rules); let w; do w = Math.random() * 1e9 | 0; while (want && windName(ex.wind_of(w)) !== want); return this.tell({ t: 'hole', h, w }); },
+    // the shot clock. It runs in the menu too, so nobody can hide there.
+    // shortcut: it stops while the browser tab is hidden. The host can go on without someone who has left.
+    tick(now) {
+      const secs = this.rule(3), on = secs && this.live && mode === 'net' && phase === AIM && !out[146] && !this.did(this.seat.seat); $('clock').classList.toggle('hidden', !on); if (!on) { this.due = 0; return; }
+      if (!this.due) this.due = now + secs * 1000; const left = Math.ceil((this.due - now) / 1000); text('clock', left); $('clock').classList.toggle('low', left <= 5);
+      if (left <= 0) { this.due = 0; if (!playing) $('b-resume').onclick(); stop(); ex.time_up(); tone(300, 90, .5, .16); say('Out of time. One stroke added.', 3000); }
+    },
     finished(h, n) { this.tell({ t: 'done', h, n }); this.table(); },
     check() {
       if (this.h === null) return; this.table(); const all = this.here().length && this.here().every(p => this.did(p.seat));
-      if (all && this.h % 9 < 8 && this.isHost() && !this.timer) this.timer = setTimeout(() => this.go(this.h + 1), 6000);
+      if (all && this.h % 9 < this.rule(1) - 1 && this.isHost() && !this.timer) this.timer = setTimeout(() => this.go(this.h + 1), 6000);
       if (!all) { clearTimeout(this.timer); this.timer = 0; }
     },
     table() {
-      if (this.h === null || !this.seat) return; const first = this.h - this.h % 9, end = this.h % 9 === 8, waiting = this.here().filter(p => !this.did(p.seat)), sum = p => Object.values(this.scores[p.seat] || {}).reduce((a, b) => a + b, 0), n = p => Object.keys(this.scores[p.seat] || {}).length;
+      if (this.h === null || !this.seat) return; const first = this.h - this.h % 9, holes = this.rule(1), end = this.h % 9 === holes - 1, waiting = this.here().filter(p => !this.did(p.seat)), sum = p => Object.values(this.scores[p.seat] || {}).reduce((a, b) => a + b, 0), n = p => Object.keys(this.scores[p.seat] || {}).length;
       const par = p => Object.keys(this.scores[p.seat] || {}).reduce((a, h) => a + info.holes[h].par, 0);
       // most holes finished first, then fewest strokes, so joining late is no advantage
       const order = [...this.players].sort((a, b) => n(b) - n(a) || sum(a) - sum(b));
-      $('card-b').replaceChildren(row(['After hole ' + (this.h - first + 1), 'This hole', 'Total']), ...order.map(p => { const r = row([p.name + (p.seat === this.seat.seat ? ' (you)' : ''), this.did(p.seat) || '…', n(p) ? `${sum(p)}, ${vsPar(sum(p), par(p))}` : '…']); r.firstChild.style.color = FRIENDS[p.seat]; return r; }));
+      $('card-b').replaceChildren(row([`After hole ${this.h - first + 1} of ${holes}`, 'This hole', 'Total']), ...order.map(p => { const r = row([p.name + (p.seat === this.seat.seat ? ' (you)' : ''), this.did(p.seat) || '…', n(p) ? `${sum(p)}, ${vsPar(sum(p), par(p))}` : '…']); r.firstChild.style.color = FRIENDS[p.seat]; return r; }));
       const done = !waiting.length, b = $('b-next'), host = this.isHost(); $('b-again').classList.add('hidden');
       if (end && done) { b.textContent = 'Back to the lobby'; b.disabled = false; b.onclick = () => { this.live = false; menu('friends'); }; }
       else { b.disabled = !host; b.textContent = done ? (host ? 'Next hole now' : 'Next hole in a moment') : host && !end ? 'Go on without waiting' : `Waiting for ${waiting.map(p => p.name).join(', ')}`.slice(0, 40); b.onclick = () => end ? 0 : this.go(this.h + 1); if (end) b.disabled = true; }
@@ -143,7 +164,7 @@
       const on = !!this.seat; $('net-out').classList.toggle('hidden', on); $('net-in').classList.toggle('hidden', !on); if (!on) return;
       $('net-code').textContent = this.seat.code; $('net-link').value = this.link(); const host = this.isHost();
       $('net-who').replaceChildren(...this.players.map(p => { const e = el('li', {}, el('i'), p.name + (p.seat === this.seat.seat ? ' (you)' : '') + (p.seat === this.host() ? ', host' : '') + (p.connected ? '' : ', reconnecting')); e.firstChild.style.background = FRIENDS[p.seat]; return e; }));
-      $('net-pick').classList.toggle('hidden', !host || this.live); $('net-wait').textContent = this.live ? 'The round is on.' : host ? '' : 'Waiting for the host to pick a course and start.';
+      $('net-pick').classList.toggle('hidden', this.live); $('net-pick').disabled = !host; $('net-start').classList.toggle('hidden', !host); [...$('net-rules').querySelectorAll('select')].forEach((s, i) => { s.selectedIndex = this.rules[i + 1]; }); $('net-wait').textContent = this.live ? 'The round is on.' : host ? '' : 'The host is choosing, and will start the round.';
     },
     // where my ball is, a few times a second while it moves
     share(now) { if (mode !== 'net' || !this.live || phase === DONE) return; const moving = phase === 1; if (now - this.sent > 260 && (moving || this.moved)) { this.sent = now; this.moved = moving; this.send({ t: 's', h: out[34], p: [out[52], out[53], out[54]].map(v => +v.toFixed(2)) }); } }
@@ -228,13 +249,13 @@
     }
     $('name').onchange = () => { $('name').value = S.name = S.name.replace(/\s+/g, ' ').trim() || 'Guest'; save('settings', S); };
     $('net-make').onclick = () => Net.enter('create'); $('net-join').onsubmit = e => { e.preventDefault(); const c = $('net-join-code').value.trim().toUpperCase(); c.length === 5 ? Net.enter('join', c) : Net.say('A code is 5 letters and numbers.'); };
+    $('net-rules').replaceChildren(...RULES.map(([name, ...of], i) => el('label', { className: 'field', textContent: name + ' ' }, el('select', { onchange: e => Net.choose(i + 1, e.target.selectedIndex) }, ...of.map(o => el('option', { textContent: o[1] }))))));
     $('net-start').onclick = () => Net.begin(); $('net-leave').onclick = () => Net.leave();
     $('net-copy').onclick = async () => { $('net-link').select(); try { await navigator.clipboard.writeText(Net.link()); Net.say('Link copied. Send it to your friends.'); } catch (e) { Net.say('Copy the link in the box and send it to your friends.'); } };
   }
 
   const text = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
   const metres = (d, u = S.units, v = u === 'yd' ? d * 1.0936 : d) => `${v < 10 ? v.toFixed(1) : Math.round(v)} ${u}`;
-  const WINDS = [[1, 'Calm'], [2.5, 'Light'], [4, 'Breezy'], [9, 'Strong']];
   // each club's reach from this lie, worked out once per lie by asking the game
   let ranges = [], key = '';
   function measure() { const k = [out[33], out[38], out[34], out[132], S.units, phase].join(); if (k === key || phase !== AIM || pull || hold) return; ranges = info.clubs.map((_, i) => ex.range_of(i)); key = k; }
@@ -247,7 +268,7 @@
     measure();
     const h = info.holes[out[34]], putting = out[35] === PUTTER, d = out[36], up = out[37], aim = phase === AIM, wind = out[42];
     text('h-name', `${out[34] % 9 + 1}. ${h.name}`); text('h-info', `Par ${h.par}, stroke ${out[33] + (aim ? 1 : 0)}`);
-    text('wind-n', S.units === 'yd' ? Math.round(wind * 2.237) + ' mph' : wind.toFixed(1) + ' m/s'); text('wind-w', WINDS.find(w => wind < w[0])[1]);
+    text('wind-n', S.units === 'yd' ? Math.round(wind * 2.237) + ' mph' : wind.toFixed(1) + ' m/s'); text('wind-w', windName(wind));
     $('needle').setAttribute('transform', `rotate(${Math.atan2(out[40], out[41]) * 57.2958} 30 30) translate(30 30) scale(1 ${.55 + wind / 5.5 * .45}) translate(-30 -30)`);
     text('b-view', out[49] ? 'Back to the ball' : 'See the green');
     [...$('clubs').children].forEach((b, i) => { const on = i === out[35]; if (b.classList.contains('on') !== on || !b.dataset.d || b.dataset.k !== key) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.dataset.k = key; b.dataset.d = 1; b.lastChild.textContent = metres(ranges[i]); if (on) $('clubs').scrollTo({ left: b.offsetLeft - ($('clubs').clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); } });
@@ -279,7 +300,7 @@
     const ev = ex.frame(dt, w / h);
     out = new Float32Array(ex.memory.buffer, ex.out_ptr(), 192); // memory may have grown and moved
     const was = phase; phase = out[32]; Draw.frame(out, { putt: S.slope && playing && out[35] === PUTTER, soft: S.quality !== 'low' });
-    if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) won(); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
+    Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) won(); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
   }
   async function boot() {
     try {

@@ -26,6 +26,11 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
     unsafe { S = Some(State { g, world, map, light, moving: render::Mesh::default(), acc: 0.0, time: 0.0, out: [0.0; 192], info }); }
 }
 #[no_mangle] pub extern "C" fn load_hole(i: u32, seed: i32) { let s = st(); s.g.load(i as usize, seed); s.world = render::world(&s.g.course); s.map = render::map(&s.g.course); s.light = render::light(&s.g.course); s.acc = 0.0; }
+/// The most strokes this hole can cost. Loading a hole puts it back to ten.
+#[no_mangle] pub extern "C" fn limit(n: u32) { st().g.limit = n.clamp(1, MAX_STROKES); }
+#[no_mangle] pub extern "C" fn time_up() { st().g.time_up(); }
+/// How strong the wind is with this seed, so a host can pick a day they like.
+#[no_mangle] pub extern "C" fn wind_of(seed: i32) -> f32 { wind(seed).len() }
 #[no_mangle] pub extern "C" fn turn(by: f32) { let g = &mut st().g; if g.phase == Phase::Aim && g.swing.is_none() { g.yaw += by; g.overview = false; } }
 #[no_mangle] pub extern "C" fn set_club(i: u32) { let g = &mut st().g; if g.phase == Phase::Aim { g.set_club(i as usize); } }
 /// How far a club goes from where the ball is.

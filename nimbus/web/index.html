@@ -16,6 +16,7 @@
   <header>
     <div class="hole"><b id="h-name"></b><span id="h-info"></span></div>
     <div class="wind" aria-label="Wind, as you face the shot"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><path class="tick" d="M30 1v6M30 53v6M1 30h6M53 30h6"/><path id="needle" d="M30 8l9 14h-5.5v28l-3.5-4-3.5 4V22H21z"/></svg><div><b id="wind-w"></b><span id="wind-n"></span></div></div>
+    <b id="clock" class="hidden" role="timer" aria-label="Seconds left for this shot"></b>
     <button id="b-menu">Menu</button>
   </header>
   <p id="tip" role="status"></p>
@@ -57,7 +58,7 @@
       <div class="row"><input id="net-link" readonly aria-label="Link to this round"><button id="net-copy">Copy link</button></div>
       <h2>Players</h2><ul id="net-who"></ul>
       <p id="net-wait"></p>
-      <div id="net-pick"><div id="net-courses" class="courses"></div><button id="net-start" class="big">Start the round</button></div>
+      <fieldset id="net-pick"><div id="net-courses" class="courses"></div><div id="net-rules"></div><button id="net-start" class="big">Start the round</button></fieldset>
       <button id="net-leave">Leave this round</button>
     </div>
   </div>

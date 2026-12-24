@@ -127,3 +127,16 @@ fn best(g: &Game) -> (usize, f32, f32) {
     } }
     println!("{sunk} of 216 go straight in; short: {short:?}"); assert!(short.is_empty() && sunk > 80);
 }
+#[test] fn the_shot_clock_costs_strokes_up_to_the_limit() {
+    let mut g = Game::new();
+    g.load(0, 1); g.limit = 6;
+    let (club, yaw) = (g.club, g.yaw);
+    for n in 1..6 { g.time_up(); assert_eq!((g.strokes, g.phase, g.club, g.yaw), (n, Phase::Aim, club, yaw)); }
+    g.release(0.5); g.time_up(); assert_eq!(g.strokes, 5, "too late to run out once you have let go");
+    while g.phase != Phase::Done { g.tick(); }
+    assert_eq!(g.strokes, 6);
+    g.load(1, 1); assert_eq!(g.limit, MAX_STROKES);
+}
+#[test] fn every_kind_of_wind_turns_up() { // the host tries seeds until one fits, so none may be rare
+    for (low, high) in [(0.0, 1.0), (1.0, 2.5), (2.5, 4.0), (4.0, 9.0)] { assert!((0..1000).filter(|&s| (low..high).contains(&wind(s * 7919).len())).count() > 50); }
+}
