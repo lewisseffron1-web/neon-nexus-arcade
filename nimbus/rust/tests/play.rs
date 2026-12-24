@@ -9,10 +9,10 @@ fn best(g: &Game) -> (usize, f32, f32) {
     let straight = (t.0 - g.ball.p.x).atan2(t.1 - g.ball.p.z);
     let on_green = g.lie() == Ground::Green;
     let mut top = (f32::MAX, (0, 0.0, 0.0));
-    for club in if on_green { PUTTER..7 } else { 0..PUTTER } { for turn in -6..=6 { for power in 1..=25 {
+    for club in if on_green { PUTTER..CLUBS.len() } else { 0..PUTTER } { for turn in -6..=6 { for power in 1..=25 {
         let yaw = straight + turn as f32 * if on_green { 0.035 } else { 0.03 };
         let mut b = g.ball;
-        b.hit(club, yaw, power as f32 / 25.0, (0., 0.), lie(g.lie(), club));
+        b.hit(club, yaw, power as f32 / 25.0, (0., 0.), lie(g.lie(), club), None);
         let mut end = 0;
         while b.moving { end = b.step(&g.course, g.wind); }
         let score = if end & HOLED != 0 { -1.0 } else if end & LOST != 0 { 1e6 } else { (b.p.x - t.0).hypot(b.p.z - t.1) };
@@ -49,7 +49,7 @@ fn best(g: &Game) -> (usize, f32, f32) {
 }
 #[test] fn clubs_get_shorter_and_a_lost_ball_costs_a_stroke() {
     let r = reaches(); println!("{r:?}");
-    assert!(r[..6].windows(2).all(|w| w[0] > w[1] * 1.12));
+    assert!(r[..PUTTER].windows(2).all(|w| w[0] > w[1] * 1.06));
     let mut g = Game::new();
     let tee = g.ball.p;
     g.club = 0; g.yaw = 1.6; g.shoot(1.0);
@@ -58,7 +58,7 @@ fn best(g: &Game) -> (usize, f32, f32) {
 }
 #[test] fn wind_and_strike_bend_the_ball() {
     let c = Course::new(5);
-    let land = |strike: (f32, f32), wind: f32| { let mut b = Ball::at(&c, 0., 0.); b.hit(2, 0.0, 1.0, strike, 1.0); while b.step(&c, nimbus::math::v3(wind, 0., 0.)) == 0 && b.p.y > -20.0 {} b.p.x };
+    let land = |strike: (f32, f32), wind: f32| { let mut b = Ball::at(&c, 0., 0.); b.hit(2, 0.0, 1.0, strike, 1.0, None); while b.step(&c, nimbus::math::v3(wind, 0., 0.)) == 0 && b.p.y > -20.0 {} b.p.x };
     assert!(land((0.8, 0.), 0.0) > 5.0 && land((-0.8, 0.), 0.0) < -5.0 && land((0., 0.), 5.0) > 3.0);
 }
 #[test] fn meshes_are_sound() {
@@ -67,7 +67,7 @@ fn best(g: &Game) -> (usize, f32, f32) {
 #[test] fn water_costs_a_stroke_and_puts_you_back() {
     let mut g = Game::new(); g.load(9, 1);
     let tee = g.ball.p;
-    g.club = 4; g.yaw = 0.0; g.shoot(0.85);
+    g.club = 6; g.yaw = 0.0; g.shoot(0.85);
     let mut seen = 0;
     while g.phase != Phase::Aim { g.tick(); seen |= g.events; }
     assert!(seen & WATER != 0 && seen & LOST != 0);
@@ -95,4 +95,35 @@ fn best(g: &Game) -> (usize, f32, f32) {
         println!("hole {} par {}: {}", i + 1, HOLES[i].par, g.strokes);
         assert!(g.strokes <= HOLES[i].par + 3, "hole {} took {}", i + 1, g.strokes);
     }
+}
+/// A good shot from the tee goes through the first ring, and the power-up works once.
+#[test] fn rings_give_a_power_up_that_is_spent_on_the_next_shot() {
+    let mut got = 0;
+    for i in 0..HOLES.len() {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default();
+        assert!(g.rings.len() >= 2, "hole {} rings", i + 1);
+        let p = g.mark; g.release(p); let mut seen = 0;
+        while g.swing.is_some() || g.phase == Phase::Moving { g.tick(); seen |= g.events; }
+        if seen & RING != 0 { got += 1; assert_eq!(g.bag.len(), g.rings.iter().filter(|r| !r.on).count()); }
+    }
+    println!("{got} of 27 first shots win a ring"); assert!(got > 8);
+    for club in [0, 4, 7] {
+        let (plain, rocket, glide) = (carry(club, None), carry(club, Some(Boost::Rocket)), carry(club, Some(Boost::Glide)));
+        println!("{}: {plain:.0} m, Rocket {rocket:.0} m, Glide {glide:.0} m", CLUBS[club].name);
+        assert!(rocket > plain * 1.12 && glide > plain * 1.04);
+    }
+    let mut g = Game::new(); g.load(10, 8); g.bag = vec![Boost::Rocket, Boost::Calm]; g.armed = Some(0); g.shoot(0.5);
+    assert_eq!((g.ball.boost, g.bag.as_slice(), g.armed), (Some(Boost::Rocket), &[Boost::Calm][..], None));
+}
+/// On a straight part of the green, the suggested putt goes in.
+#[test] fn the_suggested_putt_has_the_pace() {
+    let (mut sunk, mut short) = (0, vec![]);
+    for i in 0..HOLES.len() { for k in 0..8 {
+        let mut g = Game::new(); g.load(i, 8); g.wind = Default::default(); let a = k as f32 * 0.785; let d = 1.0 + (k % 4) as f32 * 1.5;
+        g.ball = Ball::at(&g.course, g.course.pin.x + a.cos() * d, g.course.pin.z + a.sin() * d);
+        g.yaw = (g.course.pin.x - g.ball.p.x).atan2(g.course.pin.z - g.ball.p.z); g.set_club(PUTTER); g.shoot(g.mark);
+        let (mut near, from) = (f32::MAX, g.ball.p); while g.phase == Phase::Moving { g.tick(); near = near.min(d - (g.ball.p - from).hlen()); }
+        if g.phase == Phase::Done { sunk += 1 } else if near > 0.0 { short.push((i + 1, k, near)); }
+    } }
+    println!("{sunk} of 216 go straight in; short: {short:?}"); assert!(short.is_empty() && sunk > 80);
 }

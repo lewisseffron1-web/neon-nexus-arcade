@@ -166,15 +166,12 @@ impl Ball {
 }
 
 /// How far each club goes on flat ground with a full swing: until it lands, or for the putter until it stops.
-pub fn reaches() -> [f32; CLUBS.len()] {
-    core::array::from_fn(|i| {
-        let k = &CLUBS[i];
-        if i == PUTTER { return k.speed * k.speed / 2.0; }
-        let mut b = Ball::default();
-        b.hit(i, 0.0, 1.0, (0., 0.), 1.0, None);
-        let empty = Course { hole: &EMPTY, trees: vec![], ponds: vec![], top: 1e9, pin: v3(0., 0., -999.) };
-        while b.p.y >= 0.0 { b.fly(&empty, V3::default()); }
-        b.p.z
-    })
+pub fn reaches() -> [f32; CLUBS.len()] { core::array::from_fn(|i| if i == PUTTER { CLUBS[i].speed * CLUBS[i].speed / 2.0 } else { carry(i, None) }) }
+pub fn carry(club: usize, boost: Option<Boost>) -> f32 {
+    let mut b = Ball::default();
+    b.hit(club, 0.0, 1.0, (0., 0.), 1.0, boost);
+    let empty = Course { hole: &EMPTY, trees: vec![], ponds: vec![], top: 1e9, look: 0, pin: v3(0., 0., -999.) };
+    while b.p.y >= 0.0 { b.fly(&empty, V3::default()); }
+    b.p.z
 }
 static EMPTY: Hole = Hole { name: "", tip: "", par: 0, pin: (0., -999.), green: 1., tilt: (0., 0.), via: &[], land: &[], sand: &[], water: &[], drums: &[], vents: &[], trees: 0 };

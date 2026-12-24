@@ -7,7 +7,7 @@ pub const MAX_STROKES: u32 = 10;
 /// How many power-ups you can carry.
 pub const BAG: usize = 3;
 /// From letting go to the club meeting the ball.
-pub const SWING: f32 = 0.17;
+pub const SWING: f32 = 0.34;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase { Aim, Moving, Lost, Done }
 /// A hoop in the air. Fly through it to win its power-up.
@@ -58,7 +58,7 @@ impl Game {
         self.view.2 = usize::MAX; self.was = self.ball.p; self.launch = 9.0;
         self.move_camera(0.0, 0.0);
     }
-    /// One ring over each leg of the hole, on the path of a good shot but a little to one side, so it costs something to go for.
+    /// One ring on the path of a good shot along each leg, and a second one off to the side of the first leg that you have to work for.
     fn hang_rings(&mut self, seed: i32) {
         self.rings.clear();
         let mut from = (0.0, 0.0);
@@ -71,8 +71,10 @@ impl Game {
             b.hit(club, yaw, (far / self.reach[club]).min(1.0), (0., 0.), 1.0, None);
             let stop = far * (0.42 + 0.2 * hash(self.hole as i32, n + 40));
             while b.moving && (b.p.x - from.0).hypot(b.p.z - from.1) < stop { b.step(&self.course, V3::default()); }
-            let side = if hash(self.hole as i32, n + 50) < 0.5 { -1.0 } else { 1.0 } * (3.0 + 5.0 * hash(self.hole as i32, n + 60));
-            self.rings.push(Ring { p: b.p + v3(-yaw.cos() * side, 1.0, yaw.sin() * side), yaw, r: 4.2, gives: BOOSTS[(hash(seed, 70 + n) * 4.999) as usize], on: true });
+            let way = if hash(self.hole as i32, n + 50) < 0.5 { -1.0 } else { 1.0 };
+            for (k, side, r) in [(0, 1.5, 4.6), (1, 12.0, 3.6)] { if k == 0 || n == 0 {
+                self.rings.push(Ring { p: b.p + v3(-yaw.cos() * side * way, 0.5 + 2.0 * k as f32, yaw.sin() * side * way), yaw, r, gives: BOOSTS[(hash(seed, 70 + n * 2 + k) * 4.999) as usize], on: true });
+            } }
             from = to;
         }
     }
@@ -92,7 +94,17 @@ impl Game {
     fn try_club(&self, club: usize) -> (f32, f32) {
         let t = self.target();
         let (dx, dz) = (t.0 - self.ball.p.x, t.1 - self.ball.p.z);
-        if club == PUTTER { let r = self.reach[PUTTER] * lie(self.lie(), club).powi(2); return ((dx.hypot(dz) / r).min(1.0), 0.0); }
+        if club == PUTTER { // the softest putt that climbs or runs down to the hole, and a little more so it doesn't stop short
+            let (far, yaw) = (dx.hypot(dz), dx.atan2(dz));
+            let gets_there = |p: f32| {
+                let mut b = self.ball; b.hit(club, yaw, p, (0., 0.), lie(self.lie(), club), None);
+                while b.moving { if b.step(&self.course, V3::default()) & (HOLED | LOST) != 0 { return true; } let d = b.p - self.ball.p; if d.x * yaw.sin() + d.z * yaw.cos() > far - 0.1 { return true; } }
+                false
+            };
+            let (mut low, mut high) = (0.0, 1.0);
+            for _ in 0..10 { let p = (low + high) * 0.5; if gets_there(p) { high = p } else { low = p } }
+            return ((high + 0.5 / self.reach[PUTTER]).min(1.0), 0.0);
+        }
         let miss = |p: f32| {
             let mut b = self.ball;
             b.hit(club, dx.atan2(dz), p, (0., 0.), lie(self.lie(), club), None);
@@ -154,7 +166,8 @@ impl Game {
                     let f = v3(r.yaw.sin(), 0., r.yaw.cos());
                     if !r.on || (was - r.p).dot(f) * (p - r.p).dot(f) > 0.0 || (p - r.p).len() > r.r { continue; }
                     self.rings[i].on = false; self.events |= RING;
-                    if self.bag.len() < BAG { self.bag.push(r.gives); }
+                    if self.bag.len() == BAG { self.bag.remove(0); } // the oldest makes room
+                    self.bag.push(r.gives);
                     self.burst(r.p, 40, 7.0, 0.22, RING_COLOURS[r.gives as usize]);
                 }
                 if ev & BOUNCE != 0 { let col = match self.lie() { Ground::Sand => SANDY, _ => TURFY }; self.burst(p, 8, 2.2, 0.07, col); }
@@ -216,7 +229,7 @@ impl Game {
             (b - f * (r.back.x * self.zoom / tilt.max(1.0).sqrt()) + v3(0., r.up.x * self.zoom * tilt, 0.), at)
         };
         // the ball leaves first, then the camera sets off after it
-        if flying && !self.showcase { let k = smooth(0.12, 1.5, self.launch); let k = k * k * (3.0 - 2.0 * k); eye = self.held.lerp(eye, k); at = (b + f * 3.0).lerp(at, k); }
+        if flying && !self.showcase { let k = smooth(0.35, 1.6, self.launch); eye = self.held.lerp(eye, k); at = (b + f * 3.0).lerp(at, k); }
         if self.phase == Phase::Lost { let k = 0.35; at = b; eye = self.eye.lerp(eye, (dt * k).min(1.0)); eye.y = self.eye.y; }
         // changing view, or the ball being put back: start from where the camera is and fade over to the new view
         let view = (self.overview, self.showcase, self.hole);
