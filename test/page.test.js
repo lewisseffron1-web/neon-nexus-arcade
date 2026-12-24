@@ -5,7 +5,7 @@ const { test, after } = require('node:test'), assert = require('node:assert'), f
 let chromium; try { ({ chromium } = require('playwright')); } catch {}
 const skip = !chromium && 'needs Playwright';
 process.env.ADMIN_PASSWORD = 'only-for-this-test';
-const { BASE, user, call, sleep } = require('./helper');
+const { BASE, user, call, sleep, until } = require('./helper');
 const seen = fs.readFileSync(path.join(__dirname, '../src/js-whatsnew.js'), 'utf8').match(/WHATS_NEW = '(\w+)'/)[1];
 
 let browser;
@@ -14,7 +14,7 @@ after(async () => { if (browser) await (await browser).close(); });
 
 // Someone signed in, on a fresh browser. The files of the parts in `held` don't arrive until let(name); those in `v.broken` can't be loaded.
 async function visit(where = '', { name = 'Ann', phone = false, local = {}, held = [] } = {}) {
-  const ctx = await (await open()).newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
+  const ctx = await (await open()).newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const v = { ctx, errors: [], asked: [], broken: new Set(), close: () => ctx.close() }, free = {}, wait = {};
   for (const part of held) wait[part] = new Promise(ok => { free[part] = ok; });
   v.let = part => free[part]();
@@ -24,12 +24,15 @@ async function visit(where = '', { name = 'Ann', phone = false, local = {}, held
     v.asked.push(part); await wait[part];
     await (v.broken.has(part) ? r.abort() : r.continue()).catch(() => {}); // the page may be gone by now
   });
-  const mine = { nx_whatsnew: seen, ...(name ? { nx_auth: JSON.stringify({ name, token: (await user(name)).token }) } : {}), ...local };
+  const mine = { nx_whatsnew: seen, gm_reduce_motion: 'true', ...(name ? { nx_auth: JSON.stringify({ name, token: (await user(name)).token }) } : {}), ...local };
   await ctx.addInitScript(mine => { for (const k in mine) if (localStorage.getItem(k) === null) localStorage.setItem(k, mine[k]); }, mine);
   v.page = await ctx.newPage();
   v.page.on('pageerror', e => v.errors.push(e.stack));
   v.page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) v.errors.push(m.text()); });
-  v.is = (fn, arg) => v.page.waitForFunction(fn, arg, { timeout: 8000 }).catch(() => assert.fail(`never happened on ${where || 'Home'}: ${fn} ${v.errors}`));
+  v.is = (fn, arg) => v.page.waitForFunction(fn, arg, { timeout: 8000, polling: 50 }).catch(async () => {
+    const now = await v.run(() => [currentTab, Object.keys(partIn), $('part-note').textContent, $('section-' + currentTab).innerText.slice(0, 300)]);
+    assert.fail(`never happened on ${where || 'Home'}: ${fn}\n${JSON.stringify(now)}\n${v.errors}`);
+  });
   v.run = (fn, arg) => v.page.evaluate(fn, arg);
   v.click = sel => v.page.locator(sel).first().click({ timeout: 5000 });
   await v.page.goto(where.startsWith('file:') ? where : BASE + '/' + where);
@@ -86,8 +89,7 @@ test('things started from somewhere else happen once the tab\'s code is in', { s
 ].map(async ([part, last, start, done]) => {
   const v = await visit('', { held: [part], local: last ? { nx_last_spot: JSON.stringify({ tab: part, sub: last, at: Date.now() }) } : {} });
   await helpers(v); await v.is(WORKS.home);
-  await start(v); await sleep(120);
-  assert.ok(v.asked.includes(part));
+  await start(v); await until(() => v.asked.includes(part));
   if (part !== 'sounds') assert.deepEqual(await v.run(p => [currentTab, $('section-' + p).inert, $('section-' + p).getAttribute('aria-busy')], part), [part, true, 'true'], 'it can\'t be used yet');
   v.let(part);
   await v.is(done);
@@ -178,10 +180,18 @@ test('a challenge from a party gets both friends into the same game, and the oth
     await Promise.all([ben, cat].map(v => v.is(inside, game)));
     assert.equal(await ben.run(inside, game), await cat.run(inside, game));
     await ann.click('#party-versus [onclick="Versus.watch()"]');
-    await ann.is(() => $('spec-status').textContent === 'You’re watching live.' && $('spec-body').textContent.includes('Ben') && $('spec-body').textContent.includes('Cat'));
+    await ann.is(() => !$('spec-modal').classList.contains('hidden') && $('spec-status').textContent === 'You’re watching live.' && $('spec-body').textContent.includes('Ben') && $('spec-body').textContent.includes('Cat'));
     await ann.run(() => { closeSpec(); Party.act('stop'); }); await ann.is(() => !Party.party.versus);
   }
-  for (const v of [ann, ben, cat]) { assert.deepEqual(v.errors, []); await v.close(); }
+  // called off while the code to show it is still on its way: nothing pops up later
+  const late = await visit('#party', { name: 'Fay', held: ['admin'] }); await helpers(late); await late.is(ready, 'party');
+  await late.run(code => Party.join(code), code); await late.is(() => Party.party);
+  await ann.run(v => Party.act('versus', v), { game: 'four', a: b, b: c });
+  await late.click('#party-versus [onclick="Versus.watch()"]'); await sleep(100);
+  await ann.run(() => Party.act('stop')); await late.is(() => !Party.party.versus);
+  late.let('admin'); await late.is(() => partIn.admin); await sleep(100);
+  assert.ok(await late.run(() => $('spec-modal').classList.contains('hidden')));
+  for (const v of [ann, ben, cat, late]) { assert.deepEqual(v.errors, []); await v.close(); }
 });
 
 test('the one-file version works from a disk, with nothing to load', { skip }, async () => {

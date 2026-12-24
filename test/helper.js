@@ -2,7 +2,7 @@
 /** Starts the real server on a spare port with an empty store, and gives out signed-in test players. */
 const os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), fs = require('node:fs');
 process.env.STORE_FILE = process.env.STORE_FILE || path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ls-arcade-')), 'store.json');
-process.env.PORT = process.env.PORT || String(20000 + crypto.randomInt(20000));
+process.env.PORT = process.env.PORT || String(20000 + crypto.randomInt(12000));
 process.env.PARTY_SPEED = process.env.PARTY_SPEED || '10';
 process.env.HOST = '127.0.0.1';
 require('../server.js');

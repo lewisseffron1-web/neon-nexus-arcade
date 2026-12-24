@@ -6718,11 +6718,12 @@
       },
       async enter() {
         const v = this.now(); if (this.busy || !this.mine(v) || v.winner) return;
-        const R = VERSUS_ROOMS[v.game], first = v.a === Party.id;
+        const R = VERSUS_ROOMS[v.game], first = v.a === Party.id, key = this.key;
         this.busy = true; this.tried = v.code; this.error = ''; Party.closeModal();
         try {
           for (const g in VERSUS_ROOMS) if (VERSUS_ROOMS[g].code()) await VERSUS_ROOMS[g].leave();
           await need(...(R.needs || []));
+          if (this.key !== key) { this.busy = false; return this.draw(); } // called off while it loaded
           R.show(); await (first ? R.make() : R.join(v.code));
           const code = R.code();
           if (!code) this.error = R.why() || 'Couldn’t get into the game.';
@@ -6743,9 +6744,10 @@
       again() { const v = this.now(); Party.act('versus', { game: v.game, a: v.b, b: v.a }); }, // sides swap
 
       async watch() {
-        const v = this.now(); if (!v || !v.code) return;
+        const v = this.now(), key = this.key; if (!v || !v.code) return;
         if (v.game === 'arena') return VERSUS_ROOMS.arena.watch(v.code);
         try { await need('admin', ...(v.game === 'chess' ? ['chess'] : [])); } catch (e) { return showToast(e.message); } // the owner's tab knows how to draw a game someone else is playing
+        if (this.key !== key) return;
         closeSpec();
         const S = specState = { kind: v.game === 'chess' ? 'chess' : v.game === 'four' || v.game === 'pong' ? 'play' : 'duel', history: [] };
         $('spec-title').textContent = Party.gameName(v.game); $('spec-body').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; $('spec-status').textContent = '';
