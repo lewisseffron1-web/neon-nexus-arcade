@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Undercut</title>
+<link rel="stylesheet" href="undercut.css">
+</head>
+<body class="menu">
+<canvas id="gl" tabindex="-1" aria-label="The race"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <section id="tower" aria-label="Running order"><h2 id="lap"></h2><ol id="order"></ol><p id="sums" class="hidden"></p></section>
+  <section id="side"><canvas id="map" width="300" height="300" aria-label="Track map"></canvas><p id="sky"></p></section>
+  <p id="msg" role="status"></p>
+  <div id="box" class="hidden"><b id="box-t"></b><span id="box-l"></span></div>
+  <section id="car" aria-label="Your car">
+    <svg viewBox="0 0 132 176" aria-hidden="true">
+      <path id="p-body" d="M58 34h16l5 44 9 10v44l-8 16H52l-8-16V88l9-10z"/><path id="p-engine" d="M54 102h24v32H54z"/>
+      <path id="p-front" d="M22 14q44-12 88 0v11H22z"/><path id="p-rear" d="M34 154h64v13H34z"/>
+      <g id="wheels"></g>
+    </svg>
+    <ul id="lamps"></ul>
+  </section>
+  <section id="next" role="group" aria-label="Tyres for your next stop"><span id="next-t">Next tyres</span><div id="next-b"></div><button id="b-pit" aria-pressed="false">Pit this lap <kbd>P</kbd></button></section>
+  <section id="dial" aria-label="Speed"><div id="revs"><i></i></div><b id="gear">1</b><b id="speed">0</b><span id="unit"></span></section>
+  <button id="b-pause" aria-label="Pause">Menu</button>
+  <div id="touch" class="hidden"><div><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div><div><button data-hold="brake">Brake</button><button data-hold="gas">Go</button></div></div>
+</div>
+
+<main id="menu" class="sheet">
+  <header><h1>Undercut</h1><p>Racing where tyres, rain and crashes decide who wins.</p></header>
+  <nav id="tabs" role="tablist"><button role="tab" data-tab="race">Race</button><button role="tab" data-tab="friends">Friends</button><button role="tab" data-tab="help">How to play</button><button role="tab" data-tab="settings">Settings</button></nav>
+  <div class="scroll">
+    <div id="tab-race"><div id="set-here"></div></div>
+    <div id="tab-friends" class="hidden">
+      <p id="net-msg" role="status"></p>
+      <div id="net-out">
+        <label class="field">Your name <input data-set="name" maxlength="16" autocomplete="nickname"></label>
+        <h2>On your Wi-Fi</h2>
+        <ul id="near"></ul>
+        <button id="net-make" class="go">Start a race for friends</button>
+        <form id="net-join"><label class="field">Or join with a code <input id="net-code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>Join</button></form>
+      </div>
+      <div id="net-in" class="hidden">
+        <p>Friends on your Wi-Fi will see this race under Friends. Anyone else needs the code or link.</p>
+        <div class="code"><b id="net-code"></b><button id="net-copy">Copy link</button></div>
+        <h2>Drivers</h2><ul id="net-who"></ul><p id="net-wait"></p>
+        <div id="set-net"></div>
+        <button id="net-leave" class="plain">Leave this race</button>
+      </div>
+    </div>
+    <div id="tab-help" class="hidden">
+      <dl class="keys">
+        <dt>Drive</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd>, a gamepad, or the buttons on a touch screen. To steer with the mouse, turn it on in Settings. Brake when you’ve stopped to reverse.</dd>
+        <dt>Look</dt><dd><kbd>C</kbd> changes the camera. Hold <kbd>V</kbd> to look behind.</dd>
+        <dt>Pit</dt><dd><kbd>1</kbd> to <kbd>5</kbd> picks your next tyres. <kbd>P</kbd> says you’re pitting this lap.</dd>
+        <dt>Stuck</dt><dd><kbd>R</kbd> puts you back on the road, stopped.</dd>
+      </dl>
+      <h2>Tyres</h2><ul id="tyre-help"></ul>
+      <p>Tyres need warmth to grip, and lose grip as they wear. Sliding wears them fastest.</p>
+      <h2>Pit stops</h2><p>The pit lane leaves the track on the right, just before the finish line. Say you’re pitting with <kbd>P</kbd>, then keep right. (On Full help the car turns in by itself.) Once you’re in, the car takes itself to your garage. The crew changes your tyres and mends whatever is broken, which takes longer the more there is.</p>
+      <h2>Damage</h2><p>The part you hit is the part that breaks. A bent wheel pulls the car to one side, and a broken one comes off. Losing a wing loses grip. If the check engine light comes on you have less power, and driving flat out makes it worse. Lose two wheels, blow the engine or hit something very hard, and your race is over.</p>
+      <h2>Time trial</h2><p>Just you on a dry track, with tyres that don’t wear out. The see-through car is your own best lap for that track and car, so beat it. Best laps are kept in this browser.</p>
+      <h2>Teams</h2><p>Everyone who finishes scores points: 25 for a win, then 18, 15, 12, 10, 8, 6, 4, 2 and 1. The team with the most points wins.</p>
+    </div>
+    <div id="tab-settings" class="hidden">
+      <label class="field">Your name <input data-set="name" maxlength="16" autocomplete="nickname"></label>
+      <label class="check"><input type="checkbox" data-set="line"> Show the racing line. Red means brake.</label>
+      <label class="check"><input type="checkbox" data-set="mouse"> Drive with the mouse. Move it to steer, left button to go, right button to brake.</label>
+      <label class="field">Speed <select data-set="units"><option value="mph">Miles per hour</option><option value="kmh">Kilometres per hour</option></select></label>
+      <label class="field">Picture <select data-set="quality"><option value="auto">Automatic (keeps it smooth)</option><option value="2">Best</option><option value="1">Medium</option><option value="0">Fastest</option></select></label>
+      <label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label>
+      <p class="fine">Lettering: Sofia Sans by Lettersoup, SIL Open Font Licence. 3D drawing: three.js, MIT licence.</p>
+    </div>
+  </div>
+</main>
+
+<section id="pause" class="sheet small hidden" role="dialog" aria-modal="true" aria-labelledby="pause-t"><h2 id="pause-t">Paused</h2><button id="b-on" class="go">Keep racing</button><button id="b-restart">Start this race again</button><button id="b-help2">Settings</button><button id="b-quit">Leave the race</button></section>
+
+<section id="result" class="sheet wide hidden" role="dialog" aria-labelledby="res-t">
+  <h2 id="res-t"></h2><p id="res-s"></p><div class="scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Best lap</th><th>Stops</th><th>Points</th></tr></thead><tbody id="res-b"></tbody></table></div>
+  <footer><button id="b-again" class="go"></button><button id="b-watch">Watch the race</button><button id="b-menu">Back to the menu</button></footer>
+</section>
+<div id="wait" role="status"><b>Undercut</b><span id="wait-t">Rolling the cars out…</span></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

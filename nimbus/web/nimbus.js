@@ -366,7 +366,7 @@
     const dt = Math.min((now - last) / 1000, .1); last = now;
     // on Automatic, draw fewer dots when the device can't keep up, so it stays smooth
     slow += ((dt > .024 ? 1 : 0) - slow) * .02; if (S.quality === 'auto' && playing && slow > .6 && scale > .65) { scale *= .85; slow = 0; }
-    const c = gl.canvas, k = S.quality === 'low' ? .7 : S.quality === 'high' ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2) * scale, w = Math.round(c.clientWidth * k), h = Math.round(c.clientHeight * k); if (!w || !h) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const c = gl.canvas, k = S.quality === 'low' ? .7 : S.quality === 'high' ? Math.min(devicePixelRatio || 1, 2) : Math.min(devicePixelRatio || 1, 2) * scale, w = Math.round(c.clientWidth * k), h = Math.round(c.clientHeight * k); if (!w || !h) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     if (canPlay()) {
       const t = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); if (t) ex.turn(t * dt * (out[35] === PUTTER ? .18 : .45) * S.aim / 100);
       const x = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), y = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0); if (x || y) strike(out[43] + x * dt * 1.4, out[44] + y * dt * 1.4);
@@ -374,19 +374,19 @@
     if (hold) { const t = (now - hold) / 1500 % 2; power = Math.max(0, t < 1 ? t : 2 - t); ex.pull(power); } // up the bar and back down until you let go
     const ev = ex.frame(dt, w / h);
     out = new Float32Array(ex.memory.buffer, ex.out_ptr(), 192); // memory may have grown and moved
-    const was = phase; phase = out[32]; Draw.frame(out, { putt: S.slope && playing && out[35] === PUTTER, soft: S.quality !== 'low' });
+    const was = phase; phase = out[32]; Draw.frame(out, { putt: S.slope && playing && out[35] === PUTTER, quality: S.quality === 'high' ? 2 : S.quality === 'low' || scale < .8 ? 0 : 1 });
     Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) { won(); tally({ rings: T.rings + 1 }); } if (ev & LOST) tally(ev & WATER ? { water: T.water + 1 } : { clouds: T.clouds + 1 });
     if (was === 1 && phase !== 2 && phase !== 1 && shot === 0 && out[45] > T.drive) tally({ drive: out[45] });
     if (ev & LIP) say('It ran over the hole. Try it softer.', 3000); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
   }
   async function boot() {
     try {
-      gl = $('gl').getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('This browser can’t draw 3D games (it needs WebGL 2).');
-      const res = await fetch('nimbus.wasm'); if (!res.ok) throw new Error('The game didn’t load. Reload the page to try again.');
+      gl = $('gl').getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('This browser can’t draw 3D games (it needs WebGL 2).');
+      const [res] = await Promise.all([fetch('nimbus.wasm'), Draw.load()]); if (!res.ok) throw new Error('The game didn’t load. Reload the page to try again.');
       ex = (await WebAssembly.instantiate(await res.arrayBuffer(), {})).instance.exports;
       ex.init(); info = JSON.parse(new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.info_ptr(), ex.info_len())));
-      Draw.init(gl, ex); Draw.hole(); input();
-      $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => { Draw.init(gl, ex); Draw.hole(); });
+      Draw.init(gl, ex, info.kit); Draw.hole(); input();
+      $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => { Draw.init(gl, ex, info.kit); Draw.hole(); });
       if (!(BALLS[S.ball] && BALLS[S.ball][3]() >= 1)) S.ball = 0; paintBall(); paintMap(); menu('play'); $('b-round').disabled = $('b-daily').disabled = false; requestAnimationFrame(loop);
       const code = location.hash.slice(1).toUpperCase(); let seat; try { seat = JSON.parse(sessionStorage.getItem('nimbus_seat')); } catch (e) {}
       if (seat && (!code || code === seat.code)) Net.attach(seat); else if (/^[A-Z0-9]{5}$/.test(code)) { $('net-join-code').value = code; showTab('friends'); Net.say('Your friend is waiting. Pick a name, then press Join.'); $('name').focus(); }

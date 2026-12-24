@@ -7500,8 +7500,11 @@
       { id: 'heal-em-all', title: 'Heal ’em All', cat: 'Action', entry: 'index.html', by: '@krzysu and @pawelmadeja', lic: 'GPL-3.0', src: 'https://github.com/krzysu/game-off-2013', desc: 'Explore an old graveyard and heal as many zombies as you can, without becoming one.', how: 'The game shows its controls when it starts.' }
     ].map(g => ({ ...g, url: '/oss/' + g.id + '/' + g.entry, thumb: '/oss/thumbs/' + g.id + '.jpg', w: 800, h: 600, tags: '', oss: true,
       groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source', ...pickGroups(g.id)] }));
-    // games made for this site (arena/ and nimbus/: Rust compiled to WebAssembly, served from /arena/ and /nimbus/)
+    // games made for this site (arena/ and nimbus/: Rust compiled to WebAssembly. undercut/: JavaScript with three.js. Served from /arena/, /nimbus/ and /undercut/)
     const OWN_GAMES = [
+      { id: 'undercut', title: 'Undercut', cat: 'Racing', groups: ['Racing', 'Made here'], url: '/undercut/', thumb: '/undercut/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
+        desc: 'Realistic 3D racing in F1-style and GT cars. Pick your tyres, watch for rain, and don’t crash: whatever you hit breaks. Race bots, or up to 8 friends on your Wi-Fi, alone or in teams.',
+        how: 'Arrow keys or WASD to drive. 1 to 5 picks your next tyres, P pits, C changes the camera, R puts you back on the road. Gamepads and phones work too.' },
       { id: 'nimbus-nine', title: 'Nimbus Nine', cat: 'Sport', groups: ['Sport', 'Made here'], url: '/nimbus/', thumb: '/nimbus/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
         desc: 'Golf on islands above the clouds: 27 holes over three courses, with wind, ponds, updrafts, and rings that give power-ups. Play alone or with up to 8 friends using a code.',
         how: 'Pull back from the ball and let go to swing. Drag anywhere else to look around and aim. Tap a club to change it, or press 1 to 9 and 0. Works on phones too.' },
@@ -7570,7 +7573,8 @@
       if (Games.cat === 'All' && !Games.q) {
         const recent = gameRecent(), favs = gameFavs();
         gameSources.recent = recent; gameSources.favs = favs;
-        html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Ender Pearls, Wind Charges and Totems of Undying. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
+        html += `<button class="arena-feature" onclick="openGame('list', 'undercut')"><img src="/undercut/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Undercut</span><span class="af-desc">3D racing where tyres, rain and crashes decide who wins. Race your friends on the same Wi-Fi, 2v2 or everyone for themselves, with bots filling the grid.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
+        html += `<button class="arena-feature" onclick="openGame('list', 'block-arena')"><img src="/arena/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">Made here</span><span class="af-title">Block Arena</span><span class="af-desc">Blocky mace PvP: smash from the sky, Ender Pearls, Wind Charges and Totems of Undying. Fight bots or the practice dummy.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
         html += `<button class="arena-feature" onclick="openGame('list', 'nimbus-nine')"><img src="/nimbus/thumb.jpg" alt="" onerror="this.remove()"><span class="af-text"><span class="af-tag">New · made here</span><span class="af-title">Nimbus Nine</span><span class="af-desc">Golf on islands above the clouds. Pull back, let go, and fly through rings for power-ups. 27 holes, alone or with up to 8 friends. Phones and computers.</span><span class="btn primary sm">${icon('play')} Play</span></span></button>`;
         if (recent.length) html += `<div class="row between games-row-head"><div class="h2">Continue playing</div><button class="btn ghost sm" onclick="store.setJson('nx_games_recent',[]);renderGames()">Clear</button></div><div class="games-strip">${recent.slice(0, 12).map(g => gameTileHtml(g, 'recent')).join('')}</div>`;
         if (favs.length) html += `<div class="row between games-row-head"><div class="h2">Your favourites</div></div><div class="games-strip">${favs.slice(0, 24).map(g => gameTileHtml(g, 'favs')).join('')}</div>`;
@@ -12294,8 +12298,8 @@
         }
         const names = (S.room.players || []).map(p => p.name);
         body.innerHTML = `<div class="muted" style="text-align:center">🔴 ${escapeHtml(names[0] || 'Red')} vs 🟡 ${escapeHtml(names[1] || 'Yellow')}</div><div class="four-board" style="width:min(100%,420px)">${[0, 1, 2, 3, 4, 5, 6].map(c => `<div class="four-col">${[0, 1, 2, 3, 4, 5].map(r => `<div class="four-cell">${g[r][c] ? `<span class="four-disc p${g[r][c]}"></span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
-      } else if (S.kind === 'play' && S.room && S.room.game === 'nimbus') {
-        body.innerHTML = `<div class="muted" style="text-align:center">⛳ Nimbus Nine: ${escapeHtml((S.room.players || []).map(p => p.name).join(', '))}</div>`;
+      } else if (S.kind === 'play' && S.room && (S.room.game === 'nimbus' || S.room.game === 'undercut')) {
+        body.innerHTML = `<div class="muted" style="text-align:center">${S.room.game === 'nimbus' ? '⛳ Nimbus Nine' : '🏁 Undercut'}: ${escapeHtml((S.room.players || []).map(p => p.name).join(', '))}</div>`;
       } else if (S.kind === 'play') {
         if (!body.querySelector('canvas')) body.innerHTML = `<div class="muted" style="text-align:center" id="spec-pong-names"></div><canvas id="spec-pong" width="800" height="480" style="width:100%;border-radius:14px;background:#060913"></canvas>`;
         const names = (S.room && S.room.players || []).map(p => p.name);
@@ -15063,12 +15067,13 @@
     }
 
     /* ---------- one-time note about what's new ---------- */
-    const WHATS_NEW = '2'; // add one when the list below changes, so everyone sees it once more
+    const WHATS_NEW = '3'; // add one when the list below changes, so everyone sees it once more
     function whatsNew() {
       if (!Auth.get() || store.get('nx_whatsnew') === WHATS_NEW || Party.code) return;
       store.set('nx_whatsnew', WHATS_NEW);
       Party.modal('New on LS Arcade', `<div class="stack">
-        <div class="set-row"><div><div class="t">Nimbus Nine golf</div><div class="d">27 holes above the clouds. Play today’s three holes and see where you come on the leaderboard.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('games');openGame('list','nimbus-nine')">Play</button></div>
+        <div class="set-row"><div><div class="t">Undercut racing</div><div class="d">3D racing with tyres, rain and damage. Race your friends on the same Wi-Fi, or chase your own best lap.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('games');openGame('list','undercut')">Play</button></div>
+        <div class="set-row"><div><div class="t">Nimbus Nine golf</div><div class="d">27 holes above the clouds, now with new scenery and lighting. Play today’s three holes and see where you come on the leaderboard.</div></div><button class="btn sm" onclick="Party.closeModal();switchMainTab('games');openGame('list','nimbus-nine')">Play</button></div>
         <div class="set-row"><div><div class="t">AI chat</div><div class="d">It runs on your own computer, so nothing you type is sent anywhere. It’s a 2.6 GB download the first time.</div></div><button class="btn sm" onclick="Party.closeModal();openAI()">Open</button></div>
         <div class="set-row"><div><div class="t">TikToks</div><div class="d">Scroll through a list everyone can add to.</div></div><button class="btn sm" onclick="Party.closeModal();switchMainTab('tiktok')">Watch</button></div>
       </div>`);
