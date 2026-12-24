@@ -96,6 +96,8 @@
       const fs = friends();
       box.innerHTML = fs.length ? fs.map((f, i) => `<span class="chip friend-chip">👤 ${escapeHtml(f)}<button onclick="removeFriend(friends()[${i}])" aria-label="Remove">×</button></span>`).join('') : '<span class="muted" style="font-size:12.5px">Add friends by their username to see them on a Friends leaderboard.</span>';
     }
+    // its own page, in a new tab so music and parties carry on. It needs headers the main page can't have (embeds would break).
+    function openAI() { if (serverAvailable) window.open('/ai/', '_blank'); else showToast('The AI only works on the website, not in the saved copy.'); }
     function initExtras() {
       setInterval(tickPlaytime, 10000);
       document.addEventListener('visibilitychange', () => { ptLast = Date.now(); });

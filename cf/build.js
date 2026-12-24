@@ -6,7 +6,7 @@
 process.env.NN_PLATFORM = 'cf'; // load server.js for its constants without starting a server
 const fs = require('node:fs');
 const path = require('node:path');
-const { OSS_SHIM, OSS_CSP } = require('../server.js');
+const { OSS_SHIM, OSS_CSP, AI_HEADERS } = require('../server.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(__dirname, 'dist');
@@ -35,6 +35,7 @@ copyTree(path.join(ROOT, 'icons'), 'icons');
 copyTree(path.join(ROOT, 'flags'), 'flags');
 copyTree(path.join(ROOT, 'arena', 'web'), 'arena');
 copyTree(path.join(ROOT, 'nimbus', 'web'), 'nimbus');
+copyTree(path.join(ROOT, 'ai', 'web'), 'ai');
 put('games/html5games.json', fs.readFileSync(path.join(ROOT, 'catalog', 'html5games.json')));
 // open-source games: the storage shim goes into every page's <head>, as server.js does
 copyTree(path.join(ROOT, 'oss'), 'oss', (rel, buf) => {
@@ -58,6 +59,9 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
 /nimbus/*
   Cache-Control: no-cache
   Content-Security-Policy: ${ARENA_CSP}
+/ai/*
+  Cache-Control: no-cache
+${Object.entries(AI_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}
 /flags/*
   Cache-Control: public, max-age=2592000
   Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'

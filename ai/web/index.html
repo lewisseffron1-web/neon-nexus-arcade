@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI · LS Arcade</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="ai.css">
+</head>
+<body>
+<header>
+  <a class="btn" href="/">← LS Arcade</a>
+  <h1>AI</h1>
+  <span id="speed" class="muted"></span>
+  <button id="clear" class="btn" hidden>New chat</button>
+  <button id="opts" class="btn" aria-expanded="false" aria-controls="options" hidden>Options</button>
+</header>
+
+<section id="options" class="card" hidden>
+  <label>Runs on <select id="chip"><option value="cpu">Processor</option><option value="gpu">Graphics chip</option></select></label>
+  <button id="retest" class="btn">Test which is faster</button>
+  <button id="remove" class="btn danger">Delete the AI from this browser</button>
+</section>
+
+<main id="main">
+  <section id="intro" class="card" hidden>
+    <h2>An AI that lives in your browser</h2>
+    <p>Download it once and it works without internet. There’s nothing to install, and what you type never leaves this computer.</p>
+    <button id="get" class="btn primary">Download the AI</button>
+    <p class="muted">The AI is Gemma 4, made by Google and free for anyone to use. It gets things wrong sometimes, and says them confidently. Check anything that matters.</p>
+  </section>
+  <section id="busy" class="card" role="status" hidden>
+    <p id="busy-t"></p>
+    <progress id="bar" max="1" hidden aria-label="Download progress"></progress>
+    <button id="cancel" class="btn" hidden>Pause</button>
+  </section>
+  <div id="chat" role="log" aria-label="Chat"></div>
+</main>
+
+<p id="error" role="alert"></p>
+<form id="form" hidden>
+  <textarea id="text" rows="1" maxlength="8000" placeholder="Ask anything" aria-label="Your message"></textarea>
+  <label class="think"><input type="checkbox" id="think"> Think first <span class="muted">(slower, better at maths and puzzles)</span></label>
+  <button id="send" class="btn primary">Send</button>
+</form>
+<script type="module" src="ai.js"></script>
+</body>
+</html>
