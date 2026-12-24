@@ -6,7 +6,7 @@ const load = f => import('../undercut/web/' + f + '.js');
 const post = (p, b) => H.call(null, '/api/play/' + p, b);
 const rules = async o => ({ ...(await load('race')).RULES, ...o });
 
-for (const [track, kind, weather] of [[0, 0, 0], [1, 1, 2], [1, 0, 1]]) test(`bots finish a race: track ${track}, car ${kind}, weather ${weather}`, async () => {
+for (const [track, kind, weather] of [[0, 0, 0], [1, 1, 2], [1, 0, 1], [2, 0, 1], [2, 1, 0]]) test(`bots finish a race: track ${track}, car ${kind}, weather ${weather}`, async () => {
   const { Race, makeGrid, results } = await load('race'), R = await rules({ track, kind, weather, size: 6, teams: 1 });
   const race = new Race(R, 11, makeGrid(R, [], 11), -1); race.own(null); while (!race.over && race.W.time < 900) race.advance(.5);
   const r = results(race); assert.ok(r.rows.filter(c => c.done).length >= 5, 'nearly all finish'); assert.equal(r.teams[0] + r.teams[1], r.rows.reduce((a, c) => a + c.points, 0)); assert.equal(race.W.cars.filter(c => c.team).length, 3);

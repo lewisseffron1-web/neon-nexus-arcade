@@ -376,4 +376,5 @@ def preview(name, folder):
     for n, p in (('front', (4.8, -6.6, 2.4)), ('rear', (-4.2, 6.8, 2.6)), ('side', (9, 0, 1.2))):
         cam.location = p; cam.rotation_euler = (Vector((0, -.1, .45)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = os.path.join(folder, f'{name}_{n}.png'); bpy.ops.render.render(write_still=True)
 
-for f in (formula, gt): f(); finish(f.__name__)
+if __name__ == '__main__':
+    for f in (formula, gt): f(); finish(f.__name__)

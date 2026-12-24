@@ -5,8 +5,8 @@ import { drive, speeds } from './bots.js';
 
 export const TEAMS = [{ name: 'Red team', paint: ['#d8261c', '#f4f1e8'] }, { name: 'Blue team', paint: ['#1556c8', '#f2c21a'] }];
 export const LAPS = [3, 5, 10], MAX = 12, COUNTDOWN = -6.5;
-export const RULES = { track: 0, kind: 0, laps: 0, weather: 0, level: 1, size: 8, teams: 0 };
-const LIMIT = { track: [0, 1], kind: [0, 1], laps: [0, 2], weather: [0, 2], level: [0, 2], size: [2, MAX], teams: [0, 1] };
+export const RULES = { track: 0, kind: 0, laps: 0, weather: 0, level: 1, size: 8, teams: 0, night: 0 };
+const LIMIT = { track: [0, 2], kind: [0, 1], laps: [0, 2], weather: [0, 2], level: [0, 2], size: [2, MAX], teams: [0, 1], night: [0, 1] };
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const goodRules = r => !!r && typeof r === 'object' && Object.keys(LIMIT).every(k => int(r[k], ...LIMIT[k])) && (!r.teams || r.size % 2 === 0);
 export const goodGrid = g => Array.isArray(g) && g.length > 1 && g.length <= MAX && g.every(e => e && int(e.seat, -1, 7) && typeof e.name === 'string' && e.name.length <= 16 && int(e.team, 0, 1) && int(e.paint, 0, 11) && int(e.num, 1, 99) && int(e.tyre, 0, 4));

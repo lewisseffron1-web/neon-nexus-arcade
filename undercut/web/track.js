@@ -1,4 +1,4 @@
-// The two racetracks: shape, hills, walls, pit lane, and the fastest line round them.
+// The racetracks: shape, hills, walls, pit lane, and the fastest line round them.
 // Directions: a car at angle a faces (sin a, cos a) in (x, z). Sideways distance d is positive to the left.
 export const PIT = { d: -18, box: -23.2, wall: -11, from: -165, to: 150, inn: -250, out: 235, speed: 22.2, garage: 27.5 };
 const HALF = 7; // half the road's width
@@ -13,7 +13,9 @@ export const TRACKS = [
   { id: 'seaside', name: 'Seaside', about: 'Fast and flowing, right by the water', run: 20, trap: 'gravel', up: 0,
     pts: [[0, 385, 1, 24], [-150, 325, 2, 55], [-260, 430, 6, 60], [-470, 430, 10, 85], [-570, 290, 12, 24], [-380, 225, 13, 34], [-400, 55, 12, 80], [-620, -60, 9, 55], [-600, -290, 5, 40], [-190, -290, 2, 26], [-135, -350, 1, 26], [0, -360, 0, 34]] },
   { id: 'forest', name: 'Forest Mountain', about: 'Big climbs, hairpins, trees close by', run: 13, trap: 'grass', up: 5,
-    pts: [[0, 345, 21, 85], [-110, 455, 32, 55], [-340, 445, 45, 17], [-170, 335, 52, 17], [-400, 265, 60, 45], [-560, 400, 66, 38], [-705, 330, 63, 60], [-725, 120, 51, 50], [-560, -20, 40, 40], [-600, -190, 33, 65], [-520, -335, 23, 30], [-300, -300, 13, 34], [-215, -405, 5, 36], [-65, -405, 1, 40], [0, -325, 1, 45]] }
+    pts: [[0, 345, 21, 85], [-110, 455, 32, 55], [-340, 445, 45, 17], [-170, 335, 52, 17], [-400, 265, 60, 45], [-560, 400, 66, 38], [-705, 330, 63, 60], [-725, 120, 51, 50], [-560, -20, 40, 40], [-600, -190, 33, 65], [-520, -335, 23, 30], [-300, -300, 13, 34], [-215, -405, 5, 36], [-65, -405, 1, 40], [0, -325, 1, 45]] },
+  { id: 'city', name: 'Harbour City', about: 'Tight streets, close walls and a tunnel', run: 2.4, wide: 3.5, trap: 'road', up: 3, tunnel: [[-480, -175], [-330, -300]],
+    pts: [[0, 368, 3, 20], [-105, 352, 5, 26], [-128, 470, 9, 20], [-330, 492, 14, 24], [-352, 350, 13, 18], [-470, 318, 10, 30], [-505, 120, 6, 22], [-330, 78, 6, 20], [-318, -40, 5, 24], [-480, -70, 3, 24], [-500, -290, 1, 45], [-255, -318, 1, 22], [-225, -268, 2, 18], [-120, -285, 2, 22], [-85, -372, 3, 24], [0, -362, 3, 22]] }
 ];
 
 const cache = {};
@@ -46,7 +48,7 @@ function build(T) {
   for (let i = 0; i < N; i++) {
     const s = rel(i * ds, len), pit = smooth(PIT.inn - 30, PIT.inn + 50, s) * (1 - smooth(PIT.out - 50, PIT.out + 30, s)), c = t.curve[i];
     for (const side of [1, -1]) {
-      let w = HALF + T.run + (c * side < 0 ? Math.min(14, Math.abs(c) * 700) : 0);
+      let w = HALF + T.run + (c * side < 0 ? Math.min(T.wide || 14, Math.abs(c) * 700) : 0);
       if (Math.abs(s) < 330) w = Math.min(w, 13);
       if (c * side > 0) w = Math.min(w, .7 / Math.abs(c));
       const nx = Math.cos(t.a[i]) * side, nz = -Math.sin(t.a[i]) * side;
@@ -65,6 +67,7 @@ function build(T) {
     t.kerbL[i] = c > .006 || back < -.011 || ahead < -.013 ? 1 : 0; t.kerbR[i] = c < -.006 || back > .011 || ahead > .013 ? 1 : 0;
     if (inPitZone(t, i * ds)) t.kerbR[i] = 0;
   }
+  if (T.tunnel) t.tunnel = T.tunnel.map(([x, z]) => find(t, x, z).i);
   line(t); return t;
 }
 // distance round the lap, from -half to +half with the start line at 0
@@ -90,6 +93,7 @@ export function surface(t, i, d) {
   const e = d > 0 ? d - t.L[i] : -d - t.R[i]; if (e < 0) return 0;
   if (d < 0 && inPitZone(t, i * t.ds)) return 0;
   if (e < 1.3 && (d > 0 ? t.kerbL[i] : t.kerbR[i])) return 1;
+  if (t.trap === 'road') return 0;
   return t.trap === 'gravel' && e > 5 && Math.abs(t.curve[i]) > .004 && d * t.curve[i] < 0 ? 3 : 2;
 }
 

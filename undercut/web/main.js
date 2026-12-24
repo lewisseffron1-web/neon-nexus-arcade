@@ -4,6 +4,7 @@ import { TRACKS, track, find, rel, wrap, clamp, lerp, smooth, heightAt, pointAt,
 import { CARS, TYRES, WEATHER, rescue, makeCar, onGrid, order } from './sim.js';
 import { LEVELS, speeds, gripNow, assist, turnIn } from './bots.js';
 import { makeWorld, U } from './world.js';
+import { loadScenery } from './scenery.js';
 import { CarView, loadCars, PAINTS } from './cars.js';
 import { Effects, makeView } from './fx.js';
 import { Race, RULES, LAPS, TEAMS, makeGrid, goodRules, results, kindOf, COUNTDOWN } from './race.js';
@@ -14,7 +15,7 @@ import * as audio from './audio.js';
 
 // ------------------------------------------------------------------ what this browser remembers
 const S = { name: 'Driver ' + (Math.random() * 90 + 10 | 0), help: 2, line: true, mouse: false, trial: false, units: 'mph', quality: 'auto', volume: 60, paint: 0, team: 0, tyre: -1, cam: 0, rules: { ...RULES } };
-try { const o = JSON.parse(localStorage.getItem('undercut') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; if (!goodRules(S.rules)) S.rules = { ...RULES }; if (!PAINTS[S.paint]) S.paint = 0; if (![0, 1, 2].includes(S.help)) S.help = 2; } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem('undercut') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; S.rules = { ...RULES, ...S.rules }; if (!goodRules(S.rules)) S.rules = { ...RULES }; if (!PAINTS[S.paint]) S.paint = 0; if (![0, 1, 2].includes(S.help)) S.help = 2; } catch (e) {}
 const save = () => { try { localStorage.setItem('undercut', JSON.stringify(S)); } catch (e) {} };
 const thumbs = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('thumbs', thumbs); $('touch').classList.toggle('hidden', !thumbs);
 
@@ -25,9 +26,9 @@ let world = null, view = null, fx = null, views = [], ghost = null, shadow = nul
 function resize() { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), top = [1, 1.25, 1.5][quality()]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, top) * scale); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (view) view.resize(); }
 addEventListener('resize', resize);
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-async function build(k) { // the scenery for a track. It takes a moment, so say so first.
-  const key = k + ':' + quality(); if (built === key) return; if (built) { $('wait').classList.remove('off'); $('wait-t').textContent = TRACKS[k].name; await paint(); await paint(); } clearCars(); if (view) view.dispose(); if (world) { world.scene.remove(fx.points, fx.marks, fx.rain); world.dispose(); }
-  world = makeWorld(renderer, track(k), k, quality()); fx = new Effects(world.scene, world.track, quality()); view = makeView(renderer, world.scene, camera, quality()); line.add(world.scene); built = key; resize(); $('wait').classList.add('off');
+async function build({ track: k, night }) { // the scenery for a track. It takes a moment, so say so first.
+  const key = [k, night, quality()].join(); if (built === key) return; if (built) { $('wait').classList.remove('off'); $('wait-t').textContent = TRACKS[k].name; await paint(); await paint(); } clearCars(); if (view) view.dispose(); if (world) { world.scene.remove(fx.points, fx.marks, fx.rain); world.dispose(); }
+  world = makeWorld(renderer, track(k), k, quality(), night); fx = new Effects(world.scene, world.track, quality()); view = makeView(renderer, world.scene, camera, quality(), night); line.add(world.scene); built = key; resize(); $('wait').classList.add('off');
 }
 function clearCars() { for (const v of views) v.dispose(); views = []; if (shadow) shadow.view.dispose(); shadow = null; if (fx) { for (const j of fx.junk) world.scene.remove(j.m); fx.junk = []; fx.hits.clear(); fx.trail.clear(); fx.ma.fill(0); fx.dirty = true; fx.life.fill(0); for (let i = 3; i < fx.c.length; i += 4) fx.c[i] = 0; } }
 const styleOf = n => n % 4;
@@ -88,17 +89,18 @@ function circle(x, y, z, dt, wide) { cam.t += dt; const a = cam.t * .13 + .7, ro
 let stage = null; const showing = () => net.seat ? net.rules : S.trial ? { ...S.rules, trial: 1, teams: 0, weather: 0, size: 1 } : S.rules;
 let bests = {}; try { bests = JSON.parse(localStorage.getItem('undercut_best')) || {}; } catch (e) {} const lapKey = R => TRACKS[R.track].name + ' ' + kindOf(R), bestOf = R => new Ghost(bests[lapKey(R)]).best;
 async function dress() {
-  if (mode !== 'menu' || dress.busy) return void (dress.again = true); dress.busy = true; const R = showing(); await build(R.track); if (mode === 'menu') { const k = kindOf(R), t = world.track, c = onGrid(t, makeCar(0, k, { tyre: S.tyre < 0 ? R.weather === 1 ? 4 : 1 : S.tyre }), 1); clearCars(); c.steer = .16; stage = { c, R, wet: R.weather === 1 ? 1 : 0 }; const p = R.teams ? TEAMS[S.team].paint : PAINTS[S.paint]; views = [new CarView(k, p, styleOf(R.teams ? 0 : S.paint), 1 + S.paint * 7, world.scene, U.uWet)]; world.lights(0); }
+  if (mode !== 'menu' || dress.busy) return void (dress.again = true); dress.busy = true; const R = showing(); await build(R); if (mode === 'menu') { const k = kindOf(R), t = world.track, c = onGrid(t, makeCar(0, k, { tyre: S.tyre < 0 ? R.weather === 1 ? 4 : 1 : S.tyre }), 1); clearCars(); c.steer = .16; stage = { c, R, wet: R.weather === 1 ? 1 : 0 }; const p = R.teams ? TEAMS[S.team].paint : PAINTS[S.paint]; views = [new CarView(k, p, styleOf(R.teams ? 0 : S.paint), 1 + S.paint * 7, world.scene, U.uWet)]; world.lights(0); }
   dress.busy = false; if (dress.again) { dress.again = false; dress(); }
 }
 const seg = (items, value, choose, cls = '') => el('div', { className: 'seg ' + cls }, ...items.map(([v, label, p = {}]) => el('button', { type: 'button', 'aria-pressed': v === value, 'data-v': v, onclick: () => choose(v), ...p }, ...[].concat(label))));
 const opt = (name, body, off = false) => { const f = el('fieldset', { className: 'opt', disabled: off }, el('legend', {}, name), body); return f; };
 const shape = k => { const t = track(k), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); let d = 'M', x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < t.N; i += 6) { const x = -t.x[i], z = -t.z[i]; d += `${x | 0} ${z | 0}L`; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } p.setAttribute('d', d.slice(0, -1) + 'Z'); s.setAttribute('viewBox', `${x0 - 20} ${z0 - 20} ${x1 - x0 + 40} ${z1 - z0 + 40}`); s.append(p); return s; }; const shapes = [];
 function setup() {
-  const inNet = !!net.seat, R = showing(), lock = inNet && (!net.isHost() || net.live), trial = !!R.trial, rule = (k, v) => { if (inNet) net.setRules({ ...R, [k]: v }); else { S.rules = { ...S.rules, [k]: v }; save(); setup(); } if (['track', 'kind', 'weather', 'teams'].includes(k)) dress(); }, mine = (k, v) => { S[k] = v; save(); if (inNet) net.choose(me()); setup(); dress(); };
-  const mins = Math.max(1, Math.round(LAPS[R.laps] * (R.kind ? 74 : 57) * (R.weather === 1 ? 1.2 : 1) / 60)), body = [
+  const inNet = !!net.seat, R = showing(), lock = inNet && (!net.isHost() || net.live), trial = !!R.trial, rule = (k, v) => { if (inNet) net.setRules({ ...R, [k]: v }); else { S.rules = { ...S.rules, [k]: v }; save(); setup(); } if (['track', 'kind', 'weather', 'teams', 'night'].includes(k)) dress(); }, mine = (k, v) => { S[k] = v; save(); if (inNet) net.choose(me()); setup(); dress(); };
+  const mins = Math.max(1, Math.round(LAPS[R.laps] * (R.kind ? 74 : 57) * (R.track === 2 ? 1.25 : 1) * (R.weather === 1 ? 1.2 : 1) / 60)), body = [
     opt('Race', seg([[0, 'Everyone for themselves'], [1, 'Two teams'], ...inNet ? [] : [[2, 'Time trial']]], trial ? 2 : R.teams, v => { if (!inNet) S.trial = v === 2; if (v < 2) rule('teams', v); else { save(); setup(); dress(); } }), lock),
     opt('Track', seg(TRACKS.map((t, k) => [k, [shapes[k] ? shapes[k].cloneNode(true) : '', t.name]]), R.track, v => rule('track', v)), lock), opt('Cars', seg([[0, 'Formula'], [1, 'GT']], R.kind, v => rule('kind', v)), lock), !trial && opt('Laps', seg(LAPS.map((n, k) => [k, String(n)]), R.laps, v => rule('laps', v)), lock), !trial && opt('Weather', seg(WEATHER.map((n, k) => [k, n]), R.weather, v => rule('weather', v)), lock),
+    opt('Time of day', seg([[0, 'Day'], [1, 'Night']], R.night, v => rule('night', v)), lock),
     !trial && opt(R.teams ? 'Teams' : 'Cars racing', seg([4, 6, 8, 10, 12].map(n => [n, R.teams ? `${n / 2}v${n / 2}` : String(n)]), R.size, v => rule('size', v)), lock), !trial && opt('Bots', seg(LEVELS.map((l, k) => [k, l.name]), R.level, v => rule('level', v)), lock),
     R.teams ? opt('Your team', seg(TEAMS.map((t, k) => [k, t.name]), S.team, v => mine('team', v))) : opt('Your paint', seg(PAINTS.map((p, k) => [k, '', { style: { '--a': p[0], '--b': p[1] }, 'aria-label': 'Paint ' + (k + 1) }]), S.paint, v => mine('paint', v), 'paints')),
     opt('Driving help', seg([[0, 'Off'], [1, 'Some'], [2, 'Full']], S.help, v => mine('help', v))),
@@ -117,7 +119,7 @@ function menu(t) { mode = 'menu'; race = hud = null; paused = false; $('hud').cl
 
 // ------------------------------------------------------------------ racing
 async function begin(R, seed, grid, seat, late) {
-  audio.start(); audio.volume(S.volume / 100); mode = 'loading'; begin.id = (begin.id || 0) + 1; const id = begin.id; show(''); $('hud').classList.add('hidden'); $('wait').classList.remove('off'); $('wait-t').textContent = TRACKS[R.track].name; await paint(); while (dress.busy) await paint(); await build(R.track); if (id !== begin.id || mode !== 'loading') return;
+  audio.start(); audio.volume(S.volume / 100); mode = 'loading'; begin.id = (begin.id || 0) + 1; const id = begin.id; show(''); $('hud').classList.add('hidden'); $('wait').classList.remove('off'); $('wait-t').textContent = TRACKS[R.track].name; await paint(); while (dress.busy) await paint(); await build(R); if (id !== begin.id || mode !== 'loading') return;
   race = new Race(R, seed, grid, seat, late); begin.last = { R, seat }; addCars(race); ghost = R.trial ? new Ghost(bests[lapKey(R)]) : null; hud = new Hud(race, pick); wantPit = back = false; watch = -1; input.steer = input.gas = input.brake = 0; cam.id = -1; told = {}; mode = 'race'; paused = false; $('hud').classList.remove('hidden'); $('wait').classList.add('off'); $('b-watch').classList.remove('hidden'); $('tags').replaceChildren(); say(late ? 'Joining the race…' : ''); canvas.focus();
 }
 const seed = () => Math.random() * 1e9 | 0;
@@ -153,7 +155,7 @@ function tags() { // names over friends' cars
 
 // ------------------------------------------------------------------ friends
 const net = new Net({ go: (R, s, g, late) => begin(R, s, g, g.some(e => e.seat === net.seat.seat) ? net.seat.seat : -1, late), state: (from, m) => race && race.hear(from, m, net.host()), say: t => { $('net-msg').textContent = t; if (t && mode === 'menu') tab('friends'); }, out: t => { menu('friends'); net.on.say(t); },
-  end: o => { if (!race) return; race.over = race.over || race.W.time; o.forEach(([id, d]) => { const c = race.W.cars[id]; if (c && d > 0 && !c.done) c.done = d; }); if (mode === 'race' && $('result').classList.contains('hidden')) sheet(); }, draw: again => { if (again && mode !== 'menu') menu('friends'); else if (mode === 'menu') { setup(); drawNet(); const R = net.rules; if (net.seat && stage && ['track', 'kind', 'weather', 'teams'].some(k => R[k] !== stage.R[k])) dress(); } else if (mode === 'race' && !$('result').classList.contains('hidden')) table(); } });
+  end: o => { if (!race) return; race.over = race.over || race.W.time; o.forEach(([id, d]) => { const c = race.W.cars[id]; if (c && d > 0 && !c.done) c.done = d; }); if (mode === 'race' && $('result').classList.contains('hidden')) sheet(); }, draw: again => { if (again && mode !== 'menu') menu('friends'); else if (mode === 'menu') { setup(); drawNet(); const R = net.rules; if (net.seat && stage && ['track', 'kind', 'weather', 'teams', 'night'].some(k => R[k] !== stage.R[k])) dress(); } else if (mode === 'race' && !$('result').classList.contains('hidden')) table(); } });
 const hostStart = () => { if (hostStart.busy) return; hostStart.busy = true; const s = seed(), people = net.players.filter(p => p.connected).map(p => ({ seat: p.seat, name: p.name, team: p.seat % 2, paint: p.seat, tyre: -1, ...pickOf(p.seat) })); net.start(s, makeGrid(net.rules, people, s)).finally(() => { hostStart.busy = false; }); };
 const pickOf = seat => { const m = net.mine[seat]; return m ? { team: m.team, paint: m.paint, tyre: m.tyre } : {}; };
 function drawNet() {
@@ -182,7 +184,7 @@ function frame(now) {
   if (mode === 'race' && race) {
     const c = riding(), W = race.W; wet = W.wet; rain = W.rain; race.W.cars.forEach((k, i) => { views[i].update(k, W.t, step, eye, wet); if (!stop) fx.car(k, views[i], step, wet, Math.hypot(k.x - eye.x, k.z - eye.z)); });
     const over = !$('result').classList.contains('hidden'); if (over) circle(c.x, c.y, c.z, step, true); else if (!stop) follow(c, step); views.forEach((v, i) => { const inside = i === c.id && !over && cam.now === 2; if (v.kind === 'gt' && v.parts.glass) v.parts.glass.visible = true; v.inside = inside; });
-    focus = c; speed = over ? 0 : smooth(35, 95, Math.abs(c.vx)); hurt = c === race.me ? clamp(c.jolt * .8, 0, 1) : 0; line.draw(W, c === race.me && !over ? c : null); tags(); haunt(step);
+    focus = c; speed = over ? 0 : smooth(35, 95, Math.abs(c.vx)); hurt = c === race.me ? clamp(c.jolt * .8, 0, 1) : 0; line.draw(W, c === race.me && !over ? c : null); tags(); haunt(step); world.beams(W.cars, eye);
     if (now - hudAt > 75) { hudAt = now; hud.draw(c, { pit: wantPit, units: S.units, own: c === race.me, sums: race.R.teams ? results(race).teams : null, trial: ghost && { now: c.laps ? W.time - c.lapAt : 0, best: ghost.best && ghost.best.t, gap: c.laps ? ghost.gap(W.time - c.lapAt, c.prog - (c.laps - 1) * W.t.len) : null } }); if (over) table(); else if (told.watch && race.over) { told.watch = 0; sheet(); } }
     const a = c.a; if (!stop) audio.update(c, W.cars, { x: c.x, z: c.z, vx: Math.sin(a) * c.vx, vz: Math.cos(a) * c.vx, right: [-Math.cos(a), Math.sin(a)] }, wet, rain, cam.now > 1);
   } else if (stage && views[0] && mode === 'menu') { const c = stage.c; wet = stage.wet; rain = stage.wet * .7; views[0].update(c, world.track, step, eye, wet); circle(c.x, c.y, c.z, step, false); focus = c; }
@@ -192,8 +194,8 @@ let tick0 = performance.now(); try { new Worker('ticker.js').onmessage = () => {
 
 // ------------------------------------------------------------------ start
 (async () => {
-  try { await Promise.all([document.fonts.load('800 20px "Undercut Condensed"'), document.fonts.load('600 16px "Undercut Sans"')]); } catch (e) {} await loadCars();
+  try { await Promise.all([document.fonts.load('800 20px "Undercut Condensed"'), document.fonts.load('600 16px "Undercut Sans"')]); } catch (e) {} await Promise.all([loadCars(), loadScenery()]);
   let seat = null; try { seat = JSON.parse(sessionStorage.getItem('undercut_seat')); } catch (e) {} const code = /^#([A-Z2-9]{5})$/i.exec(location.hash); menu('race'); if (seat && seat.code && (!code || code[1].toUpperCase() === seat.code)) { tab('friends'); net.attach(seat, { t: 'me', ...me() }); } else if (code) { tab('friends'); $('net-code-in').value = code[1].toUpperCase(); }
-  requestAnimationFrame(frame); while (dress.busy) await paint(); shapes[0] = shape(0); await paint(); shapes[1] = shape(1); if (mode === 'menu') setup();
+  requestAnimationFrame(frame); while (dress.busy) await paint(); shapes[0] = shape(0); await paint(); shapes[1] = shape(1); await paint(); shapes[2] = shape(2); if (mode === 'menu') setup();
 })().catch(e => { $('wait').classList.remove('off'); $('wait-t').textContent = 'The game didn’t load. Refresh the page to try again.'; throw e; });
 window.undercut = { get race() { return race; }, get mode() { return mode; }, get ghost() { return ghost; }, input, net, S }; // for the browser tests

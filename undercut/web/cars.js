@@ -2,6 +2,7 @@
 import * as T from './three.js';
 import { CARS, TYRES } from './sim.js';
 import { NOISE } from './world.js';
+import { lit } from './light.js';
 import { clamp, lerp } from './track.js';
 
 export const PAINTS = [['#d8261c', '#f4f1e8'], ['#1556c8', '#f2c21a'], ['#f5b400', '#17191d'], ['#0e8a5f', '#f3efe2'], ['#ef6a14', '#1d2a52'], ['#6a3fc0', '#b9f03c'], ['#f1f0ea', '#d8261c'], ['#10a5b5', '#ff5c39'], ['#d93f86', '#22262d'], ['#7fb82f', '#0f2f3f'], ['#22262d', '#e8a33a'], ['#8a1f3a', '#e6c9a8']];
@@ -44,8 +45,8 @@ const LIVERY = {
     if (p.z > 1.9) {
       float gr = sm(.006, .47 - abs(p.y - .345) * 3.6 - ax * .28 - .06) ; if (gr > .5 && p.z > 2.15) { vec2 m = abs(fract(vec2(p.x + p.y, p.x - p.y) * 19.) - .5); c = vec3(.004 + .05 * step(.40, max(m.x, m.y))); rough = .7; coat = 0.; }
       if (ax > .66 && p.y > .21 && p.y < .43 && p.z > 2.0) { c = vec3(.005); rough = .8; coat = 0.; }
-      float h = .555 + (ax - .72) * .16, in1 = min(.062 - abs(p.y - h) - max(0., .60 - ax) * .8, ax - .50); if (in1 > 0. && p.z > 1.93) { c = vec3(.02); rough = .08; float led = max(band(p.y - h + .030, .007), max(sm(.004, .030 - length(vec2((ax - .64), p.y - h - .008))), sm(.004, .030 - length(vec2(ax - .75, p.y - h - .012))))); glow += vec3(1., .96, .88) * led * 5.; } }
-    if (p.z < -2.08) { if (p.y < .50) { c = vec3(.012); rough = .5; coat = .2; } float in2 = .040 - abs(p.y - .735); if (in2 > 0. && ax < .86) { c = vec3(.05, .002, .002); rough = .15; float led = band(p.y - .735, .013) + step(.5, ax) * band(abs(p.y - .735) - .026, .006); glow += vec3(1., .02, .01) * led * (1.6 + uStop * 7.); } }`
+      float h = .555 + (ax - .72) * .16, in1 = min(.062 - abs(p.y - h) - max(0., .60 - ax) * .8, ax - .50); if (in1 > 0. && p.z > 1.93) { c = vec3(.02); rough = .08; float led = max(band(p.y - h + .030, .007), max(sm(.004, .030 - length(vec2((ax - .64), p.y - h - .008))), sm(.004, .030 - length(vec2(ax - .75, p.y - h - .012))))); glow += vec3(1., .96, .88) * led * (5. + uNight * 14.); } }
+    if (p.z < -2.08) { if (p.y < .50) { c = vec3(.012); rough = .5; coat = .2; } float in2 = .040 - abs(p.y - .735); if (in2 > 0. && ax < .86) { c = vec3(.05, .002, .002); rough = .15; float led = band(p.y - .735, .013) + step(.5, ax) * band(abs(p.y - .735) - .026, .006); glow += vec3(1., .02, .01) * led * (1.6 + uNight * .8 + uStop * (7. - uNight * 4.5)); } }`
 };
 const shaderFor = kind => s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -62,7 +63,7 @@ const shaderFor = kind => s => {
     .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 c = vC; gRough = vM.y; gMetal = vM.x; gCoat = 0.; gGlow = vec3(0.); int kind = int(vM.z + .5);
       if (kind == 1) { c = uA; gCoat = 1.; if (uBody > .5) livery(vP, normalize(vPN), c, gRough, gMetal, gCoat, gGlow); } else if (kind == 2) { c = uB; gCoat = 1.; } else if (kind == 3) c = uBand; else if (kind == 4) c = uHelmet;
-      if (vM.w > 1.5) gGlow += vec3(1., .02, .01) * (.25 + uLamp * 9.); else if (vM.w > .5) gGlow += vec3(1., .97, .9) * .5;
+      if (vM.w > 1.5) gGlow += vec3(1., .02, .01) * (.25 + uNight * .5 + uLamp * 9.); else if (vM.w > .5) gGlow += vec3(1., .97, .9) * (.5 + uNight * 5.);
       float grime = uDirt * smoothstep(.35, .75, fbm(vP.zy * 2.2 + vP.x)) * smoothstep(.95, .1, vP.y); c = mix(c, vec3(.14, .11, .08), grime * .7); gRough = mix(gRough, .9, grime); gCoat *= 1. - grime;
       float scratch = clamp(vD * 1.5, 0., 1.) * smoothstep(.46, .60, noise(vP.zy * vec2(3., 38.) + vP.x * 9.) * .6 + noise(vP.xz * 21.) * .4); c = mix(c, vec3(.05, .05, .055), scratch * .85); gRough = mix(gRough, .7, scratch); gCoat *= 1. - scratch;
       diffuseColor.rgb = c * mix(.35, 1., vAO);`)
@@ -71,7 +72,7 @@ const shaderFor = kind => s => {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gGlow;')
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= gCoat; ')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= mix(.25, 1., vAO);');
-  s.fragmentShader = s.fragmentShader.replace('uniform float uStyle,', 'uniform float uBody, uStyle,');
+  s.fragmentShader = s.fragmentShader.replace('uniform float uStyle,', 'uniform float uBody, uStyle,'); lit(s);
 };
 
 // soft dark patch under the car, so it sits on the road even in shade

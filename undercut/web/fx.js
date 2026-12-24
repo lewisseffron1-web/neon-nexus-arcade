@@ -1,6 +1,8 @@
 // Smoke, spray, sparks, dust, tyre marks, wreckage, rain, and the finishing pass over the whole picture.
 import * as T from './three.js';
 import { NOISE, U } from './world.js';
+import { L as LIGHT, LAMPS } from './light.js';
+const { lamps, ...L } = LIGHT;
 import { loose } from './cars.js';
 import { heightAt, find, clamp, lerp, smooth } from './track.js';
 
@@ -8,7 +10,7 @@ export class Effects {
   constructor(scene, t, quality) {
     this.t = t; this.scene = scene; this.max = [500, 1100, 1800][quality]; const n = this.max, g = new T.BufferGeometry(); this.p = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.s = new Float32Array(n * 2); this.v = new Float32Array(n * 3); this.life = new Float32Array(n * 2); this.grow = new Float32Array(n * 2); this.next = 0;
     for (const [k, a, w] of [['position', this.p, 3], ['aC', this.c, 4], ['aS', this.s, 2]]) { const b = new T.BufferAttribute(a, w); b.setUsage(T.DynamicDrawUsage); g.setAttribute(k, b); }
-    this.points = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 700 }, uFog: U.uFog }, vertexShader: 'attribute vec4 aC; attribute vec2 aS; uniform float uH; varying vec4 vC; varying float vK, vR; void main(){ vC = aC; vK = aS.y; vR = position.x * 3. + position.z; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = aC.a <= 0. ? 0. : clamp(aS.x * uH / max(.4, -p.z), 0., 420.); }',
+    this.points = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 700 }, ...L }, vertexShader: `attribute vec4 aC; attribute vec2 aS; uniform float uH; varying vec4 vC; varying float vK, vR; ${LAMPS} void main(){ vC = aC; if (aS.y < .5) { vec4 lm = lampAt(position.xz); vC.rgb *= mix(1., .06, uNight) * mix(.2, 1., lm.a) + min(lm.rgb, 1.5) * .42 + beamsAt(position, vec3(0., 1., 0.)) * .5; } vK = aS.y; vR = position.x * 3. + position.z; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = aC.a <= 0. ? 0. : clamp(aS.x * uH / max(.4, -p.z), 0., 420.); }`,
       fragmentShader: `varying vec4 vC; varying float vK, vR; ${NOISE} void main(){ vec2 q = gl_PointCoord - .5; float r = length(q) * 2.; float a = vK > .5 ? smoothstep(1., .2, r) : smoothstep(1., .0, r) * (.35 + .65 * noise(q * 4. + vR)); if (a * vC.a < .004) discard; gl_FragColor = vec4(vC.rgb * (vK > .5 ? 6. : 1.), a * vC.a); }` }));
     this.points.frustumCulled = false; scene.add(this.points);
     // tyre marks: a ring of flat quads
@@ -16,8 +18,8 @@ export class Effects {
     this.marks = new T.Mesh(mg, new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide, vertexShader: 'attribute float aA; varying float a; void main(){ a = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.012, .012, .013, a); }' })); this.marks.frustumCulled = false; scene.add(this.marks); this.trail = new Map();
     // rain falls in a box that follows the camera
     const rn = [900, 2600, 6000][quality], rg = new T.InstancedBufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.5, 1, 0, .5, 1, 0], 3)); rg.setIndex([0, 1, 2, 2, 1, 3]); const ro = new Float32Array(rn * 4); for (let i = 0; i < ro.length; i++) ro[i] = Math.random(); rg.setAttribute('aO', new T.InstancedBufferAttribute(ro, 4));
-    this.rain = new T.Mesh(rg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...U, uEye: { value: new T.Vector3() }, uVel: { value: new T.Vector3() } }, vertexShader: `attribute vec4 aO; uniform vec3 uEye, uVel; uniform float uTime, uRain; varying float a; void main(){ vec3 B = vec3(34., 20., 34.); vec3 o = aO.xyz * B; vec3 w = vec3(1.6, -17. - aO.w * 5., .7); o += w * uTime; vec3 p = mod(o - uEye + B * .5, B) - B * .5 + uEye; vec3 rel = w - uVel; vec3 dir = normalize(rel); float len = clamp(length(rel) * .016, .22, 1.3);
-      vec3 view = normalize(p - cameraPosition), side = normalize(cross(dir, view)); float dist = length(p - cameraPosition); p += dir * position.y * len + side * position.x * .011 * (1. + dist * .05); a = step(aO.w, uRain * 1.1) * smoothstep(.6, 2.5, dist) * smoothstep(18., 9., dist) * .30; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: 'varying float a; void main(){ if (a < .01) discard; gl_FragColor = vec4(.72, .78, .84, a); }' })); this.rain.frustumCulled = false; scene.add(this.rain);
+    this.rain = new T.Mesh(rg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...U, ...L, uEye: { value: new T.Vector3() }, uVel: { value: new T.Vector3() } }, vertexShader: `attribute vec4 aO; uniform vec3 uEye, uVel; uniform float uTime, uRain; varying float a; varying vec3 vG; ${LAMPS} void main(){ vec3 B = vec3(34., 20., 34.); vec3 o = aO.xyz * B; vec3 w = vec3(1.6, -17. - aO.w * 5., .7); o += w * uTime; vec3 p = mod(o - uEye + B * .5, B) - B * .5 + uEye; vec3 rel = w - uVel; vec3 dir = normalize(rel); float len = clamp(length(rel) * .016, .22, 1.3);
+      vec3 view = normalize(p - cameraPosition), side = normalize(cross(dir, view)); float dist = length(p - cameraPosition); p += dir * position.y * len + side * position.x * .011 * (1. + dist * .05); a = step(aO.w, uRain * 1.1) * smoothstep(.6, 2.5, dist) * smoothstep(18., 9., dist) * .30; { vec4 lm = lampAt(p.xz); a *= smoothstep(.6, .95, lm.a); vG = mix(1., .10, uNight) + min(lm.rgb, 2.) * .4 + beamsAt(p, vec3(0., 1., 0.)); } gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, fragmentShader: 'varying float a; varying vec3 vG; void main(){ if (a < .01) discard; gl_FragColor = vec4(vec3(.72, .78, .84) * vG, a); }' })); this.rain.frustumCulled = false; scene.add(this.rain);
     this.junk = []; this.hits = new Map();
   }
   // kind: 0 soft, 1 glowing. grow: metres per second, drag
@@ -52,8 +54,8 @@ export class Effects {
 }
 
 // ------------------------------------------------------------------ the finishing pass
-export function makeView(renderer, scene, camera, quality) {
-  if (quality === 0) { renderer.toneMapping = 4; renderer.toneMappingExposure = .82; return { render: () => renderer.render(scene, camera), resize() {}, set() {}, dispose() {} }; }
+export function makeView(renderer, scene, camera, quality, night) {
+  if (quality === 0) { renderer.toneMapping = 4; renderer.toneMappingExposure = night ? 1.35 : .82; return { render: () => renderer.render(scene, camera), resize() {}, set() {}, dispose() {} }; }
   renderer.toneMapping = T.NoToneMapping; const size = renderer.getDrawingBufferSize(new T.Vector2()), rt = new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, samples: quality > 1 ? 4 : 2 }), comp = new T.EffectComposer(renderer, rt); comp.setPixelRatio(1); comp.setSize(size.x, size.y);
   comp.addPass(new T.RenderPass(scene, camera)); const bloom = new T.UnrealBloomPass(new T.Vector2(size.x / 2, size.y / 2), .26, .55, 1.0); comp.addPass(bloom);
   const end = new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: U.uTime, uSpeed: { value: 0 }, uDrops: { value: 0 }, uHurt: { value: 0 }, uAspect: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
