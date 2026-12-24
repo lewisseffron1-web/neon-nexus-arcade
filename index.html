@@ -141,6 +141,10 @@
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .content { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 6px clamp(16px, 3vw, 36px) 120px; }
     .view { animation: viewIn .35s cubic-bezier(.2,.8,.2,1); }
+    /* a tab whose code is on its way (openTab): dimmed after a moment, with a note over it that moves nothing */
+    .view[aria-busy=true] { opacity: .45; pointer-events: none; transition: opacity .2s .15s; }
+    .part-note { position: relative; z-index: 3; height: 0; }
+    .part-note > * { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%; display: flex; align-items: center; gap: 12px; }
     @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
     /* =========================================================
@@ -3216,6 +3220,7 @@
     </header>
 
     <main class="content">
+      <div id="part-note" class="part-note" role="status"></div>
 
       <!-- =================== HOME =================== -->
       <section id="section-home" class="view">
@@ -4348,6 +4353,26 @@
       admin() { onAdminTab(); },
       tiktok() { TikTok.open(); }
     };
+    // Until a tab's code is in, the tab can't be used and says it's loading. If you've left by the time it arrives, it waits for your next visit.
+    let tabOpens = 0, tabSlow = 0;
+    function openTab(tab) {
+      const n = ++tabOpens, sec = $('section-' + tab), open = () => { if (TAB_OPEN[tab]) TAB_OPEN[tab](); };
+      clearTimeout(tabSlow); partNote('');
+      if (tabReady(tab)) return open();
+      sec.inert = true; sec.setAttribute('aria-busy', 'true');
+      tabSlow = setTimeout(() => partNote('Loading…'), 400);
+      need(...TAB_PARTS[tab]).then(() => {
+        sec.inert = false; sec.removeAttribute('aria-busy');
+        if (n !== tabOpens) return;
+        clearTimeout(tabSlow); partNote('');
+        open(); rememberSpot();
+      }, e => {
+        if (n !== tabOpens) return;
+        clearTimeout(tabSlow);
+        partNote(e.message, e.updated ? '<button class="btn sm primary" onclick="location.reload()">Refresh</button>' : '<button class="btn sm primary" onclick="switchMainTab(currentTab)">Try again</button>');
+      });
+    }
+    function partNote(text, button = '') { $('part-note').innerHTML = text && `<div class="panel pad-sm">${text} ${button}</div>`; }
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
@@ -4365,7 +4390,7 @@
       if (typeof rememberSpot === 'function') setTimeout(rememberSpot, 0);
       document.body.classList.remove('rail-open'); document.body.dataset.tab = tab;
       if (tab === 'admin' && !AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); }
-      if (TAB_OPEN[tab]) TAB_OPEN[tab]();
+      openTab(tab);
       if (tab !== 'party' && typeof Party !== 'undefined') Party.renderPill();
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds') sfxStopAll();
@@ -4444,10 +4469,13 @@
       isMuted = muted;
     }
     // Loads parts, each one once. If one can't be loaded it says why, and it can be asked for again.
+    // After an update the old files are gone, so a page that's still open from before has to be refreshed.
+    const partGone = n => fetch('/', { cache: 'no-store' }).then(r => r.text()).then(page => page.includes('SITE_FILES') && !page.includes(SITE_FILES.parts[n]), () => false);
     function need(...names) {
-      return Promise.all(names.map(n => partIn[n] || (partLoads[n] = partLoads[n] || loadScriptOnce(SITE_FILES.parts[n]).then(() => startPart(n), () => {
+      return Promise.all(names.map(n => partIn[n] || (partLoads[n] = partLoads[n] || loadScriptOnce(SITE_FILES.parts[n]).then(() => startPart(n), async () => {
         delete partLoads[n];
-        throw new Error('That didn’t load. Check your connection and try again.');
+        const updated = await partGone(n);
+        throw Object.assign(new Error(updated ? 'LS Arcade has been updated. Refresh the page to use this.' : 'That didn’t load. Check your connection and try again.'), { updated });
       }))));
     }
     // Runs fn now if the part is in, otherwise as soon as it is.
@@ -5844,7 +5872,7 @@
        every section but can't press, play or listen to anything.
     ========================================================= */
     let gateReady = false, srToastAt = 0;
-    const SHOWROOM_OK = '.rail-btn[data-tab], .rail-more, #theme-modal, [onclick="openThemes()"], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
+    const SHOWROOM_OK = '.rail-btn[data-tab], .rail-more, #theme-modal, [onclick="openThemes()"], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #part-note, #toast';
     const inShowroom = () => document.body.classList.contains('showroom');
     function gateNeeded() { return serverAvailable && !Auth.get() && !AdminAuth.get(); }
     function setShowroom(on) {
@@ -11751,15 +11779,16 @@
       buildNameIndex();
       renderRegionGrid();
       updateWorldCounters();
-      // the map's shapes are a file of their own. Until they're here nothing can be pressed and the clock waits
+      // The map's shapes are a file of their own. Until they're here nothing can be pressed and the clock waits.
+      const open = () => currentTab === 'world' && worldMode === 'map';
       const start = () => {
-        if (currentTab !== 'world' || worldMode !== 'map') { worldMapInitialized = false; return; } // you've left: it starts over next time
+        if (!open()) { worldMapInitialized = false; return; } // you've left: it starts over next time
         $('world-map-mode').inert = false;
         startWorldTimer();
         drawWorldMap();
       };
       $('world-map-mode').inert = true;
-      need('map').then(start, start);
+      setTimeout(() => open() ? need('map').then(start, start) : start()); // a link to the flag game opens this tab first, and doesn't need the map
     }
     function drawWorldMap() {
       try {

@@ -1,6 +1,7 @@
 'use strict';
 // The page is built in pieces (src/build.js): these check that nothing is left out, doubled, or named but missing.
 const { test } = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), { spawnSync } = require('node:child_process');
+const { BASE } = require('./helper');
 const { build, SHELL, PARTS } = require('../src/build.js');
 const ROOT = path.join(__dirname, '..');
 const site = build();
@@ -28,6 +29,34 @@ test('the one-file version has everything in it, and the copy in the repo is up 
 test('nothing uses a tab\'s code before it has loaded', () => {
   const r = spawnSync(process.execPath, ['--no-warnings', '--expose-internals', path.join(__dirname, 'names.js')], { encoding: 'utf8' });
   assert.equal(r.stdout + r.stderr, '');
+});
+
+test('the server sends the page in pieces, zipped, and tells browsers to keep each piece for good', async () => {
+  const get = (path, headers) => fetch(BASE + path, { headers }), head = (r, ...names) => [r.status, ...names.map(n => r.headers.get(n))];
+  for (const url of ['/', '/index.html']) {
+    const r = await get(url), etag = r.headers.get('etag');
+    assert.deepEqual(head(r, 'cache-control', 'content-encoding', 'content-type'), [200, 'no-cache', 'gzip', 'text/html; charset=utf-8']);
+    assert.ok(await r.text() === site.page);
+    for (const had of [etag, 'W/' + etag]) assert.equal((await get(url, { 'If-None-Match': had })).status, 304, 'a browser that has it doesn\'t download it again');
+  }
+  for (const f in site.files) {
+    const r = await get(f);
+    assert.deepEqual(head(r, 'cache-control', 'content-encoding', 'content-type'), [200, 'public, max-age=31536000, immutable', 'gzip', f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'], f);
+    assert.ok(await r.text() === site.files[f], f);
+  }
+  const plain = await get(named.base, { 'Accept-Encoding': 'identity' });
+  assert.deepEqual(head(plain, 'content-encoding'), [200, null]);
+  assert.ok(await plain.text() === site.files[named.base]);
+  assert.ok(await (await get('/ls-arcade.html')).text() === site.single);
+  assert.equal((await get('/app/nope.js')).status, 404);
+});
+test('Cloudflare gets the same page and pieces', () => {
+  const r = spawnSync(process.execPath, ['cf/build.js'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.stderr, '');
+  const out = f => fs.readFileSync(path.join(ROOT, 'cf/dist', f), 'utf8');
+  assert.ok(out('index.html') === site.page && out('ls-arcade.html') === site.single);
+  for (const f in site.files) assert.ok(out(f) === site.files[f], f);
+  assert.match(out('_headers'), /\n\/app\/\*\n  Cache-Control: public, max-age=31536000, immutable\n/);
 });
 
 // js-parts.js on a pretend page. The pretend arcade file declares what the real one does, over the stand-ins.

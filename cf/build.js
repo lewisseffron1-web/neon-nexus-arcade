@@ -7,6 +7,7 @@ process.env.NN_PLATFORM = 'cf'; // load server.js for its constants without star
 const fs = require('node:fs');
 const path = require('node:path');
 const { OSS_SHIM, OSS_CSP, AI_HEADERS } = require('../server.js');
+const site = require('../src/build.js').build();
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(__dirname, 'dist');
@@ -30,7 +31,8 @@ function copyTree(from, to, transform) {
   }
 }
 
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) put(f, fs.readFileSync(path.join(ROOT, f)));
+for (const [f, text] of Object.entries({ 'index.html': site.page, 'ls-arcade.html': site.single, ...site.files })) put(f, Buffer.from(text));
+for (const f of ['sw.js', 'manifest.webmanifest']) put(f, fs.readFileSync(path.join(ROOT, f)));
 copyTree(path.join(ROOT, 'icons'), 'icons');
 copyTree(path.join(ROOT, 'flags'), 'flags');
 copyTree(path.join(ROOT, 'arena', 'web'), 'arena');
@@ -50,6 +52,8 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
   X-Content-Type-Options: nosniff
 /sw.js
   Cache-Control: no-cache
+/app/*
+  Cache-Control: public, max-age=31536000, immutable
 /oss/*
   Access-Control-Allow-Origin: *
   Content-Security-Policy: ${OSS_CSP}

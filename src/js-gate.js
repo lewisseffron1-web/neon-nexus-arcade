@@ -5,7 +5,7 @@
        every section but can't press, play or listen to anything.
     ========================================================= */
     let gateReady = false, srToastAt = 0;
-    const SHOWROOM_OK = '.rail-btn[data-tab], .rail-more, #theme-modal, [onclick="openThemes()"], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #toast';
+    const SHOWROOM_OK = '.rail-btn[data-tab], .rail-more, #theme-modal, [onclick="openThemes()"], #showroom-bar, #gate, #admin-login-modal, .panic-btn, .secret-panic-shortcut, #announce-full, #admin-msg, #announce-bar, #maintenance-screen, #part-note, #toast';
     const inShowroom = () => document.body.classList.contains('showroom');
     function gateNeeded() { return serverAvailable && !Auth.get() && !AdminAuth.get(); }
     function setShowroom(on) {

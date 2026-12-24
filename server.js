@@ -24,7 +24,7 @@ const host = require('./lib/host');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
-const INDEX_FILE = path.join(__dirname, 'index.html');
+const SITE = new Map(); // the page and its pieces: address → { raw, type, cache }. On Cloudflare they're static files instead (cf/build.js)
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_LENGTH = 5;
 const BODY_LIMIT = 32 * 1024;
@@ -40,6 +40,17 @@ const json = (res, status, body) => {
   });
   res.end(data);
 };
+
+// A text file kept in memory: zipped the first time someone asks, and not sent again to a browser that still has it.
+function sendText(req, res, f) {
+  f.etag = f.etag || '"' + crypto.createHash('sha1').update(f.raw).digest('hex').slice(0, 16) + '"';
+  const head = { 'Content-Type': f.type, 'Cache-Control': f.cache, 'ETag': f.etag, 'Vary': 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+  if (String(req.headers['if-none-match'] || '').replace(/^W\//, '') === f.etag) { res.writeHead(304, head); return res.end(); }
+  const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+  if (gz) { f.gz = f.gz || zlib.gzipSync(f.raw); head['Content-Encoding'] = 'gzip'; }
+  res.writeHead(200, head);
+  return res.end(gz ? f.gz : f.raw);
+}
 
 function readJson(req, limit = BODY_LIMIT) {
   if (req.bodyText) { // Cloudflare: the body has already been read
@@ -932,15 +943,10 @@ async function handler(req, res) {
     if (req.method === 'GET' && pathname === '/games/html5games.json') {
       // the html5games.com (Famobi) catalogue: read once, kept zipped in memory
       if (!H5_CATALOG) {
-        try { const raw = fs.readFileSync(path.join(__dirname, 'catalog', 'html5games.json')); H5_CATALOG = { raw, gz: zlib.gzipSync(raw), etag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"' }; }
+        try { H5_CATALOG = { raw: fs.readFileSync(path.join(__dirname, 'catalog', 'html5games.json')), type: 'application/json; charset=utf-8', cache: 'public, max-age=3600' }; }
         catch (e) { return json(res, 404, { ok: false, error: 'Catalogue missing.' }); }
       }
-      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'ETag': H5_CATALOG.etag, 'Vary': 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
-      if (req.headers['if-none-match'] === H5_CATALOG.etag) { res.writeHead(304, head); return res.end(); }
-      const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-      if (gz) head['Content-Encoding'] = 'gzip';
-      res.writeHead(200, head);
-      return res.end(gz ? H5_CATALOG.gz : H5_CATALOG.raw);
+      return sendText(req, res, H5_CATALOG);
     }
     if (req.method === 'OPTIONS' && pathname.startsWith('/oss/')) {
       res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': String(req.headers['access-control-request-headers'] || '').replace(/[^\w, -]/g, '').slice(0, 200), 'Access-Control-Max-Age': '86400' });
@@ -958,17 +964,7 @@ async function handler(req, res) {
       return await handleApi(req, res, pathname);
     }
 
-    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
-      if (!fs.existsSync(INDEX_FILE)) return json(res, 500, { ok: false, error: 'index.html is missing beside server.js.' });
-      const stat = fs.statSync(INDEX_FILE);
-      res.writeHead(200, {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Length': stat.size,
-        'Cache-Control': 'no-cache'
-      });
-      fs.createReadStream(INDEX_FILE).pipe(res);
-      return;
-    }
+    if (req.method === 'GET' && SITE.has(pathname)) return sendText(req, res, SITE.get(pathname));
 
     if (req.method === 'GET' && pathname === '/favicon.ico') {
       res.writeHead(204);
@@ -990,6 +986,10 @@ module.exports = { handler, rooms, OSS_SHIM, OSS_CSP, AI_FILES, AI_HEADERS };
 
 // On Cloudflare, cf/worker.js imports the handler; everything below is for Node only.
 if (host.platform === 'node') {
+const site = require('./src/build.js').build();
+for (const [url, raw] of Object.entries({ '/': site.page, '/index.html': site.page, '/ls-arcade.html': site.single })) SITE.set(url, { raw, type: 'text/html; charset=utf-8', cache: 'no-cache' });
+for (const [url, raw] of Object.entries(site.files)) SITE.set(url, { raw, type: url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', cache: 'public, max-age=31536000, immutable' });
+
 const server = http.createServer(handler);
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;

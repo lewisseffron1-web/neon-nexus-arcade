@@ -177,15 +177,16 @@
       buildNameIndex();
       renderRegionGrid();
       updateWorldCounters();
-      // the map's shapes are a file of their own. Until they're here nothing can be pressed and the clock waits
+      // The map's shapes are a file of their own. Until they're here nothing can be pressed and the clock waits.
+      const open = () => currentTab === 'world' && worldMode === 'map';
       const start = () => {
-        if (currentTab !== 'world' || worldMode !== 'map') { worldMapInitialized = false; return; } // you've left: it starts over next time
+        if (!open()) { worldMapInitialized = false; return; } // you've left: it starts over next time
         $('world-map-mode').inert = false;
         startWorldTimer();
         drawWorldMap();
       };
       $('world-map-mode').inert = true;
-      need('map').then(start, start);
+      setTimeout(() => open() ? need('map').then(start, start) : start()); // a link to the flag game opens this tab first, and doesn't need the map
     }
     function drawWorldMap() {
       try {

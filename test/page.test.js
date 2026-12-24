@@ -1,0 +1,192 @@
+'use strict';
+// The site in a real browser. Home comes first and each tab's code comes when the tab is opened (src/js-parts.js), so these
+// check that every tab works that way and that nothing breaks before the code is there. Skipped where Playwright isn't installed.
+const { test, after } = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), { pathToFileURL } = require('node:url');
+let chromium; try { ({ chromium } = require('playwright')); } catch {}
+const skip = !chromium && 'needs Playwright';
+process.env.ADMIN_PASSWORD = 'only-for-this-test';
+const { BASE, user, call, sleep } = require('./helper');
+const seen = fs.readFileSync(path.join(__dirname, '../src/js-whatsnew.js'), 'utf8').match(/WHATS_NEW = '(\w+)'/)[1];
+
+let browser;
+const open = () => browser = browser || chromium.launch();
+after(async () => { if (browser) await (await browser).close(); });
+
+// Someone signed in, on a fresh browser. The files of the parts in `held` don't arrive until let(name); those in `v.broken` can't be loaded.
+async function visit(where = '', { name = 'Ann', phone = false, local = {}, held = [] } = {}) {
+  const ctx = await (await open()).newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
+  const v = { ctx, errors: [], asked: [], broken: new Set(), close: () => ctx.close() }, free = {}, wait = {};
+  for (const part of held) wait[part] = new Promise(ok => { free[part] = ok; });
+  v.let = part => free[part]();
+  await ctx.route(url => url.protocol.startsWith('http') && url.hostname !== '127.0.0.1', r => r.abort()); // nothing outside this computer
+  await ctx.route('**/app/*.js', async r => {
+    const part = r.request().url().match(/app\/(\w+)-/)[1];
+    v.asked.push(part); await wait[part];
+    await (v.broken.has(part) ? r.abort() : r.continue()).catch(() => {}); // the page may be gone by now
+  });
+  const mine = { nx_whatsnew: seen, ...(name ? { nx_auth: JSON.stringify({ name, token: (await user(name)).token }) } : {}), ...local };
+  await ctx.addInitScript(mine => { for (const k in mine) if (localStorage.getItem(k) === null) localStorage.setItem(k, mine[k]); }, mine);
+  v.page = await ctx.newPage();
+  v.page.on('pageerror', e => v.errors.push(e.stack));
+  v.page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) v.errors.push(m.text()); });
+  v.is = (fn, arg) => v.page.waitForFunction(fn, arg, { timeout: 8000 }).catch(() => assert.fail(`never happened on ${where || 'Home'}: ${fn} ${v.errors}`));
+  v.run = (fn, arg) => v.page.evaluate(fn, arg);
+  v.click = sel => v.page.locator(sel).first().click({ timeout: 5000 });
+  await v.page.goto(where.startsWith('file:') ? where : BASE + '/' + where);
+  return v;
+}
+
+// what shows that a tab's code is in and has done its first job
+const count = sel => document.querySelectorAll(sel).length;
+const WORKS = {
+  home: () => count('#home-stations button') === 8 && count('#daily-hub .daily-card') === 3,
+  party: () => count('#party-root button') > 0 && Object.keys(PartyGames).length === 8,
+  chess: () => count('#chess-board > *') === 64 && count('.bot-opt') === 6 && $('board').offsetWidth > 200,
+  arcade: () => $('stat-bricks-best').textContent !== '' && count('.arcade-panel') === 12 && !$('arcade-snake').classList.contains('hidden'),
+  games: () => count('#games-browse button') > 5,
+  radar: () => $('radar-stage').textContent.includes('Today’s scan'),
+  world: () => count('#world-map-svg .country') > 170 && $('world-timer-display').textContent.startsWith('14:'),
+  music: () => count('#lib-body button') > 20,
+  video: () => $('section-video').querySelectorAll('button').length > 5 && VideoPlayer.time().cur === 0,
+  tiktok: () => $('tt-feed').textContent.trim() !== '',
+  sounds: () => count('.sfx-pad') > 50,
+  profile: () => count('#profile-stats > *') > 3
+};
+const NEEDS = { chess: ['chess'], arcade: ['arcade'], radar: ['radar'], world: ['map', 'world'], music: ['music'], video: ['video'], tiktok: ['video'], sounds: ['sounds'], party: ['party', 'sounds'] };
+const ready = tab => { const s = $('section-' + tab); return currentTab === tab && !s.inert && !s.hasAttribute('aria-busy') && !s.classList.contains('hidden') && $('part-note').textContent === ''; };
+const helpers = v => v.page.addScriptTag({ content: `const count = ${count}; const ready = ${ready};` });
+
+for (const phone of [false, true]) test(`every tab works when it's the first one opened, on a ${phone ? 'phone' : 'computer'}`, { skip }, () => Promise.all(Object.keys(WORKS).map(async tab => {
+  const v = await visit('#' + tab, { phone });
+  await helpers(v);
+  await v.is(WORKS[tab]); await v.is(ready, tab);
+  assert.deepEqual([...new Set(v.asked)].sort(), ['shell', ...(NEEDS[tab] || [])].sort(), tab + ' only asks for its own code');
+  assert.deepEqual(v.errors, [], tab);
+  await v.close();
+})));
+
+test('the admin page works too, once you\'re signed in', { skip }, async () => {
+  const v = await visit(); await helpers(v);
+  await v.run(() => switchMainTab('admin')); // asks for the password and stays on Home
+  assert.deepEqual([await v.run(() => currentTab), v.asked], ['home', ['shell']]);
+  const { token } = await call(null, '/api/admin/login', { username: 'admin', password: process.env.ADMIN_PASSWORD });
+  await v.run(token => { AdminAuth.set(token); switchMainTab('admin'); }, token);
+  await v.is(() => count('#admin-body .panel') > 2); await v.is(ready, 'admin');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('things started from somewhere else happen once the tab\'s code is in', { skip }, () => Promise.all([
+  ['world', '', v => v.click('[onclick="playDailyFlag()"]'), () => worldMode === 'flags' && Flags.daily && count('#flag-mode-label .badge') === 1],
+  ['chess', '', v => v.click('[onclick="playDailyPuzzle()"]'), () => chessMode === 'puzzle' && currentPuzzleIdx === dailyPuzzleIndex() && $('puzzle-title').offsetWidth > 0],
+  ['music', '', v => v.click('#home-stations button'), () => Player.current && Player.current.kind === 'station'],
+  ['arcade', '', async v => { await v.page.keyboard.press('Control+k'); await v.page.keyboard.type('mine sweep'); await v.page.keyboard.press('Enter'); }, () => currentArcadeGame === 'mines' && $('mines-board').offsetWidth > 0],
+  ['arcade', 'stack', v => v.click('#continue-btn'), () => currentArcadeGame === 'stack' && $('stack-canvas').offsetWidth > 0],
+  ['sounds', '', v => v.run(() => { window.heard = 0; const play = AudioContext.prototype.createGain; AudioContext.prototype.createGain = function () { window.heard++; return play.call(this); }; sfxPlay('airhorn'); }), () => heard > 0]
+].map(async ([part, last, start, done]) => {
+  const v = await visit('', { held: [part], local: last ? { nx_last_spot: JSON.stringify({ tab: part, sub: last, at: Date.now() }) } : {} });
+  await helpers(v); await v.is(WORKS.home);
+  await start(v); await sleep(120);
+  assert.ok(v.asked.includes(part));
+  if (part !== 'sounds') assert.deepEqual(await v.run(p => [currentTab, $('section-' + p).inert, $('section-' + p).getAttribute('aria-busy')], part), [part, true, 'true'], 'it can\'t be used yet');
+  v.let(part);
+  await v.is(done);
+  if (part !== 'sounds') await v.is(ready, part);
+  assert.ok(!v.asked.includes('map'), 'the flag game doesn\'t need the map');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+})));
+
+test('leaving a tab while it loads: it doesn\'t start behind your back, and works when you come back', { skip }, async () => {
+  const v = await visit('', { held: ['world', 'map'] }); await helpers(v); await v.is(WORKS.home);
+  await v.click('.rail-btn[data-tab=world]'); await sleep(600);
+  assert.match(await v.run(() => $('part-note').textContent), /Loading/);
+  await v.click('.rail-btn[data-tab=home]');
+  assert.equal(await v.run(() => $('part-note').textContent), '');
+  v.let('world'); await v.is(() => partIn.world); await sleep(100);
+  const quiet = () => v.run(() => [worldMapInitialized, $('world-timer-display').textContent, $('section-world').contains(document.activeElement), currentTab]);
+  assert.deepEqual([await quiet(), v.asked.includes('map')], [[false, '15:00', false, 'home'], false]);
+  // the tab is in now, but the map's shapes aren't
+  await v.click('.rail-btn[data-tab=world]'); await sleep(1200);
+  assert.deepEqual([(await quiet()).slice(0, 2), await v.run(() => $('world-map-mode').inert)], [[true, '15:00'], true], 'the clock waits for the map');
+  await v.click('.rail-btn[data-tab=home]'); v.let('map'); await v.is(() => partIn.map); await sleep(1200);
+  assert.deepEqual(await quiet(), [false, '15:00', false, 'home']);
+  await v.click('.rail-btn[data-tab=world]'); await v.is(WORKS.world); await v.is(ready, 'world');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('a tab that can\'t be loaded says so, can be tried again, and doesn\'t take the site with it', { skip }, async () => {
+  const v = await visit(); await helpers(v); await v.is(WORKS.home);
+  v.broken.add('chess');
+  await v.click('.rail-btn[data-tab=chess]');
+  await v.is(() => /didn’t load/.test($('part-note').textContent));
+  await v.click('.rail-btn[data-tab=arcade]'); await v.is(WORKS.arcade); await v.is(ready, 'arcade');
+  await v.click('.rail-btn[data-tab=chess]'); await v.is(() => /didn’t load/.test($('part-note').textContent));
+  v.broken.clear(); await v.click('#part-note button');
+  await v.is(WORKS.chess); await v.is(ready, 'chess');
+  // the site was updated while this page was open: the old file is gone for good
+  v.broken.add('radar');
+  await v.ctx.route(BASE + '/', r => r.fulfill({ contentType: 'text/html', body: '<script>window.SITE_FILES = {"parts":{"radar":"/app/radar-00000000.js"}}</script>' }));
+  await v.click('.rail-btn[data-tab=radar]');
+  await v.is(() => /has been updated/.test($('part-note').textContent) && $('part-note').querySelector('button').textContent === 'Refresh');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('the map quiz works without its map', { skip }, async () => {
+  const v = await visit(); await helpers(v); await v.is(WORKS.home);
+  v.broken.add('map');
+  await v.click('.rail-btn[data-tab=world]');
+  await v.is(() => /didn’t load/.test($('map-loading-msg').textContent) && !$('world-map-mode').inert && $('world-timer-display').textContent.startsWith('14:'));
+  await v.page.fill('#country-guess-input', 'France'); await v.is(() => guessedCountryIds.size === 1);
+  v.broken.clear(); await v.click('#map-loading-msg button');
+  await v.is(() => count('#world-map-svg .country') > 170 && document.querySelector('#country-path-250').dataset.name === 'France');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('a refresh puts you back in your online game', { skip }, async () => {
+  const seat = async (name, tab, make, back) => {
+    const v = await visit('#' + tab, { name }); await helpers(v); await v.is(ready, tab);
+    await v.run(make); await v.is(back);
+    const code = await v.run(back);
+    await v.page.reload(); await helpers(v);
+    await v.is(back); assert.equal(await v.run(back), code);
+    // and from another tab, where nothing else would have asked for the code
+    await v.run(() => switchMainTab('home')); await v.page.reload(); await helpers(v);
+    await v.is(back); assert.equal(await v.run(back), code);
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  };
+  await Promise.all([
+    seat('Cat', 'chess', () => { setChessMode('lan'); createLanOffer(); }, () => lanSession && $('lan-sdp-box').value === lanSession.room && chessMode === 'lan' && lanSession.room),
+    seat('Dan', 'arcade', () => { switchArcadeGame('four'); Four.setMode('net'); Four.netCreate(); }, () => Four.net && Four.mode === 'net' && currentArcadeGame === 'four' && Four.net.room && Four.net.code),
+    seat('Eve', 'home', () => { Duel.open('flags'); Duel.create(); }, () => Duel.view && Duel.code)
+  ]);
+});
+
+test('a challenge from a party gets both friends into the same game, and the others can watch', { skip }, async () => {
+  const [ann, ben, cat] = await Promise.all(['Ann', 'Ben', 'Cat'].map(async name => { const v = await visit('#party', { name }); await helpers(v); await v.is(ready, 'party'); return v; }));
+  await ann.run(() => Party.create()); await ann.is(() => Party.code && Party.party);
+  const code = await ann.run(() => Party.code);
+  for (const v of [ben, cat]) { await v.run(code => Party.join(code), code); await v.is(() => Party.code && Party.party); }
+  const [b, c] = await Promise.all([ben, cat].map(v => v.run(() => Party.id)));
+  for (const game of ['four', 'chess', 'flags']) {
+    await ann.run(v => Party.act('versus', v), { game, a: b, b: c });
+    const inside = game => { const v = Versus.now(); return v && v.game === game && v.code && VERSUS_ROOMS[game].code() === v.code && v.code; };
+    await Promise.all([ben, cat].map(v => v.is(inside, game)));
+    assert.equal(await ben.run(inside, game), await cat.run(inside, game));
+    await ann.click('#party-versus [onclick="Versus.watch()"]');
+    await ann.is(() => $('spec-status').textContent === 'You’re watching live.' && $('spec-body').textContent.includes('Ben') && $('spec-body').textContent.includes('Cat'));
+    await ann.run(() => { closeSpec(); Party.act('stop'); }); await ann.is(() => !Party.party.versus);
+  }
+  for (const v of [ann, ben, cat]) { assert.deepEqual(v.errors, []); await v.close(); }
+});
+
+test('the one-file version works from a disk, with nothing to load', { skip }, async () => {
+  const v = await visit(pathToFileURL(path.join(__dirname, '../index.html')).href, { name: '' }); await helpers(v);
+  for (const tab of Object.keys(WORKS)) { await v.run(t => switchMainTab(t), tab); if (tab !== 'games') await v.is(WORKS[tab]); await v.is(ready, tab); }
+  assert.deepEqual(v.errors.filter(e => !e.startsWith('Fetch API cannot load file:')), []);
+  await v.close();
+});

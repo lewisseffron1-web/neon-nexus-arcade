@@ -252,6 +252,26 @@
       admin() { onAdminTab(); },
       tiktok() { TikTok.open(); }
     };
+    // Until a tab's code is in, the tab can't be used and says it's loading. If you've left by the time it arrives, it waits for your next visit.
+    let tabOpens = 0, tabSlow = 0;
+    function openTab(tab) {
+      const n = ++tabOpens, sec = $('section-' + tab), open = () => { if (TAB_OPEN[tab]) TAB_OPEN[tab](); };
+      clearTimeout(tabSlow); partNote('');
+      if (tabReady(tab)) return open();
+      sec.inert = true; sec.setAttribute('aria-busy', 'true');
+      tabSlow = setTimeout(() => partNote('Loading…'), 400);
+      need(...TAB_PARTS[tab]).then(() => {
+        sec.inert = false; sec.removeAttribute('aria-busy');
+        if (n !== tabOpens) return;
+        clearTimeout(tabSlow); partNote('');
+        open(); rememberSpot();
+      }, e => {
+        if (n !== tabOpens) return;
+        clearTimeout(tabSlow);
+        partNote(e.message, e.updated ? '<button class="btn sm primary" onclick="location.reload()">Refresh</button>' : '<button class="btn sm primary" onclick="switchMainTab(currentTab)">Try again</button>');
+      });
+    }
+    function partNote(text, button = '') { $('part-note').innerHTML = text && `<div class="panel pad-sm">${text} ${button}</div>`; }
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
@@ -269,7 +289,7 @@
       if (typeof rememberSpot === 'function') setTimeout(rememberSpot, 0);
       document.body.classList.remove('rail-open'); document.body.dataset.tab = tab;
       if (tab === 'admin' && !AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); }
-      if (TAB_OPEN[tab]) TAB_OPEN[tab]();
+      openTab(tab);
       if (tab !== 'party' && typeof Party !== 'undefined') Party.renderPill();
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
       if (tab !== 'sounds') sfxStopAll();
