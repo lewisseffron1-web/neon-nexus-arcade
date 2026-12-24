@@ -99,6 +99,8 @@ export class CarView {
     u.uBand.value.set(TYRES[c.tyre].color); u.uStop.value = c.brk > .05 ? 1 : 0; u.uLamp.value = c.brk > .05 && this.kind === 'gt' ? .4 : wet > .15 ? (Math.sin(n * 25) > 0 ? 1 : .05) : c.pit ? (Math.sin(n * 14) > 0 ? .7 : 0) : 0; for (let i = 0; i < 8; i++) u.uDent.value[i] = c.dents[i];
     if (c.under.some(k => k > 1) && v > 6) u.uDirt.value = Math.min(1, u.uDirt.value + dt * .10); if (c.pit === 2) u.uDirt.value *= 1 - dt * .4;
   }
+  ghost() { this.g.children.at(-1).visible = false; for (const m of [this.mat, this.small]) m.transparent = true; this.g.traverse(o => { o.castShadow = o.receiveShadow = false; }); }
+  fade(v) { this.mat.opacity = this.small.opacity = v; }
   dispose() { this.scene.remove(this.g); this.mat.dispose(); this.small.dispose(); }
 }
 // a loose copy of a part, for wreckage

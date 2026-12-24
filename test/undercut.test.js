@@ -33,6 +33,13 @@ test('two browsers see the same race, and one takes over when the other leaves',
   here = [1]; run(10); assert.ok(b.W.cars.every(c => c.mine)); assert.ok(b.W.cars.every(c => c.prog > 100));
   b.hear(0, { t: 's', q: NaN, c: [], f: [] }, 1); b.hear(0, { t: 's', q: 1, c: [[99], 'x', null], f: [[1]] }, 1); // rubbish is ignored
 });
+test('a time trial goes on for good, and the ghost drives your best lap', async () => {
+  const { Race, makeGrid } = await load('race'), { Ghost, goodBest } = await load('ghost'), R = await rules({ trial: 1, size: 1, level: 2 }), race = new Race(R, 3, makeGrid(R, [{ seat: 0, name: 'Ann', team: 0, paint: 0, tyre: 0 }], 3), 0), W = race.W, c = race.me, seen = [], g = new Ghost({ t: 'rubbish' });
+  assert.equal(W.cars.length, 1); assert.equal(g.best, null); race.own(null); race.self = () => true; const news = []; while (c.laps < 5 && W.time < 500) { race.advance(1 / 30); if (g.step(W, c)) news.push(c.lapTimes.length); if (c.laps) seen.push([c.laps, W.time - c.lapAt, c.x, c.z]); }
+  assert.equal(c.lapTimes.length, 4); assert.ok(!race.over && !c.done); assert.equal(news[0], 1, 'the first lap is a best'); assert.equal(g.best.t, Math.min(...c.lapTimes)); const n = c.lapTimes.indexOf(g.best.t) + 1;
+  for (const [lap, t, x, z] of seen) if (lap === n && t < g.best.t) { const p = g.at(t); assert.ok(Math.hypot(p.x - x, p.z - z) < .5, 'the ghost is where the car was at ' + t); }
+  assert.equal(g.at(g.best.t + 1), null); const half = g.best.rows[g.best.rows.length >> 1]; assert.ok(Math.abs(g.gap(half[0] + 1, half[4]) - 1) < .02, 'a second slower is a second behind'); assert.ok(goodBest(JSON.parse(JSON.stringify(g.best)))); assert.ok(JSON.stringify(g.best).length < 60000, 'small enough to keep');
+});
 test('racing rooms: listed on the same Wi-Fi, up to 8, direct lines are private, and seats in a race are not reused', async () => {
   const a = await post('create', { game: 'undercut', name: 'Ann' }); const near = async () => (await H.call(null, '/api/play/near?game=undercut')).rooms; assert.equal((await near()).length, 0, 'not listed until the host is connected');
   const listen = async p => { const r = await fetch(`${H.BASE}/api/play/events?code=${a.code}&token=${p.token}`), rd = r.body.getReader(), o = { got: '', stop: () => rd.cancel() }; (async () => { try { for (;;) { const c = await rd.read(); if (c.done) break; o.got += new TextDecoder().decode(c.value); } } catch {} })(); await H.sleep(60); return o; };

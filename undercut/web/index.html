@@ -53,7 +53,7 @@
     </div>
     <div id="tab-help" class="hidden">
       <dl class="keys">
-        <dt>Drive</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd>, a gamepad, or the buttons on a touch screen. Brake when you’ve stopped to reverse.</dd>
+        <dt>Drive</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd>, a gamepad, or the buttons on a touch screen. To steer with the mouse, turn it on in Settings. Brake when you’ve stopped to reverse.</dd>
         <dt>Look</dt><dd><kbd>C</kbd> changes the camera. Hold <kbd>V</kbd> to look behind.</dd>
         <dt>Pit</dt><dd><kbd>1</kbd> to <kbd>5</kbd> picks your next tyres. <kbd>P</kbd> says you’re pitting this lap.</dd>
         <dt>Stuck</dt><dd><kbd>R</kbd> puts you back on the road, stopped.</dd>
@@ -62,11 +62,13 @@
       <p>Tyres need warmth to grip, and lose grip as they wear. Sliding wears them fastest.</p>
       <h2>Pit stops</h2><p>The pit lane leaves the track on the right, just before the finish line. Say you’re pitting with <kbd>P</kbd>, then keep right. (On Full help the car turns in by itself.) Once you’re in, the car takes itself to your garage. The crew changes your tyres and mends whatever is broken, which takes longer the more there is.</p>
       <h2>Damage</h2><p>The part you hit is the part that breaks. A bent wheel pulls the car to one side, and a broken one comes off. Losing a wing loses grip. If the check engine light comes on you have less power, and driving flat out makes it worse. Lose two wheels, blow the engine or hit something very hard, and your race is over.</p>
+      <h2>Time trial</h2><p>Just you on a dry track, with tyres that don’t wear out. The see-through car is your own best lap for that track and car, so beat it. Best laps are kept in this browser.</p>
       <h2>Teams</h2><p>Everyone who finishes scores points: 25 for a win, then 18, 15, 12, 10, 8, 6, 4, 2 and 1. The team with the most points wins.</p>
     </div>
     <div id="tab-settings" class="hidden">
       <label class="field">Your name <input data-set="name" maxlength="16" autocomplete="nickname"></label>
       <label class="check"><input type="checkbox" data-set="line"> Show the racing line. Red means brake.</label>
+      <label class="check"><input type="checkbox" data-set="mouse"> Drive with the mouse. Move it to steer, left button to go, right button to brake.</label>
       <label class="field">Speed <select data-set="units"><option value="mph">Miles per hour</option><option value="kmh">Kilometres per hour</option></select></label>
       <label class="field">Picture <select data-set="quality"><option value="auto">Automatic (keeps it smooth)</option><option value="2">Best</option><option value="1">Medium</option><option value="0">Fastest</option></select></label>
       <label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label>

@@ -30,7 +30,8 @@ export function makeGrid(R, people, seed) {
 export class Race {
   // seat: who I am on this grid (-1 to watch). late: the race is already going, so wait to hear from the others first
   constructor(R, seed, grid, seat, late = false) {
-    const t = track(R.track), laps = LAPS[R.laps]; this.R = R; this.grid = grid; this.seat = seat; this.late = late; this.fc = weatherOf(R, seed); this.acc = 0; this.over = 0; this.seen = 0; this.n = 0;
+    const t = track(R.track), laps = R.trial ? 999 : LAPS[R.laps]; this.R = R; // a time trial goes on until you stop
+    this.grid = grid; this.seat = seat; this.late = late; this.fc = weatherOf(R, seed); this.acc = 0; this.over = 0; this.seen = 0; this.n = 0;
     this.W = { t, time: COUNTDOWN, laps, go: false, wear: 1 / (laps * t.len), rain: 0, wet: 0, cars: grid.map((e, i) => { const c = onGrid(t, makeCar(i, kindOf(R), { seat: e.seat, name: e.name, team: e.team, tyre: e.tyre, next: e.tyre, level: R.level, mine: false, net: null, heard: -9 }), i); return c; }) };
     Object.assign(this.W, this.fc.at(0)); this.me = this.W.cars.find(c => c.seat === seat && seat >= 0) || null; this.owner = () => true;
   }

@@ -6,7 +6,8 @@ import { TEAMS } from './race.js';
 export const $ = id => document.getElementById(id);
 export const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k === 'style' ? Object.entries(props[k]).forEach(([a, v]) => e.style.setProperty(a, v)) : k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
 const text = (e, t) => { if (e.textContent !== t) e.textContent = t; }, svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
-export const clock = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1); return m ? `${m}:${s.padStart(4, '0')}` : s; };
+export const clock = (t, n = 1) => { t = +t.toFixed(n); const m = Math.floor(t / 60), s = (t - m * 60).toFixed(n); return m ? `${m}:${s.padStart(n + 3, '0')}` : s; };
+export const signed = t => (t < 0 ? '−' : '+') + Math.abs(t).toFixed(2);
 export const colours = (race, c) => race.R.teams ? TEAMS[c.team].paint : PAINTS[race.grid[c.id].paint];
 export const disc = k => el('span', { className: 'tyre', style: { '--c': TYRES[k].color } }, TYRES[k].id);
 const CORNERS = ['Front left', 'Front right', 'Rear left', 'Rear right'];
@@ -14,7 +15,7 @@ const ICON = { engine: 'M3 7h3V4h9v3h3l3 3v5h-3v2H8l-3-3H3zM10 4V2M8 2h5', wheel
 
 export class Hud {
   constructor(race, pick, name) {
-    this.race = race; this.lead = []; this.gap = {}; this.rows = {}; this.shown = ''; $('order').replaceChildren(); $('sums').classList.toggle('hidden', !race.R.teams); $('map').width = $('map').height = 320;
+    this.race = race; this.lead = []; this.gap = {}; this.rows = {}; this.shown = ''; $('order').replaceChildren(...race.R.trial ? ['This lap', 'Best lap', 'Ghost'].map(t => el('li', {}, el('span', {}, t), el('em'))) : []); $('order').classList.toggle('trial', !!race.R.trial); $('sums').classList.toggle('hidden', !race.R.teams); $('map').width = $('map').height = 320;
     this.w = [[9, 32], [101, 32], [7, 110], [103, 110]].map(([x, y]) => { const g = svg('g'), r = svg('rect', { x, y, width: 22, height: 40, rx: 4 }), f = svg('rect', { x: x + 3, width: 16, y, height: 0 }), t = svg('text', { x: x + 11, y: y + 25 }); g.append(r, f, t); return { g, f, t, y }; }); $('wheels').replaceChildren(...this.w.map(w => w.g));
     $('next-b').replaceChildren(...TYRES.map((t, k) => el('button', { title: `${t.name} (key ${k + 1})`, 'aria-label': `${t.name} tyres`, onclick: () => pick(k) }, disc(k)))); this.lamps = ''; this.outline();
   }
@@ -34,8 +35,9 @@ export class Hud {
   }
   draw(c, o) { // c: the car we're riding with. o: { pit, units, own }
     const race = this.race, W = race.W, list = order(W.cars), lead = list[0], lap = Math.min(W.laps, Math.max(1, c.laps)); this.gaps();
-    if (this.lapOf !== lap || this.nameOf !== c.id) { this.lapOf = lap; this.nameOf = c.id; $('lap').replaceChildren(`Lap ${lap} of ${W.laps}`, el('span', {}, `P${list.indexOf(c) + 1}`)); } text($('lap').lastChild, `P${list.indexOf(c) + 1}`);
-    list.forEach((k, i) => {
+    if (this.lapOf !== lap || this.nameOf !== c.id) { this.lapOf = lap; this.nameOf = c.id; $('lap').replaceChildren(race.R.trial ? `Lap ${lap}` : `Lap ${lap} of ${W.laps}`, el('span')); } text($('lap').lastChild, race.R.trial ? 'Time trial' : `P${list.indexOf(c) + 1}`);
+    if (o.trial) { const { now, best, gap } = o.trial; [now ? clock(now, 2) : '', best ? clock(best, 2) : 'None yet', gap === null ? '' : signed(gap)].forEach((t, i) => text($('order').children[i].lastChild, t)); $('order').lastChild.className = gap === null ? '' : gap < 0 ? 'up' : 'down'; }
+    else list.forEach((k, i) => {
       let r = this.rows[k.id]; if (!r) { const [a, b] = colours(race, k); r = this.rows[k.id] = el('li', { style: { '--a': a, '--b': b } }, el('b'), el('i'), el('span', {}, k.name), el('em'), el('u')); if (k.seat >= 0) r.style.fontWeight = 800; }
       if ($('order').children[i] !== r) $('order').insertBefore(r, $('order').children[i] || null); r.className = (k === c ? 'me ' : '') + (k.out ? 'gone' : ''); text(r.children[0], String(i + 1)); const back = Math.floor((lead.prog - k.prog) / W.t.len);
       text(r.children[3], k.out ? 'Out' : k.pit ? 'Pit' : k.done ? (i ? '+' + (k.done - lead.done).toFixed(1) : clock(k.done)) : W.time < 0 ? '' : !i ? 'Leader' : back > 0 ? `+${back} lap` : '+' + (this.gap[k.id] ? this.gap[k.id].s : 0).toFixed(1)); r.children[4].style.setProperty('--c', TYRES[k.tyre].color);
