@@ -21,7 +21,7 @@ const thumbs = matchMedia('(pointer: coarse)').matches; document.body.classList.
 const canvas = $('gl'); let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: S.quality === '0', powerPreference: 'high-performance' }); } catch (e) { $('wait-t').textContent = 'This browser can’t draw 3D. Try another browser, or turn on hardware acceleration.'; throw e; }
 renderer.shadowMap.enabled = true; const camera = new T.PerspectiveCamera(50, 1, .12, 3600);
 let world = null, view = null, fx = null, views = [], built = '', scale = 1, weak = 0; const quality = () => Math.max(0, (S.quality === 'auto' ? (thumbs ? 1 : 2) : +S.quality) - (S.quality === 'auto' ? weak : 0));
-function resize() { const w = innerWidth, h = innerHeight, top = [1, 1.25, 1.5][quality()]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, top) * scale); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (view) view.resize(); }
+function resize() { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), top = [1, 1.25, 1.5][quality()]; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, top) * scale); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (view) view.resize(); }
 addEventListener('resize', resize);
 const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 async function build(k) { // the scenery for a track. It takes a moment, so say so first.
@@ -76,8 +76,8 @@ function follow(c, dt) {
   if (k < 2) { const far = (k ? 9 : 6.5) + (gt ? .5 : 0) + v * .010 - clamp(c.ax, -30, 12) * .012, h = (k ? 3 : 2.1) + (gt ? .25 : 0), x = c.x - sn * far, z = c.z - cs * far, y = Math.max(c.y + h, world.ground ? world.ground(x, z) + .7 : 0); place(x + jx, y + jy, z + jx, c.x + sn * 5, c.y + .85 + jy * .5, c.z + cs * 5, cam.fov); return; }
   V.g.updateMatrixWorld(); const m = V.body.matrixWorld, f = k === 2 ? (gt ? [0, 1.03, .75] : [0, 1.17, -.42]) : gt ? [0, .62, 2.1] : [0, .42, 2.35], s = back ? -1 : 1; cam.v.set(f[0], f[1], back ? -f[2] - .6 : f[2]).applyMatrix4(m); at.set(f[0], f[1] - .35, f[2] + 14 * s).applyMatrix4(m); up.set(0, 1, 0).transformDirection(m); camera.position.copy(cam.v); camera.position.y += jy * .3; camera.up.copy(up); camera.lookAt(at); if (Math.abs(camera.fov - cam.fov) > .05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 }
-function circle(x, y, z, dt, wide) { cam.t += dt; const a = cam.t * .13 + .7, r = wide ? 9 : 6.3; camera.position.set(x + Math.sin(a) * r, y + (wide ? 2.6 : 1.55) + Math.sin(cam.t * .21) * .35, z + Math.cos(a) * r); camera.up.set(0, 1, 0); // leave room for the sheet on the left
-  const side = innerWidth > 860 && mode === 'menu' ? 1.75 : 0; at.set(x - Math.cos(a) * side, y + .45, z + Math.sin(a) * side); camera.lookAt(at); if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix(); } }
+function circle(x, y, z, dt, wide) { cam.t += dt; const a = cam.t * .13 + .7, room = (innerWidth - (innerWidth > 860 ? 480 : 0)) / innerHeight, r = wide ? 9 : 6.3 * clamp(1.5 / room, 1, 1.7); camera.position.set(x + Math.sin(a) * r, y + (wide ? 2.6 : 1.55) + Math.sin(cam.t * .21) * .35, z + Math.cos(a) * r); camera.up.set(0, 1, 0); // leave room for the sheet on the left
+  const side = innerWidth > 860 && mode === 'menu' ? .28 * r * clamp(480 / innerWidth * 2.6, .6, 1.3) : 0; at.set(x - Math.cos(a) * side, y + .45, z + Math.sin(a) * side); camera.lookAt(at); if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix(); } }
 
 // ------------------------------------------------------------------ the menu: your car on the grid, in the weather you chose
 let stage = null; const showing = () => net.seat ? net.rules : S.rules;
@@ -166,7 +166,7 @@ function think(dt, now) { // the race itself. Also runs while the tab is hidden,
   if (mode !== 'race' || (paused && !net.seat)) return; if (net.seat) race.own(net.here(), net.host()); else race.own(null); drive(Math.min(dt, .1)); race.advance(dt); if (net.seat && !race.late) net.cast(() => race.pack(), now); if (race) events();
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.25, (now - was) / 1000); if (dt <= 0) return; was = now; keepUp(dt); think(dt, now); if (!world || !view) return; const stop = paused && !net.seat, step = stop ? 0 : Math.min(dt, .1); let eye = camera.position, focus = null, hurt = 0, speed = 0, wet = 0, rain = 0;
+  requestAnimationFrame(frame); const dt = Math.min(.25, (now - was) / 1000); if (dt <= 0) return; was = now; keepUp(dt); think(dt, now); if (!world || !view || !innerWidth) return; const stop = paused && !net.seat, step = stop ? 0 : Math.min(dt, .1); let eye = camera.position, focus = null, hurt = 0, speed = 0, wet = 0, rain = 0;
   if (mode === 'race' && race) {
     const c = riding(), W = race.W; wet = W.wet; rain = W.rain; race.W.cars.forEach((k, i) => { views[i].update(k, W.t, step, eye, wet); if (!stop) fx.car(k, views[i], step, wet, Math.hypot(k.x - eye.x, k.z - eye.z)); });
     const over = !$('result').classList.contains('hidden'); if (over) circle(c.x, c.y, c.z, step, true); else if (!stop) follow(c, step); views.forEach((v, i) => { const inside = i === c.id && !over && cam.now === 2; if (v.kind === 'gt' && v.parts.glass) v.parts.glass.visible = true; v.inside = inside; });

@@ -281,8 +281,8 @@
         }
         const names = (S.room.players || []).map(p => p.name);
         body.innerHTML = `<div class="muted" style="text-align:center">🔴 ${escapeHtml(names[0] || 'Red')} vs 🟡 ${escapeHtml(names[1] || 'Yellow')}</div><div class="four-board" style="width:min(100%,420px)">${[0, 1, 2, 3, 4, 5, 6].map(c => `<div class="four-col">${[0, 1, 2, 3, 4, 5].map(r => `<div class="four-cell">${g[r][c] ? `<span class="four-disc p${g[r][c]}"></span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
-      } else if (S.kind === 'play' && S.room && S.room.game === 'nimbus') {
-        body.innerHTML = `<div class="muted" style="text-align:center">⛳ Nimbus Nine: ${escapeHtml((S.room.players || []).map(p => p.name).join(', '))}</div>`;
+      } else if (S.kind === 'play' && S.room && (S.room.game === 'nimbus' || S.room.game === 'undercut')) {
+        body.innerHTML = `<div class="muted" style="text-align:center">${S.room.game === 'nimbus' ? '⛳ Nimbus Nine' : '🏁 Undercut'}: ${escapeHtml((S.room.players || []).map(p => p.name).join(', '))}</div>`;
       } else if (S.kind === 'play') {
         if (!body.querySelector('canvas')) body.innerHTML = `<div class="muted" style="text-align:center" id="spec-pong-names"></div><canvas id="spec-pong" width="800" height="480" style="width:100%;border-radius:14px;background:#060913"></canvas>`;
         const names = (S.room && S.room.players || []).map(p => p.name);

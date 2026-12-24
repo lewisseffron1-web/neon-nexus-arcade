@@ -61,7 +61,7 @@ export function makeWorld(renderer, t, k, quality) {
       float line(float x, float c, float w){ float e = fwidth(x) + 1e-4; return 1. - smoothstep(w * .5 - e * .5, w * .5 + e * .5, abs(x - c)); }
       float gPud, gPaint; vec2 ring(vec2 p, float t){ vec2 i = floor(p), f = fract(p) - .5; float h = hash(i), a = fract(t * (.7 + h * .6) + h * 7.); vec2 o = (vec2(hash(i + 3.), hash(i + 8.)) - .5) * .5; f -= o; float r = length(f); return normalize(f + 1e-4) * sin((r - a * .42) * 62.) * smoothstep(.09, 0., abs(r - a * .42)) * (1. - a); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float d = vR.x, s = vR.y, far = smoothstep(260., 40., length(vW - cameraPosition)), fine = noise(vW.xz * 22.) * .6 + noise(vW.xz * 61.) * .4, big = fbm(vW.xz * .11), lane = fbm(vec2(d * 1.3, s * .045));
+      float d = vR.x, s = vR.y, far = smoothstep(260., 40., length(vW - cameraPosition)), px = max(length(dFdx(vW.xz)), length(dFdy(vW.xz))), fine = mix(.5, noise(vW.xz * 22.), smoothstep(.040, .012, px)) * .6 + mix(.5, noise(vW.xz * 61.), smoothstep(.015, .005, px)) * .4, /* grain fades out before it gets smaller than a pixel */ big = fbm(vW.xz * .11), lane = fbm(vec2(d * 1.3, s * .045));
       vec3 tar = vec3(.092,.092,.097) * (.80 + .30 * big + .22 * (lane - .5)) * (.80 + .40 * mix(.5, fine, far));
       float ld = d - vR.z, rub = exp(-ld * ld / 1.9) * (.55 + .45 * noise(vec2(d * 5., s * .02))) * step(vR.w, .5); tar *= 1. - .42 * rub;
       float crack = smoothstep(.030, .0, abs(fbm(vW.xz * .30) - .5)) * far * .09; tar *= 1. - crack;
@@ -75,7 +75,7 @@ export function makeWorld(renderer, t, k, quality) {
       diffuseColor.rgb = tar * mix(1., .50, uWet) * mix(1., .72, gPud);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.93 - .13 * rub, .55, gPaint), mix(.34, .035, gPud), uWet * (.86 + .14 * gPud));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec2 b = vec2(noise(vW.xz * 24.) - noise(vW.xz * 24. + vec2(.35, 0.)), noise(vW.xz * 24.) - noise(vW.xz * 24. + vec2(0., .35))) * .42 * far * (1. - uWet * .75) * (1. - gPud); if (uRain > .02 && far > .3) b += (ring(vW.xz * 2.6, uTime * 1.6) + ring(vW.xz * 3.9 + 5., uTime * 1.9)) * uRain * .20 * uWet * far; normal = normalize(normal + (viewMatrix * vec4(b.x, 0., b.y, 0.)).xyz); }`);
+      { vec2 b = vec2(noise(vW.xz * 24.) - noise(vW.xz * 24. + vec2(.35, 0.)), noise(vW.xz * 24.) - noise(vW.xz * 24. + vec2(0., .35))) * .42 * smoothstep(.036, .010, max(length(dFdx(vW.xz)), length(dFdy(vW.xz)))) * (1. - uWet * .75) * (1. - gPud); if (uRain > .02 && far > .3) b += (ring(vW.xz * 2.6, uTime * 1.6) + ring(vW.xz * 3.9 + 5., uTime * 1.9)) * uRain * .20 * uWet * far; normal = normalize(normal + (viewMatrix * vec4(b.x, 0., b.y, 0.)).xyz); }`);
   };
   const cols = [-7, -5.2, -3, -1, 1, 3, 5.2, 7], rr = []; for (let i = 0; i <= N; i++) rr.push({ p: cols.map(d => P(i, d)), aRoad: cols.flatMap(d => [d, i * t.ds, t.line[wrap(i, N)], 0]) });
   // pit lane tarmac, from the edge of the road to the garages
