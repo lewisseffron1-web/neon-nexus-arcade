@@ -12,16 +12,17 @@ let browser;
 const open = () => browser = browser || chromium.launch();
 after(async () => { if (browser) await (await browser).close(); });
 
-// Someone signed in, on a fresh browser. The files of the parts in `held` don't arrive until let(name); those in `v.broken` can't be loaded.
+// Someone signed in, on a fresh browser. The files named in `held` (chess, theme-pier, …) don't arrive until let(name); those in `v.broken` can't be loaded.
 async function visit(where = '', { name = 'Ann', phone = false, local = {}, held = [] } = {}) {
   const ctx = await (await open()).newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone, isMobile: phone, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const v = { ctx, errors: [], asked: [], broken: new Set(), close: () => ctx.close() }, free = {}, wait = {};
   for (const part of held) wait[part] = new Promise(ok => { free[part] = ok; });
   v.let = part => free[part]();
   await ctx.route(url => url.protocol.startsWith('http') && url.hostname !== '127.0.0.1', r => r.abort()); // nothing outside this computer
-  await ctx.route('**/app/*.js', async r => {
-    const part = r.request().url().match(/app\/(\w+)-/)[1];
-    v.asked.push(part); await wait[part];
+  await ctx.route('**/app/*', async r => {
+    const [, part, kind] = r.request().url().match(/app\/([\w-]+)-\w{8}\.(\w+)$/);
+    if (kind === 'js') v.asked.push(part);
+    await wait[part];
     await (v.broken.has(part) ? r.abort() : r.continue()).catch(() => {}); // the page may be gone by now
   });
   const mine = { nx_whatsnew: seen, gm_reduce_motion: 'true', ...(name ? { nx_auth: JSON.stringify({ name, token: (await user(name)).token }) } : {}), ...local };
@@ -192,6 +193,53 @@ test('a challenge from a party gets both friends into the same game, and the oth
   late.let('admin'); await late.is(() => partIn.admin); await sleep(100);
   assert.ok(await late.run(() => $('spec-modal').classList.contains('hidden')));
   for (const v of [ann, ben, cat, late]) { assert.deepEqual(v.errors, []); await v.close(); }
+});
+
+test('the saved look is there before any of the site\'s code has run', { skip }, () => Promise.all([
+  [{ gm_theme: 'pier' }, 'theme-pier light newlook', 'rgb(189, 228, 241)'],
+  [{ gm_theme: 'custom', nx_custom_theme: '{"bg":"#204060","panel":"#305070"}' }, 'theme-custom', 'rgb(32, 64, 96)'],
+  [{}, 'theme-aurora', 'rgb(5, 7, 15)']
+].map(async ([local, look, colour]) => {
+  const v = await visit('', { local }), looks = ([look, colour]) => document.body.className === look && getComputedStyle(document.body).backgroundColor === colour;
+  await v.is(look => document.body.classList.contains(look), look.split(' ')[0]); await v.is(() => localStorage.getItem('ls_look'));
+  await v.ctx.route('**/app/shell-*', () => {}); // never comes
+  await v.page.goto(BASE, { waitUntil: 'commit' });
+  await v.page.waitForFunction(looks, [look, colour], { timeout: 5000 });
+  assert.equal(await v.run(() => typeof changeTheme), 'undefined');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+})));
+
+test('the last theme picked wins, and none is ever shown without its styles', { skip }, async () => {
+  const v = await visit('', { held: ['theme-pier'] }); await helpers(v); await v.is(WORKS.home);
+  await v.run(() => { // every look the page has had, and whether its styles were in
+    window.looks = []; const note = () => { const id = document.body.className.match(/theme-(\w+)/); if (id) looks.push(id[1] + (SITE_FILES.themes[id[1]] && !styled(SITE_FILES.themes[id[1]]) ? ' UNSTYLED' : '')); };
+    new MutationObserver(note).observe(document.body, { attributeFilter: ['class'] });
+  });
+  await v.run(() => { changeTheme('pier'); changeTheme('space'); });
+  await v.is(() => document.body.classList.contains('theme-space'));
+  v.let('theme-pier'); await v.is(() => styled(SITE_FILES.themes.pier)); await sleep(50);
+  assert.deepEqual(await v.run(() => [...new Set(looks)]), ['space']);
+  assert.equal(await v.run(() => store.get('gm_theme')), 'space');
+  v.broken.add('theme-candy'); await v.run(() => changeTheme('candy'));
+  await v.is(() => /theme didn’t load/.test($('toast-wrap').textContent));
+  assert.deepEqual(await v.run(() => [document.body.classList.contains('theme-space'), store.get('gm_theme')]), [true, 'space']);
+  await v.run(() => changeTheme('sunset')); // one of the original six: nothing to load
+  assert.deepEqual(await v.run(() => [document.body.classList.contains('theme-sunset'), looks.filter(l => l.includes('UNSTYLED'))]), [true, []]);
+  // a saved theme that can't be loaded: the original look, and it's tried again next time
+  await v.run(() => changeTheme('pier')); await v.is(() => document.body.classList.contains('theme-pier'));
+  v.broken.add('theme-pier'); await v.page.reload();
+  await v.is(() => document.body.className.includes('theme-aurora') && !document.body.classList.contains('light') && store.get('gm_theme') === 'pier');
+  assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('it says so when the site itself didn\'t load', { skip }, async () => {
+  const v = await visit(); v.broken.add('shell');
+  await v.page.reload();
+  await v.page.waitForFunction(() => /didn’t load/.test(document.getElementById('part-note').textContent) && document.querySelector('#part-note button'), null, { timeout: 5000 });
+  v.broken.clear(); await v.click('#part-note button'); await helpers(v); await v.is(WORKS.home);
+  await v.close();
 });
 
 test('the one-file version works from a disk, with nothing to load', { skip }, async () => {

@@ -42,7 +42,8 @@ const HEAD = `<!DOCTYPE html>
   <meta name="apple-mobile-web-app-title" content="LS Arcade">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script>try { window.LOOK = JSON.parse(localStorage.getItem('ls_look')); } catch (e) {}</script>
 `;
 
 function build() {
@@ -64,9 +65,11 @@ function build() {
   const body = r('body.html');
   return {
     files,
-    page: `${HEAD}  <script>window.SITE_FILES = ${JSON.stringify(site)};</script>
-  <link rel="stylesheet" href="${site.base}">
-  <script src="${site.shell}" defer></script>
+    // written with the page, the saved theme's styles hold up the first drawing. Added any later, the wrong look would show first
+    page: `${HEAD}  <script>window.SITE_FILES = ${JSON.stringify(site)};
+    for (const f of [SITE_FILES.base, window.LOOK && SITE_FILES.themes[LOOK.id]]) if (f) document.write('<link rel="stylesheet" href="' + f + '">');
+    function siteFailed() { document.getElementById('part-note').innerHTML = '<div class="panel pad-sm">LS Arcade didn’t load. Check your connection and try again. <button class="btn sm primary" onclick="location.reload()">Try again</button></div>'; }</script>
+  <script src="${site.shell}" defer onerror="siteFailed()"></script>
 </head>
 ${body}</body>
 </html>

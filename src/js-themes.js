@@ -55,22 +55,40 @@
         '--slot': worst(inkOn(c.panel), [c.panel]) > 8 ? '20%' : '0%', '--shade': rgb(c.bg), '--shade-rail': rgb(c.panel), '--pop': rgb(c.panel), '--pop-dock': rgb(c.panel), '--accent-game': night['--d-accent-t'], '--accent-2-game': night['--d-accent2-t'],
         ...inkSet('', c.bg, c, glowOk ? glow : []), ...inkSet('p-', c.panel, c), ...night };
     }
-    let customSet = [];
+    let customSet = null;
     function applyCustomVars(on) {
-      const s = document.body.style; customSet.forEach(v => s.removeProperty(v)); customSet = [];
+      const s = document.body.style; (customSet || [...s]).forEach(v => s.removeProperty(v)); customSet = []; // at first: what the page put back from ls_look
       if (!on) return false;
       const c = customTheme(), vars = customVars(c);
       for (const k in vars) s.setProperty(k, vars[k]);
       customSet = Object.keys(vars);
       return lum(inkOn(c.panel)) < .3;
     }
+    // A theme's styles are a file of their own: nothing is returned when they're in. (A file that failed is listed too, but has no rules to read.)
+    const styled = file => [...document.styleSheets].some(s => { try { return s.href === location.origin + file && s.cssRules.length > 0; } catch (e) { return false; } });
+    function themeStyles(id) {
+      const file = window.SITE_FILES && SITE_FILES.themes[id];
+      if (!file || styled(file)) return;
+      return new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = file; l.onload = ok; l.onerror = () => { l.remove(); no(); }; document.head.append(l); });
+    }
+    let themePick = '', themeOn = '';
     function changeTheme(id, quiet) {
-      const t = themeOf(id), body = document.body;
+      const t = themeOf(id), body = document.body, coming = themeStyles(t.id);
+      themePick = t.id;
+      if (coming) {
+        coming.then(() => { if (themePick === t.id) changeTheme(id, quiet); }, () => {
+          if (themePick !== t.id) return; // something else was picked since
+          if (!quiet) showToast('That theme didn’t load. Check your connection and try again.');
+          if (!themeOn) changeTheme('aurora', true);
+        });
+        return;
+      }
+      themeOn = t.id;
       THEMES.forEach(x => body.classList.remove('theme-' + x));
       if (t.fonts && !document.getElementById('font-' + t.id)) { const l = document.createElement('link'); l.id = 'font-' + t.id; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${t.fonts}&display=swap`; document.head.appendChild(l); }
-      const light = applyCustomVars(t.id === 'custom');
-      body.classList.add('theme-' + t.id); body.classList.toggle('light', !!t.light || light);
-      body.classList.toggle('newlook', THEMES.indexOf(t.id) > 5 && t.id !== 'custom'); // new looks put the party first on Home
+      const light = applyCustomVars(t.id === 'custom') || !!t.light, newlook = THEMES.indexOf(t.id) > 5 && t.id !== 'custom'; // new looks put the party first on Home
+      body.classList.add('theme-' + t.id); body.classList.toggle('light', light); body.classList.toggle('newlook', newlook);
+      if (store.get('gm_theme', 'aurora') === t.id || !quiet) rawSet('ls_look', { id: t.id, cls: `theme-${t.id}${light ? ' light' : ''}${newlook ? ' newlook' : ''}`, css: customSet.map(v => v + ':' + body.style.getPropertyValue(v)).join(';') }); // the page starts with this look (build.js)
       const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = t.id === 'custom' ? customTheme().bg : t.sw[0];
       const [bg, panel, accent, accent2] = t.sw || Object.values(customTheme()), look = { bg, panel, accent, accent2 };
       rawSet('ai_look', { ...customVars(look), 'color-scheme': lum(inkOn(bg)) < .3 ? 'light' : 'dark' }); // the AI page (ai/web) wears the same colours
@@ -93,6 +111,6 @@
       el.parentNode.scrollTop = y;
     }
     function setCustomColor(k, v) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; store.setJson('nx_custom_theme', { ...customTheme(), [k]: v }); changeTheme('custom', true); }
-    function randomTheme() { const now = store.get('gm_theme', 'aurora'), pool = THEMES.filter(t => t !== now && t !== 'custom'); changeTheme(pool[Math.floor(Math.random() * pool.length)]); showToast(themeOf(store.get('gm_theme')).name); }
+    function randomTheme() { const now = store.get('gm_theme', 'aurora'), pool = THEMES.filter(t => t !== now && t !== 'custom'), t = pool[Math.floor(Math.random() * pool.length)]; changeTheme(t); showToast(themeOf(t).name); }
     function openThemes() { $('theme-modal').classList.remove('hidden'); renderThemes(); }
     function closeThemes() { $('theme-modal').classList.add('hidden'); }

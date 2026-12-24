@@ -17,6 +17,7 @@ test('the page names every file, and every file it names is there', () => {
   for (const f of Object.keys(site.files)) assert.match(f, /^\/app\/[a-z-]+-[0-9a-f]{8}\.(js|css)$/);
   assert.ok(site.page.includes(`src="${named.shell}"`) && site.page.includes(named.base));
   assert.deepEqual(build(), site, 'the same source always gives the same names');
+  assert.match(site.page, /fonts\.googleapis\.com\/css2[^>]* media="print"/, 'fonts from elsewhere don\'t hold up drawing');
 });
 test('every script is one a browser can read, in strict mode', () => {
   for (const f in site.files) if (f.endsWith('.js')) { new vm.Script(site.files[f], { filename: f }); assert.ok(site.files[f].startsWith("'use strict';"), f); }
