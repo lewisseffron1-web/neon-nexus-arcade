@@ -2,6 +2,9 @@
     /* =========================================================
        8e. DAILY HUB: today's Radar, a daily flag, a daily mate puzzle and a streak calendar
     ========================================================= */
+    // Day number in the player's own time zone, so the daily set changes at their midnight.
+    function radarDay(d = new Date()) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1; }
+    function radarSeeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function todayKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function dailyLog() { return store.json('nx_daily_log', {}); }
     function markDaily(kind, value) {
@@ -10,15 +13,6 @@
       const keys = Object.keys(log).sort(); while (keys.length > 400) delete log[keys.shift()];
       store.setJson('nx_daily_log', log);
       if (currentTab === 'home') renderDailyHub();
-    }
-    function dailyPuzzleIndex() { return (radarDay() * 7 + 3) % DAILY_PUZZLES.length; }
-    function dailyFlagCountry() {
-      const order = COUNTRY_DB.map((c, i) => i);
-      // walk a fixed shuffle so no flag repeats until all have been used
-      const cycle = Math.floor((radarDay() - 1) / order.length), slot = (radarDay() - 1) % order.length;
-      const rr = radarSeeded(9001 + cycle);
-      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-      return COUNTRY_DB[order[slot]];
     }
     function dailyStreak() {
       const log = dailyLog(); let streak = 0;
@@ -32,12 +26,12 @@
       for (const k of keys) { const t = new Date(k + 'T12:00:00'); run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
       return best;
     }
-    function playDailyFlag() { switchMainTab('world'); setWorldMode('flags'); Flags.startDaily(); }
-    function playDailyPuzzle() { switchMainTab('chess'); currentPuzzleIdx = dailyPuzzleIndex(); setChessMode('puzzle'); }
+    function playDailyFlag() { switchMainTab('world'); inTab('world', () => { setWorldMode('flags'); Flags.startDaily(); }); }
+    function playDailyPuzzle() { switchMainTab('chess'); inTab('chess', () => { currentPuzzleIdx = dailyPuzzleIndex(); setChessMode('puzzle'); }); }
     function renderDailyHub() {
       const box = $('daily-hub'); if (!box) return;
       const today = dailyLog()[todayKey()] || {};
-      const rs = Radar.state && Radar.state();
+      const rs = store.json('nx_radar_daily', null);
       const radarDone = rs && rs.day === radarDay() && rs.done;
       const radarScore = radarDone ? (rs.results || []).reduce((a, r) => a + r.pts, 0) : null;
       const fd = store.json('nx_flag_daily', null), flagDone = fd && fd.day === radarDay() && fd.done;

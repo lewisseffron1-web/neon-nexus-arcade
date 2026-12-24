@@ -85,7 +85,7 @@
       },
       onFx(d) {
         if (d.name === 'react' && !d.game) return this.floatEmoji(d.data, d.from);
-        if (d.name === 'sound' && !d.game) { if (!isMuted && SFX_LIST.some(s => s.id === d.data)) sfxPlay(d.data); return; }
+        if (d.name === 'sound' && !d.game) { if (!isMuted) need('sounds').then(() => { if (SFX_LIST.some(s => s.id === d.data)) sfxPlay(d.data); }, () => {}); return; }
         if (this.stage && this.game && d.game === this.game.id && this.stage.fx) try { this.stage.fx(d.name, d.data); } catch (e) { console.error(e); }
       },
       endStage() { if (this.stage && this.stage.destroy) try { this.stage.destroy(); } catch (e) {} this.stage = null; this.game = null; },
@@ -139,7 +139,7 @@
           <div class="party-table"><b>Party scores</b>${top.map((m, i) => `<div class="lb-row ${m.id === this.id ? 'me' : ''}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${faceOf(m)} ${escapeHtml(m.name)}</span><b class="mono">${m.points}</b></div>`).join('')}</div></div>`;
       },
       renderPage() {
-        const root = $('party-root'); if (!root) return;
+        const root = $('party-root'); if (!root || !tabReady('party')) return;
         if (!this.code) {
           root.innerHTML = `<div class="party-intro"><div class="party-head"><div><div class="h1">Player select</div><div class="muted">Up to 8 friends, one link. Your party stays together while you move from game to game.</div></div><div class="row wrap"><button class="btn primary lg" onclick="Party.create()">${icon('plus')}Start a party</button>${this.joinForm()}</div></div>${this.soloSlots()}<div id="party-friends" class="panel pad"></div><div class="h2 party-sub">What you can play together</div><div class="ptiles">${this.games.filter(g => PartyGames[g.id]).map(g => { const c = PartyGames[g.id]; return `<div class="ptile" style="--c:${c.color}"><button class="ptile-main" onclick="Party.create()"><span class="ptile-art">${c.art || `<span class="ptile-e">${c.icon}</span>`}</span><b>${escapeHtml(g.name)}</b><small>${g.min} to ${g.max} players</small><span class="ptile-blurb">${escapeHtml(c.blurb)}</span></button></div>`; }).join('')}</div></div>`;
           this.renderFriendsOn(); return;

@@ -8,6 +8,14 @@
       if (!fallback && serverAvailable) return '/flags/' + code + '.svg';
       return fallback === 2 ? 'https://flagcdn.com/w640/' + code + '.png' : 'https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.8.0/flags/4x3/' + code + '.svg';
     }
+    function dailyFlagCountry() {
+      const order = COUNTRY_DB.map((c, i) => i);
+      // walk a fixed shuffle so no flag repeats until all have been used
+      const cycle = Math.floor((radarDay() - 1) / order.length), slot = (radarDay() - 1) % order.length;
+      const rr = radarSeeded(9001 + cycle);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return COUNTRY_DB[order[slot]];
+    }
     const Flags = {
       region: store.get('gm_flag_region', 'all'), current: null, order: [], revealed: 0, guesses: [], done: false, deck: [],
       stats: store.json('gm_flag_stats', { played: 0, correct: 0, streak: 0, best: 0, points: 0 }),

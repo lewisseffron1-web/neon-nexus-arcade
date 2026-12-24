@@ -22,7 +22,7 @@
     const SYNC_SKIP = new Set(['nx_auth', 'nx_device', 'nx_sync_at', 'nx_yt_ids', 'nx_music_history', 'nx_vqueue', 'nx_vhistory', 'nx_recent_custom', 'nx_sync_base', 'nx_find_recent']);
     const LISTS = ['nx_friends', 'nx_games_favs', 'nx_games_recent', 'nx_recent_play']; // lists people also take things off
     const PREFS = new Set(['gm_theme', 'nx_custom_theme', 'nx_avatar', 'nx_color', 'gm_board_theme', 'nx_season']);
-    const LOWER_IS_BETTER = new Set(['gm_world_besttime', 'gm_rx_best']);
+    const LOWER_IS_BETTER = new Set(['gm_world_besttime', 'gm_rx_best', 'gm_mines_easy', 'gm_mines_medium', 'gm_mines_hard']); // times
     function syncableKeys() {
       const out = {};
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(gm_|nx_)/.test(k) && !SYNC_SKIP.has(k)) { const v = localStorage.getItem(k); if (v != null && v.length <= 20000) out[k] = v; } } } catch (e) {}
@@ -157,7 +157,7 @@
       const s = statsSnapshot();
       const subs = [['xp', s.xp], ['orbit', s.orbit], ['snake', s.snake], ['flagstreak', s.flagBest], ['typing', s.typing], ['bricks', +store.get('gm_bricks_best', '0')], ['stack', +store.get('gm_stack_best', '0')]];
       if (s.worldTime >= 120) subs.push(['worldtime', Math.round(s.worldTime)]);
-      const rd = Radar.state && Radar.state();
+      const rd = store.json('nx_radar_daily', null);
       if (rd && rd.done && rd.day === radarDay()) subs.push(['radar', (rd.results || []).reduce((a, r) => a + r.pts, 0), radarDay()]);
       const golf = store.json('nimbus_daily', null), golfDay = golf ? golf.day - 20453 : 0; // the golf page counts days from 1970
       if (golfDay === radarDay()) subs.push(['golf', golf.best, golfDay]);

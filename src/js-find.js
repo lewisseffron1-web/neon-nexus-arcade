@@ -12,7 +12,8 @@
       groups: [], list: [], at: 0, q: '', back: null, built: null,
       // everything you can look up. t: name, s: small line, k: other words that find it, i: picture, go: what it does, stay: keep the box open
       build() {
-        if (this.built && this.built.h5 === Games.h5) return this.built;
+        const has = [Games.h5, partIn.party, partIn.sounds].join(); // what there was to list
+        if (this.built && this.built.has === has) return this.built;
         const all = [], add = (g, id, t, i, s, k, go, stay) => { const n = findNorm(t); all.push({ g, id: g + ':' + id, t, i, s, n, w: [...n.split(' '), n.replace(/ /g, '')], k: findNorm(k + ' ' + s).split(' '), go, stay }); };
         const tab = (t, ico, k) => add('Go to', t, SECTION_NAMES[t], icon(ico), TAB_META[t][1], k, () => switchMainTab(t));
         tab('home', 'home', 'start quests challenges'); tab('party', 'users', 'friends multiplayer together');
@@ -40,7 +41,7 @@
         act('settings', 'Open settings', 'sliders', 'Sound, motion, chess and more', 'options preferences panic button', openSettings);
         act('mute', 'Turn sound effects on or off', 'vol', 'Clicks and beeps', 'mute unmute quiet silence volume', toggleMute);
         act('keys', 'Keyboard shortcuts', 'zap', 'Every key the site uses', 'hotkeys controls help', openShortcuts);
-        return this.built = { h5: Games.h5, all, by: new Map(all.map(x => [x.id, x])) };
+        return this.built = { has, all, by: new Map(all.map(x => [x.id, x])) };
       },
       partyGame(g) {
         switchMainTab('party');
@@ -108,6 +109,7 @@
         document.body.classList.remove('rail-open');
         $('find-modal').classList.remove('hidden'); this.render(); $('find-input').focus();
         loadH5Catalog();
+        if (!tabReady('party')) need(...TAB_PARTS.party).then(onCatalogue, () => {}); // party games and sounds join the list
       },
       close() { if (!this.isOpen()) return; $('find-modal').classList.add('hidden'); document.activeElement.blur(); if (this.back && this.back.focus) this.back.focus({ preventScroll: true }); },
       make() {
@@ -209,7 +211,7 @@
       box.innerHTML = shelves.map(([name, keys, cat]) => `<section class="shelf"><div class="row between"><h3 class="h3">${escapeHtml(name)}</h3>${cat ? `<button class="btn ghost sm" onclick="switchMainTab('games');setGameCat('${cat}')" aria-label="See all ${cat.toLowerCase()} games">See all</button>` : ''}</div><div class="games-strip">${keys.map(shelfTile).join('')}</div></section>`).join('');
       box.querySelectorAll('.games-strip').forEach((s, i) => { s.scrollLeft = was[i] || 0; });
     }
-    // js-games.js calls this once the big catalogue has loaded (or failed to)
+    // js-games.js calls this once the big catalogue has loaded (or failed to), and so does the search once it has more to list
     function onCatalogue() { if (Find.isOpen()) { const at = Find.at; Find.render(); Find.mark(Math.min(at, Math.max(0, Find.list.length - 1)), true); } if (currentTab === 'home') renderShelves(); }
     {
       const base = renderHome;

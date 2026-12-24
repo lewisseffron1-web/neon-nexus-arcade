@@ -19,7 +19,6 @@
       while (todo.length) { const i = todo.pop(); if (grid[i] === 0) for (const j of minesAround(i, w, h)) if (!seen.has(j) && !shut(j)) { seen.add(j); todo.push(j); } }
       return [...seen];
     }
-    Object.keys(MINE_SIZES).forEach(k => LOWER_IS_BETTER.add('gm_mines_' + k)); // best times: keep the lower one when devices sync
 
     const Mines = {
       size: 'easy', state: 'ready', flagMode: false, zoom: 1, timer: 0, ms: 0, at: 0, visible: ArcadeCanvas.visible, // ready | play | won | lost
@@ -91,18 +90,14 @@
       },
       focus(i) { this.cells[this.cur].tabIndex = -1; this.cur = i; this.cells[i].tabIndex = 0; this.cells[i].focus(); }
     };
-    addArcadeGame('mines', {
-      name: 'Mine Sweep', tint: '#34d399', card: 'Easy best %s',
-      svg: '<path d="M6 21V4"/><path d="m6 4 12 4.5L6 13"/><path d="M3.5 21h6"/>',
-      stage: `<div class="row between wrap" style="margin-bottom:12px"><div><div class="h2">Mine Sweep</div><div class="muted" style="font-size:12.5px">A number says how many mines touch it. Press a number once its flags are placed to open the rest.</div></div>
+    addArcadeGame('mines', `<div class="row between wrap" style="margin-bottom:12px"><div><div class="h2">Mine Sweep</div><div class="muted" style="font-size:12.5px">A number says how many mines touch it. Press a number once its flags are placed to open the rest.</div></div>
           <div class="seg" id="mines-seg">${Object.entries(MINE_SIZES).map(([k, v]) => `<button data-m="${k}" onclick="Mines.set('${k}')">${v[0]}</button>`).join('')}</div></div>
         <div class="row wrap mines-bar"><span class="badge accent">Mines <b class="mono" id="mines-left">10</b></span><span class="badge">Time <b class="mono" id="mines-time">0:00</b></span><span class="badge">Best <b class="mono" id="mines-best">--</b></span>
           <span class="grow"></span><span class="row mines-zoom"><button class="btn icon" aria-label="Smaller squares" onclick="Mines.setZoom(-.2)">${icon('minus')}</button><button class="btn icon" aria-label="Bigger squares" onclick="Mines.setZoom(.2)">${icon('plus')}</button></span>
           <button class="btn" id="mines-flag" aria-pressed="false" onclick="Mines.setFlagMode(!Mines.flagMode)">Flag mode</button><button class="btn" onclick="Mines.fresh()">${icon('refresh')}New game</button></div>
         <div id="mines-msg" class="mines-msg" role="status"></div>
         <div class="mines-scroll" id="mines-scroll"><div class="mines-board" id="mines-board" role="grid"></div></div>
-        <div class="muted mines-keys">Keyboard: arrow keys move, Enter opens, F flags.</div>`
-    }, Mines);
+        <div class="muted mines-keys">Keyboard: arrow keys move, Enter opens, F flags.</div>`, Mines);
     (function initMines() {
       const box = $('mines-board'), at = e => { const c = e.target.closest('.mn-c'); return c ? +c.dataset.i : -1; };
       let hold = 0, sx = 0, sy = 0, held = 0; // held: when a long press last placed a flag, so the click and menu that follow are ignored

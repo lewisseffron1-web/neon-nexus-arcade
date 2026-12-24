@@ -1,8 +1,32 @@
-const fs = require('fs'); const path = require('path');
-const d = __dirname, r = f => fs.readFileSync(path.join(d, f), 'utf8');
-// every file in a folder, in name order: css/ and themes/ (styles), games/ (party games)
-const all = dir => fs.readdirSync(path.join(d, dir)).filter(f => !f.startsWith('.')).sort().map(f => r(path.join(dir, f))).join('\n');
-const head = `<!DOCTYPE html>
+'use strict';
+/**
+ * Puts the site's page together from the files in this folder, in two shapes:
+ *   build().page and .files   what the server sends: a small page, the code and styles every tab needs, and one more
+ *                             file per part (PARTS) and per theme, fetched when it's needed (js-parts.js, js-themes.js)
+ *   build().single            the whole site in one file, to keep or to open straight from a disk
+ * node src/build.js index.html writes the one-file version.
+ */
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+const dir = d => fs.readdirSync(path.join(__dirname, d)).filter(f => !f.startsWith('.')).sort().map(f => d + '/' + f);
+
+// Joined in this order. A name declared in a part can't be used by the shell until that part is in: test/names.js checks.
+const SHELL = ['js-core', 'js-parts', 'js-stations', 'js-games', 'js-panic', 'js-season', 'js-daily', 'js-profile', 'js-duel', 'js-extras', 'js-net', 'js-admin', 'js-gate', 'js-themes',
+  'js-party', 'js-together', 'js-versus', 'js-find', 'js-whatsnew', 'js-quests', 'js-init'].map(f => f + '.js');
+const PARTS = {
+  chess: ['js-engine.js', 'js-chess.js', 'js-review.js', 'js-online.js'],
+  arcade: ['js-arcade.js', 'js-orbit.js', 'js-words-data.js', 'js-mini.js', 'games/solo-bricks.js', 'games/solo-mines.js', 'games/solo-stack.js'],
+  radar: ['js-radar-data.js', 'js-radar.js'],
+  world: ['countrydb.js', 'js-world.js', 'js-flags.js'],
+  map: ['vendor.js', 'atlas.js'],
+  music: ['js-music.js', 'js-songs.js'],
+  video: ['js-video.js', 'js-tiktok.js'],
+  sounds: ['js-sfx.js'],
+  party: ['bluff', 'bomb', 'boxes', 'draw', 'impostor', 'quickfire', 'shed', 'trails'].map(g => `games/${g}.js`),
+  admin: ['js-admin-tab.js']
+};
+
+const HEAD = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -19,10 +43,48 @@ const head = `<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <!-- D3 & TopoJSON (bundled) for the world map -->
 `;
-let world = r('js-world.js').replace('/*@@COUNTRY_DB@@*/', r('countrydb.js')).replace('/*@@ATLAS@@*/', r('atlas.js'));
-const out = head + r('vendor.html') + '\n' + r('styles.css').replace(/<\/style>\s*$/, () => all('css') + '\n' + all('themes') + '\n  </style>') + '\n</head>\n' + r('body.html') + '\n' +
-  r('js-core.js') + r('js-engine.js') + r('js-chess.js') + r('js-review.js') + r('js-online.js') + r('js-arcade.js') + r('js-orbit.js') + r('js-words-data.js') + r('js-mini.js') + r('js-games.js') + r('js-radar-data.js') + r('js-radar.js') + world + r('js-flags.js') + r('js-music.js') + r('js-songs.js') + r('js-video.js') + r('js-sfx.js') + r('js-panic.js') + r('js-season.js') + r('js-daily.js') + r('js-profile.js') + r('js-duel.js') + r('js-extras.js') + r('js-net.js') + r('js-admin.js') + r('js-gate.js') + r('js-themes.js') + r('js-party.js') + all('games') + r('js-together.js') + r('js-tiktok.js') + r('js-versus.js') + r('js-find.js') + r('js-whatsnew.js') + r('js-quests.js') + r('js-init.js');
-fs.writeFileSync(process.argv[2] || path.join(d, 'index.html'), out);
-console.log('wrote', out.length, 'bytes');
+
+function build() {
+  const files = {};
+  // named by what's in it, so a browser can keep it for good and only fetches what an update changed
+  const add = (name, ext, text) => {
+    const f = `/app/${name}-${crypto.createHash('sha256').update(text).digest('hex').slice(0, 8)}.${ext}`;
+    files[f] = text;
+    return f;
+  };
+  const js = (name, list) => add(name, 'js', "'use strict';\n" + list.map(r).join('\n'));
+  const css = (name, list) => add(name, 'css', list.map(r).join('\n'));
+  const site = {
+    shell: js('shell', SHELL),
+    base: css('base', ['styles.css', ...dir('css')]),
+    parts: Object.fromEntries(Object.entries(PARTS).map(([name, list]) => [name, js(name, list)])),
+    themes: Object.fromEntries(dir('themes').map(f => { const id = path.basename(f, '.css'); return [id, css('theme-' + id, [f])]; }))
+  };
+  const body = r('body.html');
+  return {
+    files,
+    page: `${HEAD}  <script>window.SITE_FILES = ${JSON.stringify(site)};</script>
+  <link rel="stylesheet" href="${site.base}">
+  <script src="${site.shell}" defer></script>
+</head>
+${body}</body>
+</html>
+`,
+    single: `${HEAD}  <style>
+${files[site.base]}
+${Object.values(site.themes).map(f => files[f]).join('\n')}
+  </style>
+</head>
+${body}${[site.shell, ...Object.values(site.parts)].map(f => `<script>\n${files[f]}</script>\n`).join('')}</body>
+</html>
+`
+  };
+}
+module.exports = { build, SHELL, PARTS };
+
+if (require.main === module) {
+  const { page, files, single } = build(), kb = s => Math.round(Buffer.byteLength(s) / 1024) + ' KB';
+  fs.writeFileSync(process.argv[2] || path.join(__dirname, '../index.html'), single);
+  console.log(`one file: ${kb(single)}. In pieces: page ${kb(page)}, ` + Object.entries(files).map(([f, text]) => `${f.slice(5).replace(/-\w{8}\./, '.')} ${kb(text)}`).join(', '));
+}

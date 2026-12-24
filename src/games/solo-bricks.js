@@ -200,13 +200,9 @@
         else if (this.fresh) { text(`Level ${this.level}: ${this.name}`, W / 2, 400, 26); text(matchMedia('(pointer: coarse)').matches ? 'Slide to move, tap to launch' : 'Click or press Space to launch', W / 2, 432, 15, '#b3bad8'); }
       }
     };
-    addArcadeGame('bricks', {
-      name: 'Brick Breaker', tint: '#fb923c', card: 'Best %s',
-      svg: '<rect x="3" y="4" width="8" height="4.5" rx="1"/><rect x="13" y="4" width="8" height="4.5" rx="1"/><rect x="8" y="8.5" width="8" height="4.5" rx="1"/><circle cx="16" cy="16" r="1.3"/><path d="M6 20h9"/>',
-      stage: arcadeStage('bricks', 'Brick Breaker', 'Mouse, touch or arrow keys. Hit the ball with the end of the paddle to send it sideways. P pauses.',
+    addArcadeGame('bricks', arcadeStage('bricks', 'Brick Breaker', 'Mouse, touch or arrow keys. Hit the ball with the end of the paddle to send it sideways. P pauses.',
         '<span class="badge">Level <b class="mono" id="bricks-level">1</b></span><span class="badge">Lives <b class="mono" id="bricks-lives">3</b></span><span class="badge accent">Score <b class="mono" id="bricks-score">0</b></span>',
-        'Break every brick. Framed bricks take two hits. The more you break before the ball comes back, the more each one is worth.')
-    }, Bricks);
+        'Break every brick. Framed bricks take two hits. The more you break before the ball comes back, the more each one is worth.'), Bricks);
     (function initBricks() {
       const c = $('bricks-canvas'); let from = null, moved = false; // touch: where the finger and the paddle started
       const scale = () => Bricks.W / c.clientWidth, free = () => !Bricks.wait || Bricks.wait <= 0;

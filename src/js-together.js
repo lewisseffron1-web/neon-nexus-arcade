@@ -3,12 +3,39 @@
        One person shares and is in charge. Their browser sends what it is playing; everyone who
        joins in follows. A follower never sends anything, so the two can't chase each other.
     ========================================================= */
+    // a pasted link, as the video player's own kind of item
+    function parseVideoUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return null;
+      if (/^[\w-]{11}$/.test(s)) return { type: 'youtube', id: s, url: 'https://www.youtube.com/watch?v=' + s };
+      if (/\s/.test(s)) return null;
+      let u;
+      try { u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch (e) { return null; }
+      if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null;
+      const host = u.hostname.replace(/^www\.|^m\.|^music\./, '');
+      let id = null, start = 0;
+      if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+      else if (/(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
+        if (u.searchParams.get('v')) id = u.searchParams.get('v');
+        else { const m = u.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) id = m[2]; }
+      }
+      const t = u.searchParams.get('t') || u.searchParams.get('start');
+      if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
+      if (id && /^[\w-]{11}$/.test(id)) return { type: 'youtube', id, start, url: 'https://www.youtube.com/watch?v=' + id };
+      if (host === 'vimeo.com' || host === 'player.vimeo.com') { const m = u.pathname.match(/(?:^|\/)(\d{5,12})(?:\/|$)/); if (m) return { type: 'vimeo', id: m[1], url: 'https://vimeo.com/' + m[1] }; }
+      const short = (host === 'vm.tiktok.com' || host === 'vt.tiktok.com') ? u.pathname.match(/^\/([\w-]{5,30})\/?$/) : host === 'tiktok.com' && u.pathname.match(/^\/t\/([\w-]{5,30})\/?$/);
+      if (short) return { type: 'tiktok', id: short[1], short: true, title: 'TikTok video', url: 'https://vm.tiktok.com/' + short[1] + '/' };
+      if (host === 'tiktok.com') { const m = u.pathname.match(/^(?:\/(@[\w.-]*)\/(?:video|photo)|\/player\/v1|\/embed(?:\/v2)?|\/v)\/(\d{15,22})(?:\.html)?\/?$/); if (m) return { type: 'tiktok', id: m[2], title: 'TikTok video', author: m[1] || '', url: `https://www.tiktok.com/${m[1] || '@'}/video/${m[2]}` }; }
+      if (host === 'dailymotion.com' || host === 'dai.ly') { const m = u.pathname.match(/(?:\/video\/|^\/)([a-z0-9]{5,12})/i); if (m) return { type: 'dailymotion', id: m[1], url: 'https://www.dailymotion.com/video/' + m[1] }; }
+      if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u.pathname + u.search) || /\.m3u8/i.test(u.href)) return { type: 'direct', url: u.href, id: 'd-' + u.href };
+      return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
+    }
     // what someone shared, as the video player's own kind of item; null unless it is a plain web link
     function tgVideo(src) { return /^https?:\/\//i.test(src) ? parseVideoUrl(src) : null; }
     async function tgStation(id) {
       const st = findStation(id) || store.json('nx_recent_custom', []).find(s => s.id === id);
       if (st || !/^rb-[0-9a-f-]{36}$/i.test(id)) return st || null;
-      try { return rbToStation((await rbQuery('/json/stations/byuuid/' + id.slice(3)))[0]); } catch (e) { return null; }
+      try { await need('music'); return rbToStation((await rbQuery('/json/stations/byuuid/' + id.slice(3)))[0]); } catch (e) { return null; }
     }
 
     const Together = {
@@ -74,8 +101,13 @@
       },
       fresh() { this.met = false; this.off = this.retry = this.hold = 0; },
       async open() {
-        const m = this.m, key = this.key = m.kind + m.src;
+        const m = this.m, key = this.key = m.kind + m.src, part = m.kind === 'video' ? 'video' : 'music';
         this.item = null; this.fresh();
+        if (!partIn[part]) { // only wait if we have to: a browser lets a video start by itself right after a tap, not a while later
+          let error = ''; try { await need(part); } catch (e) { error = e.message; }
+          if (key !== this.key || this.as !== 'on' || this.item) return;
+          if (error) { this.as = 'no'; showToast(error); this.render(); return; }
+        }
         if (m.kind === 'video') {
           this.item = { ...tgVideo(m.src), title: m.title, author: '' };
           if (!m.title) delete this.item.title; // the player looks it up
@@ -203,21 +235,23 @@
           <form class="stack-sm" onsubmit="event.preventDefault();Together.startLink(this.u.value)"><label for="tg-link">Or paste a video link</label><div class="row"><input id="tg-link" name="u" class="field" placeholder="YouTube, TikTok, Vimeo or a video file" autocomplete="off" inputmode="url"><button class="btn">Play</button></div></form>
           <p class="muted">Friends choose whether to join in, and can leave whenever they like.</p></div>`);
       },
-      startStation(id) { const st = findStation(id); if (!st) return; Party.closeModal(); Player.playStation(st); this.share('music'); },
+      startStation(id) { const st = findStation(id); if (!st) return; Party.closeModal(); withPart('music', () => { Player.playStation(st); this.share('music'); }); },
       startLink(url) {
         const it = parseVideoUrl(url);
         if (!it) { showToast('That does not look like a video link'); return; }
-        Party.closeModal(); switchMainTab('video'); VideoPlayer.load(it); this.share('video');
+        Party.closeModal(); switchMainTab('video'); withPart('video', () => { VideoPlayer.load(it); this.share('video'); });
       }
     };
 
     // the video player's own buttons, keys and queue, while watching together
-    (() => {
+    onPart('video', () => {
       const { seekTo, cycleSpeed, onEnded } = VideoPlayer, v = VideoPlayer;
       Together.seek = seekTo.bind(v); Together.speed = cycleSpeed.bind(v);
       v.seekTo = s => { if (Together.as === 'on' && Together.videoShared()) Together.drop(); seekTo.call(v, s); };
       v.cycleSpeed = () => { if (Together.videoShared()) showToast('The speed stays at 1× while you’re watching together.'); else cycleSpeed.call(v); };
       v.onEnded = () => { if (Together.as === 'on' && Together.videoShared()) v.updateUI(); else onEnded.call(v); }; // the person sharing picks what's next
+    });
+    (() => {
       // a position update every few seconds shouldn't redraw the whole lobby
       const onParty = Party.onParty;
       Party.onParty = function (d) {

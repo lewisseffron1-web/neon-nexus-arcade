@@ -3,10 +3,11 @@
        8h. EXTRAS: continue where you left off, random game, time played, friends
     ========================================================= */
     const SECTION_NAMES = { home: 'Home', party: 'Party', chess: 'Chess', arcade: 'Arcade', games: 'Games', radar: 'Off the Radar', world: 'World quiz', music: 'Music', video: 'Video', tiktok: 'TikTok', sounds: 'Soundboard', profile: 'Profile' };
-    const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test' };
+    const ARCADE_NAMES = { snake: 'Neon Snake', orbit: 'Orbit Pins', typing: 'Typing Test', ladder: 'Word Ladder', four: 'Four in a Row', pong: 'Pong', aim: 'Aim Trainer', cps: 'CPS Test', reaction: 'Reaction Test', bricks: 'Brick Breaker', mines: 'Mine Sweep', stack: 'Stack' };
+    const ARCADE_GAMES = ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong', 'bricks', 'mines', 'stack']; // in the order of their cards
     function rawSet(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } // no sync trigger
     function rememberSpot() {
-      if (['home', 'profile', 'party'].includes(currentTab)) return;
+      if (['home', 'profile', 'party'].includes(currentTab) || !tabReady(currentTab)) return;
       const spot = { tab: currentTab, at: Date.now() };
       if (currentTab === 'arcade') spot.sub = currentArcadeGame;
       if (currentTab === 'world') spot.sub = worldMode;

@@ -3,7 +3,6 @@
        5. ARCADE
     ========================================================= */
     let currentArcadeGame = 'snake';
-    const ARCADE_GAMES = ['snake', 'aim', 'cps', 'reaction', 'orbit', 'typing', 'ladder', 'four', 'pong'];
     const ARCADE_NEW = {}; // games that add themselves with addArcadeGame (src/games/solo-*.js)
     function switchArcadeGame(gameId) {
       currentArcadeGame = gameId;
@@ -42,15 +41,12 @@
       $('stat-pong-wins').textContent = store.get('gm_pong_wins', '0');
       for (const id in ARCADE_NEW) $('stat-' + id + '-best').textContent = ARCADE_NEW[id].best();
     }
-    function cssVar(name) { const s = getComputedStyle(document.body); return (s.getPropertyValue(name + '-game') || s.getPropertyValue(name)).trim(); }
 
-    /* --- Games that bring their own card and stage --- */
-    // o: { name, svg, tint, card (small line, with %s where the best goes), stage (html) }. game: { resize(), best() }, plus ArcadeCanvas for canvas games
-    function addArcadeGame(id, o, game) {
-      game.id = id; ARCADE_NEW[id] = game; ARCADE_GAMES.push(id); ARCADE_NAMES[id] = o.name;
-      ['ag-btn-' + id, 'arcade-' + id].forEach(x => { if ($(x)) $(x).remove(); }); // a downloaded copy of the site already has them
-      document.querySelector('#section-arcade .game-picker').insertAdjacentHTML('beforeend', `<button class="game-card" id="ag-btn-${id}" onclick="switchArcadeGame('${id}')"><span class="gi" style="background:${o.tint}24;color:${o.tint}"><svg class="ico lg" viewBox="0 0 24 24" aria-hidden="true">${o.svg}</svg></span><span><b>${o.name}</b><small>${o.card.replace('%s', `<span class="mono" id="stat-${id}-best"></span>`)}</small></span></button>`);
-      $('section-arcade').insertAdjacentHTML('beforeend', `<div id="arcade-${id}" class="arcade-panel panel pad hidden">${o.stage}</div>`);
+    /* --- Games that bring their own stage (their card is in body.html, their name in js-extras.js) --- */
+    // game: { resize(), best() }, plus ArcadeCanvas for canvas games
+    function addArcadeGame(id, stage, game) {
+      game.id = id; ARCADE_NEW[id] = game;
+      $('section-arcade').insertAdjacentHTML('beforeend', `<div id="arcade-${id}" class="arcade-panel panel pad hidden">${stage}</div>`);
     }
     // the stage of a canvas game: heading, badges, canvas and the cover with its one button
     function arcadeStage(id, name, help, badges, intro) {

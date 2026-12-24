@@ -8,10 +8,6 @@
     };
     const REGIONS = Object.keys(REGION_COLORS);
 
-/*@@COUNTRY_DB@@*/
-
-/*@@ATLAS@@*/
-
     let worldMapInitialized = false;
     let guessedCountryIds = new Set();
     let worldTimerMode = '15min';
@@ -19,7 +15,6 @@
     let worldTimerInterval = null;
     let worldQuizEnded = false;
     let worldZoomBehavior = null;
-    let autocorrectMode = 'harsh';
     let autocorrectedIds = new Set();
 
     function normalizeName(str) {
@@ -37,25 +32,6 @@
         else names.add('the ' + n);
         names.forEach(name => NAME_INDEX.push({ name, country: c }));
       });
-    }
-    // Optimal string alignment distance (Levenshtein + adjacent swaps), with an early exit.
-    function editDistance(a, b, max = 9) {
-      if (Math.abs(a.length - b.length) > max) return max + 1;
-      const d = [];
-      for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
-      for (let j = 0; j <= b.length; j++) d[0][j] = j;
-      for (let i = 1; i <= a.length; i++) {
-        let rowMin = Infinity;
-        for (let j = 1; j <= b.length; j++) {
-          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-          let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
-          d[i][j] = v;
-          if (v < rowMin) rowMin = v;
-        }
-        if (rowMin > max) return max + 1;
-      }
-      return d[a.length][b.length];
     }
     function allowedTypos(len) {
       if (autocorrectMode === 'off') return 0;
@@ -96,15 +72,6 @@
       if (guessedCountryIds.has(top.country.id)) return { already: top.country };
       return { country: top.country, typed: guess };
     }
-    function setAutocorrectMode(mode) {
-      autocorrectMode = ['harsh', 'lenient', 'off'].includes(mode) ? mode : 'harsh';
-      store.set('gm_autocorrect', autocorrectMode);
-      updateAutocorrectLabel();
-    }
-    function updateAutocorrectLabel() {
-      const el = $('ac-mode-label');
-      if (el) el.textContent = autocorrectMode === 'off' ? 'off' : autocorrectMode;
-    }
     function guessFeedback(html, tone) {
       const box = $('guess-feedback');
       box.innerHTML = html ? `<span class="badge ${tone || ''}" style="max-width:100%"><span class="truncate">${html}</span></span>` : '';
@@ -115,10 +82,6 @@
     // Stopwatch mode: the clock starts on the first country and records your fastest times.
     const WORLD_SPLITS = [25, 50, 100, 150];
     let worldWatchStart = 0, worldWatchElapsed = 0;
-    function fmtClock(sec, tenths) {
-      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` + (tenths ? '.' + Math.floor((sec % 1) * 10) : '');
-    }
     function worldWatchSeconds() { return worldWatchStart ? (performance.now() - worldWatchStart) / 1000 : worldWatchElapsed; }
     function startWorldStopwatch() {
       worldWatchStart = performance.now();
@@ -214,7 +177,17 @@
       buildNameIndex();
       renderRegionGrid();
       updateWorldCounters();
-      startWorldTimer();
+      // the map's shapes are a file of their own. Until they're here nothing can be pressed and the clock waits
+      const start = () => {
+        if (currentTab !== 'world' || worldMode !== 'map') { worldMapInitialized = false; return; } // you've left: it starts over next time
+        $('world-map-mode').inert = false;
+        startWorldTimer();
+        drawWorldMap();
+      };
+      $('world-map-mode').inert = true;
+      need('map').then(start, start);
+    }
+    function drawWorldMap() {
       try {
         const worldData = WORLD_ATLAS_110M;
         const countriesGeo = topojson.feature(worldData, worldData.objects.countries);
@@ -247,10 +220,11 @@
           tip.style.left = (ev.clientX - box.left) + 'px'; tip.style.top = (ev.clientY - box.top) + 'px';
           tip.classList.remove('hidden');
         }).on('mouseleave', () => tip.classList.add('hidden'));
+        guessedCountryIds.forEach(id => paintCountry(COUNTRY_DB.find(c => c.id === id))); // named before the map came
         $('map-loading-msg').classList.add('hidden');
       } catch (err) {
-        console.error(err);
-        $('map-loading-msg').textContent = 'The map could not be drawn, but guessing still works.';
+        if (partIn.map) { console.error(err); $('map-loading-msg').textContent = 'The map could not be drawn, but guessing still works.'; }
+        else $('map-loading-msg').innerHTML = 'The map didn’t load, but guessing still works. <button class="btn sm" onclick="withPart(\'map\', drawWorldMap)">Try again</button>';
       }
     }
     function worldZoom(factor) {
@@ -325,19 +299,21 @@
         acceptCountry(res.country, 'fixed');
       });
     }
-    function highlightCountryOnMap(country, isMissed, fixed) {
+    const countryColor = c => REGION_COLORS[c.region] || '#38bdf8';
+    function paintCountry(country, isMissed) {
       const el = document.getElementById('country-path-' + country.id);
-      const color = REGION_COLORS[country.region] || '#38bdf8';
-      if (el) {
-        el.setAttribute('fill', color);
-        el.setAttribute('fill-opacity', isMissed ? '0.35' : '1');
-        el.dataset.name = country.name + (isMissed ? ' (missed)' : '');
-      }
+      if (!el) return;
+      el.setAttribute('fill', countryColor(country));
+      el.setAttribute('fill-opacity', isMissed ? '0.35' : '1');
+      el.dataset.name = country.name + (isMissed ? ' (missed)' : '');
+    }
+    function highlightCountryOnMap(country, isMissed, fixed) {
+      paintCountry(country, isMissed);
       const list = $('guessed-countries-list');
       if (list.querySelector('.muted')) list.innerHTML = '';
       const chip = document.createElement('span');
       chip.className = 'found-chip' + (isMissed ? ' missed' : '');
-      chip.style.backgroundColor = color;
+      chip.style.backgroundColor = countryColor(country);
       chip.innerHTML = escapeHtml(country.name) + (fixed ? ' <span class="fix" title="Autocorrected">✎</span>' : '');
       list.prepend(chip);
     }

@@ -54,9 +54,6 @@
       if (names.length > 1) return { kind: 'ambiguous', names };
       return { kind: 'ok', hit: hits[0], corrected: true };
     }
-    // Day number in the player's own time zone, so the daily set changes at their midnight.
-    function radarDay(d = new Date()) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1; }
-    function radarSeeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     // A new set of 7 every day. Each cycle uses every question once (7 different topics a day),
     // so nothing repeats until the whole bank has been played.
     const radarCycleCache = {};

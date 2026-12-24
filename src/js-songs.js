@@ -3,14 +3,8 @@
        7b. SONGS: charts + artist search (30s previews), full songs via YouTube's embedded player
     ========================================================= */
     const SONG_ARTISTS = ['Travis Scott', 'Drake', 'Kendrick Lamar', 'Central Cee', 'Taylor Swift', 'The Weeknd', 'Playboi Carti', 'SZA', 'Sabrina Carpenter', 'Billie Eilish', 'Future', 'Dave', 'Lil Baby', 'Juice WRLD', 'Eminem', 'Dua Lipa'];
-    let fullSongsOn = store.get('nx_full_songs', '1') === '1';
     let fullSongsAvailable = false; // the server needs a YouTube Data API key (YT_API_KEY) to find full songs
     if (serverAvailable) fetchJson('/api/music/caps', 6000).then(j => { fullSongsAvailable = !!(j && j.video); if (typeof libTab !== 'undefined' && libTab === 'songs') renderLib(); }).catch(() => {});
-    function setFullSongs(on) {
-      fullSongsOn = on; store.set('nx_full_songs', on ? '1' : '0');
-      if (!on && Player.current && Player.current.source === 'youtube') Player.stop();
-      if (libTab === 'songs') renderLib();
-    }
     let songMode = 'chart', songArtist = '', songResults = [], songArtistsFound = [], songLoadedFor = '', songLoading = false, songError = '';
 
     async function songApi(params) {

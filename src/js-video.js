@@ -2,33 +2,6 @@
     /* =========================================================
        8. NEXUS PLAYER — custom video player for pasted links
     ========================================================= */
-    function parseVideoUrl(raw) {
-      const s = String(raw || '').trim();
-      if (!s) return null;
-      if (/^[\w-]{11}$/.test(s)) return { type: 'youtube', id: s, url: 'https://www.youtube.com/watch?v=' + s };
-      if (/\s/.test(s)) return null;
-      let u;
-      try { u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch (e) { return null; }
-      if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return null;
-      const host = u.hostname.replace(/^www\.|^m\.|^music\./, '');
-      let id = null, start = 0;
-      if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
-      else if (/(^|\.)youtube(-nocookie)?\.com$/.test(host)) {
-        if (u.searchParams.get('v')) id = u.searchParams.get('v');
-        else { const m = u.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) id = m[2]; }
-      }
-      const t = u.searchParams.get('t') || u.searchParams.get('start');
-      if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); if (m) start = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
-      if (id && /^[\w-]{11}$/.test(id)) return { type: 'youtube', id, start, url: 'https://www.youtube.com/watch?v=' + id };
-      if (host === 'vimeo.com' || host === 'player.vimeo.com') { const m = u.pathname.match(/(?:^|\/)(\d{5,12})(?:\/|$)/); if (m) return { type: 'vimeo', id: m[1], url: 'https://vimeo.com/' + m[1] }; }
-      const short = (host === 'vm.tiktok.com' || host === 'vt.tiktok.com') ? u.pathname.match(/^\/([\w-]{5,30})\/?$/) : host === 'tiktok.com' && u.pathname.match(/^\/t\/([\w-]{5,30})\/?$/);
-      if (short) return { type: 'tiktok', id: short[1], short: true, title: 'TikTok video', url: 'https://vm.tiktok.com/' + short[1] + '/' };
-      if (host === 'tiktok.com') { const m = u.pathname.match(/^(?:\/(@[\w.-]*)\/(?:video|photo)|\/player\/v1|\/embed(?:\/v2)?|\/v)\/(\d{15,22})(?:\.html)?\/?$/); if (m) return { type: 'tiktok', id: m[2], title: 'TikTok video', author: m[1] || '', url: `https://www.tiktok.com/${m[1] || '@'}/video/${m[2]}` }; }
-      if (host === 'dailymotion.com' || host === 'dai.ly') { const m = u.pathname.match(/(?:\/video\/|^\/)([a-z0-9]{5,12})/i); if (m) return { type: 'dailymotion', id: m[1], url: 'https://www.dailymotion.com/video/' + m[1] }; }
-      if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8|mp3|m4a|wav)(\?|#|$)/i.test(u.pathname + u.search) || /\.m3u8/i.test(u.href)) return { type: 'direct', url: u.href, id: 'd-' + u.href };
-      return { type: 'direct', url: u.href, id: 'd-' + u.href, guess: true };
-    }
-
     const tiktokPlayer = id => `https://www.tiktok.com/player/v1/${id}?autoplay=1&description=1&music_info=1`;
     // The video's number. Links from the phone app are short, so TikTok is asked which video they mean; it only
     // answers through the proxy, because it doesn't let other sites' pages ask. '' when it can't be found.

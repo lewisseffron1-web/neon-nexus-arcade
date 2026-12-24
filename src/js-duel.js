@@ -3,6 +3,7 @@
        8g. DUELS: live 1v1 for the Flag game and Off the Radar
     ========================================================= */
     const Duel = {
+      needs: ['world', 'radar'], // the flags and the questions are in those tabs' code
       code: '', token: '', you: 0, game: 'flags', es: null, view: null, round: 0, items: [], i: 0, score: 0, done: false,
       timer: null, cdTimer: null, revealed: 1, order: [], guesses: [],
       open(game) {
@@ -31,6 +32,7 @@
       },
       async create() {
         try {
+          await need(...this.needs);
           const r = await fetch('/api/duel/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: this.game, name: $('duel-name').value }) });
           const j = await r.json(); if (!j.ok) throw new Error(j.error);
           this.enter({ code: j.code, token: j.token, seat: j.you, view: j.view }); this.render();
@@ -40,6 +42,7 @@
         const code = $('duel-code').value.trim().toUpperCase();
         if (!/^[A-Z2-9]{5}$/.test(code)) { this.renderLobby('Enter the 5-character code your friend sees.'); return; }
         try {
+          await need(...this.needs);
           const r = await fetch('/api/duel/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: $('duel-name').value }) });
           const j = await r.json(); if (!j.ok) throw new Error(j.error);
           this.game = j.view.game; this.enter({ code: j.code, token: j.token, seat: j.you, view: j.view }); this.render();

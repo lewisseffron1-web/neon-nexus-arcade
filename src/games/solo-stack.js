@@ -81,11 +81,7 @@
         else if (this.state === 'play' && !this.score) { g.font = `700 16px ${this.font}`; g.fillText('Tap or press Space to drop', W / 2, 112); }
       }
     };
-    addArcadeGame('stack', {
-      name: 'Stack', tint: '#38bdf8', card: 'Best %s',
-      svg: '<path d="m12 3 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4"/><path d="m4 17 8 4 8-4"/>',
-      stage: arcadeStage('stack', 'Stack', 'Tap, click or press Space to drop the block. P pauses.', '<span class="badge accent">Height <b class="mono" id="stack-score">0</b></span>',
-        'Line each block up with the one below. Whatever hangs over gets cut off. Land three perfect drops in a row and the block starts to grow back.')
-    }, Stack);
+    addArcadeGame('stack', arcadeStage('stack', 'Stack', 'Tap, click or press Space to drop the block. P pauses.', '<span class="badge accent">Height <b class="mono" id="stack-score">0</b></span>',
+        'Line each block up with the one below. Whatever hangs over gets cut off. Land three perfect drops in a row and the block starts to grow back.'), Stack);
     $('stack-canvas').addEventListener('pointerdown', e => { e.preventDefault(); if (e.isPrimary && !e.button) Stack.drop(); });
     Stack.reset();

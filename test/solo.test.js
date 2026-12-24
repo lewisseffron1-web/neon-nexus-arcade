@@ -6,7 +6,7 @@ const load = (f, upTo) => { const c = vm.createContext({ Math }); const src = fs
 const seed = a => () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
 
 test('mines: right count, right numbers, first square always opens an area', () => {
-  const m = load('solo-mines.js', 'Object.keys(MINE_SIZES)');
+  const m = load('solo-mines.js', 'const Mines =');
   for (const [w, h, n] of [[9, 9, 10], [16, 16, 40], [30, 16, 99], [16, 30, 99]]) for (let s = 0; s < 40; s++) {
     const first = [0, w - 1, w * h - 1, Math.floor(w * h / 2)][s % 4], g = m.minesLay(w, h, n, first, seed(s + 1));
     assert.equal(g.filter(v => v < 0).length, n);
@@ -18,7 +18,7 @@ test('mines: right count, right numbers, first square always opens an area', () 
   }
 });
 test('mines: edges do not wrap, flags stay shut', () => {
-  const m = load('solo-mines.js', 'Object.keys(MINE_SIZES)');
+  const m = load('solo-mines.js', 'const Mines =');
   assert.deepEqual([...m.minesAround(0, 9, 9)], [1, 9, 10]);
   assert.equal(m.minesAround(17, 9, 9).includes(18), false);
   assert.equal(m.minesFlood(Array(81).fill(0), 9, 9, 0, i => i === 40).length, 80);

@@ -4,7 +4,7 @@ const { party, until } = require('./helper');
 
 // js-together.js with pretend players and a pretend clock, so staying in step can be checked without a browser
 const read = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8');
-function load() {
+function load(more = {}) {
   const w = { now: 1e6, sent: [], did: [], toasts: [] };
   const vid = { paused: true, currentTime: 0, play() { this.paused = false; w.did.push('play'); return Promise.resolve(); }, pause() { this.paused = true; w.did.push('pause'); } };
   const els = { vid, 'player-shell': { before() {} }, 'np-progress': { before() {} }, 'vid-title': { textContent: '' } };
@@ -15,12 +15,12 @@ function load() {
   };
   const Party = { id: 'me', party: null, listeners: [], act: (t, b) => w.sent.push(b), onParty() {}, tell() {}, isHost: () => false, member: () => ({ name: 'Ann' }) };
   const Player = { current: null, state: 'idle', playStation(s) { this.current = s; this.state = 'playing'; w.did.push('station ' + s.id); }, toggle() { this.state = this.state === 'playing' ? 'paused' : 'playing'; w.did.push('toggle'); } };
-  const video = read('js-video.js');
   const ctx = vm.createContext({
     URL, TextEncoder, VideoPlayer, Party, Player, Date: { now: () => w.now }, setInterval() {}, document: { createElement: () => ({}) }, $: id => els[id] || null,
-    showToast: t => w.toasts.push(t), switchMainTab() {}, currentTab: 'party', icon: () => '', escapeHtml: s => s, findStation: id => id === 'heart-uk' ? { id, name: 'Heart UK' } : null, store: { json: () => [] }
+    showToast: t => w.toasts.push(t), switchMainTab() {}, currentTab: 'party', icon: () => '', escapeHtml: s => s, findStation: id => id === 'heart-uk' ? { id, name: 'Heart UK' } : null, store: { json: () => [] },
+    partIn: { video: true, music: true }, onPart: (name, fn) => fn(), withPart: (name, fn) => fn(), ...more
   });
-  const got = vm.runInContext(video.slice(video.indexOf('function parseVideoUrl'), video.indexOf('const VideoPlayer')) + read('js-together.js') + ';({ Together, qrMatrix, qrSvg, tgVideo })', ctx);
+  const got = vm.runInContext(read('js-together.js') + ';({ Together, qrMatrix, qrSvg, tgVideo })', ctx);
   w.hear = media => { Party.party = { members: [], media }; Together.onParty(Party.party); };
   w.run = secs => { for (let i = 0; i < secs * 4; i++) { w.now += 250; if (!vid.paused) vid.currentTime += 0.25; Together.tick(); } };
   const Together = got.Together;
@@ -61,6 +61,21 @@ test('pausing or skipping by hand leaves, and rejoining catches up', () => {
   w.VideoPlayer.seekTo(3); assert.equal(w.Together.as, 'left');
   w.hear(null); assert.equal(w.Together.as, '');
   assert.deepEqual(w.sent, []);
+});
+
+test('joining before the video player has loaded waits for it, once, unless they change their mind', async () => {
+  let arrive, fail; const settle = () => new Promise(r => setTimeout(r, 5));
+  const early = () => { const partIn = {}, w = load({ partIn, need: () => new Promise((yes, no) => { arrive = () => { partIn.video = true; yes(); }; fail = no; }) }); w.hear(film()); w.Together.join(); return w; };
+  let w = early();
+  w.Together.join(); w.run(3);
+  assert.deepEqual([w.did, w.Together.as], [[], 'on'], 'still joining, not dropped');
+  arrive(); await settle(); w.run(1);
+  assert.equal(w.did.filter(d => d.startsWith('load')).length, 1);
+  assert.ok(Math.abs(w.vid.currentTime - w.Together.where()) < 0.6);
+  w = early(); w.Together.answer('no'); arrive(); await settle(); w.run(1);
+  assert.deepEqual(w.did, []);
+  w = early(); fail(new Error('No luck')); await settle(); w.run(1);
+  assert.deepEqual([w.Together.as, w.toasts], ['no', ['No luck']]);
 });
 
 test('the person sharing sends changes at once and a position every ten seconds', () => {

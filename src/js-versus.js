@@ -3,19 +3,19 @@
        The first player's browser makes the normal online room and passes its code to the party;
        the second player's browser joins it. Everyone else gets a card on the party page.
     ========================================================= */
-    // for each game: the room this browser is in, how to make one, join one and get out of one
-    const versusMini = (id, G) => ({
-      code: () => (G.net && G.net.code) || '',
-      show() { switchMainTab('arcade'); switchArcadeGame(id); if (G.mode !== 'net') G.setMode('net'); $('arcade-' + id).scrollIntoView({ block: 'start' }); },
-      make: () => G.netCreate(), join(c) { $(id + '-net-code').value = c; return G.netJoin(); }, leave: () => G.netLeave(), why: () => $(id + '-net-msg').textContent
+    // for each game: the room this browser is in, how to make one, join one and get out of one. needs: the code it has to have first, except for code()
+    const versusMini = (id, game) => ({
+      needs: ['arcade'], code: () => (game().net && game().net.code) || '',
+      show() { switchMainTab('arcade'); switchArcadeGame(id); if (game().mode !== 'net') game().setMode('net'); $('arcade-' + id).scrollIntoView({ block: 'start' }); },
+      make: () => game().netCreate(), join(c) { $(id + '-net-code').value = c; return game().netJoin(); }, leave: () => game().netLeave(), why: () => $(id + '-net-msg').textContent
     });
     const versusDuel = id => ({
       code: () => Duel.code, show() { if (Duel.code) Duel.open(); else { Duel.open(id); Duel.renderLobby(); } },
       make: () => Duel.create(), join(c) { $('duel-code').value = c; return Duel.join(); }, leave: () => Duel.leave(), why: () => (document.querySelector('.duel-msg') || {}).textContent
     });
     const VERSUS_ROOMS = {
-      chess: { code: () => lanSession ? lanSession.room : '', show() { switchMainTab('chess'); }, make: () => createLanOffer(), join(c) { $('lan-sdp-box').value = c; return acceptLanOffer(); }, leave: () => leaveLanRoom(), why: () => '' },
-      four: versusMini('four', Four), pong: versusMini('pong', Pong), flags: versusDuel('flags'), radar: versusDuel('radar'),
+      chess: { needs: ['chess'], code: () => lanSession ? lanSession.room : '', show() { switchMainTab('chess'); }, make: () => createLanOffer(), join(c) { $('lan-sdp-box').value = c; return acceptLanOffer(); }, leave: () => leaveLanRoom(), why: () => '' },
+      four: versusMini('four', () => Four), pong: versusMini('pong', () => Pong), flags: versusDuel('flags'), radar: versusDuel('radar'),
       // Block Arena is a page of its own in a frame, so this presses the buttons on its online menu and listens to its connection
       arena: {
         frame: null, ws: null, room: '', error: '', wins: [0, 0],
@@ -98,6 +98,7 @@
         this.busy = true; this.tried = v.code; this.error = ''; Party.closeModal();
         try {
           for (const g in VERSUS_ROOMS) if (VERSUS_ROOMS[g].code()) await VERSUS_ROOMS[g].leave();
+          await need(...(R.needs || []));
           R.show(); await (first ? R.make() : R.join(v.code));
           const code = R.code();
           if (!code) this.error = R.why() || 'Couldn’t get into the game.';
@@ -117,9 +118,10 @@
       back() { this.over = ''; Duel.close(); hideBoardBanner(); switchMainTab('party'); this.draw(); },
       again() { const v = this.now(); Party.act('versus', { game: v.game, a: v.b, b: v.a }); }, // sides swap
 
-      watch() {
+      async watch() {
         const v = this.now(); if (!v || !v.code) return;
         if (v.game === 'arena') return VERSUS_ROOMS.arena.watch(v.code);
+        try { await need('admin', ...(v.game === 'chess' ? ['chess'] : [])); } catch (e) { return showToast(e.message); } // the owner's tab knows how to draw a game someone else is playing
         closeSpec();
         const S = specState = { kind: v.game === 'chess' ? 'chess' : v.game === 'four' || v.game === 'pong' ? 'play' : 'duel', history: [] };
         $('spec-title').textContent = Party.gameName(v.game); $('spec-body').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; $('spec-status').textContent = '';

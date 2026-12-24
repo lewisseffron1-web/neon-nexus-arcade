@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const src = fs.readFileSync(path.join(__dirname, '../src/js-video.js'), 'utf8');
-const parse = vm.runInNewContext(src.slice(src.indexOf('function parseVideoUrl'), src.indexOf('const VideoPlayer')) + ';parseVideoUrl', { URL });
+const src = fs.readFileSync(path.join(__dirname, '../src/js-together.js'), 'utf8');
+const parse = vm.runInNewContext(src.slice(src.indexOf('function parseVideoUrl'), src.indexOf('// what someone shared')) + ';parseVideoUrl', { URL });
 
 test('TikTok links', () => {
   const id = '6718335390845095173';

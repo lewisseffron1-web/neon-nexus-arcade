@@ -102,26 +102,30 @@
       const after = (o, name, fn) => { const base = o[name]; o[name] = function (...a) { const r = base.apply(this, a); try { fn.apply(this, a); } catch (e) { console.error(e); } return r; }; };
       const played = id => { notePlayed('a:' + id); questEvent('different', { one: 'a:' + id }); };
       // the arcade: a game counts once it is started, not when its page is opened
-      after(window, 'startSnakeGame', () => played('snake'));
-      after(window, 'stepSnake', () => { if (snakeScore) questEvent('snake', { most: snakeScore }); });
-      after(window, 'startAimTrainer', () => played('aim'));
-      after(window, 'endAimTrainer', () => questEvent('aim', { most: aimHits }));
-      after(window, 'handleCpsClick', () => { if (cpsClicks === 1) played('cps'); });
-      after(window, 'handleReactionClick', () => { if (rxState === 'waiting' && !rxScores.length) played('reaction'); if (rxState === 'idle' && rxScores.length === 5) questEvent('reaction'); });
-      after(Orbit, 'start', () => played('orbit'));
-      after(Orbit, 'win', () => questEvent('orbit'));
-      after(Typing, 'finish', function () { const right = this.results.filter(Boolean).length; if (right) played('typing'); questEvent('typing', { most: right }); });
-      after(Ladder, 'submit', function () { if (this.steps.length > 1) played('ladder'); if (this.won) questEvent('ladder'); });
-      after(Pong, 'start', function () { if (this.state === 'play') played('pong'); });
-      after(Four, 'move', function () {
-        const me = this.mode === 'bot' ? 1 : this.mode === 'net' && this.net ? this.net.seat + 1 : 0; // two people on one screen: nobody in particular won
-        if (me) played('four');
-        if (me && this.over && this.winLine && this.turn === me) questEvent('four');
+      onPart('arcade', () => {
+        after(window, 'startSnakeGame', () => played('snake'));
+        after(window, 'stepSnake', () => { if (snakeScore) questEvent('snake', { most: snakeScore }); });
+        after(window, 'startAimTrainer', () => played('aim'));
+        after(window, 'endAimTrainer', () => questEvent('aim', { most: aimHits }));
+        after(window, 'handleCpsClick', () => { if (cpsClicks === 1) played('cps'); });
+        after(window, 'handleReactionClick', () => { if (rxState === 'waiting' && !rxScores.length) played('reaction'); if (rxState === 'idle' && rxScores.length === 5) questEvent('reaction'); });
+        after(Orbit, 'start', () => played('orbit'));
+        after(Orbit, 'win', () => questEvent('orbit'));
+        after(Typing, 'finish', function () { const right = this.results.filter(Boolean).length; if (right) played('typing'); questEvent('typing', { most: right }); });
+        after(Ladder, 'submit', function () { if (this.steps.length > 1) played('ladder'); if (this.won) questEvent('ladder'); });
+        after(Pong, 'start', function () { if (this.state === 'play') played('pong'); });
+        after(Four, 'move', function () {
+          const me = this.mode === 'bot' ? 1 : this.mode === 'net' && this.net ? this.net.seat + 1 : 0; // two people on one screen: nobody in particular won
+          if (me) played('four');
+          if (me && this.over && this.winLine && this.turn === me) questEvent('four');
+        });
+        for (const id in ARCADE_NEW) if (ARCADE_NEW[id].start) after(ARCADE_NEW[id], 'start', () => played(id));
       });
-      for (const id in ARCADE_NEW) if (ARCADE_NEW[id].start) after(ARCADE_NEW[id], 'start', () => played(id));
-      after(Flags, 'finish', won => { if (won) questEvent('flags'); });
-      after(window, 'acceptCountry', () => questEvent('world', { most: guessedCountryIds.size }));
-      after(window, 'sfxPlay', id => { if (currentTab === 'sounds') questEvent('sounds', { one: id }); });
+      onPart('world', () => {
+        after(Flags, 'finish', won => { if (won) questEvent('flags'); });
+        after(window, 'acceptCountry', () => questEvent('world', { most: guessedCountryIds.size }));
+      });
+      onPart('sounds', () => after(window, 'sfxPlay', id => { if (currentTab === 'sounds') questEvent('sounds', { one: id }); }));
       store.listeners.push(k => { const id = { gm_pong_wins: 'pong', gm_chess_wins: 'chess', gm_puzzles_solved: 'puzzles', nx_party_played: 'party' }[k]; if (id) questEvent(id); });
 
       // games from the Games section: all we can know is that one has been open for a while

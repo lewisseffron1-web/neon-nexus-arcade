@@ -15,9 +15,6 @@
     let moveHistory = [];
     let lastMove = null;
     let flippedBoard = false;
-    let showBoardCoordinates = true;
-    let showLegalMoveHints = true;
-    let premovesEnabled = true;
     let chessMode = 'local';          // 'local' | 'bot' | 'puzzle' | 'lan'
     let castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
     let enPassantTarget = null;
@@ -85,6 +82,7 @@
     ];
     let currentPuzzleIdx = 0;
     let puzzlesSolved = 0;
+    function dailyPuzzleIndex() { return (radarDay() * 7 + 3) % DAILY_PUZZLES.length; }
 
     function fenToBoard(fen) {
       const rows = fen.split(' ')[0].split('/');
@@ -421,7 +419,7 @@
           store.set('gm_puzzles_solved', puzzlesSolved);
           $('puzzle-solved-count').textContent = 'Solved: ' + puzzlesSolved;
           showToast('Checkmate! Puzzle solved 🎉');
-          if (typeof dailyPuzzleIndex === 'function' && currentPuzzleIdx % DAILY_PUZZLES.length === dailyPuzzleIndex()) markDaily('puzzle', 1);
+          if (currentPuzzleIdx % DAILY_PUZZLES.length === dailyPuzzleIndex()) markDaily('puzzle', 1);
         } else {
           renderChessBoard();
           showToast('Not quite. Try again, or tap Hint.');
@@ -971,26 +969,10 @@
       const head = `[Event "LS Arcade"]\n[Date "${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}"]\n[White "${white}"]\n[Black "${black}"]\n\n`;
       return head + out.trim();
     }
-    function copyText(text, okMsg) {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
-      } else fallbackCopy(text, okMsg);
-    }
-    function fallbackCopy(text, okMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast(okMsg); } catch (e) { showToast('Copy failed'); }
-      ta.remove();
-    }
     function copyPGN() { copyText(buildPGN(), 'PGN copied to clipboard'); }
 
-    function setChessDisplayOption(option, enabled) {
-      if (option === 'coordinates') { showBoardCoordinates = !!enabled; store.set('gm_board_coordinates', !!enabled); }
-      if (option === 'hints') { showLegalMoveHints = !!enabled; store.set('gm_legal_hints', !!enabled); }
-      if (option === 'premoves') { premovesEnabled = !!enabled; store.set('gm_premoves', !!enabled); if (!enabled) premoves = []; }
-      renderChessBoard(); updatePremoveStrip();
-    }
+    // a chess option was changed in Settings (js-core.js)
+    function redrawChess() { if (!premovesEnabled) premoves = []; renderChessBoard(); updatePremoveStrip(); }
 
     function initChessInput() {
       const boardEl = $('board');

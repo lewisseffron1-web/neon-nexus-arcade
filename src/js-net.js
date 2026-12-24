@@ -16,8 +16,8 @@
       return es;
     }
     function restoreRooms() {
-      for (const [kind, G] of [['four', Four], ['pong', Pong]]) { const s = RoomSeat.get(kind); if (s) { switchArcadeGame(kind); G.setMode('net'); G.ensureNet().attach(s); } }
-      const d = RoomSeat.get('duel'); if (d) Duel.enter(d);
+      for (const [kind, game] of [['four', () => Four], ['pong', () => Pong]]) { const s = RoomSeat.get(kind); if (s) need('arcade').then(() => { switchArcadeGame(kind); game().setMode('net'); game().ensureNet().attach(s); }, () => {}); }
+      const d = RoomSeat.get('duel'); if (d) need(...Duel.needs).then(() => Duel.enter(d), () => {});
     }
     class NetRoom {
       constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.es = null; this.room = null; this.queue = null; this.sending = false; }

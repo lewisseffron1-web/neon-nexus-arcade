@@ -1,5 +1,3 @@
-  <script>
-    'use strict';
     /* =========================================================
        0. SMALL HELPERS
     ========================================================= */
@@ -35,12 +33,48 @@
       const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
       return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
     }
+    function fmtClock(sec, tenths) {
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` + (tenths ? '.' + Math.floor((sec % 1) * 10) : '');
+    }
     function timeAgo(ts) {
       const d = Math.max(0, (Date.now() - ts) / 1000);
       if (d < 60) return 'now';
       if (d < 3600) return Math.floor(d / 60) + 'm';
       if (d < 86400) return Math.floor(d / 3600) + 'h';
       return Math.floor(d / 86400) + 'd';
+    }
+    function copyText(text, okMsg) {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+      } else fallbackCopy(text, okMsg);
+    }
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(okMsg); } catch (e) { showToast('Copy failed'); }
+      ta.remove();
+    }
+    function cssVar(name) { const s = getComputedStyle(document.body); return (s.getPropertyValue(name + '-game') || s.getPropertyValue(name)).trim(); }
+    // Optimal string alignment distance (Levenshtein + adjacent swaps), with an early exit.
+    function editDistance(a, b, max = 9) {
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      const d = [];
+      for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+      for (let j = 0; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        let rowMin = Infinity;
+        for (let j = 1; j <= b.length; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+          d[i][j] = v;
+          if (v < rowMin) rowMin = v;
+        }
+        if (rowMin > max) return max + 1;
+      }
+      return d[a.length][b.length];
     }
     function withTimeout(promise, ms, msg = 'Timed out') {
       return new Promise((resolve, reject) => {
@@ -125,6 +159,9 @@
       setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, ms);
     }
 
+    let showBoardCoordinates = true, showLegalMoveHints = true, premovesEnabled = true; // chess
+    let autocorrectMode = 'harsh'; // the map quiz
+    let fullSongsOn = store.get('nx_full_songs', '1') === '1';
     function openSettings() {
       $('board-theme').value = store.get('gm_board_theme', 'theme');
       $('setting-coordinates').checked = showBoardCoordinates;
@@ -146,6 +183,26 @@
       document.body.classList.toggle('reduce-motion', !!on);
       store.set('gm_reduce_motion', !!on);
       if (typeof applySeason === 'function') applySeason();
+    }
+    function setChessDisplayOption(option, enabled) {
+      if (option === 'coordinates') { showBoardCoordinates = !!enabled; store.set('gm_board_coordinates', !!enabled); }
+      if (option === 'hints') { showLegalMoveHints = !!enabled; store.set('gm_legal_hints', !!enabled); }
+      if (option === 'premoves') { premovesEnabled = !!enabled; store.set('gm_premoves', !!enabled); }
+      redrawChess();
+    }
+    function setAutocorrectMode(mode) {
+      autocorrectMode = ['harsh', 'lenient', 'off'].includes(mode) ? mode : 'harsh';
+      store.set('gm_autocorrect', autocorrectMode);
+      updateAutocorrectLabel();
+    }
+    function updateAutocorrectLabel() {
+      const el = $('ac-mode-label');
+      if (el) el.textContent = autocorrectMode === 'off' ? 'off' : autocorrectMode;
+    }
+    function setFullSongs(on) {
+      fullSongsOn = on; store.set('nx_full_songs', on ? '1' : '0');
+      if (!on && Player.current && Player.current.source === 'youtube') Player.stop();
+      if (libTab === 'songs') renderLib();
     }
     function setBoardTheme(v) {
       const board = $('board');
@@ -181,6 +238,20 @@
       tiktok: ['TikTok', 'Scroll through TikToks you and your friends add'],
       sounds: ['Soundboard', 'Tap a pad, hit a key, or record your own']
     };
+    // what a tab does each time it's opened, once its code is in
+    const TAB_OPEN = {
+      world() { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); },
+      arcade() { resizeArcadeCanvases(); },
+      chess() { sizeBoard(); },
+      music() { renderLib(); resizeMusicCanvases(); },
+      home() { renderHome(); renderContinue(); },
+      games() { onGamesTab(); },
+      party() { onPartyTab(); },
+      radar() { onRadarTab(); },
+      profile() { onProfileTab(); },
+      admin() { onAdminTab(); },
+      tiktok() { TikTok.open(); }
+    };
     let currentTab = 'home';
     function switchMainTab(tab) {
       if (!TAB_META[tab]) tab = 'home';
@@ -196,20 +267,13 @@
       $('page-sub').textContent = TAB_META[tab][1];
       if (changed) playTone(440, 'sine', 0.06);
       if (typeof rememberSpot === 'function') setTimeout(rememberSpot, 0);
-      if (tab === 'world') { const v = store.get('gm_world_view', 'map'); if (v !== worldMode) setWorldMode(v); else if (v === 'map' && !worldMapInitialized) initWorldMap(); else if (v === 'flags' && !Flags.current) setWorldMode('flags'); }
-      if (tab === 'arcade') resizeArcadeCanvases();
-      if (tab === 'chess') sizeBoard();
-      if (tab === 'music') { renderLib(); resizeMusicCanvases(); }
-      if (tab === 'home') { renderHome(); renderContinue(); }
-      if (tab === 'games') onGamesTab();
-      if (tab === 'party') onPartyTab(); else if (typeof Party !== 'undefined') Party.renderPill();
       document.body.classList.remove('rail-open'); document.body.dataset.tab = tab;
-      if (tab === 'radar') onRadarTab();
-      if (tab === 'profile') onProfileTab();
-      if (tab === 'admin') { if (!AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); } onAdminTab(); }
+      if (tab === 'admin' && !AdminAuth.get()) { openAdminLogin(); return switchMainTab('home'); }
+      if (TAB_OPEN[tab]) TAB_OPEN[tab]();
+      if (tab !== 'party' && typeof Party !== 'undefined') Party.renderPill();
       if (tab !== 'games' && typeof Games !== 'undefined' && Games.current) closeGame();
-      if (tab !== 'sounds' && typeof sfxStopAll === 'function' && SFX.playing.size) sfxStopAll();
-      if (tab === 'tiktok') TikTok.open(); else if (typeof TikTok !== 'undefined') TikTok.close();
+      if (tab !== 'sounds') sfxStopAll();
+      if (tab !== 'tiktok') TikTok.close();
       if (tab !== 'video' && document.body.classList.contains('cinema')) toggleCinema(false);
       updateDock();
       try { history.replaceState(null, '', '#' + tab); } catch (e) {}
