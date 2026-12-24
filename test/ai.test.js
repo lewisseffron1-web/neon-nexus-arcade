@@ -22,6 +22,25 @@ test('long chats keep the newest messages, starting with a question', async () =
   assert.deepEqual(fit(c, 20), c.slice(4), 'never starts with an answer');
   assert.deepEqual(fit([m('user', 999)], 10).length, 1, 'the last message always stays');
 });
+test('the model file: whole, in pieces, and past the end', async () => {
+  const { PATH, aiFile } = require('../cf/ai-file.js'), data = '0123456789'; // in pieces of 4: 0123 4567 89
+  globalThis.FixedLengthStream = class extends TransformStream { constructor() { super(); } }; // Cloudflare's own, which also checks the length
+  const store = { fetch: async u => { const i = +u.slice(-3); assert.equal(u.slice(0, -4), 'https://ai' + PATH.slice(3)); return new Response(data.slice(i * 4, i * 4 + 4)); } };
+  const ask = (range, method = 'GET') => aiFile(new Request('http://x' + PATH, { method, headers: range ? { range } : {} }), store, 10, 4);
+  const check = async (r, status, text, range) => { assert.equal(r.status, status); assert.equal(await r.text(), text); assert.equal(r.headers.get('content-range'), range); };
+  await check(await ask(), 200, '0123456789', null);
+  await check(await ask('bytes=0-'), 206, '0123456789', 'bytes 0-9/10');
+  await check(await ask('bytes=4-6'), 206, '456', 'bytes 4-6/10');
+  await check(await ask('bytes=8-99'), 206, '89', 'bytes 8-9/10');
+  await check(await ask('bytes=10-'), 416, '', 'bytes */10');
+  const h = await ask('', 'HEAD'); await check(h, 200, '', null); assert.equal(h.headers.get('content-length'), '10');
+  await check(await ask('bytes=4-7'), 206, '4567', 'bytes 4-7/10');
+  await check(await ask('bytes=2-8'), 206, '2345678', 'bytes 2-8/10');
+  await assert.rejects((await aiFile(new Request('http://x' + PATH), { fetch: async () => new Response('', { status: 404 }) }, 10, 4)).text(), 'a missing piece never looks like a finished file');
+  assert.ok(fs.readFileSync(path.join(WEB, 'ai.js'), 'utf8').includes(`location.origin + '${PATH}'`), 'the page asks for the same file');
+  const r = await fetch(BASE + PATH, { redirect: 'manual' });
+  assert.equal(r.status, 302); assert.match(r.headers.get('location'), /^https:\/\/huggingface\.co\/.*\.gguf$/);
+});
 test('the page, its files and its headers', async () => {
   assert.deepEqual(fs.readdirSync(WEB).sort(), Object.keys(AI_FILES).sort());
   const r = await fetch(BASE + '/ai/'), csp = r.headers.get('content-security-policy');

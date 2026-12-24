@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;                       // never touch other sites
   if (url.pathname.startsWith('/api/') || url.pathname === '/events') return; // live data stays live
-  if (url.pathname.startsWith('/oss/') || url.pathname.startsWith('/arena') || url.pathname.startsWith('/nimbus')) return; // games load straight from the server
+  if (url.pathname.startsWith('/oss/') || url.pathname.startsWith('/arena') || url.pathname.startsWith('/nimbus') || url.pathname.endsWith('.gguf')) return; // games load straight from the server
   // The AI page: newest from the network, or the copy ai/web/ai.js saved when the AI was downloaded. Its engine has the version in its name, so the copy is used first.
   if (url.pathname === '/ai' || url.pathname.startsWith('/ai/')) {
     e.respondWith(caches.open('ls-ai').then(async c => {

@@ -21,6 +21,11 @@ html_handling = "auto-trailing-slash"
 not_found_handling = "none"
 run_worker_first = ["/api/*", "/events", "/healthz"]
 
+# the AI's model file, in pieces (cf/ai-file.js). That Worker must exist before this one is deployed: cf/ai-model/upload.sh
+[[services]]
+binding = "AI_MODEL"
+service = "ls-arcade-ai"
+
 [[durable_objects.bindings]]
 name = "HUB"
 class_name = "Hub"
