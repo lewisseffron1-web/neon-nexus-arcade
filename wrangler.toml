@@ -21,6 +21,11 @@ html_handling = "auto-trailing-slash"
 not_found_handling = "none"
 run_worker_first = ["/api/*", "/events", "/healthz"]
 
+# the AI's model file (cf/ai-file.js)
+[[r2_buckets]]
+binding = "AI_MODEL"
+bucket_name = "ls-arcade-ai"
+
 [[durable_objects.bindings]]
 name = "HUB"
 class_name = "Hub"
