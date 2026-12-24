@@ -55,7 +55,7 @@ pub fn lie(g: Ground, club: usize) -> f32 {
 }
 /// Bounce, grip on landing, and slowing while rolling (m/s²).
 fn feel(g: Ground) -> (f32, f32, f32) {
-    match g { Ground::Green => (0.34, 0.72, 1.0), Ground::Fairway => (0.40, 0.76, 2.4), Ground::Rough => (0.24, 0.55, 6.0), Ground::Sand => (0.05, 0.25, 15.0), Ground::Drum | Ground::Water => (0.9, 1.0, 2.4) }
+    match g { Ground::Green => (0.30, 0.52, 1.5), Ground::Fairway => (0.34, 0.60, 4.4), Ground::Rough => (0.22, 0.45, 8.0), Ground::Sand => (0.05, 0.25, 15.0), Ground::Drum | Ground::Water => (0.9, 1.0, 2.4) }
 }
 
 impl Ball {
@@ -211,7 +211,7 @@ impl Ball {
 }
 
 /// How far each club goes on flat ground with a full swing: until it lands, or for the putter until it stops.
-pub fn reaches() -> [f32; CLUBS.len()] { core::array::from_fn(|i| if i == PUTTER { CLUBS[i].speed * CLUBS[i].speed / 2.0 } else { carry(i, None) }) }
+pub fn reaches() -> [f32; CLUBS.len()] { core::array::from_fn(|i| if i == PUTTER { CLUBS[i].speed * CLUBS[i].speed / (2.0 * feel(Ground::Green).2) } else { carry(i, None) }) }
 pub fn carry(club: usize, boost: Option<Boost>) -> f32 {
     let mut b = Ball::default();
     b.hit(club, 0.0, 1.0, (0., 0.), 1.0, boost);
