@@ -63,6 +63,7 @@
       <h2>Pit stops</h2><p>The pit lane leaves the track on the right, just before the finish line. Say you’re pitting with <kbd>P</kbd>, then keep right. (On Full help the car turns in by itself.) Once you’re in, the car takes itself to your garage. The crew changes your tyres and mends whatever is broken, which takes longer the more there is.</p>
       <h2>Damage</h2><p>The part you hit is the part that breaks. A bent wheel pulls the car to one side, and a broken one comes off. Losing a wing loses grip. If the check engine light comes on you have less power, and driving flat out makes it worse. Lose two wheels, blow the engine or hit something very hard, and your race is over.</p>
       <h2>Time trial</h2><p>Just you on a dry track, with tyres that don’t wear out. The see-through car is your own best lap for that track and car, so beat it. Best laps are kept in this browser.</p>
+      <h2>Championship</h2><p>Three races, one on every track. Before each one you get three laps to qualify, and your fastest lap decides where you start. Nobody can bump into you while you qualify. Points from the races add up, and the driver with the most is the champion. If you’re on your own you can leave and carry on another day.</p>
       <h2>Teams</h2><p>Everyone who finishes scores points: 25 for a win, then 18, 15, 12, 10, 8, 6, 4, 2 and 1. The team with the most points wins.</p>
     </div>
     <div id="tab-settings" class="hidden">
@@ -77,10 +78,10 @@
   </div>
 </main>
 
-<section id="pause" class="sheet small hidden" role="dialog" aria-modal="true" aria-labelledby="pause-t"><h2 id="pause-t">Paused</h2><button id="b-on" class="go">Keep racing</button><button id="b-restart">Start this race again</button><button id="b-help2">Settings</button><button id="b-quit">Leave the race</button></section>
+<section id="pause" class="sheet small hidden" role="dialog" aria-modal="true" aria-labelledby="pause-t"><h2 id="pause-t">Paused</h2><button id="b-on" class="go">Keep racing</button><button id="b-restart">Start this race again</button><button id="b-end">Stop here and keep my lap</button><button id="b-help2">Settings</button><button id="b-quit">Leave the race</button></section>
 
 <section id="result" class="sheet wide hidden" role="dialog" aria-labelledby="res-t">
-  <h2 id="res-t"></h2><p id="res-s"></p><div class="scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Best lap</th><th>Stops</th><th>Points</th></tr></thead><tbody id="res-b"></tbody></table></div>
+  <h2 id="res-t"></h2><p id="res-s"></p><div class="scroll"><table><thead><tr id="res-h"></tr></thead><tbody id="res-b"></tbody></table></div>
   <footer><button id="b-again" class="go"></button><button id="b-watch">Watch the race</button><button id="b-menu">Back to the menu</button></footer>
 </section>
 <div id="wait" role="status"><b>Undercut</b><span id="wait-t">Rolling the cars out…</span></div>

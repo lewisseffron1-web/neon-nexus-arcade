@@ -1,8 +1,8 @@
 // The race display: running order, map, tyres and damage, warning lights, pit choices.
-import { TYRES, CARS, lost, repairs, tyreGrip, bestTyre, order } from './sim.js';
+import { TYRES, CARS, lost, repairs, tyreGrip, bestTyre } from './sim.js';
 import { PIT, rel, valueAt } from './track.js';
 import { PAINTS } from './cars.js';
-import { TEAMS } from './race.js';
+import { TEAMS, rank } from './race.js';
 export const $ = id => document.getElementById(id);
 export const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k === 'style' ? Object.entries(props[k]).forEach(([a, v]) => e.style.setProperty(a, v)) : k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
 const text = (e, t) => { if (e.textContent !== t) e.textContent = t; }, svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
@@ -15,7 +15,7 @@ const ICON = { engine: 'M3 7h3V4h9v3h3l3 3v5h-3v2H8l-3-3H3zM10 4V2M8 2h5', wheel
 
 export class Hud {
   constructor(race, pick, name) {
-    this.race = race; this.lead = []; this.gap = {}; this.rows = {}; this.shown = ''; $('order').replaceChildren(...race.R.trial ? ['This lap', 'Best lap', 'Ghost'].map(t => el('li', {}, el('span', {}, t), el('em'))) : []); $('order').classList.toggle('trial', !!race.R.trial); $('sums').classList.toggle('hidden', !race.R.teams); $('map').width = $('map').height = 320;
+    this.race = race; this.lead = []; this.gap = {}; this.rows = {}; this.shown = ''; $('order').replaceChildren(...race.R.trial ? ['This lap', 'Best lap', 'Ghost'].map(t => el('li', {}, el('span', {}, t), el('em'))) : []); $('order').classList.toggle('trial', !!race.R.trial); $('sums').classList.toggle('hidden', !race.R.teams && !race.R.quali); $('map').width = $('map').height = 320;
     this.w = [[9, 32], [101, 32], [7, 110], [103, 110]].map(([x, y]) => { const g = svg('g'), r = svg('rect', { x, y, width: 22, height: 40, rx: 4 }), f = svg('rect', { x: x + 3, width: 16, y, height: 0 }), t = svg('text', { x: x + 11, y: y + 25 }); g.append(r, f, t); return { g, f, t, y }; }); $('wheels').replaceChildren(...this.w.map(w => w.g));
     $('next-b').replaceChildren(...TYRES.map((t, k) => el('button', { title: `${t.name} (key ${k + 1})`, 'aria-label': `${t.name} tyres`, onclick: () => pick(k) }, disc(k)))); this.lamps = ''; this.outline();
   }
@@ -34,15 +34,15 @@ export class Hud {
     else if (Math.max(...c.temp) < TYRES[c.tyre].temp - 26 && W.go) add('wheel', 'Tyres are cold', false, 0); return out;
   }
   draw(c, o) { // c: the car we're riding with. o: { pit, units, own }
-    const race = this.race, W = race.W, list = order(W.cars), lead = list[0], lap = Math.min(W.laps, Math.max(1, c.laps)); this.gaps();
-    if (this.lapOf !== lap || this.nameOf !== c.id) { this.lapOf = lap; this.nameOf = c.id; $('lap').replaceChildren(race.R.trial ? `Lap ${lap}` : `Lap ${lap} of ${W.laps}`, el('span')); } text($('lap').lastChild, race.R.trial ? 'Time trial' : `P${list.indexOf(c) + 1}`);
+    const race = this.race, W = race.W, Q = race.R.quali, list = rank(race), lead = list[0], lap = Math.min(W.laps, Math.max(1, c.laps)); this.gaps();
+    if (this.lapOf !== lap || this.nameOf !== c.id) { this.lapOf = lap; this.nameOf = c.id; $('lap').replaceChildren(race.R.trial ? `Lap ${lap}` : Q ? `Qualifying ${lap}/${W.laps}` : `Lap ${lap} of ${W.laps}`, el('span')); } text($('lap').lastChild, race.R.trial ? 'Time trial' : `P${list.indexOf(c) + 1}`);
     if (o.trial) { const { now, best, gap } = o.trial; [now ? clock(now, 2) : '', best ? clock(best, 2) : 'None yet', gap === null ? '' : signed(gap)].forEach((t, i) => text($('order').children[i].lastChild, t)); $('order').lastChild.className = gap === null ? '' : gap < 0 ? 'up' : 'down'; }
     else list.forEach((k, i) => {
       let r = this.rows[k.id]; if (!r) { const [a, b] = colours(race, k); r = this.rows[k.id] = el('li', { style: { '--a': a, '--b': b } }, el('b'), el('i'), el('span', {}, k.name), el('em'), el('u')); if (k.seat >= 0) r.style.fontWeight = 800; }
       if ($('order').children[i] !== r) $('order').insertBefore(r, $('order').children[i] || null); r.className = (k === c ? 'me ' : '') + (k.out ? 'gone' : ''); text(r.children[0], String(i + 1)); const back = Math.floor((lead.prog - k.prog) / W.t.len);
-      text(r.children[3], k.out ? 'Out' : k.pit ? 'Pit' : k.done ? (i ? '+' + (k.done - lead.done).toFixed(1) : clock(k.done)) : W.time < 0 ? '' : !i ? 'Leader' : back > 0 ? `+${back} lap` : '+' + (this.gap[k.id] ? this.gap[k.id].s : 0).toFixed(1)); r.children[4].style.setProperty('--c', TYRES[k.tyre].color);
+      text(r.children[3], Q ? k.best ? i ? '+' + (k.best - lead.best).toFixed(2) : clock(k.best, 2) : k.out ? 'Out' : '' : k.out ? 'Out' : k.pit ? 'Pit' : k.done ? (i ? '+' + (k.done - lead.done).toFixed(1) : clock(k.done)) : W.time < 0 ? '' : !i ? 'Leader' : back > 0 ? `+${back} lap` : '+' + (this.gap[k.id] ? this.gap[k.id].s : 0).toFixed(1)); r.children[4].style.setProperty('--c', TYRES[k.tyre].color);
     });
-    if (race.R.teams && o.sums) text($('sums'), `${TEAMS[0].name} ${o.sums[0]}   ·   ${TEAMS[1].name} ${o.sums[1]}`);
+    if (Q) text($('sums'), c.done || c.out ? c.best ? `Best lap ${clock(c.best, 2)}` : 'No lap time' : `${c.laps ? `This lap ${clock(W.time - c.lapAt)}` : 'Warm-up'}${c.best ? `   ·   Best ${clock(c.best, 2)}` : ''}`); else if (race.R.teams && o.sums) text($('sums'), `${TEAMS[0].name} ${o.sums[0]}   ·   ${TEAMS[1].name} ${o.sums[1]}`);
     const g = $('map').getContext('2d'); g.clearRect(0, 0, 320, 320); g.drawImage(this.base, 0, 0); for (const k of [...list].reverse()) { if (k.out > 8) continue; const [x, y] = this.at(k.x, k.z), me = k === c; g.beginPath(); g.arc(x, y, me ? 12 : 8, 0, 7); g.fillStyle = colours(race, k)[0]; g.fill(); g.lineWidth = me ? 5 : 2.5; g.strokeStyle = me ? '#fff' : '#101214'; g.stroke(); if (me) { g.lineWidth = 2; g.strokeStyle = '#101214'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.stroke(); } }
     const nx = race.fc.next(Math.max(0, W.time)), state = W.wet < .1 ? 'Dry track' : W.wet < .5 ? 'Damp track' : 'Wet track', soon = nx && nx.in < 100 ? `${nx.rain ? 'Rain' : 'Rain stops'} in ${Math.ceil(nx.in / 5) * 5}s` : W.rain > .12 ? 'Raining' : ''; text($('sky'), soon ? `${state}. ${soon}` : state);
     // tyres and damage

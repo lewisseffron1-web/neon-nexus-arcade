@@ -5,34 +5,53 @@ import { drive, speeds } from './bots.js';
 
 export const TEAMS = [{ name: 'Red team', paint: ['#d8261c', '#f4f1e8'] }, { name: 'Blue team', paint: ['#1556c8', '#f2c21a'] }];
 export const LAPS = [3, 5, 10], MAX = 12, COUNTDOWN = -6.5;
-export const RULES = { track: 0, kind: 0, laps: 0, weather: 0, level: 1, size: 8, teams: 0, night: 0 };
-const LIMIT = { track: [0, 2], kind: [0, 1], laps: [0, 2], weather: [0, 2], level: [0, 2], size: [2, MAX], teams: [0, 1], night: [0, 1] };
+export const RULES = { track: 0, kind: 0, laps: 0, weather: 0, level: 1, size: 8, teams: 0, night: 0, cup: 0, round: 0, quali: 0 }; // cup: a championship. round and quali: how far it has got
+export const ROUNDS = 3, QUALI = 3; // a race on every track, each after three laps to qualify
+const LIMIT = { track: [0, 2], kind: [0, 1], laps: [0, 2], weather: [0, 2], level: [0, 2], size: [2, MAX], teams: [0, 1], night: [0, 1], cup: [0, 1], round: [0, ROUNDS - 1], quali: [0, 1] };
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const goodRules = r => !!r && typeof r === 'object' && Object.keys(LIMIT).every(k => int(r[k], ...LIMIT[k])) && (!r.teams || r.size % 2 === 0);
-export const goodGrid = g => Array.isArray(g) && g.length > 1 && g.length <= MAX && g.every(e => e && int(e.seat, -1, 7) && typeof e.name === 'string' && e.name.length <= 16 && int(e.team, 0, 1) && int(e.paint, 0, 11) && int(e.num, 1, 99) && int(e.tyre, 0, 4));
+export const goodGrid = g => Array.isArray(g) && g.length > 1 && g.length <= MAX && g.every(e => e && int(e.seat, -1, 7) && typeof e.name === 'string' && e.name.length <= 16 && int(e.team, 0, 1) && int(e.paint, 0, 11) && int(e.num, 1, 99) && int(e.tyre, 0, 4) && int(e.pts, 0, 999));
 const NAMES = ['Rook', 'Pixel', 'Nova', 'Biscuit', 'Comet', 'Waffle', 'Sprocket', 'Ziggy', 'Maple', 'Bolt', 'Echo', 'Pogo', 'Juno', 'Rocket', 'Pickle', 'Sable'];
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const seconds = R => { const t = track(R.track); let s = 0; for (const v of speeds(t, kindOf(R), 1)) s += t.ds / v; return s * LAPS[R.laps]; };
+const seconds = R => { const t = track(R.track); let s = 0; for (const v of speeds(t, kindOf(R), 1)) s += t.ds / v; return s * lapsOf(R); };
+export const lapsOf = R => R.trial ? 999 : R.quali ? QUALI : LAPS[R.laps]; // a time trial goes on until you stop
+const rubber = (R, wet, part = 1) => R.quali ? bestTyre(wet, 1, 9) : bestTyre(wet, LAPS[R.laps] * part, LAPS[R.laps]);
 export const kindOf = R => R.kind ? 'gt' : 'formula';
 export const weatherOf = (R, seed) => forecast(seed, R.weather, seconds(R));
 
 // people: [{ seat, name, team, paint, tyre (-1: pick for me) }]. Bots fill the rest of the grid and even up the teams.
 export function makeGrid(R, people, seed) {
-  const r = random(seed ^ 0x5bd1), wet = weatherOf(R, seed).at(0).wet, laps = LAPS[R.laps], names = shuffle([...NAMES], r), paints = shuffle([...Array(12).keys()], r), used = new Set(people.map(p => p.paint)); let size = Math.max(R.size, people.length);
+  const r = random(seed ^ 0x5bd1), wet = weatherOf(R, seed).at(0).wet, names = shuffle([...NAMES], r), paints = shuffle([...Array(12).keys()], r), used = new Set(people.map(p => p.paint)); let size = Math.max(R.size, people.length);
   const team = people.map(p => p.team ? 1 : 0), count = k => team.filter(v => v === k).length;
   if (R.teams) { size = Math.min(MAX, Math.max(size + size % 2, 2 * Math.max(count(0), count(1)))); for (const k of [0, 1]) while (count(k) > size / 2) team[team.lastIndexOf(k)] = 1 - k; }
-  const g = people.map((p, i) => ({ seat: p.seat, name: p.name, team: team[i], paint: p.paint, tyre: p.tyre >= 0 ? p.tyre : bestTyre(wet, laps, laps) }));
-  while (g.length < size) { const i = g.length, k = R.teams ? (count(0) <= count(1) ? 0 : 1) : 0; team.push(k); g.push({ seat: -1, name: names[i], team: k, paint: paints.find(p => !used.has(p)) ?? i % 12, tyre: bestTyre(wet, laps * (.5 + .5 * (i % 2)), laps) }); used.add(g[i].paint); }
+  const g = people.map((p, i) => ({ seat: p.seat, name: p.name, team: team[i], paint: p.paint, tyre: p.tyre >= 0 ? p.tyre : rubber(R, wet), pts: 0 }));
+  while (g.length < size) { const i = g.length, k = R.teams ? (count(0) <= count(1) ? 0 : 1) : 0; team.push(k); g.push({ seat: -1, name: names[i], team: k, paint: paints.find(p => !used.has(p)) ?? i % 12, tyre: rubber(R, wet, .5 + .5 * (i % 2)), pts: 0 }); used.add(g[i].paint); }
   shuffle(g, r); if (people.length === 1) { const i = g.findIndex(e => e.seat >= 0), [me] = g.splice(i, 1); g.splice(Math.floor(size * .6), 0, me); } // alone: start a little behind the middle, so there is something to do
   const nums = shuffle([...Array(98).keys()], r); g.forEach((e, i) => e.num = nums[i] + 2); return g;
 }
 
+// ---- a championship: qualify and race on every track. Points travel with the grid, so { rules, grid } is all there is to know about how it stands
+const first = g => [...g].sort((a, b) => (b.seat >= 0) - (a.seat >= 0)); // people go out first in qualifying
+export function firstStage(R, people, seed) { R = { ...R, cup: 1, round: 0, track: 0, quali: 1 }; return { R, grid: first(makeGrid(R, people, seed)) }; }
+// what the host says at the end: every car in order, as [id, finish time, best lap, out]
+export const tally = race => rank(race).map(c => [c.id, c.done, c.best, c.out && !c.done ? 1 : 0]);
+// the stage after this one, or null when it's over. people: who is here now. Someone new takes over the bot with the fewest points
+export function nextStage(R, grid, o, people, seed) {
+  if (!R.quali && R.round === ROUNDS - 1) return null; const list = [...new Set([...o.map(v => v[0]).filter(i => grid[i]), ...grid.keys()])], out = new Set(o.filter(v => v[3]).map(v => v[0]));
+  const N = R.quali ? { ...R, quali: 0 } : { ...R, round: R.round + 1, track: R.round + 1, quali: 1 }, wet = weatherOf(N, seed).at(0).wet;
+  const g = list.map((id, i) => ({ ...grid[id], pts: grid[id].pts + (R.quali || out.has(id) ? 0 : POINTS[i]), tyre: rubber(N, wet, .5 + .5 * (i % 2)) }));
+  for (const p of people) { let e = g.find(e => e.seat === p.seat) || g.filter(e => e.seat < 0).sort((a, b) => a.pts - b.pts)[0]; if (!e) { if (g.length >= MAX) continue; let num = 2; while (g.some(e => e.num === num)) num++; g.push(e = { num, team: g.filter(e => e.team).length * 2 < g.length ? 1 : 0, pts: 0 }); } Object.assign(e, { seat: p.seat, name: p.name, paint: p.paint, tyre: p.tyre >= 0 ? p.tyre : rubber(N, wet) }); }
+  return { R: N, grid: N.quali ? first(g) : g };
+}
+// running order. In qualifying it's the fastest lap that counts
+export const rank = race => race.final ? race.final.map(id => race.W.cars[id]) : race.R.quali ? [...race.W.cars].sort((a, b) => (a.best || 1e9) - (b.best || 1e9) || b.prog - a.prog) : order(race.W.cars);
+
 export class Race {
   // seat: who I am on this grid (-1 to watch). late: the race is already going, so wait to hear from the others first
   constructor(R, seed, grid, seat, late = false) {
-    const t = track(R.track), laps = R.trial ? 999 : LAPS[R.laps]; this.R = R; // a time trial goes on until you stop
+    const t = track(R.track), laps = lapsOf(R); this.R = R; this.final = null; this.still = false;
     this.grid = grid; this.seat = seat; this.late = late; this.fc = weatherOf(R, seed); this.acc = 0; this.over = 0; this.seen = 0; this.n = 0;
-    this.W = { t, time: COUNTDOWN, laps, go: false, wear: 1 / (laps * t.len), rain: 0, wet: 0, cars: grid.map((e, i) => { const c = onGrid(t, makeCar(i, kindOf(R), { seat: e.seat, name: e.name, team: e.team, tyre: e.tyre, next: e.tyre, level: R.level, mine: false, net: null, heard: -9 }), i); return c; }) };
+    this.W = { t, time: COUNTDOWN, laps, go: false, wear: 1 / ((R.quali ? 9 : laps) * t.len), apart: !!R.quali, rain: 0, wet: 0, cars: grid.map((e, i) => { const c = onGrid(t, makeCar(i, kindOf(R), { seat: e.seat, num: e.num, name: e.name, team: e.team, tyre: e.tyre, next: e.tyre, level: R.level, mine: false, net: null, heard: -9 }), i, !!R.quali); return c; }) }; if (R.quali) this.W.tow = false;
     Object.assign(this.W, this.fc.at(0)); this.me = this.W.cars.find(c => c.seat === seat && seat >= 0) || null; this.owner = () => true;
   }
   // who runs each car. here: seats connected right now, or null when racing alone
@@ -43,13 +62,13 @@ export class Race {
   }
   self(c) { return c !== this.me || c.done > 0; } // driven by the computer
   advance(dt) {
-    if (this.late) return; const W = this.W; this.acc = Math.min(this.acc + dt, 1.5);
+    if (this.late || this.still) return; const W = this.W; this.acc = Math.min(this.acc + dt, 1.5);
     while (this.acc >= DT) { this.acc -= DT; if (this.n++ % 12 === 0) { Object.assign(W, this.fc.at(W.time)); W.go = W.time >= 0; } for (const c of W.cars) if (c.mine && this.self(c)) drive(W, c, DT); tick(W); }
     for (const c of W.cars) if (!c.mine) this.follow(c, dt);
     if (!this.over && this.ended()) this.over = W.time;
   }
   ended() {
-    const c = this.W.cars, busy = c.filter(o => !o.done && !o.out); if (!busy.length) return true; const first = Math.min(...c.map(o => o.done || 1e9)), people = c.filter(o => o.seat >= 0), last = Math.max(0, ...people.map(o => o.done)); if (this.W.time > first + 90) return true;
+    const c = this.W.cars, busy = c.filter(o => !o.done && !o.out); if (!busy.length) return true; const first = Math.min(...c.map(o => o.done && o.laps > this.W.laps ? o.done : 1e9)), /* ending your qualifying early doesn't hurry the others */ people = c.filter(o => o.seat >= 0), last = Math.max(0, ...people.map(o => o.done)); if (this.W.time > first + 90) return true;
     if (people.some(o => !o.done && !o.out)) return false; // when every person is finished or out, the bots get a little longer
     return this.W.time > Math.max(last, first < 1e9 ? first : 1e9) + 25;
   }
@@ -79,8 +98,10 @@ export class Race {
   }
 }
 
-// the result sheet. The host's word is final: { o: car ids in order, d: finish times }
+// the host's word is final: take the order, times and best laps from its tally
+export function settle(race, o) { if (new Set(o.map(v => v[0])).size !== race.W.cars.length || o.some(v => !race.W.cars[v[0]])) return; for (const [id, done, best, out] of o) { const c = race.W.cars[id]; c.done = done; c.best = best; if (out) c.out ||= .001; } race.final = o.map(v => v[0]); }
+// the result sheet
 export function results(race) {
-  const list = order(race.W.cars), lead = list[0], sums = [0, 0], rows = list.map((c, i) => { const pts = c.out ? 0 : POINTS[i]; sums[c.team] += pts; return { id: c.id, seat: c.seat, name: c.name, team: c.team, pos: i + 1, out: c.out > 0 && !c.done, done: c.done, gap: c.done && lead.done ? c.done - lead.done : 0, laps: Math.max(0, race.W.laps - Math.max(0, Math.floor(c.prog / race.W.t.len))), best: c.best, stops: c.stops, tyre: TYRES[c.tyre], points: pts }; });
+  const list = rank(race), lead = list[0], sums = [0, 0], rows = list.map((c, i) => { const had = race.grid[c.id].pts, pts = c.out && !c.done || race.R.quali ? 0 : POINTS[i]; sums[c.team] += had + pts; return { id: c.id, seat: c.seat, name: c.name, team: c.team, pos: i + 1, out: c.out > 0 && !c.done, done: c.done, gap: c.done && lead.done ? c.done - lead.done : 0, laps: Math.max(0, race.W.laps - Math.max(0, Math.floor(c.prog / race.W.t.len))), best: c.best, stops: c.stops, tyre: TYRES[c.tyre], points: pts, total: had + pts }; });
   return { rows, teams: race.R.teams ? sums : null, win: race.R.teams ? (sums[0] === sums[1] ? -1 : sums[0] > sums[1] ? 0 : 1) : null };
 }

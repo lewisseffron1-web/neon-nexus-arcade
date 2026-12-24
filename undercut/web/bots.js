@@ -36,7 +36,7 @@ export function drive(W, c, dt) {
   B.think -= dt; if (B.think <= 0) {
     B.think = .1; let want = 0, cap = 1e9; const base = t.line[c.i];
     for (const o of W.cars) {
-      if (o === c || o.pit || o.out > 4) continue; const gap = rel(o.s - c.s, t.len), ov = o.vx * Math.cos(o.a - c.a), side = o.d - c.d;
+      if (o === c || W.apart || o.pit || o.out > 4) continue; const gap = rel(o.s - c.s, t.len), ov = o.vx * Math.cos(o.a - c.a), side = o.d - c.d;
       if (gap < -7 || gap > 110) continue;
       if (Math.abs(side) < 2.5 && gap > 0) cap = Math.min(cap, Math.max(4, ov) + Math.sqrt(14 * grip * Math.max(0, gap - 6.6 - c.vx * .05)) - (gap < 6.6 ? 2 : 0)); // always able to stop behind it
       if (gap < 6.4) { if (Math.abs(side) < 3.2) want = o.d - Math.sign(side || 1) * 3 - base; } // alongside: leave room
@@ -82,4 +82,4 @@ export function assist(W, c, steer, gas, brake, help) {
   const slide = Math.atan2(c.vy + S.a * c.r, v), ang = Math.atan(L * bend) + (bend * v - c.r) * (v > 8 ? .09 : 0); u.angle = clamp(v > 6 ? clamp(ang, slide - S.ap * 1.15, slide + S.ap * 1.15) : ang, -S.lock, S.lock);
   const used = Math.min(1, Math.abs(c.ay) / hold), loose = Math.abs(Math.atan2(c.vy - S.b * c.r, v)) / S.ap; if (v > 4) { u.gas *= (1 - .5 * used * used) * clamp(2.1 - loose * 1.3, 0, 1); u.brake *= (1 - .45 * used) * clamp(2.3 - loose * 1.3, .1, 1); }
 }
-export function brain(c) { const r = random(c.id * 977 + 13), lv = LEVELS[c.level ?? 1]; return { rnd: r, pace: lv.pace * (.985 + r() * .03), nerve: r(), slow: .08 + r() * .25, side: 0, want: 0, cap: 1e9, wob: 0, think: r() * .1, start: 0, tries: 0, lost: 0, back: 0 }; }
+export function brain(c) { const r = random((c.num ?? c.id) * 977 + 13), lv = LEVELS[c.level ?? 1]; return { rnd: r, pace: lv.pace * (.985 + r() * .03), nerve: r(), slow: .08 + r() * .25, side: 0, want: 0, cap: 1e9, wob: 0, think: r() * .1, start: 0, tries: 0, lost: 0, back: 0 }; }
