@@ -24,3 +24,15 @@ test('two-player rooms still take two', async () => {
   assert.equal((await post('join', { code: a.code })).seat, 1);
   assert.equal((await post('join', { code: a.code })).status, 409);
 });
+test('today’s golf board: fewest strokes first, ties share a place, and a worse second go changes nothing', async () => {
+  const day = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 864e5) + 1;
+  const [ann, ben, cat, dan] = await Promise.all(['Golf Ann', 'Golf Ben', 'Golf Cat', 'Golf Dan'].map(H.user));
+  const send = (u, value, d = day) => H.call(u, '/api/score', { board: 'golf', value, day: d });
+  for (const [u, v] of [[ann, 12], [ben, 10], [cat, 12], [dan, 15], [ben, 14]]) assert.ok((await send(u, v)).ok);
+  const b = await H.call(dan, `/api/leaderboard?board=golf&day=${day}&names=Golf%20Cat`);
+  assert.deepEqual(b.top.map(r => [r.rank, r.name, r.value]), [[1, 'Golf Ben', 10], [2, 'Golf Ann', 12], [2, 'Golf Cat', 12], [4, 'Golf Dan', 15]]);
+  assert.equal(b.me.rank, 4); assert.deepEqual(b.friends, [{ rank: 2, name: 'Golf Cat', value: 12 }]); assert.equal(b.players, 4);
+  assert.equal((await send(null, 9)).status, 401);
+  for (const bad of [2, 31, 'x']) assert.equal((await send(ann, bad)).status, 400);
+  assert.equal((await send(ann, 9, day - 3)).status, 400);
+});

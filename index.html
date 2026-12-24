@@ -11478,7 +11478,8 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['bricks', '🧱 Brick Breaker'], ['stack', '🏗️ Stack'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['golf', '⛳ Today’s golf'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['bricks', '🧱 Brick Breaker'], ['stack', '🏗️ Stack'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_DAILY = ['radar', 'golf'];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;
@@ -11487,6 +11488,8 @@
       if (s.worldTime >= 120) subs.push(['worldtime', Math.round(s.worldTime)]);
       const rd = Radar.state && Radar.state();
       if (rd && rd.done && rd.day === radarDay()) subs.push(['radar', (rd.results || []).reduce((a, r) => a + r.pts, 0), radarDay()]);
+      const golf = store.json('nimbus_daily', null), golfDay = golf ? golf.day - 20453 : 0; // the golf page counts days from 1970
+      if (golfDay === radarDay()) subs.push(['golf', golf.best, golfDay]);
       for (const [board, value, day] of subs) if (value > 0 || board === 'radar') { try { await api('/api/score', { method: 'POST', body: { board, value, day } }); } catch (e) {} }
     }
     async function loadLeaderboard(board) {
@@ -11497,19 +11500,18 @@
       box.innerHTML = '<div class="empty"><span class="spinner"></span></div>';
       try {
         const fl = friends();
-        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        const j = await api('/api/leaderboard?board=' + lbBoard + (LB_DAILY.includes(lbBoard) ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : lbBoard === 'golf' ? v + ' strokes' : v;
         if (lbFriends) {
           const me = Auth.get();
           const rows = (j.friends || []).concat(j.me ? [j.me] : []).filter(r => r).sort((a, b) => a.rank - b.rank);
-          const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
           box.innerHTML = rows.length ? rows.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank">#${r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('') : `<div class="empty">${fl.length ? 'None of your friends have a score here yet.' : 'Add friends below to compare scores.'}</div>`;
           return;
         }
-        const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
         const me = Auth.get();
         const rows = j.top.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank ${r.rank <= 3 ? 'top' + r.rank : ''}">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('');
         const mine = j.me && j.me.rank > 25 ? `<div class="lb-row me"><span class="lb-rank">${j.me.rank}</span><span class="lb-name">${escapeHtml(j.me.name)} (you)</span><b class="mono">${fmt(j.me.value)}</b></div>` : '';
-        box.innerHTML = (rows || `<div class="empty">No scores yet${lbBoard === 'radar' ? ' for today' : ''}. Be the first!</div>`) + mine +
+        box.innerHTML = (rows || `<div class="empty">No scores yet${LB_DAILY.includes(lbBoard) ? ' for today' : ''}. Be the first!</div>`) + mine +
           `<div class="muted" style="font-size:11.5px;text-align:center;margin-top:8px">${j.players} player${j.players === 1 ? '' : 's'}${me ? '' : ' · sign in to add your scores'}</div>`;
       } catch (e) { box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
     }
@@ -15059,14 +15061,16 @@
       const list = renderFriends;
       renderFriends = function () { list(); const b = $('friends-list'); if (b && friends().length) b.insertAdjacentHTML('beforeend', '<small class="muted friends-note">When you’ve both added each other, your favourite games count towards the other’s “Your friends like” row. It never says who liked what.</small>'); };
     }
+
     /* ---------- one-time note about what's new ---------- */
+    const WHATS_NEW = '2'; // add one when the list below changes, so everyone sees it once more
     function whatsNew() {
-      if (!Auth.get() || store.get('nx_whatsnew') === '1' || Party.code) return;
-      store.set('nx_whatsnew', '1');
+      if (!Auth.get() || store.get('nx_whatsnew') === WHATS_NEW || Party.code) return;
+      store.set('nx_whatsnew', WHATS_NEW);
       Party.modal('New on LS Arcade', `<div class="stack">
-        <div class="set-row"><div><div class="t">Play in a party</div><div class="d">Up to 8 friends on one link, with eight new party games.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('party')">Have a look</button></div>
-        <div class="set-row"><div><div class="t">Change the whole look</div><div class="d">The site you know is still the default. There are new looks to try, and you can make your own.</div></div><button class="btn sm" onclick="Party.closeModal();openThemes()">Themes</button></div>
-        <div class="set-row"><div><div class="t">Find anything</div><div class="d">Search every game, station and page from one box.</div></div><button class="btn sm" onclick="Party.closeModal();openFind()">Search</button></div>
+        <div class="set-row"><div><div class="t">Nimbus Nine golf</div><div class="d">27 holes above the clouds. Play today’s three holes and see where you come on the leaderboard.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('games');openGame('list','nimbus-nine')">Play</button></div>
+        <div class="set-row"><div><div class="t">AI chat</div><div class="d">It runs on your own computer, so nothing you type is sent anywhere. It’s a 2.6 GB download the first time.</div></div><button class="btn sm" onclick="Party.closeModal();openAI()">Open</button></div>
+        <div class="set-row"><div><div class="t">TikToks</div><div class="d">Scroll through a list everyone can add to.</div></div><button class="btn sm" onclick="Party.closeModal();switchMainTab('tiktok')">Watch</button></div>
       </div>`);
     }
 

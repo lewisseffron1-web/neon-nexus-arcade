@@ -149,7 +149,8 @@
 
     /* ---------- leaderboards ---------- */
     let lbFriends = false;
-    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['bricks', '🧱 Brick Breaker'], ['stack', '🏗️ Stack'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_BOARDS = [['radar', '📡 Today’s Radar'], ['golf', '⛳ Today’s golf'], ['xp', '⭐ XP'], ['partywins', '🎉 Party wins'], ['orbit', '🎯 Orbit Pins'], ['snake', '🐍 Snake'], ['bricks', '🧱 Brick Breaker'], ['stack', '🏗️ Stack'], ['flagstreak', '🏳️ Flag streak'], ['typing', '⌨️ Typing'], ['worldtime', '🌍 World run'], ['arenasmash', '⚒️ Arena smash'], ['arenafast', '⚔️ Arena vs Hard bot']];
+    const LB_DAILY = ['radar', 'golf'];
     let lbBoard = 'radar';
     async function submitScores() {
       if (!Auth.get()) return;
@@ -158,6 +159,8 @@
       if (s.worldTime >= 120) subs.push(['worldtime', Math.round(s.worldTime)]);
       const rd = Radar.state && Radar.state();
       if (rd && rd.done && rd.day === radarDay()) subs.push(['radar', (rd.results || []).reduce((a, r) => a + r.pts, 0), radarDay()]);
+      const golf = store.json('nimbus_daily', null), golfDay = golf ? golf.day - 20453 : 0; // the golf page counts days from 1970
+      if (golfDay === radarDay()) subs.push(['golf', golf.best, golfDay]);
       for (const [board, value, day] of subs) if (value > 0 || board === 'radar') { try { await api('/api/score', { method: 'POST', body: { board, value, day } }); } catch (e) {} }
     }
     async function loadLeaderboard(board) {
@@ -168,19 +171,18 @@
       box.innerHTML = '<div class="empty"><span class="spinner"></span></div>';
       try {
         const fl = friends();
-        const j = await api('/api/leaderboard?board=' + lbBoard + (lbBoard === 'radar' ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        const j = await api('/api/leaderboard?board=' + lbBoard + (LB_DAILY.includes(lbBoard) ? '&day=' + radarDay() : '') + (lbFriends && fl.length ? '&names=' + encodeURIComponent(fl.join(',')) : ''));
+        const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : lbBoard === 'golf' ? v + ' strokes' : v;
         if (lbFriends) {
           const me = Auth.get();
           const rows = (j.friends || []).concat(j.me ? [j.me] : []).filter(r => r).sort((a, b) => a.rank - b.rank);
-          const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
           box.innerHTML = rows.length ? rows.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank">#${r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('') : `<div class="empty">${fl.length ? 'None of your friends have a score here yet.' : 'Add friends below to compare scores.'}</div>`;
           return;
         }
-        const fmt = v => lbBoard === 'worldtime' ? fmtClock(v) : lbBoard === 'typing' ? v + ' WPM' : lbBoard === 'xp' ? v.toLocaleString() + ' XP' : v;
         const me = Auth.get();
         const rows = j.top.map(r => `<div class="lb-row ${me && r.name === me.name ? 'me' : ''}"><span class="lb-rank ${r.rank <= 3 ? 'top' + r.rank : ''}">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="lb-name">${escapeHtml(r.name)}</span><b class="mono">${fmt(r.value)}</b></div>`).join('');
         const mine = j.me && j.me.rank > 25 ? `<div class="lb-row me"><span class="lb-rank">${j.me.rank}</span><span class="lb-name">${escapeHtml(j.me.name)} (you)</span><b class="mono">${fmt(j.me.value)}</b></div>` : '';
-        box.innerHTML = (rows || `<div class="empty">No scores yet${lbBoard === 'radar' ? ' for today' : ''}. Be the first!</div>`) + mine +
+        box.innerHTML = (rows || `<div class="empty">No scores yet${LB_DAILY.includes(lbBoard) ? ' for today' : ''}. Be the first!</div>`) + mine +
           `<div class="muted" style="font-size:11.5px;text-align:center;margin-top:8px">${j.players} player${j.players === 1 ? '' : 's'}${me ? '' : ' · sign in to add your scores'}</div>`;
       } catch (e) { box.innerHTML = `<div class="empty">${escapeHtml(e.message)}</div>`; }
     }

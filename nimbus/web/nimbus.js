@@ -94,7 +94,7 @@
     $('best').textContent = b ? `Your best round here: ${b} (${vsPar(b, parOf(course))})` : '';
     { const day = today(), holes = daily(day), half = saved('daily'), r = load('daily', {}), run = r.day >= day - 1 ? r.streak : 0;
       $('daily-s').textContent = `${holes.map(i => info.holes[i].name).join(', ')}. The same for everyone today.${half ? ` You’re on hole ${half.scores.length + 1}.` : ''}${r.day === day ? ` Your best: ${r.best} (${vsPar(r.best, holes.reduce((a, i) => a + info.holes[i].par, 0))}).` : ''}${run > 1 ? ` ${run} days in a row.` : ''}`; }
-    drawMine();
+    drawMine(); if ($('board').open) Board.draw();
     $('b-round').textContent = `Play ${info.courses[course]}`;
     $('holes').replaceChildren(...info.holes.slice(course * 9, course * 9 + 9).map((x, i) => el('button', { onclick: () => Net.busy() || start(course * 9 + i, 'single') }, `${i + 1}. ${x.name}`, el('span', { textContent: `Par ${x.par}${h[course * 9 + i] ? `, best ${h[course * 9 + i]}` : ''}` }))));
   }
@@ -105,7 +105,7 @@
     if (sunk) tally({ holes: T.holes + 1, birdies: T.birdies + (d === -1), eagles: T.eagles + (d < -1), aces: T.aces + (n === 1), ...shot === PUTTER && { putt: Math.max(T.putt, out[45]) } });
     $('card-t').textContent = !sunk ? 'Picked up' : n === 1 ? 'Hole in one!' : ({ '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' })[d] || `${d} over par`;
     $('card-s').textContent = !sunk ? `${n} strokes is the most this hole can cost.` : `${n} stroke${n > 1 ? 's' : ''} on ${info.holes[i].name}.`;
-    $('card').classList.toggle('net', mode === 'net');
+    $('card').classList.toggle('net', mode === 'net'); $('card-r').textContent = ''; $('b-copy').classList.add('hidden');
     if (mode === 'net') Net.finished(i, n);
     else {
       const { holes, scores } = mode === 'single' ? { holes: [], scores: [] } : trip; if (mode !== 'single') scores.push(n);
@@ -114,7 +114,9 @@
       if (end && mode === 'round' && (!load(key, 0) || total < load(key, 0))) save(key, total);
       if (end && mode === 'daily') { // a second go the same day can only improve the score
         const r = load('daily', {}), first = r.day !== trip.day, streak = !first ? r.streak : r.day === trip.day - 1 ? r.streak + 1 : 1;
-        save('daily', { day: trip.day, best: first ? total : Math.min(total, r.best), streak }); tally({ streak: Math.max(T.streak, streak) }); $('card-s').textContent += streak > 1 ? ` That’s ${streak} days in a row.` : ' Come back tomorrow for three new holes.'; }
+        save('daily', { day: trip.day, best: first ? total : Math.min(total, r.best), streak }); tally({ streak: Math.max(T.streak, streak) }); $('card-s').textContent += streak > 1 ? ` That’s ${streak} days in a row.` : ' Come back tomorrow for three new holes.';
+        const t = trip, copy = $('b-copy'); Board.finished(t, total); copy.classList.remove('hidden'); copy.textContent = 'Copy result';
+        copy.onclick = async () => { try { await navigator.clipboard.writeText(Board.result(t, total)); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Couldn’t copy'; } }; }
       $('card-b').replaceChildren(...mode === 'single' ? [] : [...scores.map((s, j) => row([`${j + 1}. ${info.holes[holes[j]].name}`, `par ${info.holes[holes[j]].par}`, s])), row([end ? 'Final score' : 'So far', vsPar(total, pars), total])]);
       const back = mode === 'single' || end;
       $('b-next').textContent = back ? 'Back to the menu' : 'Next hole'; $('b-next').disabled = false; $('b-next').onclick = () => back ? menu() : play(trip);
@@ -122,6 +124,38 @@
     }
     setTimeout(() => { if (!playing || phase !== DONE || out[34] !== i) return; $('card').classList.remove('hidden'); $('b-next').focus(); }, sunk ? 1900 : 300);
   }
+
+  // ---------------------------------------------------------------- today's leaderboard, kept with the main site's accounts and boards (lib/social.js)
+  // shortcut: the browser reports its own total, like the site's other boards, so a cheat could lie. Replay the swings on the server if that becomes a problem.
+  const Board = {
+    site(k) { try { return JSON.parse(localStorage.getItem('nx_' + k)); } catch (e) { return null; } },
+    async ask(path, body) {
+      const a = this.site('auth'), r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...a && { Authorization: 'Bearer ' + a.token } }, body: body && JSON.stringify(body) }), j = await r.json();
+      if (!j.ok) throw new Error(j.error); return j;
+    },
+    day: day => day - 20453, // the site calls 1 January 2026 day 1
+    async draw() {
+      const only = $('board-f').checked, names = only ? this.site('friends') || [] : [];
+      try {
+        const j = await this.ask(`leaderboard?board=golf&day=${this.day(today())}&names=${encodeURIComponent(names.join())}`), par = daily(today()).reduce((a, i) => a + info.holes[i].par, 0);
+        const rows = only ? [...j.friends, ...j.me ? [j.me] : []].sort((a, b) => a.rank - b.rank) : [...j.top, ...j.me && !j.top.some(r => r.name === j.me.name) ? [j.me] : []];
+        $('board-b').replaceChildren(...rows.map(r => { const e = row([r.rank, r.name, `${r.value} (${vsPar(r.value, par)})`]); if (r.name === j.me?.name) e.className = 'me'; return e; }));
+        $('board-s').replaceChildren(rows.length ? '' : only ? 'No friends here yet today. Add friends in your profile on LS Arcade. ' : 'Nobody has finished today’s holes yet. ', ...this.site('auth') ? [] : [el('a', { href: '/', target: '_top', textContent: 'Sign in on LS Arcade' }), ' to add your score.']);
+      } catch (e) { $('board-b').replaceChildren(); $('board-s').textContent = 'The leaderboard didn’t load. Check your connection and open it again.'; }
+    },
+    async finished(t, total) {
+      const say = s => { if (trip === t) $('card-r').textContent = s; };
+      if (!this.site('auth')) return say('Sign in on LS Arcade to put your score on today’s leaderboard.');
+      try {
+        await this.ask('score', { board: 'golf', value: total, day: this.day(t.day) });
+        const { me, players } = await this.ask('leaderboard?board=golf&day=' + this.day(t.day)); say(`Your best today is number ${me.rank} of ${players} on the leaderboard.`);
+      } catch (e) { say(`Your score didn’t reach the leaderboard. ${e.message}`); }
+    },
+    result(t, total) {
+      const pars = t.holes.map(h => info.holes[h].par);
+      return `Nimbus Nine #${this.day(t.day)} · ${total} strokes, ${vsPar(total, pars.reduce((a, b) => a + b, 0))}\n${t.scores.map((n, j) => n === 1 ? '⭐' : n < pars[j] ? '🟢' : n === pars[j] ? '⚪' : '🟠').join('')}\n${location.origin}/nimbus/`;
+    }
+  };
 
   // ---------------------------------------------------------------- friends: everyone plays the same hole at once, and the next one starts when all are done
   // shortcut: each browser counts its own strokes, so a cheat could lie. Move scoring to the server if it ever feeds a public leaderboard.
@@ -286,6 +320,7 @@
       const k = c.dataset.set, box = c.type === 'checkbox', num = c.type === 'range'; if (box) c.checked = S[k]; else c.value = S[k];
       c.oninput = () => { S[k] = box ? c.checked : num ? +c.value : c.value; if (k === 'quality') scale = 1; save('settings', S); };
     }
+    $('board').ontoggle = () => { if ($('board').open) Board.draw(); }; $('board-f').onchange = () => Board.draw();
     $('name').onchange = () => { $('name').value = S.name = S.name.replace(/\s+/g, ' ').trim() || 'Guest'; save('settings', S); };
     $('net-make').onclick = () => Net.enter('create'); $('net-join').onsubmit = e => { e.preventDefault(); const c = $('net-join-code').value.trim().toUpperCase(); c.length === 5 ? Net.enter('join', c) : Net.say('A code is 5 letters and numbers.'); };
     $('net-rules').replaceChildren(...RULES.map(([name, ...of], i) => el('label', { className: 'field', textContent: name + ' ' }, el('select', { onchange: e => Net.choose(i + 1, e.target.selectedIndex) }, ...of.map(o => el('option', { textContent: o[1] }))))));

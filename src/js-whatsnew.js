@@ -1,10 +1,12 @@
+
     /* ---------- one-time note about what's new ---------- */
+    const WHATS_NEW = '2'; // add one when the list below changes, so everyone sees it once more
     function whatsNew() {
-      if (!Auth.get() || store.get('nx_whatsnew') === '1' || Party.code) return;
-      store.set('nx_whatsnew', '1');
+      if (!Auth.get() || store.get('nx_whatsnew') === WHATS_NEW || Party.code) return;
+      store.set('nx_whatsnew', WHATS_NEW);
       Party.modal('New on LS Arcade', `<div class="stack">
-        <div class="set-row"><div><div class="t">Play in a party</div><div class="d">Up to 8 friends on one link, with eight new party games.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('party')">Have a look</button></div>
-        <div class="set-row"><div><div class="t">Change the whole look</div><div class="d">The site you know is still the default. There are new looks to try, and you can make your own.</div></div><button class="btn sm" onclick="Party.closeModal();openThemes()">Themes</button></div>
-        <div class="set-row"><div><div class="t">Find anything</div><div class="d">Search every game, station and page from one box.</div></div><button class="btn sm" onclick="Party.closeModal();openFind()">Search</button></div>
+        <div class="set-row"><div><div class="t">Nimbus Nine golf</div><div class="d">27 holes above the clouds. Play today’s three holes and see where you come on the leaderboard.</div></div><button class="btn sm primary" onclick="Party.closeModal();switchMainTab('games');openGame('list','nimbus-nine')">Play</button></div>
+        <div class="set-row"><div><div class="t">AI chat</div><div class="d">It runs on your own computer, so nothing you type is sent anywhere. It’s a 2.6 GB download the first time.</div></div><button class="btn sm" onclick="Party.closeModal();openAI()">Open</button></div>
+        <div class="set-row"><div><div class="t">TikToks</div><div class="d">Scroll through a list everyone can add to.</div></div><button class="btn sm" onclick="Party.closeModal();switchMainTab('tiktok')">Watch</button></div>
       </div>`);
     }
