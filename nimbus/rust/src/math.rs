@@ -23,6 +23,31 @@ pub fn hash(x: i32, y: i32) -> f32 {
     ((h ^ (h >> 15)) >> 8) as f32 / 16_777_216.0
 }
 
+/// Smooth random bumps from 0 to 1 in 3D.
+pub fn noise(p: V3) -> f32 {
+    let (x, y, z) = (p.x.floor(), p.y.floor(), p.z.floor());
+    let e = |t: f32| t * t * (3.0 - 2.0 * t);
+    let (fx, fy, fz) = (e(p.x - x), e(p.y - y), e(p.z - z));
+    let at = |i: i32, j: i32, k: i32| hash(x as i32 + i, (y as i32 + j).wrapping_mul(7919) ^ (z as i32 + k).wrapping_mul(104_729));
+    let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let row = |j, k| mix(at(0, j, k), at(1, j, k), fx);
+    mix(mix(row(0, 0), row(1, 0), fy), mix(row(0, 1), row(1, 1), fy), fz)
+}
+/// The same angle, written so it is the shortest turn away from `near`.
+pub fn unwind(a: f32, near: f32) -> f32 { let t = core::f32::consts::TAU; near + (a - near + t * 0.5).rem_euclid(t) - t * 0.5 }
+/// A value that chases a target without ever jerking or overshooting.
+#[derive(Clone, Copy, Default)]
+pub struct Glide { pub x: f32, v: f32 }
+impl Glide {
+    pub fn at(x: f32) -> Glide { Glide { x, v: 0.0 } }
+    pub fn go(&mut self, to: f32, rate: f32, dt: f32) {
+        let e = (-rate * dt).exp();
+        let d = self.x - to;
+        let k = (self.v + d * rate) * dt;
+        self.v = (self.v - k * rate) * e; self.x = to + (d + k) * e;
+    }
+}
+
 pub type M4 = [f32; 16]; // column major, as WebGL wants
 pub fn mul(a: &M4, b: &M4) -> M4 {
     let mut o = [0.0; 16];

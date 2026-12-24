@@ -33,7 +33,7 @@ const PLAIN: Hole = Hole { name: "", tip: "", par: 3, pin: (0., 0.), green: 13.,
 /// Three courses of nine, in order.
 pub const HOLES: [Hole; 27] = [
     // ----- Sundown: small islands and long jumps
-    Hole { name: "First Light", tip: "Hold Swing, and let go when the bar reaches the white mark.", par: 3, pin: (-4., 126.), green: 13., tilt: (0.01, 0.015), via: &[],
+    Hole { name: "First Light", tip: "Pull back from the ball until the meter meets the white mark, then let go.", par: 3, pin: (-4., 126.), green: 13., tilt: (0.01, 0.015), via: &[],
         land: &[Land(0., -4., 0., 0., 60., 1., 21.), Land(0., 60., 1., -4., 126., 3., 25.)], sand: &[(12., 112., 5.5)], water: &[], drums: &[], vents: &[], trees: 16 },
     Hole { name: "Stepping Stones", tip: "Land on the middle island first. The gaps cost you a stroke.", par: 4, pin: (6., 292.), green: 13., tilt: (-0.015, 0.012), via: &[(-6., 172.)],
         land: &[Land(0., -4., 0., 0., 24., 0., 17.), Land(-6., 142., -3., -6., 202., -4., 27.), Land(4., 272., 1., 6., 296., 2., 25.)], sand: &[(-20., 186., 6.), (-8., 279., 5.)], water: &[], drums: &[], vents: &[], trees: 15 },
@@ -79,13 +79,17 @@ pub const HOLES: [Hole; 27] = [
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Ground { Green, Fairway, Rough, Sand, Drum, Water }
 
-/// Glow trees: trunk position, height and crown radius.
+/// A tree: where the trunk stands, the height of the middle of its crown, and how wide the crown is. A pine is a cone, the rest are round.
 #[derive(Clone, Copy)]
-pub struct Tree { pub p: V3, pub h: f32, pub r: f32 }
+pub struct Tree { pub p: V3, pub h: f32, pub r: f32, pub pine: bool }
+impl Tree { /// how tall the whole tree is
+    pub fn top(&self) -> f32 { self.h + self.r * if self.pine { 1.8 } else { 1.0 } } }
 
 pub struct Course { pub hole: &'static Hole, pub trees: Vec<Tree>, pub pin: V3, pub ponds: Vec<(f32, f32, f32, f32)>,
     /// higher than any ground here, so a ball above it can't be touching any
-    pub top: f32 }
+    pub top: f32,
+    /// which of the three courses it belongs to, for the scenery
+    pub look: usize }
 
 fn capsule(l: &Land, x: f32, z: f32) -> (f32, f32) {
     let (dx, dz) = (l.3 - l.0, l.4 - l.1);
@@ -97,7 +101,7 @@ const FAIRWAY_IN: f32 = 7.0; // the fairway starts this far in from the edge
 impl Course {
     pub fn new(i: usize) -> Course {
         let hole = &HOLES[i.min(HOLES.len() - 1)];
-        let mut c = Course { hole, trees: vec![], pin: v3(0., 0., 0.), ponds: vec![], top: hole.land.iter().fold(-1e9, |t: f32, l| t.max(l.2).max(l.5)) + 4.0 };
+        let mut c = Course { hole, trees: vec![], pin: v3(0., 0., 0.), ponds: vec![], top: hole.land.iter().fold(-1e9, |t: f32, l| t.max(l.2).max(l.5)) + 4.0, look: i.min(HOLES.len() - 1) / 9 };
         // a pond is level, a little below the ground at its middle
         c.ponds = hole.water.iter().map(|w| (w.0, w.1, w.2, c.land(w.0, w.1) - 0.7)).collect();
         c.pin = v3(hole.pin.0, c.height(hole.pin.0, hole.pin.1), hole.pin.1);
@@ -114,7 +118,7 @@ impl Course {
             let mut from = (0., 0.);
             if hole.via.iter().chain([&hole.pin]).any(|to| { let l = Land(from.0, from.1, 0., to.0, to.1, 0., 8.); from = *to; capsule(&l, x, z).0 < 0.0 }) { continue; }
             let s = hash(k, salt + 2);
-            c.trees.push(Tree { p: v3(x, c.height(x, z), z), h: 4.5 + 3.5 * s, r: 1.7 + 1.0 * s });
+            c.trees.push(Tree { p: v3(x, c.height(x, z), z), h: 5.0 + 3.8 * s, r: 2.1 + 1.1 * s, pine: hash(k, salt + 3) < [0.3, 0.12, 0.85][i / 9] });
         }
         c
     }
