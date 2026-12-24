@@ -7,7 +7,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('nimbus_' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('nimbus_' + k, JSON.stringify(v)); } catch (e) {} };
   const AIM = 0, DONE = 3, PUTTER = 9, LIES = ['On the green', 'Fairway', 'Rough', 'Sand', 'Drum', 'Water'];
-  const BOUNCE = 1, HOLED = 2, LOST = 4, DRUM = 8, TREE = 16, PIN = 64, WATER = 128, RING = 256, SKIM = 512;
+  const BOUNCE = 1, HOLED = 2, LOST = 4, DRUM = 8, TREE = 16, PIN = 64, WATER = 128, RING = 256, SKIM = 512, KNOCK = 1024, LIP = 2048;
   const FRIENDS = ['#ff6b52', '#5cd9ff', '#ffd94d', '#b88cff', '#73f280', '#ff8ccc', '#ffa640', '#bfe6f2']; // the same as in render.rs
   // what the rings give you, in the order of BOOSTS in ball.rs, with the colours of RING_COLOURS in game.rs
   const POWERS = [
@@ -39,6 +39,7 @@
     if (ev & BOUNCE) tone(170, 70, .1, .16); if (ev & TREE) tone(420, 160, .16, .12, 'triangle'); if (ev & PIN) tone(1500, 1300, .3, .12, 'triangle');
     if (ev & DRUM) { tone(130, 60, .4, .4); tone(390, 520, .25, .1); } if (ev & WATER) { tone(900, 140, .22, .2); tone(320, 60, .5, .2, 'triangle', .06); } else if (ev & LOST) tone(420, 90, .9, .14);
     if (ev & SKIM) tone(700, 240, .16, .2); if (ev & RING) [659, 988, 1319].forEach((f, i) => tone(f, f * 1.01, .35, .13, 'triangle', i * .07));
+    if (ev & KNOCK) tone(620, 300, .07, .16, 'triangle'); if (ev & LIP) tone(480, 700, .09, .10, 'triangle');
     if (ev & HOLED) { tone(240, 120, .12, .3); [523, 659, 880].forEach((f, i) => tone(f, f, .5, .1, 'triangle', .12 + i * .1)); }
   }
 
@@ -83,7 +84,7 @@
       $('b-next').textContent = back ? 'Back to the menu' : 'Next hole'; $('b-next').disabled = false; $('b-next').onclick = () => { if (end) scores = []; back ? menu() : start(i + 1, 'round'); };
       $('b-again').classList.toggle('hidden', mode !== 'single'); $('b-again').onclick = () => start(i, 'single');
     }
-    setTimeout(() => { if (!playing || phase !== DONE || out[34] !== i) return; $('card').classList.remove('hidden'); $('b-next').focus(); }, sunk ? 1100 : 300);
+    setTimeout(() => { if (!playing || phase !== DONE || out[34] !== i) return; $('card').classList.remove('hidden'); $('b-next').focus(); }, sunk ? 1900 : 300);
   }
 
   // ---------------------------------------------------------------- friends: everyone plays the same hole at once, and the next one starts when all are done
@@ -182,7 +183,8 @@
     if (c.width !== Math.round(f.w * k)) { c.width = Math.round(f.w * k); c.height = Math.round(f.h * k); }
     g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, f.w, f.h); g.imageSmoothingQuality = 'high'; g.drawImage(pic, f.x, f.y, pic.width * f.s, pic.height * f.s);
     const at = (x, z) => [f.x + (out[58] - x) * f.s * 2, f.y + (out[59] - z) * f.s * 2], dot = (x, z, r, col) => { g.beginPath(); g.arc(...at(x, z), r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#12261d'; g.stroke(); };
-    if (phase === AIM) { g.beginPath(); g.moveTo(...at(out[52], out[54])); g.lineTo(...at(out[60], out[61])); g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(...at(out[60], out[61]), 4, 0, 7); g.stroke(); }
+    if (phase === AIM) { // which way you face
+      const [x, y] = at(out[52], out[54]), sx = -Math.sin(out[55]), sy = -Math.cos(out[55]), q = (f, r) => [x + sx * f - sy * r, y + sy * f + sx * r]; g.beginPath(); g.moveTo(...q(0, 0)); g.lineTo(...q(26, 0)); g.moveTo(...q(19, -5)); g.lineTo(...q(26, 0)); g.lineTo(...q(19, 5)); g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); }
     const [px, py] = at(out[50], out[51]); for (let i = 0; i < 5; i++) if (out[150 + i * 4]) { g.beginPath(); g.arc(...at(out[151 + i * 4], out[152 + i * 4]), 4.5, 0, 7); g.lineWidth = 2.5; g.strokeStyle = POWERS[out[153 + i * 4]].col; g.stroke(); }
     g.fillStyle = '#f04a35'; g.fillRect(px - 1, py - 11, 2, 11); g.beginPath(); g.moveTo(px + 1, py - 11); g.lineTo(px + 9, py - 8); g.lineTo(px + 1, py - 5); g.fill();
     for (let i = 0; i < 8; i++) if (out[69 + i * 6]) dot(out[67 + i * 6], out[68 + i * 6], 3.5, FRIENDS[i]);
@@ -300,7 +302,7 @@
     const ev = ex.frame(dt, w / h);
     out = new Float32Array(ex.memory.buffer, ex.out_ptr(), 192); // memory may have grown and moved
     const was = phase; phase = out[32]; Draw.frame(out, { putt: S.slope && playing && out[35] === PUTTER, soft: S.quality !== 'low' });
-    Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) won(); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
+    Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) won(); if (ev & LIP) say('It ran over the hole. Try it softer.', 3000); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
   }
   async function boot() {
     try {

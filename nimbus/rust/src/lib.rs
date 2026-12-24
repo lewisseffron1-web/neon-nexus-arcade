@@ -83,14 +83,13 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
         g.wind.dot(side), g.wind.dot(ahead), g.wind.len(), g.strike.0, g.strike.1, g.last, clip[0] / clip[3], clip[1] / clip[3], clip[3], g.overview as u32 as f32, g.course.pin.x, g.course.pin.z, g.ball.p.x, g.ball.p.y, g.ball.p.z, g.yaw,
     ]);
     let (x0, z0, x1, z1) = g.course.bounds();
-    let land = s.g.preview_end();
-    s.out[56..64].copy_from_slice(&[x0, z0, x1, z1, land.x, land.z, g.mark, 0.]);
+    s.out[56..64].copy_from_slice(&[x0, z0, x1, z1, 0., 0., g.mark, 0.]);
     for (k, o) in g.others.iter().enumerate() { // name tags: x and y on screen, then 0 if it's behind you, then where on the map
         let (p, on) = o.map_or((V3::default(), 0.0), |o| (o.0, 1.0));
         let q = to_clip(p + v3(0., 0.9, 0.));
         s.out[64 + k * 6..70 + k * 6].copy_from_slice(&[q[0] / q[3], q[1] / q[3], if on > 0.0 { q[3] } else { 0.0 }, p.x, p.z, on]);
     }
-    let size = render::ball_size((now - g.eye).len());
+    let size = if g.ball.cup { ball::RADIUS } else { render::ball_size((now - g.eye).len()) };
     let b = to_clip(now + v3(0., size, 0.));
     let l = render::sun(g.course.look);
     let slot = |i: usize| g.bag.get(i).map_or(0.0, |b| *b as u32 as f32 + 1.0);

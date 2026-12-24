@@ -56,12 +56,12 @@ impl Mesh {
         for j in 2..k.len() { self.i.extend_from_slice(&[k[0], k[j - 1], k[j]]); }
     }
     /// A round tube through these points, each with its own thickness.
-    fn tube(&mut self, path: &[(V3, f32)], sides: usize, c: Col, kind: f32) {
+    fn tube(&mut self, path: &[(V3, f32)], sides: usize, c: Col, alpha: f32, kind: f32) {
         let first = self.count(); let row = sides as u32 + 1;
         for (i, &(p, r)) in path.iter().enumerate() {
             let along = (path[(i + 1).min(path.len() - 1)].0 - path[i.saturating_sub(1)].0).norm();
             let a = along.cross(if along.y.abs() > 0.9 { v3(1., 0., 0.) } else { UP }).norm(); let b = along.cross(a);
-            for k in 0..=sides { let t = k as f32 / sides as f32 * TAU; let n = a * t.cos() + b * t.sin(); self.vert(p + n * r, n, [c[0], c[1], c[2], 1.0], kind, 0.0); }
+            for k in 0..=sides { let t = k as f32 / sides as f32 * TAU; let n = a * t.cos() + b * t.sin(); self.vert(p + n * r, n, [c[0], c[1], c[2], alpha], kind, 0.0); }
         }
         for i in 0..path.len() as u32 - 1 { for k in 0..sides as u32 { let q = first + i * row + k; self.i.extend_from_slice(&[q, q + row, q + row + 1, q, q + row + 1, q + 1]); } }
     }
@@ -98,8 +98,8 @@ impl Mesh {
         let bark = if look == 1 && pick > 0.5 { rgb(0.78, 0.74, 0.68) } else { rgb(0.36, 0.25, 0.18) };
         let o = t.p + v3(0., t.h, 0.);
         let lean = v3(hash(s, 12) - 0.5, 0., hash(s, 13) - 0.5) * 0.9;
-        self.tube(&[(t.p - v3(0., 0.5, 0.), 0.52), (t.p + v3(0., 0.35, 0.), 0.30), (t.p + lean * 0.5 + v3(0., t.h * 0.45, 0.), 0.21), (o, 0.12)], 8, bark, LIT);
-        for k in 0..3 { let a = k as f32 * 2.1 + pick * 6.0; let d = v3(a.cos(), 0.75, a.sin()); let from = t.p + lean * 0.5 + v3(0., t.h * (0.48 + 0.08 * k as f32), 0.); self.tube(&[(from, 0.13), (from + d * (t.r * 0.62), 0.05)], 5, bark, LIT); }
+        self.tube(&[(t.p - v3(0., 0.5, 0.), 0.52), (t.p + v3(0., 0.35, 0.), 0.30), (t.p + lean * 0.5 + v3(0., t.h * 0.45, 0.), 0.21), (o, 0.12)], 8, bark, 1.0, LIT);
+        for k in 0..3 { let a = k as f32 * 2.1 + pick * 6.0; let d = v3(a.cos(), 0.75, a.sin()); let from = t.p + lean * 0.5 + v3(0., t.h * (0.48 + 0.08 * k as f32), 0.); self.tube(&[(from, 0.13), (from + d * (t.r * 0.62), 0.05)], 5, bark, 1.0, LIT); }
         let leaf = |tone: f32| move |p: V3| { let up = smooth(-0.95, 0.95, (p.y - o.y) / t.r); (times(mix(dark, light, up * 0.8 + 0.2 * tone), 0.88 + 0.24 * tone), 0.42 + 0.58 * up) };
         self.blob(big, o, v3(0.74, 0.66, 0.74) * t.r, 0.16, leaf(0.4), LEAF, 0.5, o);
         for k in 0..11 { // clumps spread evenly round the crown
@@ -112,7 +112,7 @@ impl Mesh {
     fn pine(&mut self, t: &Tree, look: usize, s: i32) {
         let tall = t.top();
         let (dark, light) = [(rgb(0.07, 0.20, 0.13), rgb(0.27, 0.45, 0.20)), (rgb(0.04, 0.22, 0.16), rgb(0.20, 0.50, 0.30)), (rgb(0.05, 0.19, 0.22), rgb(0.19, 0.42, 0.42))][look];
-        self.tube(&[(t.p - v3(0., 0.5, 0.), 0.42), (t.p + v3(0., 0.4, 0.), 0.25), (t.p + v3(0., tall * 0.8, 0.), 0.08)], 7, rgb(0.33, 0.23, 0.17), LIT);
+        self.tube(&[(t.p - v3(0., 0.5, 0.), 0.42), (t.p + v3(0., 0.4, 0.), 0.25), (t.p + v3(0., tall * 0.8, 0.), 0.08)], 7, rgb(0.33, 0.23, 0.17), 1.0, LIT);
         let tiers = 7;
         for i in 0..tiers {
             let u = 0.15 + 0.80 * i as f32 / tiers as f32;
@@ -219,7 +219,6 @@ pub fn world(c: &Course) -> Mesh {
             m.blob(&small, p + v3(0., r * 0.15, 0.), v3(r * 1.3, r * 0.8, r), 0.45, |q| (times(rgb(0.60, 0.58, 0.55), 0.8 + 0.4 * noise(q * 2.0)), 0.0), LIT, 0.0, p);
         }
     }
-    m.tube(&[(c.pin, 0.035), (c.pin + v3(0., 3.2, 0.), 0.03)], 6, rgb(0.96, 0.95, 0.90), LIT);
     m.cast = (from, m.i.len() - from);
     // long grass and wild flowers in the rough
     for (k, x, z) in spots {
@@ -254,8 +253,16 @@ pub fn world(c: &Course) -> Mesh {
         m.disc(c, d.0, d.1, (d.2 - 0.9, d.2), 0.12, [1.0, 0.96, 0.88], 1.0);
     }
     for x in [-2.3, 2.3] { let p = v3(x, c.height(x, 0.) + 0.13, 0.); m.blob(&big, p, v3(0.14, 0.14, 0.14), 0.0, |_| (rgb(1.0, 0.74, 0.20), 1.0), LIT, 0.0, p); }
-    m.disc(c, c.pin.x, c.pin.z, (0.0, crate::ball::CUP), 0.012, [0.05, 0.07, 0.05], 1.0);
-    m.disc(c, c.pin.x, c.pin.z, (crate::ball::CUP, crate::ball::CUP + 0.035), 0.014, [0.98, 0.98, 0.95], 1.0);
+    { // the hole. The grass over it is left out in draw.js, so you look down past a lip of soil at the white liner and the bottom
+        use crate::ball::{CUP, DEPTH};
+        let first = m.count();
+        for k in 0..=32 { let a = k as f32 / 32.0 * TAU; let d = v3(a.cos(), 0., a.sin()); let rim = c.pin + d * CUP; let top = c.height(rim.x, rim.z) + 0.014;
+            for (y, col) in [(top, [0.30, 0.22, 0.13]), (top - 0.045, [0.17, 0.12, 0.07]), (top - 0.046, [0.93, 0.93, 0.90]), (c.pin.y - DEPTH, [0.46, 0.47, 0.47])] { m.vert(v3(rim.x, y, rim.z), d * -1.0, [col[0], col[1], col[2], 1.0], GLOW, 0.0); } }
+        for k in 0..32 { for j in 0..3 { let q = first + k * 4 + j; m.i.extend_from_slice(&[q, q + 4, q + 5, q, q + 5, q + 1]); } }
+        let floor: Vec<V3> = (0..32).map(|k| { let a = k as f32 / 32.0 * TAU; c.pin + v3(a.cos() * CUP, -DEPTH, a.sin() * CUP) }).collect();
+        m.face(&floor, [0.30, 0.31, 0.31], 1.0, GLOW);
+        m.disc(c, c.pin.x, c.pin.z, (CUP, CUP + 0.022), 0.014, [0.98, 0.98, 0.95], 1.0);
+    }
     for v in c.hole.vents { for k in 0..150 {
         let (a, r) = (hash(k, 71) * TAU, v.2 * hash(k, 72).sqrt());
         let (x, z, w) = (v.0 + a.cos() * r, v.1 + a.sin() * r, 0.09 + 0.1 * hash(k, 73));
@@ -267,7 +274,7 @@ pub fn world(c: &Course) -> Mesh {
 }
 
 /// How big to draw a ball this far away, so you never lose it.
-pub fn ball_size(away: f32) -> f32 { (away * 0.0088).clamp(0.055, 0.8) }
+pub fn ball_size(away: f32) -> f32 { (away * 0.0088).clamp(crate::ball::RADIUS, 0.8) }
 
 fn club(m: &mut Mesh, big: &Ico, g: &Game, r: f32) {
     use crate::ball::PUTTER;
@@ -283,8 +290,8 @@ fn club(m: &mut Mesh, big: &Ico, g: &Game, r: f32) {
     let axis = (head - hands).cross(f).norm();
     let at = |p: V3| hands + spin(p - hands, axis, angle);
     let turn = |v: V3| spin(v, axis, angle);
-    m.tube(&[(at(hands), 0.026), (at(hands.lerp(head, 0.24)), 0.024)], 7, rgb(0.13, 0.15, 0.15), LIT);
-    m.tube(&[(at(hands.lerp(head, 0.24)), 0.013), (at(head), 0.011)], 6, rgb(0.80, 0.83, 0.86), LIT);
+    m.tube(&[(at(hands), 0.026), (at(hands.lerp(head, 0.24)), 0.024)], 7, rgb(0.13, 0.15, 0.15), 1.0, LIT);
+    m.tube(&[(at(hands.lerp(head, 0.24)), 0.013), (at(head), 0.011)], 6, rgb(0.80, 0.83, 0.86), 1.0, LIT);
     if g.club < 3 { let o = at(head - f * 0.05); m.blob(big, o, v3(0.13, 0.085, 0.13), 0.0, |_| (rgb(0.10, 0.34, 0.27), 1.0), LIT, 0.0, o); }
     else {
         let (w, h, d, back) = if putt { (0.17, 0.045, 0.035, 0.0) } else { (0.12, 0.075, 0.016, 0.02 + 0.008 * g.club as f32) };
@@ -301,14 +308,17 @@ pub fn moving(g: &Game, t: f32, now: V3) -> Mesh {
     let c = &g.course;
     let away = |p: V3| (p - g.eye).len();
     let play = !g.showcase;
-    { // the flag ripples downwind, and grows with distance so it can be found
+    // someone lifts the flag out as a putt gets close
+    let seen = if g.club == crate::ball::PUTTER && play { smooth(2.5, 6.0, (now - c.pin).hlen()) } else { 1.0 };
+    if seen > 0.01 { // the flag ripples downwind, and grows with distance so it can be found
+        let foot = c.pin + v3(0., 1.2 * (1.0 - seen), 0.);
         let s = (away(c.pin) / 55.0).clamp(1.0, 4.0);
         let d = v3(g.wind.x, 0., g.wind.z).norm();
         for k in 0..8 {
-            let q = |k: usize, low: bool| { let f = k as f32 / 8.0; c.pin + d * (f * 1.45 * s) + v3(d.z, 0., -d.x) * (0.17 * s * f * (f * 7.0 - t * 6.5).sin()) + v3(0., 3.2 + s * (0.86 - f * 0.12 - if low { 0.86 * (1.0 - f * 0.28) } else { 0.0 }), 0.) };
-            m.face(&[q(k, true), q(k + 1, true), q(k + 1, false), q(k, false)], [0.94, 0.27, 0.20], 1.0, GLOW);
+            let q = |k: usize, low: bool| { let f = k as f32 / 8.0; foot + d * (f * 1.45 * s) + v3(d.z, 0., -d.x) * (0.17 * s * f * (f * 7.0 - t * 6.5).sin()) + v3(0., 3.2 + s * (0.86 - f * 0.12 - if low { 0.86 * (1.0 - f * 0.28) } else { 0.0 }), 0.) };
+            m.face(&[q(k, true), q(k + 1, true), q(k + 1, false), q(k, false)], [0.94, 0.27, 0.20], seen, GLOW);
         }
-        m.tube(&[(c.pin, 0.03 * s), (c.pin + v3(0., 3.2 + 0.88 * s, 0.), 0.028 * s)], 6, rgb(0.97, 0.96, 0.92), LIT);
+        m.tube(&[(foot - v3(0., crate::ball::DEPTH, 0.), 0.03 * s), (foot + v3(0., 3.2 + 0.88 * s, 0.), 0.028 * s)], 6, [0.97, 0.96, 0.92], seen, GLOW);
     }
     for r in g.rings.iter().filter(|r| r.on && play) {
         let (f, side) = (v3(r.yaw.sin(), 0., r.yaw.cos()), v3(-r.yaw.cos(), 0., r.yaw.sin()));
@@ -333,8 +343,7 @@ pub fn moving(g: &Game, t: f32, now: V3) -> Mesh {
     for b in &g.bits { let a = b.life * 9.0 + b.size * 90.0; let (x, y) = (v3(a.cos(), a.sin() * 0.5, a.sin()) * b.size, v3(-a.sin() * 0.4, a.cos(), a.cos() * 0.6) * b.size); m.face(&[b.p - x - y, b.p + x - y, b.p + x + y, b.p - x + y], b.col.map(|c| c.max(0.0).powf(0.6)), (b.life * 3.0).min(1.0), GLOW); }
     if !play { return m; }
     for (k, o) in g.others.iter().enumerate() { if let Some((p, _)) = o { let r = ball_size(away(*p)); m.ball(&big, *p + v3(0., r, 0.), r, FRIENDS[k]); } }
-    if g.phase == Phase::Done && g.ball.p.y < c.pin.y { return m; }
-    let r = ball_size(away(now));
+    let r = if g.ball.cup { crate::ball::RADIUS } else { ball_size(away(now)) };
     let p = now + v3(0., r, 0.);
     if c.edge(p.x, p.z) < 0.0 && now.y > c.height(p.x, p.z) + 0.3 { m.disc(c, p.x, p.z, (0.0, r * 1.2), 0.03, [0.04, 0.09, 0.05], 0.35); }
     club(&mut m, &big, g, r);
@@ -350,11 +359,18 @@ pub fn moving(g: &Game, t: f32, now: V3) -> Mesh {
         for k in 0..n as u32 { let q = first + k * 2; m.i.extend_from_slice(&[q, q + 1, q + 3, q, q + 3, q + 2]); }
     }
     if g.phase == Phase::Aim && !g.overview && g.swing.is_none() {
-        let path = g.preview(); let live = g.pull > 0.0;
-        let col = if live { mix([1.0, 0.92, 0.55], [1.0, 0.40, 0.22], smooth(0.72, 1.0, g.pull)) } else { [1.0; 3] };
-        let step = if live { 1 } else { 2 };
-        for q in path.iter().step_by(step) { m.blob(&small, *q + v3(0., 0.03, 0.), v3(1., 1., 1.) * (away(*q) * if live { 0.0030 } else { 0.0020 }), 0.0, |_| (col, if live { 1.0 } else { 0.55 }), GLOW, 0.0, *q); }
-        if let Some(e) = path.last().filter(|e| c.edge(e.x, e.z) < 0.0) { let w = (away(*e) * 0.013).max(if g.club == crate::ball::PUTTER { 0.12 } else { 0.5 }); m.disc(c, e.x, e.z, (w, w * 1.35), 0.12f32.min(w * 0.3), col, if live { 1.0 } else { 0.6 }); }
+        // arrows on the ground point the way the ball will set off, and more of them light up with power. They don't give away where it ends up
+        let live = g.pull > 0.0; let putt = g.club == crate::ball::PUTTER;
+        let col = if live { mix([1.0, 0.92, 0.55], [1.0, 0.36, 0.20], smooth(0.55, 1.0, g.pull)) } else { [1.0; 3] };
+        let (f, side) = (v3(g.yaw.sin(), 0., g.yaw.cos()), v3(-g.yaw.cos(), 0., g.yaw.sin()));
+        let (gap, w) = if putt { (0.36, 0.15) } else { (0.78, 0.36) };
+        for k in 0..if live { 2 + (g.pull * 5.99) as usize } else { 3 } {
+            let far = r * 2.0 + gap * (k as f32 + 0.8);
+            if putt && far + gap > g.to_pin() { break; } // leave the hole clear
+            let glow = 0.80 + 0.20 * (k as f32 * 0.9 - t * 7.0).sin();
+            let q = |x: f32, z: f32| { let p = now + f * (far + z * w) + side * (x * w); (c.edge(p.x, p.z) < 0.0).then(|| v3(p.x, c.height(p.x, p.z) + 0.03, p.z)) };
+            for s in [-1.0, 1.0] { if let [Some(a), Some(b), Some(d), Some(e)] = [q(0., 1.0), q(0., 0.15), q(s, -0.75), q(s, 0.1)] { m.face(&[a, b, d, e], col, if live { glow } else { 0.75 }, GLOW); } }
+        }
     }
     m
 }

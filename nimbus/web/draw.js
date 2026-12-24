@@ -50,7 +50,7 @@ window.Draw = (() => {
         gl_Position = vp * vec4(w, 1.); }`,
     `#version 300 es
       precision highp float; precision highp sampler2DShadow; in vec3 w, N; in vec4 X; in float W; flat in int K; out vec4 o;
-      uniform float putt; uniform vec4 ball; uniform vec3 pin; uniform mat4 light; uniform sampler2DShadow shade; uniform vec2 texel; uniform int soft; ${COMMON}
+      uniform float putt; uniform vec4 ball; uniform vec2 pin; uniform mat4 light; uniform sampler2DShadow shade; uniform vec2 texel; uniform int soft; ${COMMON}
       float lit(vec3 n) { // how much sun gets here, from 0 in full shadow to 1
         vec3 q = (light * vec4(w + n * .12, 1.)).xyz * .5 + .5; float s = 0.; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1. || q.z > 1.) return 1.; q.z -= .0011;
         if (soft == 0) s = texture(shade, q);
@@ -78,7 +78,7 @@ window.Draw = (() => {
           a = mix(mix(stone, vec3(.21, .115, .060) * (.8 + .5 * ns(w.xz * 3. + w.y * 4.)), earth), rough(w.xz) * pal[8] * mix(.8, 1., smoothstep(.6, .0, y)), grass);
           n = normalize(mix(face, n, grass)); s = lit(n); k = a * (pal[7] * (.62 + .38 * n.y) + pal[6] * max(dot(n, sun), 0.) * s * .62 + pal[5] * max(-n.y, 0.) * .30); o = vec4(film(haze(k, w, away)), 1.); return; }
         // turf. Every border is a smooth curve, blended over a narrow band that is never thinner than a pixel
-        vec2 p = w.xz; float wob = (ns(p * 2.3) - .5) * .30, blade = ns(p * 13.) * .55 + ns(p * 31.) * .45; s = lit(n);
+        vec2 p = w.xz; if (distance(p, pin) < .19) discard; /* the hole: CUP in ball.rs */ float wob = (ns(p * 2.3) - .5) * .30, blade = ns(p * 13.) * .55 + ns(p * 31.) * .45; s = lit(n);
         #define EDGE(d, b) smoothstep(max(fwidth(d), b), -max(fwidth(d), b), d)
         float fair = EDGE(X.x + 7., .16), fringe = EDGE(X.y - 1.7, .12), green = EDGE(X.y, .08), sand = EDGE(X.z + wob * .2, .07), wet = EDGE(W, .05), tee = EDGE(length(p) - 4.6, .10); fair = max(fair, tee);
         float row = p.x * .38 + p.y * .92, stripe = smoothstep(-.16, .16, sin(row * .52)), cross_ = smoothstep(-.2, .2, sin((p.x * .92 - p.y * .38) * 1.6));
@@ -141,7 +141,7 @@ window.Draw = (() => {
     const { sky, main } = progs, v3 = (p, n, i) => gl.uniform3f(p.u[n], out[i], out[i + 1], out[i + 2]), look = LOOKS[out[147]].flat();
     const both = p => { gl.useProgram(p.p); gl.uniform3fv(p.u['pal[0]'], look); gl.uniform1f(p.u.time, out[19]); gl.uniform1f(p.u.night, out[147] === 2 ? 1 : 0); v3(p, 'eye', 16); v3(p, 'sun', 138); };
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND);
-    both(main); gl.uniformMatrix4fv(main.u.vp, false, out.subarray(0, 16)); gl.uniformMatrix4fv(main.u.light, false, out.subarray(112, 128)); gl.uniform1f(main.u.putt, putt ? 1 : 0); gl.uniform1i(main.u.soft, soft ? 1 : 0); gl.uniform4f(main.u.ball, out[141], out[142], out[143], out[144]);
+    both(main); gl.uniformMatrix4fv(main.u.vp, false, out.subarray(0, 16)); gl.uniformMatrix4fv(main.u.light, false, out.subarray(112, 128)); gl.uniform1f(main.u.putt, putt ? 1 : 0); gl.uniform1i(main.u.soft, soft ? 1 : 0); gl.uniform2f(main.u.pin, out[50], out[51]); gl.uniform4f(main.u.ball, out[141], out[142], out[143], out[144]);
     const yaw = out[55], f = out[41], r = out[40]; gl.uniform2f(main.u.wind, Math.sin(yaw) * f - Math.cos(yaw) * r, Math.cos(yaw) * f + Math.sin(yaw) * r);
     gl.bindTexture(gl.TEXTURE_2D, shadow.tex); gl.uniform1i(main.u.shade, 0); gl.uniform2f(main.u.texel, 1 / shadow.w, 1 / shadow.h);
     upload(1); gl.enable(gl.BLEND); gl.depthMask(true);

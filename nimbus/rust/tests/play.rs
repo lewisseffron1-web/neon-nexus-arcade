@@ -140,3 +140,25 @@ fn best(g: &Game) -> (usize, f32, f32) {
 #[test] fn every_kind_of_wind_turns_up() { // the host tries seeds until one fits, so none may be rare
     for (low, high) in [(0.0, 1.0), (1.0, 2.5), (2.5, 4.0), (4.0, 9.0)] { assert!((0..1000).filter(|&s| (low..high).contains(&wind(s * 7919).len())).count() > 50); }
 }
+/// Roll at the hole at this speed, this far off its middle. Gives where the ball ended up, and what happened.
+fn roll_at(speed: f32, off: f32, putt: bool) -> (Ball, u32, Course) {
+    let c = Course::new(0); let mut b = Ball::at(&c, c.pin.x + off, c.pin.z - 0.4);
+    b.v.z = speed; b.rolling = true; b.moving = true; b.putt = putt;
+    let mut ev = 0; while b.moving { ev |= b.step(&c, Default::default()); }
+    (b, ev, c)
+}
+#[test] fn a_gentle_putt_drops_and_a_hard_one_skips_over() {
+    for speed in [1.0, 1.5, 2.0, 2.5] {
+        let (b, ev, c) = roll_at(speed, 0.0, true); assert!(ev & HOLED != 0 && ev & LIP == 0, "{speed} m/s should drop");
+        assert!((b.p.y - (c.pin.y - DEPTH)).abs() < 1e-3 && (b.p - c.pin).hlen() <= CUP - RADIUS + 1e-3, "it lies on the bottom, inside the walls");
+    }
+    for speed in [4.0, 6.0, 9.0] { let (b, ev, c) = roll_at(speed, 0.0, true); assert!(ev & HOLED == 0 && ev & LIP != 0 && (b.p - c.pin).hlen() > 2.0, "{speed} m/s should run on"); }
+    // off to one side there is less hole to fall into, so it has to be slower
+    let most = |off: f32| (4..50).map(|k| k as f32 * 0.1).filter(|&s| roll_at(s, off, true).1 & HOLED != 0).fold(0.0, f32::max);
+    println!("fastest that drops: middle {:.1}, 8 cm off {:.1}, 14 cm off {:.1}", most(0.0), most(0.08), most(0.14)); assert!(most(0.0) > most(0.14) && most(0.14) > 0.5);
+    assert!(roll_at(5.0, 0.0, false).1 & HOLED != 0, "a chip hits the flagstick and drops");
+}
+#[test] fn a_ball_can_drop_straight_in_from_the_air() {
+    for down in [3.0, 12.0, 30.0] { let c = Course::new(0); let mut b = Ball::at(&c, c.pin.x + 0.05, c.pin.z); b.p.y += 2.0; b.v.y = -down; b.moving = true;
+        let mut ev = 0; while b.moving { ev |= b.step(&c, Default::default()); } assert!(ev & HOLED != 0, "{down} m/s"); }
+}

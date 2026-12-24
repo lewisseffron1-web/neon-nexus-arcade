@@ -4,7 +4,10 @@ use crate::math::*;
 
 pub const DT: f32 = 1.0 / 240.0;
 pub const G: f32 = 9.81;
+/// The hole: how wide from the middle to the rim, and how deep. A little bigger than life, like the ball.
 pub const CUP: f32 = 0.19;
+pub const DEPTH: f32 = 0.24;
+pub const RADIUS: f32 = 0.055;
 /// The cloud sea. A ball that falls this far is gone.
 pub const CLOUDS: f32 = -45.0;
 
@@ -39,9 +42,12 @@ pub const PIN: u32 = 64;
 pub const WATER: u32 = 128;
 pub const RING: u32 = 256;
 pub const SKIM: u32 = 512;
+/// Knocked against the inside of the hole, and got out over the far side.
+pub const KNOCK: u32 = 1024;
+pub const LIP: u32 = 2048;
 
 #[derive(Clone, Copy, Default)]
-pub struct Ball { pub p: V3, pub v: V3, pub spin: f32, pub curve: f32, pub rolling: bool, pub moving: bool, pub time: f32, pub boost: Option<Boost>, pub skips: u8 }
+pub struct Ball { pub p: V3, pub v: V3, pub spin: f32, pub curve: f32, pub rolling: bool, /** over the hole or in it */ pub cup: bool, /** the flag is out for a putt */ pub putt: bool, pub moving: bool, pub time: f32, pub boost: Option<Boost>, pub skips: u8 }
 
 /// How much of the club's speed survives this lie.
 pub fn lie(g: Ground, club: usize) -> f32 {
@@ -66,14 +72,52 @@ impl Ball {
         self.v = v3(yaw.sin() * loft.cos(), loft.sin(), yaw.cos() * loft.cos()) * s;
         self.spin = if club == PUTTER { 0.0 } else { k.spin - strike.1 * 0.6 };
         self.curve = if club == PUTTER { 0.0 } else { strike.0 };
-        self.rolling = club == PUTTER; self.moving = true; self.time = 0.0;
+        self.rolling = club == PUTTER; self.putt = self.rolling; self.cup = false; self.moving = true; self.time = 0.0;
     }
 
     pub fn step(&mut self, c: &Course, wind: V3) -> u32 {
         if !self.moving { return 0; }
         let wind = if self.boost == Some(Boost::Calm) { V3::default() } else { wind };
         self.time += DT;
-        if self.rolling { self.roll(c) } else { self.fly(c, wind) }
+        if self.cup { self.drop(c) } else if self.rolling { self.roll(c) } else { self.fly(c, wind) }
+    }
+
+    fn over_cup(&self, c: &Course) -> bool { (self.p.x - c.pin.x).hypot(self.p.z - c.pin.z) < CUP }
+
+    /// Nothing under the ball now, so it falls. A slow one drops below the rim before it gets across and is in.
+    /// A fast one is still high enough at the far side to ride up over the rim and run on.
+    fn drop(&mut self, c: &Course) -> u32 {
+        let mut ev = 0;
+        self.v.y -= G * DT;
+        self.p = self.p + self.v * DT;
+        let (dx, dz) = (self.p.x - c.pin.x, self.p.z - c.pin.z);
+        let far = dx.hypot(dz);
+        let n = v3(dx, 0., dz) * (1.0 / far.max(1e-5));
+        let rim = v3(c.pin.x + n.x * CUP, 0., c.pin.z + n.z * CUP);
+        let rim = v3(rim.x, c.height(rim.x, rim.z), rim.z);
+        if !self.putt && far < RADIUS + 0.035 && self.v.dot(n) < 0.0 { self.v = v3(self.v.x * -0.12, self.v.y, self.v.z * -0.12); ev |= PIN; }
+        let middle = self.p.y + RADIUS;
+        if far >= CUP && middle >= rim.y { // over the far side
+            self.cup = false; self.p.y = self.p.y.max(rim.y);
+            self.rolling = self.v.y < 0.25; if self.rolling { self.v.y = 0.0; }
+            return ev | LIP;
+        }
+        // the nearest point of the rim, or of the wall once the ball's middle is below the rim
+        let gap = v3(dx, middle, dz) - v3(n.x * CUP, middle.min(rim.y), n.z * CUP);
+        let away = if middle < rim.y { n * -1.0 } else { v3(gap.x, gap.y * 4.0, gap.z).norm() }; // a rounded lip, so a quick ball is thrown up and over
+        let gap = gap.dot(away);
+        if gap < RADIUS {
+            self.p = self.p + away * (RADIUS - gap);
+            let into = self.v.dot(away);
+            if into < 0.0 { self.v = self.v - away * (into * 1.3); if into < -0.5 { ev |= KNOCK; } }
+        }
+        let floor = c.pin.y - DEPTH;
+        if self.p.y < floor {
+            self.p.y = floor;
+            if self.v.y > -0.7 || self.time > 60.0 { self.v = V3::default(); self.moving = false; return ev | HOLED; }
+            self.v = v3(self.v.x * 0.6, (self.v.y * -0.3).min(1.2), self.v.z * 0.6); ev |= KNOCK; // too low to bounce back out
+        }
+        ev
     }
 
     fn fly(&mut self, c: &Course, wind: V3) -> u32 {
@@ -104,6 +148,7 @@ impl Ball {
         if self.p.y > c.top || c.edge(self.p.x, self.p.z) > 0.0 { return ev; }
         let h = c.height(self.p.x, self.p.z);
         if self.p.y > h { return ev; }
+        if self.p.y > h - 0.5 && self.over_cup(c) { self.cup = true; return ev; }
         if self.p.y < h - 1.2 { // hit the side of an island: bounce off the rock and fall
             let e = 0.5;
             let n = v3(c.edge(self.p.x + e, self.p.z) - c.edge(self.p.x - e, self.p.z), 0., c.edge(self.p.x, self.p.z + e) - c.edge(self.p.x, self.p.z - e)).norm();
@@ -154,7 +199,7 @@ impl Ball {
         let to = v3(c.pin.x - self.p.x, 0., c.pin.z - self.p.z);
         let magnet = self.boost == Some(Boost::Magnet) && to.len() < 4.0;
         if magnet { v = v * (1.0 - 1.5 * DT) + to.norm() * (5.0 * DT); }
-        if to.len() < CUP && s < if magnet { 7.0 } else { 4.2 } { self.p = c.pin - v3(0., 0.15, 0.); self.v = V3::default(); self.moving = false; return HOLED; }
+        if to.len() < CUP { self.cup = true; if magnet { self.v = self.v * (2.0 / s.max(2.0)); } return self.drop(c); }
         if s < friction * DT || (s < 0.12 && pull.len() < friction) || self.time > 60.0 { self.v = V3::default(); self.moving = false; return REST; }
         v = v * (1.0 - friction * DT / s);
         let (x, z) = (self.p.x + v.x * DT, self.p.z + v.z * DT);

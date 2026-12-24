@@ -197,6 +197,7 @@ impl Game {
         let yaw = unwind(self.yaw, self.rig.yaw.x);
         let v = self.ball.v;
         match self.phase {
+            Phase::Moving | Phase::Done if self.ball.cup => [yaw, 1.5, 1.45, 0.1, 0.1], // lean in and watch it drop
             Phase::Aim | Phase::Done if self.club == PUTTER => { let far = self.to_pin().min(16.0); [yaw, 3.0 + far * 0.12, 1.75 + far * 0.05, 1.2 + far * 0.3, 0.0] }
             Phase::Aim | Phase::Done => [yaw, 7.0, 2.9, 9.0, 0.6],
             Phase::Moving if self.club == PUTTER => [yaw, 4.0, 2.3, 1.6, 0.0],
@@ -247,26 +248,6 @@ impl Game {
     }
     /// The ball where it should be drawn right now, between two physics steps.
     pub fn shown(&self, lead: f32) -> V3 { if self.phase == Phase::Moving { self.ball.p + self.ball.v * lead } else { self.ball.p } }
-    /// About where this swing lands, for the mini map.
-    pub fn preview_end(&self) -> V3 { self.ball.p + v3(self.yaw.sin(), 0., self.yaw.cos()) * (self.range() * if self.pull > 0.0 { self.pull } else { self.mark }) }
-    /// The path of this swing on a still day, up to where it lands.
-    pub fn preview(&self) -> Vec<V3> {
-        let power = if self.pull > 0.0 { self.pull } else { self.mark };
-        let mut out = vec![];
-        if self.club == PUTTER {
-            let f = v3(self.yaw.sin(), 0., self.yaw.cos());
-            for i in 1..=((self.range() * power).min(40.0) / 0.35) as usize { let p = self.ball.p + f * (i as f32 * 0.35); if self.course.edge(p.x, p.z) > 0.0 { break; } out.push(v3(p.x, self.course.height(p.x, p.z) + 0.03, p.z)); }
-            return out;
-        }
-        let mut b = self.ball;
-        b.hit(self.club, self.yaw, power, self.strike, lie(self.lie(), self.club), self.boost());
-        for i in 1..4000 {
-            let ev = b.step(&self.course, V3::default());
-            if ev != 0 || !b.moving { out.push(b.p); break; }
-            if i % 24 == 0 { out.push(b.p); }
-        }
-        out
-    }
 }
 const TURFY: [f32; 3] = [0.20, 0.36, 0.10];
 const SANDY: [f32; 3] = [0.80, 0.66, 0.44];
