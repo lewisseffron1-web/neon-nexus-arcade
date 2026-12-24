@@ -4,7 +4,7 @@ import { Wllama } from './wllama-4.1.0.js';
 import { toHtml, fit, typicalSeconds } from './chat.js';
 
 // Gemma 4 E2B by Google (Apache 2.0), squeezed to 4 bits. The long number pins the exact file, so it can't change under us.
-const MODEL = { size: 2620370976, url: location.origin + '/ai/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf' };
+const MODEL = { size: 2620370976, url: 'https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/66a399f68ddd113b06dff02fca9523e55465d11d/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf' };
 const FILES = ['/ai/', '/ai/ai.css', '/ai/ai.js', '/ai/chat.js', '/ai/wllama-4.1.0.js', '/ai/wllama-4.1.0.wasm', '/icons/icon-192.png'];
 const CONTEXT = 8192; // tokens
 const SYSTEM = `You are the AI on LS Arcade, a website with games, chess, quizzes, music and videos. You run entirely inside the visitor's browser, with no internet access.
@@ -29,6 +29,8 @@ let ai = engine(), saved = null, chat = [], stop = null;
 
 /* ---------- start-up ---------- */
 async function start() {
+  // Hugging Face refuses downloads from every workers.dev address, so the AI lives at the site's own domain
+  if (location.hostname.endsWith('.workers.dev')) return location.replace('https://lsarcade.com/ai/');
   if (!navigator.storage?.getDirectory) return error('This browser is too old to run the AI. Try the latest Chrome or Edge.');
   $('get').textContent += ` (${gb(MODEL.size)})`;
   saved = (await ai.modelManager.getModels()).find(m => m.url === MODEL.url);
@@ -56,7 +58,7 @@ $('get').onclick = async () => {
     if (ctl.signal.aborted) { error('Paused. Press the button to carry on.'); return; }
     console.error(e);
     error(/quota|space/i.test(e.name + e.message) ? `There isn’t room for it: it needs ${gb(MODEL.size)}. Free up some disk space, and use a normal window instead of a private or guest one.`
-      : 'The download stopped. Check the internet connection, then press the button to carry on.');
+      : 'The download stopped. Check the internet connection, then press the button to carry on. If it never starts, this network may be blocking huggingface.co.');
   }
 };
 

@@ -4,6 +4,11 @@ main = "cf/worker.js"
 compatibility_date = "2025-09-15"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+# needs lsarcade.com to be active on Cloudflare, or the deploy fails
+routes = [
+  { pattern = "lsarcade.com", custom_domain = true },
+  { pattern = "www.lsarcade.com", custom_domain = true }
+]
 # keep settings added in the Cloudflare dashboard (like ADMIN_PASSWORD) when a push redeploys
 keep_vars = true
 
@@ -20,11 +25,6 @@ binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "none"
 run_worker_first = ["/api/*", "/events", "/healthz"]
-
-# the AI's model file (cf/ai-file.js)
-[[r2_buckets]]
-binding = "AI_MODEL"
-bucket_name = "ls-arcade-ai"
 
 [[durable_objects.bindings]]
 name = "HUB"
