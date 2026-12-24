@@ -35,6 +35,7 @@ copyTree(path.join(ROOT, 'icons'), 'icons');
 copyTree(path.join(ROOT, 'flags'), 'flags');
 copyTree(path.join(ROOT, 'arena', 'web'), 'arena');
 copyTree(path.join(ROOT, 'nimbus', 'web'), 'nimbus');
+copyTree(path.join(ROOT, 'undercut', 'web'), 'undercut');
 put('games/html5games.json', fs.readFileSync(path.join(ROOT, 'catalog', 'html5games.json')));
 // open-source games: the storage shim goes into every page's <head>, as server.js does
 copyTree(path.join(ROOT, 'oss'), 'oss', (rel, buf) => {
@@ -56,6 +57,9 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
   Cache-Control: no-cache
   Content-Security-Policy: ${ARENA_CSP}
 /nimbus/*
+  Cache-Control: no-cache
+  Content-Security-Policy: ${ARENA_CSP}
+/undercut/*
   Cache-Control: no-cache
   Content-Security-Policy: ${ARENA_CSP}
 /flags/*

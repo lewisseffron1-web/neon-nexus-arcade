@@ -63,7 +63,7 @@ export function step(W, c, dt) {
   if (c.pit) return pitStep(W, c, dt);
   const dead = c.out > 0; if (dead) c.out += dt;
   let gas = dead || !W.go ? 0 : u.gas, brake = dead ? .35 : !W.go ? 1 : u.brake, v = hypot(c.vx, c.vy), back = false;
-  if (!dead && W.go && u.brake > .1 && c.vx < 1.5 && gas < .05) { back = true; gas = u.brake * .4; brake = 0; } // brake pedal at a standstill is reverse
+  if (!dead && W.go && u.brake > .1 && c.vx < 1.5 && c.vx > -7 && gas < .05) { back = true; gas = u.brake * .4; brake = 0; } // brake pedal at a standstill is reverse
   c.thr = back ? 0 : gas; c.brk = brake;
   // steering: help keeps the front tyres near their best angle. Damaged wheels point the wrong way.
   const front = v > 1 ? Math.atan2(c.vy + S.a * c.r, Math.max(Math.abs(c.vx), 1)) : 0, help = c.help;
@@ -124,7 +124,7 @@ export function step(W, c, dt) {
   fx += hill * Math.cos(face) + bank * Math.sin(face); fy += -hill * Math.sin(face) + bank * Math.cos(face);
   const ax = fx / S.m, ay = fy / S.m; c.ax += (ax - c.ax) * Math.min(1, dt * 14); c.ay += (ay - c.ay) * Math.min(1, dt * 14);
   c.vx += (ax + c.r * c.vy) * dt; c.vy += (ay - c.r * c.vx) * dt; c.r += mz / S.I * dt; c.r *= 1 - dt * .25;
-  if (v < .6 && gas < .05 && (brake > .2 || !W.go || dead)) { c.vx *= .9; c.vy *= .9; c.r *= .9; }
+  if (v < .6 && gas < .05) { c.vx *= .9; c.vy *= .9; c.r *= .9; }
   if (![c.vx, c.vy, c.r].every(Number.isFinite)) { c.vx = c.vy = c.r = 0; c.w = [0, 0, 0, 0]; }
   c.a += c.r * dt; c.x += (sn * c.vx + cs * c.vy) * dt; c.z += (cs * c.vx - sn * c.vy) * dt; c.jolt *= 1 - dt * 5;
   place(W, c); walls(W, c);
