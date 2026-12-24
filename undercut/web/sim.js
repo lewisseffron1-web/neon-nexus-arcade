@@ -1,6 +1,6 @@
 // Car physics, tyres, weather, damage and pit stops. No drawing here, so the tests run this same file.
 // Wheels are always in the order front left, front right, rear left, rear right.
-import { PIT, clamp, lerp, smooth, wrap, rel, random, find, pointAt, angleAt, heightAt, surface, inPitZone } from './track.js';
+import { PIT, valueAt, clamp, lerp, smooth, wrap, rel, random, find, pointAt, angleAt, heightAt, surface, inPitZone } from './track.js';
 const G = 9.81, hypot = Math.hypot;
 export const DT = 1 / 240;
 
@@ -47,8 +47,9 @@ export function makeCar(id, kind, extra = {}) {
     pit: 0, box: 0, wait: 0, stops: 0, laps: 0, lapAt: 0, lapTimes: [], best: 0, done: 0, tow: 0, help: 1, input: { steer: 0, gas: 0, brake: 0, angle: null }, stuck: 0, ...extra };
 }
 // line cars up two by two behind the start line
-export function onGrid(t, car, slot) {
-  const s = -11 - slot * 8, d = slot % 2 ? -3.3 : 3.3, p = pointAt(t, s, d);
+// apart: for qualifying, spread out along the end of the lap, each with a clear road
+export function onGrid(t, car, slot, apart) {
+  const s = apart ? -40 - slot * 60 : -11 - slot * 8, d = apart ? valueAt(t, t.line, s) : slot % 2 ? -3.3 : 3.3, p = pointAt(t, s, d);
   Object.assign(car, { x: p.x, z: p.z, a: p.a, y: p.y, vx: 0, vy: 0, r: 0, prog: s, box: slot, i: -1 }); find(t, car.x, car.z, Math.round(wrap(s, t.len) / t.ds) % t.N, car); car.last = car.s; return car;
 }
 export const lost = c => c.hurt.w.filter(v => v >= 1).length;
@@ -221,6 +222,7 @@ export function tick(W, dt = DT) {
     for (const o of cars) if (o !== c && !o.pit && o.out < 1) { const gap = rel(o.s - c.s, W.t.len); if (gap > 3 && gap < 45 && Math.abs(o.d - c.d) < 2.4) c.tow = Math.max(c.tow, (1 - gap / 48) * (1 - Math.abs(o.d - c.d) / 3)); }
   }
   for (const c of cars) if (c.mine && c.out < 6) step(W, c, dt);
+  if (W.apart) return; // in qualifying nobody can touch anyone
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (cars[i].mine || cars[j].mine) bump(W, cars[i], cars[j]);
 }
 // put a stuck car back on the road, pointing the right way

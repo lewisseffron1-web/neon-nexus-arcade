@@ -51,3 +51,20 @@ test('racing rooms: listed on the same Wi-Fi, up to 8, direct lines are private,
 test('the same home is recognised, and different ones are kept apart', () => {
   assert.equal(wifi('192.168.1.5'), wifi('10.0.0.9')); assert.equal(wifi('2a00:23c6:12:4500::1'), wifi('2a00:23c6:0012:4500:aaaa:bbbb:cccc:dddd')); assert.notEqual(wifi('2a00:23c6:12:4500::1'), wifi('2a00:23c6:12:4501::1')); assert.notEqual(wifi('81.2.69.160'), wifi('81.2.69.161')); assert.equal(wifi('2a00::1'), wifi('2a00:0:0:0:5::9'));
 });
+test('a championship: qualify and race on every track, with points that add up, and a friend who joins half-way', async () => {
+  const { Race, firstStage, nextStage, tally, rank, results, settle, goodGrid, goodRules } = await load('race'), R = await rules({ size: 4 }), ann = { seat: 0, name: 'Ann', team: 0, paint: 0, tyre: -1 }, ben = { seat: 3, name: 'Ben', team: 0, paint: 4, tyre: 2 };
+  let st = firstStage(R, [ann], 7), n = 0, seen = [], people = [ann], sum = 0;
+  while (st) {
+    assert.ok(goodRules(st.R) && goodGrid(st.grid), 'fit to send'); assert.equal(st.grid.reduce((a, e) => a + e.pts, 0), sum); assert.equal(new Set(st.grid.map(e => e.num)).size, 4); seen.push([st.R.track, st.R.quali]);
+    const race = new Race(st.R, 20 + n, st.grid, 0); race.self = () => true; race.own(null); while (!race.over && race.W.time < 900) race.advance(1);
+    const r = results(race), o = JSON.parse(JSON.stringify(tally(race))); sum += r.rows.reduce((a, x) => a + x.points, 0); if (st.R.quali) { assert.equal(sum, st.grid.reduce((a, e) => a + e.pts, 0), 'no points for qualifying'); assert.ok(r.rows[0].best && r.rows.every((x, i) => !i || (x.best || 1e9) >= (r.rows[i - 1].best || 1e9))); }
+    const far = new Race(st.R, 20 + n, st.grid, -1); settle(far, o); assert.deepEqual(rank(far).map(c => c.id), rank(race).map(c => c.id), 'friends see the same result'); assert.deepEqual(results(far).rows.map(x => x.total), r.rows.map(x => x.total));
+    if (++n === 3) people = [ann, ben]; const next = nextStage(st.R, st.grid, o, people, 30 + n); if (next && !next.R.quali) assert.deepEqual(next.grid.map(e => e.num), r.rows.map(x => st.grid[x.id].num), 'the grid is the qualifying order'); if (n === 3) { assert.equal(next.grid.length, 4); assert.equal(next.grid.find(e => e.seat === 3).tyre, 2); } st = next;
+  }
+  assert.deepEqual(seen, [[0, 1], [0, 0], [1, 1], [1, 0], [2, 1], [2, 0]]);
+});
+test('in qualifying cars can’t touch, and stopping early keeps your lap', async () => {
+  const { Race, firstStage, rank } = await load('race'), st = firstStage(await rules({ size: 4 }), [{ seat: 0, name: 'Ann', team: 0, paint: 0, tyre: -1 }], 2), race = new Race(st.R, 2, st.grid, 0), [a, b] = race.W.cars; race.self = () => true; race.own(null);
+  assert.equal(race.me.id, 0, 'people go out first'); Object.assign(b, { x: a.x, z: a.z, s: a.s, i: a.i, last: a.s, prog: a.prog }); race.advance(1); assert.equal(a.hit, null);
+  while (race.me.laps < 2) race.advance(.5); race.me.done = race.W.time; const best = race.me.best; race.advance(1.5); assert.ok(!race.over, 'the others carry on'); while (!race.over && race.W.time < 900) race.advance(1); assert.ok(race.me.best === best && best > 0); assert.ok(rank(race).every(c => c.best));
+});
