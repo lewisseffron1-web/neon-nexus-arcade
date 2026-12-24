@@ -25,8 +25,18 @@
     ['Time for each shot', [0, 'No limit'], [30, '30 seconds'], [20, '20 seconds'], [15, '15 seconds'], [10, '10 seconds']],
     ['Most strokes on a hole', [() => 10, 'Ten'], [par => par + 3, '3 over par'], [par => par * 2, 'Double par']]
   ];
-  const S = { units: 'm', aim: 100, volume: 70, quality: 'auto', slope: true, name: 'Guest ' + (1000 + Math.random() * 9000 | 0), ...load('settings', {}) };
-  let ex, info, gl, out, playing = false, mode = 'round', course = 0, scores = [], lostTo = 0, hold = 0, pull = null, power = 0, phase = AIM, last = 0, tipUntil = 0, zoom = 1, note = 0, scale = 1, slow = 0;
+  // your records, and the balls they win you. A ball is yours as soon as its test passes
+  const T = { holes: 0, birdies: 0, eagles: 0, aces: 0, drive: 0, putt: 0, rings: 0, water: 0, clouds: 0, streak: 0, ...load('stats', {}) };
+  const BALLS = [
+    ['White', '#fafaf5', 'Yours from the start', () => 1], ['Apricot', '#ffa45c', 'Yours from the start', () => 1],
+    ['Puddle', '#4fb4ff', 'Hit a ball into the water', () => T.water], ['Hoopla', '#2fe0b4', 'Fly through 10 rings', () => T.rings / 10],
+    ['Robin', '#ff5d4a', 'Make a birdie', () => T.birdies], ['Castaway', '#b18cff', 'Lose 5 balls in the clouds', () => T.clouds / 5],
+    ['Meteor', '#ff8a1f', 'Hit your driver 200 metres', () => T.drive / 200], ['Long Way Home', '#9be44c', 'Hole a putt from 10 metres', () => T.putt / 10],
+    ['Habit', '#ff8ccb', 'Play today’s holes 3 days in a row', () => T.streak / 3], ['High Flyer', '#7fe9ff', 'Make an eagle', () => T.eagles],
+    ['Lucky Gold', '#ffcf3f', 'Get a hole in one', () => T.aces]
+  ];
+  const S = { ball: 0, units: 'm', aim: 100, volume: 70, quality: 'auto', slope: true, name: 'Guest ' + (1000 + Math.random() * 9000 | 0), ...load('settings', {}) };
+  let ex, info, gl, out, playing = false, mode = 'round', course = 0, lostTo = 0, hold = 0, pull = null, power = 0, phase = AIM, last = 0, tipUntil = 0, zoom = 1, note = 0, scale = 1, slow = 0;
   const tags = FRIENDS.map(c => { const e = document.createElement('div'); e.className = 'tag hidden'; e.style.color = c; document.body.append(e); return e; });
 
   // ---------------------------------------------------------------- sound (made on the spot, no files)
@@ -44,9 +54,27 @@
   }
 
   // ---------------------------------------------------------------- playing
-  // mode: 'round' (nine holes alone), 'single' (one hole) or 'net' (with friends, who all get the same wind)
+  // mode: 'round' (nine holes alone), 'daily' (today's three), 'single' (one hole) or 'net' (with friends, who all get the same wind)
+  // trip: the round or daily being played: its holes, the scores so far, and which day it is for
+  let trip = null, shot = 0;
+  const today = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };
+  // one hole from each course, picked by the date, so everyone gets the same ones
+  const daily = day => [0, 1, 2].map(k => k * 9 + (Math.imul(day * 31 + k * 977, 0x9E3779B1) >>> 8) % 9);
+  // shortcut: a round is saved after each hole, so coming back starts the current hole again from its tee
+  const saved = how => { const t = load('trip_' + how, null); return t && Array.isArray(t.holes) && Array.isArray(t.scores) && t.scores.length < t.holes.length && t.holes.every(h => info.holes[h]) && (how === 'round' || t.day === today()) ? t : null; };
+  function play(t) { if (Net.busy()) return; trip = t; const k = t.scores.length; if (!k) save('trip_' + t.how, null); start(t.holes[k], t.how, t.how === 'daily' ? t.day * 10 + k : undefined); }
+  const number = i => (mode === 'daily' ? trip.holes.indexOf(i) : i % 9) + 1;
+  function tally(change) { // add to the records, and say so if that wins a ball
+    const had = BALLS.map(b => b[3]() >= 1); Object.assign(T, change); save('stats', T);
+    const won = BALLS.find((b, i) => !had[i] && b[3]() >= 1); if (won) banner(`New ball: ${won[0]}`, 'Choose it in the menu, under My golf', won[1]);
+  }
+  function drawMine() {
+    $('balls').replaceChildren(...BALLS.map(([name, col, how, got], i) => { const has = got() >= 1, b = el('button', { disabled: !has, onclick: () => { S.ball = i; save('settings', S); paintBall(); drawMine(); $('balls').children[i].focus(); } }, el('i'), el('b', { textContent: name }), el('span', { textContent: has ? (i === S.ball ? 'In play' : 'Unlocked') : how })); b.style.setProperty('--c', col); b.setAttribute('aria-pressed', i === S.ball); return b; }));
+    $('records').replaceChildren(...[['Longest drive', T.drive ? metres(T.drive) : 'None yet'], ['Longest putt', T.putt ? metres(T.putt) : 'None yet'], ['Holes finished', T.holes], ['Birdies', T.birdies], ['Eagles or better', T.eagles], ['Holes in one', T.aces], ['Rings', T.rings], ['Balls in water', T.water], ['Lost in the clouds', T.clouds]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+  }
+  const paintBall = () => ex.paint(...[1, 3, 5].map(k => parseInt(BALLS[S.ball][1].slice(k, k + 2), 16) / 255));
   function start(i, how, seed = Math.random() * 1e9 | 0) {
-    mode = how; course = i / 9 | 0; if (how === 'round' && i % 9 === 0) scores = []; playing = true; hold = 0; pull = null; phase = AIM; if (i % 9 === 0 || how === 'single') ex.empty_bag(); ex.showcase(0);
+    mode = how; if (how !== 'daily') course = i / 9 | 0; playing = true; hold = 0; pull = null; phase = AIM; if (how === 'single' || (how === 'net' ? i % 9 === 0 : !trip.scores.length)) ex.empty_bag(); ex.showcase(0);
     ex.load_hole(i, seed); if (how === 'net') ex.limit(Net.rule(4)(info.holes[i].par)); ex.zoom(zoom = 1); Draw.hole(); paintMap(); $('menu').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); say(info.holes[i].tip, 9000); $('gl').focus();
   }
   function say(t, ms) { $('tip').textContent = t; tipUntil = performance.now() + ms; }
@@ -55,33 +83,41 @@
   const vsPar = (n, par) => n === par ? 'level par' : `${Math.abs(n - par)} ${n < par ? 'under' : 'over'} par`;
   function menu(tab) {
     playing = false; hold = 0; pull = null; ex.pull(0); ex.showcase(1); for (const id of ['hud', 'pin', 'card', 'meter']) $(id).classList.add('hidden'); for (const t of tags) t.classList.add('hidden'); $('menu').classList.remove('hidden');
-    $('b-resume').classList.toggle('hidden', !started()); if (typeof tab === 'string') showTab(tab); drawCourses(); Net.draw();
+    { const t = !started() && saved('round'); $('b-resume').classList.toggle('hidden', !started() && !t); $('b-resume').textContent = t ? `Keep playing: ${info.courses[t.holes[0] / 9 | 0]}, hole ${t.scores.length + 1}` : 'Keep playing'; } if (typeof tab === 'string') showTab(tab); drawCourses(); Net.draw();
   }
-  const started = () => out && phase !== DONE && (out[33] > 0 || mode === 'round' && scores.length > 0 || mode === 'net' && Net.live);
+  const started = () => out && phase !== DONE && (out[33] > 0 || (mode === 'round' || mode === 'daily') && trip?.scores.length > 0 || mode === 'net' && Net.live);
   function showTab(t) { for (const b of $('tabs').children) { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); $('tab-' + b.dataset.tab).classList.toggle('hidden', !on); } }
   function drawCourses() {
     const h = load('holes', []), b = load('best_' + course, 0);
     const n = Net.rule(1, Net.rules);
     for (const net of [false, true]) $(net ? 'net-courses' : 'courses').replaceChildren(...info.courses.map((c, i) => { const e = el('button', { className: 'course c' + i, onclick: () => { if (net) Net.choose(0, i); else { course = i; drawCourses(); } if (!started() && !Net.live) { ex.load_hole(i * 9, 1); Draw.hole(); } } }, el('b', { textContent: c }), el('span', { textContent: `${net ? n : 9} holes, par ${parOf(i, net ? n : 9)}` })); e.setAttribute('aria-pressed', i === (net ? Net.rules[0] : course)); return e; }));
     $('best').textContent = b ? `Your best round here: ${b} (${vsPar(b, parOf(course))})` : '';
+    { const day = today(), holes = daily(day), half = saved('daily'), r = load('daily', {}), run = r.day >= day - 1 ? r.streak : 0;
+      $('daily-s').textContent = `${holes.map(i => info.holes[i].name).join(', ')}. The same for everyone today.${half ? ` You’re on hole ${half.scores.length + 1}.` : ''}${r.day === day ? ` Your best: ${r.best} (${vsPar(r.best, holes.reduce((a, i) => a + info.holes[i].par, 0))}).` : ''}${run > 1 ? ` ${run} days in a row.` : ''}`; }
+    drawMine();
     $('b-round').textContent = `Play ${info.courses[course]}`;
     $('holes').replaceChildren(...info.holes.slice(course * 9, course * 9 + 9).map((x, i) => el('button', { onclick: () => Net.busy() || start(course * 9 + i, 'single') }, `${i + 1}. ${x.name}`, el('span', { textContent: `Par ${x.par}${h[course * 9 + i] ? `, best ${h[course * 9 + i]}` : ''}` }))));
   }
   const row = cells => el('tr', {}, ...cells.map(c => el('td', { textContent: c })));
   function holeDone(ev) {
-    const i = out[34], n = out[33], par = info.holes[i].par, d = n - par, best = load('holes', []), sunk = ev & HOLED, k = i % 9;
+    const i = out[34], n = out[33], par = info.holes[i].par, d = n - par, best = load('holes', []), sunk = ev & HOLED;
     if (sunk && (!best[i] || n < best[i])) { best[i] = n; save('holes', best); }
+    if (sunk) tally({ holes: T.holes + 1, birdies: T.birdies + (d === -1), eagles: T.eagles + (d < -1), aces: T.aces + (n === 1), ...shot === PUTTER && { putt: Math.max(T.putt, out[45]) } });
     $('card-t').textContent = !sunk ? 'Picked up' : n === 1 ? 'Hole in one!' : ({ '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' })[d] || `${d} over par`;
     $('card-s').textContent = !sunk ? `${n} strokes is the most this hole can cost.` : `${n} stroke${n > 1 ? 's' : ''} on ${info.holes[i].name}.`;
     $('card').classList.toggle('net', mode === 'net');
     if (mode === 'net') Net.finished(i, n);
     else {
-      if (mode === 'round') scores[k] = n;
-      const end = mode === 'round' && k === 8, total = scores.reduce((a, b) => a + b, 0), pars = info.holes.slice(i - k, i + 1).reduce((a, h) => a + h.par, 0), key = 'best_' + course;
-      if (end && (!load(key, 0) || total < load(key, 0))) save(key, total);
-      $('card-b').replaceChildren(...mode === 'single' ? [] : [...scores.map((s, j) => row([`${j + 1}. ${info.holes[i - k + j].name}`, `par ${info.holes[i - k + j].par}`, s])), row([end ? 'Final score' : 'So far', vsPar(total, pars), total])]);
+      const { holes, scores } = mode === 'single' ? { holes: [], scores: [] } : trip; if (mode !== 'single') scores.push(n);
+      const end = mode !== 'single' && scores.length === holes.length, total = scores.reduce((a, b) => a + b, 0), pars = scores.reduce((a, _, j) => a + info.holes[holes[j]].par, 0), key = 'best_' + course;
+      if (mode !== 'single') save('trip_' + mode, end ? null : trip);
+      if (end && mode === 'round' && (!load(key, 0) || total < load(key, 0))) save(key, total);
+      if (end && mode === 'daily') { // a second go the same day can only improve the score
+        const r = load('daily', {}), first = r.day !== trip.day, streak = !first ? r.streak : r.day === trip.day - 1 ? r.streak + 1 : 1;
+        save('daily', { day: trip.day, best: first ? total : Math.min(total, r.best), streak }); tally({ streak: Math.max(T.streak, streak) }); $('card-s').textContent += streak > 1 ? ` That’s ${streak} days in a row.` : ' Come back tomorrow for three new holes.'; }
+      $('card-b').replaceChildren(...mode === 'single' ? [] : [...scores.map((s, j) => row([`${j + 1}. ${info.holes[holes[j]].name}`, `par ${info.holes[holes[j]].par}`, s])), row([end ? 'Final score' : 'So far', vsPar(total, pars), total])]);
       const back = mode === 'single' || end;
-      $('b-next').textContent = back ? 'Back to the menu' : 'Next hole'; $('b-next').disabled = false; $('b-next').onclick = () => { if (end) scores = []; back ? menu() : start(i + 1, 'round'); };
+      $('b-next').textContent = back ? 'Back to the menu' : 'Next hole'; $('b-next').disabled = false; $('b-next').onclick = () => back ? menu() : play(trip);
       $('b-again').classList.toggle('hidden', mode !== 'single'); $('b-again').onclick = () => start(i, 'single');
     }
     setTimeout(() => { if (!playing || phase !== DONE || out[34] !== i) return; $('card').classList.remove('hidden'); $('b-next').focus(); }, sunk ? 1900 : 300);
@@ -194,7 +230,7 @@
   const club = i => { if (canPlay() && !hold && !pull) ex.set_club(Math.max(0, Math.min(PUTTER, i))); };
   const wake = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); };
   const hit = () => { const putt = out[35] === PUTTER; tone(260, 90, .26, .10 * power, 'triangle'); setTimeout(() => putt ? tone(700, 400, .06, .2, 'triangle') : (tone(1100, 200, .07, .3, 'triangle'), tone(200, 70, .12, .25)), 330); };
-  function swing(p) { power = p; tipUntil = 0; ex.release(p); hit(); }
+  function swing(p) { power = p; shot = out[35]; tipUntil = 0; ex.release(p); hit(); }
   // keyboard only: hold Space, and let go at the power you want
   function press() { wake(); if (canPlay() && !hold && !pull) { ex.overview(0); hold = performance.now(); } }
   function release() { if (!hold) return; hold = 0; if (canPlay()) swing(power); }
@@ -238,7 +274,8 @@
     view.addEventListener('wheel', e => { e.preventDefault(); zoomTo(zoom * Math.exp(e.deltaY * .001)); }, { passive: false });
     drag($('strike'), e => { const r = $('strike').getBoundingClientRect(); strike((e.clientX - r.x) / r.width * 2 - 1, 1 - (e.clientY - r.y) / r.height * 2); }, true);
     $('b-menu').onclick = () => menu(); $('b-view').onclick = () => ex.overview(out[49] ? 0 : 1);
-    $('b-round').onclick = () => Net.busy() || start(course * 9, 'round'); $('b-resume').onclick = () => { playing = true; ex.showcase(0); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); };
+    $('b-round').onclick = () => play({ how: 'round', holes: [...Array(9)].map((_, k) => course * 9 + k), scores: [] }); $('b-daily').onclick = () => play(saved('daily') || { how: 'daily', day: today(), holes: daily(today()), scores: [] });
+    $('b-resume').onclick = () => { if (!started()) { const t = saved('round'); return t ? play(t) : menu(); } playing = true; ex.showcase(0); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); };
     // tap the mini map to aim there
     $('map').onclick = e => { if (!canPlay()) return; const r = $('map').getBoundingClientRect(), f = mapFit(), x = out[58] - (e.clientX - r.x - f.x) / f.s / 2, z = out[59] - (e.clientY - r.y - f.y) / f.s / 2, a = Math.atan2(x - out[52], z - out[54]) - out[55]; ex.turn(Math.atan2(Math.sin(a), Math.cos(a))); };
     $('clubs').replaceChildren(...info.clubs.map((n, i) => { const b = el('button', { onclick: () => { club(i); $('gl').focus(); } }, el('i', { textContent: (i + 1) % 10 }), el('b', { textContent: n }), el('span')); return b; }));
@@ -269,7 +306,7 @@
   function hud(now) {
     measure();
     const h = info.holes[out[34]], putting = out[35] === PUTTER, d = out[36], up = out[37], aim = phase === AIM, wind = out[42];
-    text('h-name', `${out[34] % 9 + 1}. ${h.name}`); text('h-info', `Par ${h.par}, stroke ${out[33] + (aim ? 1 : 0)}`);
+    text('h-name', `${number(out[34])}. ${h.name}`); text('h-info', `Par ${h.par}, stroke ${out[33] + (aim ? 1 : 0)}`);
     text('wind-n', S.units === 'yd' ? Math.round(wind * 2.237) + ' mph' : wind.toFixed(1) + ' m/s'); text('wind-w', windName(wind));
     $('needle').setAttribute('transform', `rotate(${Math.atan2(out[40], out[41]) * 57.2958} 30 30) translate(30 30) scale(1 ${.55 + wind / 5.5 * .45}) translate(-30 -30)`);
     text('b-view', out[49] ? 'Back to the ball' : 'See the green');
@@ -279,7 +316,7 @@
     drawBag();
     $('hud').classList.toggle('flying', phase === 1); if (phase === 1 && out[35] !== PUTTER) say(metres(out[145]), 300);
     $('dot').style.left = 50 + out[43] * 40 + '%'; $('dot').style.top = 50 - out[44] * 40 + '%'; $('strike').style.visibility = putting ? 'hidden' : '';
-    const start = !out[33] && out[34] % 9 === 0 && aim;
+    const start = !out[33] && number(out[34]) === 1 && aim;
     if (now > tipUntil) text('tip', phase === 2 ? (lostTo & WATER ? 'Splash! ' : 'Into the clouds. ') + 'One stroke added, and you play again from the same spot.' : aim && start && !live ? 'Pull back from the ball, then let go.' : aim && out[33] ? `${LIES[out[38]]}, ${metres(d)} to go` : '');
     const show = out[48] > 0 && phase !== DONE && d > 6; $('pin').classList.toggle('hidden', !show);
     if (show) { text('pin', metres(d) + (Math.abs(up) >= 1 ? `, ${metres(Math.abs(up))} ${up > 0 ? 'up' : 'down'}` : '')); const x = Math.max(60, Math.min(innerWidth - 60, (out[46] * .5 + .5) * innerWidth)), y = Math.max(70, (.5 - out[47] * .5) * innerHeight); $('pin').style.transform = `translate(${x}px, ${y}px) translate(-50%, -160%)`; }
@@ -287,7 +324,8 @@
     drawMap();
   }
   // the newest power-up is the last one in the bag
-  function won() { const p = POWERS[Math.max(out[133], 0) && out[out[135] ? 135 : out[134] ? 134 : 133] - 1]; if (!p) return; $('won').replaceChildren(el('b', { textContent: p.name }), el('span', { textContent: p.does })); $('won').style.setProperty('--c', p.col); $('won').classList.add('show'); clearTimeout(note); note = setTimeout(() => $('won').classList.remove('show'), 2600); }
+  function won() { const p = POWERS[Math.max(out[133], 0) && out[out[135] ? 135 : out[134] ? 134 : 133] - 1]; if (p) banner(p.name, p.does, p.col); }
+  function banner(name, text, col) { $('won').replaceChildren(el('b', { textContent: name }), el('span', { textContent: text })); $('won').style.setProperty('--c', col); $('won').classList.add('show'); clearTimeout(note); note = setTimeout(() => $('won').classList.remove('show'), 2600); }
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min((now - last) / 1000, .1); last = now;
@@ -302,7 +340,9 @@
     const ev = ex.frame(dt, w / h);
     out = new Float32Array(ex.memory.buffer, ex.out_ptr(), 192); // memory may have grown and moved
     const was = phase; phase = out[32]; Draw.frame(out, { putt: S.slope && playing && out[35] === PUTTER, soft: S.quality !== 'low' });
-    Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) won(); if (ev & LIP) say('It ran over the hole. Try it softer.', 3000); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
+    Net.tick(now); if (!playing) return; if (ev & LOST) lostTo = ev; if (ev & RING) { won(); tally({ rings: T.rings + 1 }); } if (ev & LOST) tally(ev & WATER ? { water: T.water + 1 } : { clouds: T.clouds + 1 });
+    if (was === 1 && phase !== 2 && phase !== 1 && shot === 0 && out[45] > T.drive) tally({ drive: out[45] });
+    if (ev & LIP) say('It ran over the hole. Try it softer.', 3000); sounds(ev); Net.share(now); hud(now); if (phase === DONE && was !== DONE) holeDone(ev);
   }
   async function boot() {
     try {
@@ -312,7 +352,7 @@
       ex.init(); info = JSON.parse(new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.info_ptr(), ex.info_len())));
       Draw.init(gl, ex); Draw.hole(); input();
       $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => { Draw.init(gl, ex); Draw.hole(); });
-      paintMap(); menu('play'); $('b-round').disabled = false; requestAnimationFrame(loop);
+      if (!(BALLS[S.ball] && BALLS[S.ball][3]() >= 1)) S.ball = 0; paintBall(); paintMap(); menu('play'); $('b-round').disabled = $('b-daily').disabled = false; requestAnimationFrame(loop);
       const code = location.hash.slice(1).toUpperCase(); let seat; try { seat = JSON.parse(sessionStorage.getItem('nimbus_seat')); } catch (e) {}
       if (seat && (!code || code === seat.code)) Net.attach(seat); else if (/^[A-Z0-9]{5}$/.test(code)) { $('net-join-code').value = code; showTab('friends'); Net.say('Your friend is waiting. Pick a name, then press Join.'); $('name').focus(); }
     } catch (e) { $('b-round').textContent = 'Can’t start'; $('best').textContent = e.message; console.error(e); }

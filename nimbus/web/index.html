@@ -35,9 +35,10 @@
 <main id="menu">
   <h1>Nimbus Nine</h1>
   <p class="lead">Golf on islands above the clouds.</p>
-  <div id="tabs" role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="friends">Friends</button><button role="tab" data-tab="settings">Settings</button><button role="tab" data-tab="help">How to play</button></div>
+  <div id="tabs" role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="friends">Friends</button><button role="tab" data-tab="mine">My golf</button><button role="tab" data-tab="settings">Settings</button><button role="tab" data-tab="help">Help</button></div>
   <div id="tab-play">
     <button id="b-resume" class="big hidden">Keep playing</button>
+    <button id="b-daily" disabled><b>Today’s three holes</b><span id="daily-s"></span></button>
     <div id="courses" class="courses"></div>
     <button id="b-round" class="big" disabled>Loading…</button>
     <p id="best"></p>
@@ -61,6 +62,13 @@
       <fieldset id="net-pick"><div id="net-courses" class="courses"></div><div id="net-rules"></div><button id="net-start" class="big">Start the round</button></fieldset>
       <button id="net-leave">Leave this round</button>
     </div>
+  </div>
+  <div id="tab-mine" class="hidden">
+    <h2>Your ball</h2>
+    <div id="balls" role="group" aria-label="Choose your ball"></div>
+    <h2>Your records</h2>
+    <dl id="records"></dl>
+    <p>Kept in this browser. Every kind of game counts.</p>
   </div>
   <div id="tab-settings" class="hidden">
     <label class="field">Distances <select data-set="units"><option value="m">Metres</option><option value="yd">Yards</option></select></label>

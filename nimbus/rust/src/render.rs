@@ -347,14 +347,14 @@ pub fn moving(g: &Game, t: f32, now: V3) -> Mesh {
     let p = now + v3(0., r, 0.);
     if c.edge(p.x, p.z) < 0.0 && now.y > c.height(p.x, p.z) + 0.3 { m.disc(c, p.x, p.z, (0.0, r * 1.2), 0.03, [0.04, 0.09, 0.05], 0.35); }
     club(&mut m, &big, g, r);
-    if g.phase != Phase::Lost || p.y > CLOUDS { m.ball(&big, p, r, [0.98, 0.98, 0.96]); }
+    if g.phase != Phase::Lost || p.y > CLOUDS { m.ball(&big, p, r, g.paint); }
     if g.phase == Phase::Moving && g.trail.len() > 1 { // a ribbon that thins out behind the ball
-        let first = m.count(); let n = g.trail.len();
+        let first = m.count(); let n = g.trail.len(); let tint = mix(g.paint, [1.0; 3], 0.3);
         for (k, &q) in g.trail.iter().chain([&now]).enumerate() {
             let next = if k + 1 < n { g.trail[k + 1] } else { now }; let prev = g.trail[k.saturating_sub(1).min(n - 1)];
             let f = (1.0 - (n - k.min(n)) as f32 / 70.0).max(0.0); let side = (next - prev).cross(q - g.eye).norm() * (ball_size(away(q)) * 0.62 * f);
             let q = q + v3(0., r, 0.);
-            for s in [1.0, -1.0] { m.vert(q + side * s, UP, [1.0, 1.0, 1.0, 0.75 * f * f], GLOW, 0.0); }
+            for s in [1.0, -1.0] { m.vert(q + side * s, UP, [tint[0], tint[1], tint[2], 0.75 * f * f], GLOW, 0.0); }
         }
         for k in 0..n as u32 { let q = first + k * 2; m.i.extend_from_slice(&[q, q + 1, q + 3, q, q + 3, q + 2]); }
     }

@@ -51,6 +51,8 @@ fn st() -> &'static mut State { unsafe { S.as_mut().expect("init first") } }
 #[no_mangle] pub extern "C" fn release(power: f32) { st().g.release(power.clamp(0.0, 1.0)); }
 /// Use this power-up on the next shot, or put it back if it was already picked.
 #[no_mangle] pub extern "C" fn arm(slot: u32) { let g = &mut st().g; let i = slot as usize; if g.phase == Phase::Aim && g.swing.is_none() && i < g.bag.len() { g.armed = if g.armed == Some(i) { None } else { Some(i) }; } }
+/// The colour of your own ball, 0 to 1 each.
+#[no_mangle] pub extern "C" fn paint(r: f32, g: f32, b: f32) { st().g.paint = [r, g, b].map(|c| c.clamp(0.0, 1.0)); }
 /// A new round starts with nothing in the bag.
 #[no_mangle] pub extern "C" fn empty_bag() { let g = &mut st().g; g.bag.clear(); g.armed = None; }
 

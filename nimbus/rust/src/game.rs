@@ -33,6 +33,8 @@ pub struct Game {
     /// how far the club is drawn back, 0 to 1, and the swing in progress: seconds since letting go, and its power
     pub pull: f32, pub swing: Option<(f32, f32)>,
     pub rings: Vec<Ring>, pub bag: Vec<Boost>, pub armed: Option<usize>, pub bits: Vec<Bit>,
+    /// the colour of your ball and its trail
+    pub paint: [f32; 3],
     /// the other players' balls in an online game: where they are, and where they were last heard to be
     pub others: [Option<(V3, V3)>; 8],
 }
@@ -45,7 +47,7 @@ impl Game {
         let course = Course::new(0);
         let o = V3::default();
         let mut g = Game { hole: 0, ball: Ball::at(&course, 0., 0.), course, reach: reaches(), from: o, phase: Phase::Aim, wait: 0.0, strokes: 0, limit: MAX_STROKES, yaw: 0.0, club: 0, strike: (0., 0.), wind: o, trail: vec![], events: 0, last: 0.0, overview: false,
-            eye: o, at: o, zoom: 1.0, tilt: 1.0, showcase: false, rig: Rig::default(), off: (o, o, 9.0), view: (false, false, 0), was: o, launch: 9.0, held: o, spin: 0.0, mark: 1.0, pull: 0.0, swing: None, rings: vec![], bag: vec![], armed: None, bits: vec![], others: [None; 8] };
+            eye: o, at: o, zoom: 1.0, tilt: 1.0, showcase: false, rig: Rig::default(), off: (o, o, 9.0), view: (false, false, 0), was: o, launch: 9.0, held: o, spin: 0.0, mark: 1.0, pull: 0.0, swing: None, rings: vec![], bag: vec![], armed: None, bits: vec![], paint: [0.98, 0.98, 0.96], others: [None; 8] };
         g.load(0, 1);
         g
     }
