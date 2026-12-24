@@ -836,6 +836,9 @@ const ARENA_FILES = { ...Object.fromEntries(
     .map(name => ['textures/' + name + '.png', 'image/png'])
 ), 'index.html': 'text/html; charset=utf-8', 'arena.js': 'text/javascript; charset=utf-8', 'arena.css': 'text/css; charset=utf-8', 'arena.wasm': 'application/wasm', 'thumb.jpg': 'image/jpeg' };
 const NIMBUS_FILES = { 'index.html': 'text/html; charset=utf-8', 'draw.js': 'text/javascript; charset=utf-8', 'nimbus.js': 'text/javascript; charset=utf-8', 'nimbus.css': 'text/css; charset=utf-8', 'nimbus.wasm': 'application/wasm', 'thumb.jpg': 'image/jpeg' };
+const AI_FILES = { 'index.html': 'text/html; charset=utf-8', 'ai.js': 'text/javascript; charset=utf-8', 'chat.js': 'text/javascript; charset=utf-8', 'ai.css': 'text/css; charset=utf-8', 'wllama-4.1.0.js': 'text/javascript; charset=utf-8', 'wllama-4.1.0.wasm': 'application/wasm', 'wllama-licence.txt': 'text/plain; charset=utf-8' };
+// The AI page may only talk to this site and to Hugging Face, where its model is downloaded from. COOP and COEP let it use every processor core.
+const AI_HEADERS = { 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' blob: https://huggingface.co https://*.hf.co; frame-ancestors 'none'; base-uri 'self'; form-action 'none'", 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 const OSS_TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.map': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon', '.bmp': 'image/bmp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.tmx': 'application/xml', '.fnt': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.glsl': 'text/plain; charset=utf-8', '.obj': 'text/plain; charset=utf-8', '.mtl': 'text/plain; charset=utf-8' };
 const OSS_CSP = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; frame-src 'none'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
 const OSS_SHIM = `<script>(function(){var slug=(location.pathname.split('/')[2]||'');var d={};try{var m=/[#&]nxs=([^&]*)/.exec(location.hash);if(m){d=JSON.parse(decodeURIComponent(m[1]))||{};history.replaceState(null,'',location.pathname+location.search);}}catch(e){}var t=null;function save(){clearTimeout(t);t=setTimeout(function(){try{parent.postMessage({nxOss:slug,data:d},'*')}catch(e){}},300)}function mk(o,persist){return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(o,k)?o[k]:null},setItem:function(k,v){o[String(k)]=String(v);if(persist)save()},removeItem:function(k){delete o[String(k)];if(persist)save()},clear:function(){for(var k in o)delete o[k];if(persist)save()},key:function(i){return Object.keys(o)[i]||null},get length(){return Object.keys(o).length}}}var L=mk(d,true),S=mk({},false);try{Object.defineProperty(window,'localStorage',{value:L,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:S,configurable:true})}catch(e){}var ck='';try{Object.defineProperty(document,'cookie',{get:function(){return ck},set:function(v){var p=String(v).split(';')[0];var n=p.split('=')[0].trim();var rest=ck.split('; ').filter(function(x){return x&&x.split('=')[0]!==n});rest.push(p.trim());ck=rest.join('; ')},configurable:true})}catch(e){}try{var OI=window.Image;var NI=function(w,h){var i=arguments.length>1?new OI(w,h):arguments.length?new OI(w):new OI();i.crossOrigin='anonymous';return i};NI.prototype=OI.prototype;window.Image=NI;var ce=document.createElement;document.createElement=function(t){var e=ce.apply(document,arguments);if(/^(img|video)$/i.test(String(t)))e.crossOrigin='anonymous';return e}}catch(e){}})();</script>`;
@@ -904,17 +907,17 @@ async function handler(req, res) {
       });
     }
 
-    const own = (req.method === 'GET' || req.method === 'HEAD') && /^\/(arena|nimbus)(\/|$)/.exec(pathname);
+    const own = (req.method === 'GET' || req.method === 'HEAD') && /^\/(arena|nimbus|ai)(\/|$)/.exec(pathname);
     if (own) {
-      // Block Arena and Nimbus Nine: the Rust games (arena/web, nimbus/web). Only these files are served.
+      // Block Arena and Nimbus Nine, the Rust games, and the AI page (arena/web, nimbus/web, ai/web). Only these files are served.
       const game = own[1];
       if (pathname === '/' + game) { res.writeHead(301, { Location: `/${game}/` }); return res.end(); }
       const name = pathname.slice(game.length + 2) || 'index.html';
-      const files = game === 'arena' ? ARENA_FILES : NIMBUS_FILES, type = Object.hasOwn(files, name) && files[name];
+      const files = { arena: ARENA_FILES, nimbus: NIMBUS_FILES, ai: AI_FILES }[game], type = Object.hasOwn(files, name) && files[name];
       if (!type) return json(res, 404, { ok: false, error: 'Not found.' });
       return fs.readFile(path.join(__dirname, game, 'web', name), (err, data) => {
         if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-        const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'" };
+        const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'", ...(game === 'ai' && AI_HEADERS) };
         const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || '')) && name !== 'index.html' && name !== 'thumb.jpg';
         const body = gz ? zlib.gzipSync(data) : data;
         if (gz) { head['Content-Encoding'] = 'gzip'; head['Vary'] = 'Accept-Encoding'; }
@@ -979,7 +982,7 @@ async function handler(req, res) {
 }
 
 host.every(30 * 60 * 1000, cleanupRooms);
-module.exports = { handler, rooms, OSS_SHIM, OSS_CSP };
+module.exports = { handler, rooms, OSS_SHIM, OSS_CSP, AI_FILES, AI_HEADERS };
 
 // On Cloudflare, cf/worker.js imports the handler; everything below is for Node only.
 if (host.platform === 'node') {

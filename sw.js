@@ -5,7 +5,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== 'ls-ai').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -14,6 +14,19 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                       // never touch other sites
   if (url.pathname.startsWith('/api/') || url.pathname === '/events') return; // live data stays live
   if (url.pathname.startsWith('/oss/') || url.pathname.startsWith('/arena') || url.pathname.startsWith('/nimbus')) return; // games load straight from the server
+  // The AI page: newest from the network, or the copy ai/web/ai.js saved when the AI was downloaded. Its engine has the version in its name, so the copy is used first.
+  if (url.pathname === '/ai' || url.pathname.startsWith('/ai/')) {
+    e.respondWith(caches.open('ls-ai').then(async c => {
+      const hit = await c.match(url.pathname === '/ai' ? '/ai/' : url.pathname);
+      if (hit && url.pathname.startsWith('/ai/wllama-')) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok && hit) await c.put(url.pathname, res.clone());
+        return res;
+      } catch (err) { if (hit) return hit; throw err; }
+    }));
+    return;
+  }
   // Flags and icons rarely change: serve from the cache, fill it on first use.
   if (url.pathname.startsWith('/flags/') || url.pathname.startsWith('/icons/')) {
     e.respondWith(caches.open(VERSION).then(async c => {

@@ -3187,6 +3187,7 @@
     <div class="brand" title="LS Arcade">LS</div>
     <button class="rail-btn" data-main data-tab="home" onclick="switchMainTab('home')"><svg class="ico"><use href="#i-home"/></svg>Home</button>
     <button class="rail-btn" data-main data-tab="party" onclick="switchMainTab('party')"><svg class="ico"><use href="#i-users"/></svg>Party</button>
+    <button class="rail-btn" data-tab="ai" onclick="openAI()" title="Opens in a new tab"><svg class="ico"><use href="#i-bot"/></svg>AI</button>
     <button class="rail-btn" data-tab="chess" onclick="switchMainTab('chess')"><svg class="ico"><use href="#i-crown"/></svg>Chess</button>
     <button class="rail-btn" data-main data-tab="arcade" onclick="switchMainTab('arcade')"><svg class="ico"><use href="#i-gamepad"/></svg>Arcade</button>
     <button class="rail-btn" data-main data-tab="games" onclick="switchMainTab('games')"><svg class="ico"><use href="#i-grid"/></svg>Games</button>
@@ -11890,6 +11891,8 @@
       const fs = friends();
       box.innerHTML = fs.length ? fs.map((f, i) => `<span class="chip friend-chip">👤 ${escapeHtml(f)}<button onclick="removeFriend(friends()[${i}])" aria-label="Remove">×</button></span>`).join('') : '<span class="muted" style="font-size:12.5px">Add friends by their username to see them on a Friends leaderboard.</span>';
     }
+    // its own page, in a new tab so music and parties carry on. It needs headers the main page can't have (embeds would break).
+    function openAI() { if (serverAvailable) window.open('/ai/', '_blank'); else showToast('The AI only works on the website, not in the saved copy.'); }
     function initExtras() {
       setInterval(tickPlaytime, 10000);
       document.addEventListener('visibilitychange', () => { ptLast = Date.now(); });
@@ -12476,6 +12479,8 @@
       body.classList.add('theme-' + t.id); body.classList.toggle('light', !!t.light || light);
       body.classList.toggle('newlook', THEMES.indexOf(t.id) > 5 && t.id !== 'custom'); // new looks put the party first on Home
       const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = t.id === 'custom' ? customTheme().bg : t.sw[0];
+      const [bg, panel, accent, accent2] = t.sw || Object.values(customTheme()), look = { bg, panel, accent, accent2 };
+      rawSet('ai_look', { ...customVars(look), 'color-scheme': lum(inkOn(bg)) < .3 ? 'light' : 'dark' }); // the AI page (ai/web) wears the same colours
       if (!quiet) { store.set('gm_theme', t.id); playTone(520, 'triangle', 0.08); }
       if (typeof drawSnakeFrame === 'function') drawSnakeFrame();
       if (typeof sizeBoard === 'function') requestAnimationFrame(() => { sizeBoard(); resizeArcadeCanvases(); });
@@ -14856,6 +14861,7 @@
         tab('chess', 'crown', 'board'); tab('arcade', 'gamepad', 'reflex'); tab('games', 'grid', 'browser all');
         tab('radar', 'radar', 'quiz daily rare'); tab('world', 'globe', 'map countries geography'); tab('music', 'radio', 'songs charts radio');
         tab('video', 'tv', 'youtube watch cinema player'); tab('tiktok', 'film', 'scroll feed short videos'); tab('sounds', 'pads', 'effects sfx noises'); tab('profile', 'trophy', 'account level xp achievements leaderboard friends stats');
+        add('Go to', 'ai', 'AI', icon('bot'), 'Chat to an AI that works offline', 'chatbot assistant ask question homework help gpt', openAI);
         add('Go to', 'flags', 'Flag game', '🏳️', 'Guess the flag from its squares', 'world countries', () => { switchMainTab('world'); setWorldMode('flags'); });
         add('Go to', 'map', 'World map quiz', icon('globe'), 'Name every country', 'countries', () => { switchMainTab('world'); setWorldMode('map'); });
         add('Go to', 'puzzles', 'Chess puzzles', icon('puzzle'), 'Find the mate', 'tactics', () => { switchMainTab('chess'); setChessMode('puzzle'); });
