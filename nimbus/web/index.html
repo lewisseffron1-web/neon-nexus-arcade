@@ -39,6 +39,7 @@
   <div id="tab-play">
     <button id="b-resume" class="big hidden">Keep playing</button>
     <button id="b-daily" disabled><b>Today’s three holes</b><span id="daily-s"></span></button>
+    <details id="board"><summary>Today’s leaderboard</summary><label class="check"><input type="checkbox" id="board-f"> Friends only</label><table><tbody id="board-b"></tbody></table><p id="board-s" role="status"></p></details>
     <div id="courses" class="courses"></div>
     <button id="b-round" class="big" disabled>Loading…</button>
     <p id="best"></p>
@@ -93,7 +94,8 @@
 <section id="card" class="hidden" role="dialog" aria-modal="true" aria-labelledby="card-t">
   <h2 id="card-t"></h2><p id="card-s"></p>
   <table><tbody id="card-b"></tbody></table>
-  <div class="row"><button id="b-next" class="big"></button><button id="b-again" class="big plain">Play it again</button></div>
+  <p id="card-r" role="status"></p>
+  <div class="row"><button id="b-next" class="big"></button><button id="b-again" class="big plain">Play it again</button><button id="b-copy" class="big plain hidden">Copy result</button></div>
 </section>
 <script src="draw.js"></script>
 <script src="nimbus.js"></script>
