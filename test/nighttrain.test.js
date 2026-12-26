@@ -33,7 +33,7 @@ test('fire grows, spreads and hurts, and water puts it out', async () => {
   W.fires.length = 1; at('water'); go(.1, { act: true }); W.crew[0].x = W.fires[0].x; go(.1); go(.1, { act: true }); assert.equal(W.fires.length, 0);
 });
 test('creatures shrug off shots in the dark, and the lamp shows them and slows them', async () => {
-  const { S, W } = await running(); const m = S.foe(W, 'jelly', 700, 330); assert.equal(S.lit(W, m), false); S.doEvent(W, 0, ['h', m.id, 10]); const dark = 44 - m.hp; assert.ok(dark < 5);
+  const { S, W } = await running(); const m = S.foe(W, 'jelly', 700, 330), full = m.hp; assert.equal(S.lit(W, m), false); S.doEvent(W, 0, ['h', m.id, 10]); const dark = full - m.hp; assert.ok(dark < 5);
   const c = W.crew[0]; S.control(W, c, still, .03); c.man = 'lamp'; c.aim = Math.atan2(330 - S.STATIONS.lamp.gy, 700 - S.STATIONS.lamp.x); W.lamp = c.aim; assert.equal(S.lit(W, m), true); const hp = m.hp; S.doEvent(W, 0, ['h', m.id, 10]); assert.equal(hp - m.hp, 10);
 });
 test('taking a gun, aiming, firing until it is too hot, and letting go', async () => {
@@ -84,4 +84,19 @@ test('rubbish from another browser changes nothing', async () => {
   const { S, W, go } = await running(2); S.hole(W, 400, 0); S.foe(W, 'moth', 100, 200); const before = JSON.stringify(S.pack(W));
   for (const e of [null, 5, [], ['h'], ['h', 1, NaN], ['h', 1, 1e9], ['h', 99, 5], ['p', 'x'], ['w', Infinity, 0], ['v', 0], ['v', 9], ['r', 7], ['s', null, 0, 1], ['c', 50], ['zz', 1]]) if (!(e && e[0] === 'c')) S.doEvent(W, 1, e);
   assert.equal(JSON.stringify(S.pack(W)), before); S.doEvent(W, 1, ['c', 50]); assert.ok(W.press <= 100 && W.press > 0); S.hear(W, 1, [NaN, 'x', {}, null]); S.hear(W, 1, [1e12, -5, 1, 0, 0, 0, 0]); assert.ok(W.crew[1].x < 1000 && W.crew[1].y >= 0); assert.equal(S.unpack(W, { nonsense: 1 }), false); assert.equal(S.unpack(W, null), false); go(1); for (const v of [W.press, W.gap, W.dist, ...W.crew.flatMap(c => [c.x, c.y, c.hp])]) assert.ok(Number.isFinite(v));
+});
+// a whole run played by bots, as fast as the computer can
+async function run(bots, hard, seed, idle) {
+  const S = await load('sim'), { think } = await load('bots'), W = S.newWorld({ hard, seed, crew: who(bots).map(c => ({ ...c, bot: true })) }), dt = 1 / 20;
+  while (W.t < 1500 && W.phase !== 'won' && W.phase !== 'lost') { for (const c of W.crew) for (const e of S.control(W, c, idle ? still : think(W, c, dt), dt)) S.doEvent(W, c.seat, e); S.step(W, dt, true); }
+  return W;
+}
+test('four bot mates reach Morning on Easy, in about a quarter of an hour', async () => {
+  let won = 0; for (const seed of [1, 2, 3, 4]) { const W = await run(4, 0, seed); won += W.phase === 'won'; if (W.phase === 'won') assert.ok(W.t > 600 && W.t < 1100, 'seconds: ' + W.t); assert.ok(W.crew.every(c => c.n.coal + c.n.foes + c.n.holes + c.n.fires > 5), 'everyone does something'); } assert.ok(won >= 3, won + ' of 4');
+});
+test('one alone can do it on Easy', async () => { let won = 0; for (const seed of [1, 2, 3, 4, 5]) won += (await run(1, 0, seed)).phase === 'won'; assert.ok(won >= 3, won + ' of 5'); });
+test('a crew that does nothing loses within four minutes', async () => { const W = await run(2, 1, 3, true); assert.equal(W.phase, 'lost'); assert.ok(W.t < 240, 'seconds: ' + W.t); });
+test('whenever the button says “Hit it”, the hit counts', async () => {
+  const { S, W, go } = await running(); const h = S.foe(W, 'hand'); go(5); let tried = 0;
+  for (let x = 20; x < 60; x += .3) { W.crew[0].x = x; const o = S.offer(W, W.crew[0]); if (!o || o.text !== 'Hit it') continue; tried++; h.hp = 500; W.crew[0].swing = 0; for (const e of S.control(W, W.crew[0], { ...still, act: true }, .001)) S.doEvent(W, 0, e); assert.ok(h.hp < 500, 'at ' + x); } assert.ok(tried > 20);
 });

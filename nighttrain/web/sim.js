@@ -58,15 +58,15 @@ export const leave = (W, seat) => { W.crew = W.crew.filter(c => c.seat !== seat)
 export const most = W => has(W, 'aid') ? 150 : 100;
 export const rear = W => W.cars[0] * PITCH, leg = W => LEGS[W.leg];
 // how much trouble comes: more for a bigger crew
-const crowd = W => .28 + .3 * W.crew.reduce((n, c) => n + (c.bot ? .8 : 1), 0), harm = W => [.62, 1, 1.35][W.hard];
+const heads = W => W.crew.reduce((n, c) => n + (c.bot ? .95 : 1), 0), crowd = W => .15 + .14 * heads(W) ** 2, harm = W => [.62, 1.08, 1.55][W.hard];
 export function place(W, name) { // where a station is now, or null if its carriage is gone
   const s = STATIONS[name]; if (W.cars.includes(s.car)) return s.x; return name === 'planks' ? rear(W) + (W.cars[0] === 3 ? 98 : 60) : null;
 }
 export function speed(W) {
-  const drag = .045 * W.holes.length + W.fires.reduce((a, f) => a + .05 * f.s, 0) + W.foes.reduce((a, f) => a + (f.on ? .32 : 0), 0);
+  const drag = .045 * W.holes.length + W.fires.reduce((a, f) => a + .05 * f.s, 0) + W.foes.reduce((a, f) => a + (f.on ? .27 : 0), 0);
   return 34 * (has(W, 'grease') ? 1.08 : 1) * (.3 + .7 * Math.min(1, W.press / 62)) * (1 + .05 * (5 - W.cars.length)) * Math.max(.3, 1 - drag);
 }
-export const darkSpeed = W => 34 * (.65 + .03 * W.leg) * [.92, 1, 1.07][W.hard];
+export const darkSpeed = W => 34 * (.67 + .034 * W.leg) * [.86, 1, 1.07][W.hard] * (W.crew.length < 2 ? .94 : 1);
 export const beam = W => ({ half: (has(W, 'wide') ? 16 : 10) * deg, range: (leg(W).fog ? 340 : 500) * (has(W, 'wide') ? 1.2 : 1) });
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 export function inBeam(W, f) { if (!W.cars.includes(1)) return false; const s = STATIONS.lamp, b = beam(W), dx = f.x - s.gx, dy = f.y - s.gy, d = Math.hypot(dx, dy); return d < b.range + 20 && turn(Math.atan2(dy, dx), W.lamp) < b.half + Math.atan2(SIZE[f.k] || 12, d); }
@@ -78,7 +78,7 @@ export function fire(W, x, l, s = .35) { x = clamp(x, rear(W) + 10, FRONT - 10);
 export function hurt(W, c, d) { if (c.down || W.phase !== 'run') return; c.hp -= d; c.ow = .3; if (c.hp <= 0) { c.hp = 0; c.down = has(W, 'aid') ? 7 : 14; c.man = null; c.fire = false; c.hold = 0; c.n.downs++; } }
 const up = (W, c, hp) => { c.down = 0; c.hp = Math.min(most(W), hp); };
 export function foe(W, k, x, y) {
-  const f = { id: ++W.ids, k, x: x ?? (k === 'hand' ? rear(W) - 420 : FRONT + 700), y: y ?? (k === 'hand' ? 14 : 8), hp: HP[k] * (k === 'hand' || k === 'rock' ? .5 + .5 * crowd(W) : 1), st: 0, t: 0, tx: 0, ty: 0, ox: 0, oy: 0, ow: 0 }; aimFoe(W, f); state(f); W.foes.push(f); return f;
+  const f = { id: ++W.ids, k, x: x ?? (k === 'hand' ? rear(W) - 420 : FRONT + 700), y: y ?? (k === 'hand' ? 14 : 8), hp: HP[k] * (.75 + .25 * crowd(W)), st: 0, t: 0, tx: 0, ty: 0, ox: 0, oy: 0, ow: 0 }; aimFoe(W, f); state(f); W.foes.push(f); return f;
 }
 const state = f => { f.aboard = f.k === 'runner' && f.st > 1; f.on = f.k === 'hand' && f.st === 1; };
 function aimFoe(W, f) { const a = rear(W);
@@ -101,7 +101,7 @@ export function offer(W, c) {
   if (flame) return { k: 'swing', text: 'Beat the fire out' };
   return null;
 }
-const hits = (W, c, f) => { const l = c.y > ROOF / 2 ? 1 : 0; return Math.abs(f.x - c.x) < REACH + (f.k === 'hand' ? 24 : 0) && (f.k === 'runner' ? f.aboard && !l : f.k === 'moth' ? l && f.y < ROOF + 40 : f.k === 'hand' ? f.on : false); };
+const hits = (W, c, f, more = 0) => { const l = c.y > ROOF / 2 ? 1 : 0; return Math.abs(f.x - c.x) < REACH + more + (f.k === 'hand' ? 24 : 0) && (f.k === 'runner' ? f.aboard && !l : f.k === 'moth' ? l && f.y < ROOF + 40 : f.k === 'hand' ? f.on : false); };
 
 // One person for a moment. Returns what they did that the host has to know. input: { x, y: -1..1, act, leave, aim: angle or null }
 export function control(W, c, input, dt) {
@@ -135,7 +135,7 @@ export function doEvent(W, seat, e) {
   if (k === 'c' && num(a, 1, 99)) { c.n.coal++; W.press += 15.5 * Math.min(2, a); if (W.press > 100) { W.press = 66; fire(W, STATIONS.boiler.x - 30, 0); } }
   else if (k === 'p') { const n = W.holes.length; W.holes = W.holes.filter(h => h.id !== a); if (W.holes.length < n) c.n.holes++; }
   else if (k === 'w' && num(a, 0, FRONT) && (b === 0 || b === 1)) { const n = W.fires.length; W.fires = W.fires.filter(f => f.l !== b || Math.abs(f.x - a) > 44); c.n.fires += n - W.fires.length; }
-  else if (k === 's' && num(a, 0, FRONT) && (b === 0 || b === 1)) { const me = { x: a, y: b * ROOF }; const f = W.foes.filter(f => hits(W, me, f)).sort((p, q) => Math.abs(p.x - a) - Math.abs(q.x - a))[0]; if (f) { harmFoe(W, c, f, has(W, 'shovel') ? 28 : 14); if (f.k === 'runner') f.x = Math.max(rear(W) + 6, f.x + Math.sign(f.x - a || 1) * 9); } else for (const q of W.fires) if (q.l === b && Math.abs(q.x - a) < REACH) { q.s -= .13; if (q.s <= 0) { W.fires = W.fires.filter(o => o !== q); c.n.fires++; } } }
+  else if (k === 's' && num(a, 0, FRONT) && (b === 0 || b === 1)) { const me = { x: a, y: b * ROOF }; const f = W.foes.filter(f => hits(W, me, f, 8)).sort((p, q) => Math.abs(p.x - a) - Math.abs(q.x - a))[0]; if (f) { harmFoe(W, c, f, has(W, 'shovel') ? 28 : 14); if (f.k === 'runner') f.x = Math.max(rear(W) + 6, f.x + Math.sign(f.x - a || 1) * 9); } else for (const q of W.fires) if (q.l === b && Math.abs(q.x - a) < REACH) { q.s -= .13; if (q.s <= 0) { W.fires = W.fires.filter(o => o !== q); c.n.fires++; } } }
   else if (k === 'r') { const o = W.crew.find(o => o.seat === a && o !== c); if (o && o.down) { up(W, o, most(W) * .6); c.n.helped++; } }
   else if (k === 'h' && num(b, 0, 60)) { if (a < 0) return hitBoss(W, c, a, b); const f = W.foes.find(f => f.id === a); if (f) harmFoe(W, c, f, b * (lit(W, f) ? 1 : .4)); }
 }
@@ -162,11 +162,12 @@ export function step(W, dt, host) {
   }
   if (W.phase !== 'run') { W.v += ((W.phase === 'won' ? 16 : 0) - W.v) * Math.min(1, dt * .8); return; }
   const L = leg(W), go = speed(W); W.v += (go - W.v) * Math.min(1, dt * .9); W.dist += W.v * dt; if (L.boss && !W.beaten) W.dist = Math.min(W.dist, L.len * .86);
-  W.press = Math.max(0, W.press - 1.12 * (L.burn || 1) * (has(W, 'firebox') ? .72 : 1) * (W.crew.length < 2 ? .8 : 1) * dt);
+  W.press = Math.max(0, W.press - 1.12 * (L.burn || 1) * (has(W, 'firebox') ? .72 : 1) * (W.crew.length < 2 ? .7 : 1) * dt);
   W.gap = Math.min(100, W.gap + (W.v - darkSpeed(W)) * .2 * dt);
   if (L.rain) { W.bolt -= dt; if (W.bolt <= 0 && host) { W.bolt = between(W, 7, 13); W.flash = 1.1; } } W.flash = Math.max(0, W.flash - dt);
   for (const g of Object.values(W.guns)) { g.cd = Math.max(0, g.cd - dt); g.kick = Math.max(0, g.kick - dt * 8); g.hot = Math.max(0, g.hot - dt); g.heat = Math.max(0, g.heat - dt * (g.hot ? .62 : .34)); }
   for (const c of W.crew) if (c.fire && c.man && !c.down) shoot(W, c);
+  if (!W.crew.some(c => c.man === 'lamp')) W.lamp += clamp(Math.PI / 2 + Math.sin(W.t * .32) * 1.35 - W.lamp, -.5 * dt, .5 * dt); // left alone, it sweeps
   fly(W, dt); burn(W, dt, host); for (const f of [...W.foes]) move(W, f, dt, host); fall(W, dt, host); if (W.boss) stepBoss(W, dt, host);
   if (has(W, 'burn') && host) for (const f of [...W.foes]) if (f.k !== 'rock' && inBeam(W, f)) { f.hp -= 13 * dt; if (f.hp <= 0) harmFoe(W, W.crew.find(c => c.man === 'lamp'), f, 1); }
   if (!host) return;
@@ -221,9 +222,9 @@ function direct(W, dt) {
   const L = leg(W), part = W.dist / L.len; if (L.boss && !W.boss && !W.beaten && part > .16) { const s = [.7, 1, 1.25][W.hard] * (.35 + .65 * crowd(W)); W.boss = { t: 0, hp: [230 * s, 230 * s, 230 * s, 520 * s], cd: [1, 2.6, 4.2], dead: 0 }; }
   if ((W.calm -= dt) > 0) return; const power = harm(W) * crowd(W);
   if (L.hand && (W.hand -= dt) <= 0) { W.hand = L.hand * between(W, .8, 1.2); foe(W, 'hand'); } if (L.rock && (W.rock -= dt) <= 0) { W.rock = L.rock * between(W, .8, 1.2); foe(W, 'rock'); }
-  if ((W.wave -= dt) > 0) return; W.wave = between(W, 13, 18); if (part > .94) return;
+  if ((W.wave -= dt) > 0) return; W.wave = between(W, 13, 18) + (W.crew.length < 2 ? 7 : 0); if (part > .94) return;
   let budget = (1.9 + .42 * W.leg + 1.1 * part) * power * (W.boss ? .5 : 1), side = rnd(W) < .5 ? -1 : 1; const bag = Object.entries(L.kinds).flatMap(([k, n]) => Array(n).fill(k));
-  do { const k = bag[Math.floor(rnd(W) * bag.length)]; budget -= COST[k]; if (W.foes.length >= 22) return; for (let i = k === 'moth' ? 2 : 1; i--;) if (k === 'runner') foe(W, k, rear(W) - between(W, 330, 480), -16); else foe(W, k, side < 0 ? rear(W) - between(W, 140, 300) : FRONT + between(W, 60, 260), between(W, 250, 350)); if (k === 'moth') budget -= COST[k]; } while (budget > .3);
+  do { const k = bag[Math.floor(rnd(W) * bag.length)]; budget -= COST[k]; if (W.foes.length >= 24) return; for (let i = k === 'moth' ? 2 : 1; i--;) if (k === 'runner') foe(W, k, rear(W) - between(W, 330, 480), -16); else foe(W, k, side < 0 ? rear(W) - between(W, 140, 300) : FRONT + between(W, 60, 260), between(W, 250, 350)); if (k === 'moth') budget -= COST[k]; } while (budget > .3);
 }
 function clear(W) { W.holes = []; W.fires = []; W.foes = []; W.shots = []; W.bullets = []; W.boss = null; W.flash = 0; for (const c of W.crew) { c.down = 0; c.hp = most(W); c.carry = null; c.fire = false; c.hold = 0; } }
 function arrive(W) {
