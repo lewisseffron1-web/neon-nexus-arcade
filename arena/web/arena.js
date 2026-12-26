@@ -1093,7 +1093,7 @@
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const text = $('chat-input').value.trim().slice(0, 100);
-    if (text && net.ws && net.live && performance.now() - chatSentAt > 600) {
+    if (text && net.ws && net.live && !net.hold && performance.now() - chatSentAt > 600) {
       chatSentAt = performance.now();
       net.ws.send(JSON.stringify({ t: 'chat', x: text }));
       toast('<You> ' + text);
@@ -1546,14 +1546,17 @@
   }
 
   // ---------------------------------------------------------------- online 1v1 (WebSocket to the site's server, which passes messages on)
-  const net = { ws: null, opp: '', live: false, lastSend: 0, watch: false, names: [] };
+  const net = { ws: null, opp: '', live: false, lastSend: 0, watch: false, names: [], code: '', token: '', hold: false, since: 0, retry: 0, no: '' };
   function netStatus(t) { $('on-status').textContent = t; }
-  function netClose() { if (net.ws) { const w = net.ws; net.ws = null; try { w.close(); } catch (e) {} } net.live = false; net.opp = ''; net.watch = false; }
-  function netConnect(code, watch) {
-    netClose(); net.watch = !!watch;
+  function netClose() { clearTimeout(net.retry); netHold(''); if (net.ws) { const w = net.ws; net.ws = null; try { w.close(); } catch (e) {} } net.live = false; net.opp = net.code = net.token = ''; net.watch = false; }
+  // the server is away (an update takes a few seconds): the fight stands still until both of you are back
+  function netHold(why) { if (net.hold && !why) $('banner').classList.add('hidden'); net.hold = !!why; document.body.classList.toggle('reconnecting', net.hold); if (why) banner(why, 'The fight goes on in a moment', 60000); }
+  function netEnd(why) { const live = net.live; netClose(); if (live) { toast(why); mode = 0; ex.start(0, S.difficulty); showMenu('main'); } }
+  function netConnect(code, watch, back) {
+    if (!back) { netClose(); net.watch = !!watch; } net.no = '';
     const name = $('on-name').value.trim() || 'Player';
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()) + (watch ? '&watch=1' : ''));
-    net.ws = ws; netStatus('Connecting…');
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/arena/ws?name=' + encodeURIComponent(name) + '&code=' + encodeURIComponent(code.trim()) + (watch ? '&watch=1' : '') + (net.token ? '&token=' + net.token : ''));
+    net.ws = ws; netStatus(back ? 'Reconnecting…' : 'Connecting…');
     const begin = m => {
       ex.set_option(10, m); mode = 4; ranked = true; net.oppRating = BOT_RATING; sendLayout(); ex.start(4, S.difficulty); net.live = true;
       ws.send(JSON.stringify({ t: 'rank', r: rating }));
@@ -1566,9 +1569,10 @@
     const netIn = (arr, n) => new Float32Array(mem.buffer, ex.net_in_ptr(), 32).set(arr.slice(0, n).map(Number));
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.t === 'error') netStatus(m.error);
+      if (m.t === 'error') net.no = m.error;
       else if (net.watch) {
-        if (m.t === 'hello' || m.t === 'names') { net.names = (m.names || []).map(String); if (m.t === 'hello' && net.names.length === 2) watchBegin(Math.max(0, Math.min(3, m.map | 0))); else netStatus('Watching room ' + (m.code || '') + ' · waiting for the match to start…'); }
+        if (m.t === 'hello') { net.code = m.code; net.since = 0; netHold(''); }
+        if (m.t === 'hello' || m.t === 'names') { net.names = (m.names || []).map(String); if (m.t === 'hello' && net.names.length === 2) watchBegin(Math.max(0, Math.min(3, m.map | 0))); else netStatus('Watching room ' + net.code + ' · waiting for the match to start…'); }
         else if (m.t === 'w' && (m.s === 0 || m.s === 1) && m.m) {
           const w = m.m;
           if (w.t === 'map') watchBegin(Math.max(0, Math.min(3, w.m | 0)));
@@ -1576,21 +1580,29 @@
           else if (w.t === 's' && Array.isArray(w.s) && net.live) { netIn(w.s, 24); ex.net_watch(m.s, 0); }
           else if (w.t === 'e' && Array.isArray(w.e) && net.live) { netIn(w.e, 8); ex.net_watch(m.s, 1); }
         }
-        else if (m.t === 'leave') { toast('The match ended'); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
+        else if (m.t === 'leave') netEnd('The match ended');
       }
-      else if (m.t === 'hello') { netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
+      else if (m.t === 'hello' && net.live) { net.token = m.token; net.since = 0; netHold(`Waiting for ${net.opp}…`); }
+      else if (m.t === 'back') { if (!net.live) begin(m.map); else if (net.hold) { netHold(''); banner('FIGHT!', '', 700, '#b9f27c'); sfx('go'); } }
+      else if (m.t === 'hello') { net.code = m.code; net.token = m.token; net.since = 0; netStatus(`Room code: ${m.code} · send it to your friend (others can Watch with it). Waiting for them…`); if (m.names.length === 2) { net.opp = m.names[0]; netStatus('Joined! Waiting for the map…'); } }
       else if (m.t === 'join') { net.opp = m.name; ws.send(JSON.stringify({ t: 'map', m: S.map })); begin(S.map); }
       else if (m.t === 'map') begin(Math.max(0, Math.min(3, m.m | 0)));
       else if (m.t === 'chat') { toast(`<${net.opp || 'Opponent'}> ${chatText(m.x)}`); sfx('click'); }
       else if (m.t === 'rank') net.oppRating = Math.max(0, Math.min(4000, +m.r || BOT_RATING));
       else if (m.t === 's' && Array.isArray(m.s) && net.live) { netIn(m.s, 24); ex.net_recv(0); }
       else if (m.t === 'e' && Array.isArray(m.e) && net.live) { netIn(m.e, 8); ex.net_recv(1); }
-      else if (m.t === 'leave') { toast(`${net.opp || 'Your opponent'} left the match`); netClose(); mode = 0; ex.start(0, S.difficulty); showMenu('main'); }
+      else if (m.t === 'leave') { netEnd(`${net.opp || 'Your opponent'} left the match`); netStatus(''); }
     };
-    ws.onclose = () => { if (net.ws === ws) { netStatus('Disconnected. Online 1v1 works on the live site.'); if (net.live) { toast(net.watch ? 'Stopped watching' : 'Connection lost'); mode = 0; ex.start(0, S.difficulty); showMenu('main'); } net.ws = null; net.live = false; } };
+    ws.onclose = () => {
+      if (net.ws !== ws) return;
+      net.since = net.since || performance.now();
+      // only the server saying no is the end. It keeps our seat for 30 seconds once it's back.
+      if (net.code && !net.no && performance.now() - net.since < 60000) { if (net.live) netHold('Reconnecting…'); netStatus('Reconnecting…'); net.retry = setTimeout(() => netConnect(net.code, net.watch, true), 700 + Math.random() * 600); return; }
+      const why = net.no || 'Disconnected. Online 1v1 works on the live site.'; netEnd(net.watch ? 'Stopped watching' : 'Connection lost'); netStatus(why);
+    };
   }
   function netTick(now) {
-    if (mode !== 4 || !net.live || !net.ws || net.ws.readyState !== 1) return;
+    if (mode !== 4 || !net.live || net.hold || !net.ws || net.ws.readyState !== 1) return;
     const n = ex.net_take(); const out = f32(ex.net_out_ptr(), n);
     for (let k = 24; k + 8 <= n; k += 8) net.ws.send(JSON.stringify({ t: 'e', e: Array.from(out.subarray(k, k + 8)) }));
     if (now - net.lastSend >= 50) { net.lastSend = now; net.ws.send(JSON.stringify({ t: 's', s: Array.from(out.subarray(0, 24), v => Math.round(v * 1000) / 1000) })); }
@@ -1686,7 +1698,7 @@
     fpsFrames++; if (now - fpsT > 500) { fpsShow = Math.round(fpsFrames * 1000 / (now - fpsT)); fpsFrames = 0; fpsT = now; }
     resize();
     ex.set_input(inputBits());
-    ex.step(dt);
+    if (!net.hold) ex.step(dt);
     handleEvents();
     if (replayOn) replayTick(dt);
     if (kc) killcamTick(dt);
