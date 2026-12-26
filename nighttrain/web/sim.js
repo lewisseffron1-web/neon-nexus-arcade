@@ -263,6 +263,6 @@ export function unpack(W, d, me = -1) {
   W.foes = same(W.foes, d.e, ([id, k, x, y, hp, st, t, tx, ty]) => ({ id, k: KINDS[k], x, y, hp, st, t, tx, ty })); W.foes.forEach(state); W.shots = same(W.shots, d.s, ([id, k, x, y, vx, vy, g]) => ({ id, k, x, y, vx, vy, g }));
   W.boss = d.b ? { ow: 0, ...W.boss, t: d.b[0], hp: d.b[1], cd: d.b[2], dead: d.b[3] } : null;
   W.crew = W.crew.filter(c => d.c.some(r => r[0] === c.seat));
-  for (const [seat, name, bot, hp, down, n, own] of d.c) { const c = join(W, { seat, name, bot: !!bot }), first = !c.seen; c.seen = true; if (hp < c.hp - 3) c.ow = .3; c.hp = hp; c.down = down; Object.keys(c.n).forEach((k, i) => { c.n[k] = n[i]; }); if (seat !== me) { c.mine = false; if (first || bot || c.heard > 1) hear(W, seat, own); } else c.mine = true; if (c.down) { c.man = null; c.fire = false; } c.x = Math.max(c.x, rear(W) + 6); }
+  for (const [seat, name, bot, hp, down, n, own] of d.c) { const c = join(W, { seat, name, bot: !!bot }), first = !c.seen; c.seen = true; if (hp < c.hp - 3) c.ow = .3; c.hp = hp; c.down = down; Object.keys(c.n).forEach((k, i) => { c.n[k] = n[i]; }); if (seat !== me) { c.mine = false; if (first || bot || c.heard > 1) hear(W, seat, own); } else { c.mine = true; if (first) hear(W, seat, own); } if (c.down) { c.man = null; c.fire = false; } c.x = Math.max(c.x, rear(W) + 6); }
   return true;
 }

@@ -12,6 +12,7 @@ import store from '../lib/store.js';
 import host from '../lib/host.js';
 import keep from '../lib/keep.js';
 import arena from '../lib/arena.js';
+import play from '../lib/play.js';
 import ai from './ai-file.js';
 
 export default {
@@ -32,12 +33,13 @@ export default {
 // Dashboard variables and secrets (like ADMIN_PASSWORD) reach the shared server code as process.env
 function copyEnv(env) { for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') process.env[k] = v; }
 
-// Block Arena's matches: a WebSocket for each player and watcher (lib/arena.js)
-function arenaSocket(request) {
+// Block Arena's matches (lib/arena.js), and the quick lane of Undercut and Night Train (fast in lib/play.js)
+const SOCKETS = { '/api/arena/ws': arena.connect, '/api/play/ws': play.fast };
+function socket(request, connect) {
   if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
   const [client, ws] = Object.values(new WebSocketPair());
   ws.accept();
-  const seat = arena.connect(new URL(request.url).searchParams, ws);
+  const seat = connect(new URL(request.url).searchParams, ws);
   ws.addEventListener('message', e => seat.message(e.data));
   ws.addEventListener('close', () => seat.closed()); ws.addEventListener('error', () => seat.closed());
   return new Response(null, { status: 101, webSocket: client });
@@ -66,7 +68,7 @@ export class Hub extends DurableObject {
 
   fetch(request) {
     copyEnv(this.env);
-    if (new URL(request.url).pathname === '/api/arena/ws') return arenaSocket(request);
+    const { pathname } = new URL(request.url); if (Object.hasOwn(SOCKETS, pathname)) return socket(request, SOCKETS[pathname]);
     return new Promise(resolve => {
       const url = new URL(request.url);
       const ip = request.headers.get('cf-connecting-ip') || '';

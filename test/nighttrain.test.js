@@ -100,3 +100,41 @@ test('whenever the button says “Hit it”, the hit counts', async () => {
   const { S, W, go } = await running(); const h = S.foe(W, 'hand'); go(5); let tried = 0;
   for (let x = 20; x < 60; x += .3) { W.crew[0].x = x; const o = S.offer(W, W.crew[0]); if (!o || o.text !== 'Hit it') continue; tried++; h.hp = 500; W.crew[0].swing = 0; for (const e of S.control(W, W.crew[0], { ...still, act: true }, .001)) S.doEvent(W, 0, e); assert.ok(h.hp < 500, 'at ' + x); } assert.ok(tried > 20);
 });
+// ------------------------------------------------------------------ friends
+const H = require('./helper'), play = require('../lib/play'), post = (p, b) => H.call(null, '/api/play/' + p, b);
+// a stand-in for one WebSocket of lib/play.js
+function lane(p) { const o = { got: [], open: true }, l = play.fast(new URLSearchParams({ code: p.code, token: p.token }), { send: d => o.got.push(JSON.parse(d)), close: () => { o.open = false; } }); return Object.assign(o, { say: m => l.message(typeof m === 'string' ? m : JSON.stringify(m)), drop: () => l.closed() }); }
+const listen = async p => { const r = await fetch(`${H.BASE}/api/play/events?code=${p.code}&token=${p.token}`), rd = r.body.getReader(), o = { got: '', stop: () => rd.cancel() }; (async () => { try { for (;;) { const c = await rd.read(); if (c.done) break; o.got += Buffer.from(c.value); } } catch {} })(); await H.sleep(60); return o; };
+
+test('four fit on a train, and a free place can be taken in the middle of a run', async () => {
+  const a = await post('create', { game: 'nighttrain', name: 'Ann' }), join = name => post('join', { game: 'nighttrain', code: a.code, name }); assert.ok(a.ok);
+  assert.deepEqual([(await join('Ben')).seat, (await join('Cat')).seat], [1, 2]); const d = await join('Dan'); assert.equal(d.seat, 3); assert.match((await join('Eve')).error, /full/);
+  await post('send', { code: a.code, token: a.token, data: { t: 'go', s: 5 } }); await post('leave', { code: d.code, token: d.token }); assert.equal((await join('Fay')).seat, 3);
+  const r = await post('create', { game: 'undercut', name: 'R' }); for (let i = 1; i < 8; i++) assert.ok((await post('join', { game: 'undercut', code: r.code, name: 'R' + i })).ok); assert.equal((await post('join', { game: 'undercut', code: r.code, name: 'X' })).ok, false);
+});
+test('the quick lane: straight to the people named, by event stream to those without one, and nothing for outsiders', async () => {
+  const a = await post('create', { game: 'nighttrain', name: 'Ann' }), join = name => post('join', { game: 'nighttrain', code: a.code, name }), b = await join('Ben'), c = await join('Cat'), lc = await listen(c), A = lane(a), B = lane(b);
+  A.say({ to: [1, 2], d: { t: 's', q: 1 } }); assert.deepEqual(B.got, [{ from: 0, data: { t: 's', q: 1 } }]); await H.sleep(40); assert.match(lc.got, /"q":1/); A.say({ to: [2], d: { t: 's', q: 2 } }); assert.equal(B.got.length, 1);
+  const x = lane({ code: a.code, token: 'f'.repeat(48) }); assert.equal(x.open, false); x.say({ to: [0, 1], d: { t: 's' } }); assert.equal(B.got.length, 1); assert.equal(lane({ code: 'ZZZZZ', token: a.token }).open, false);
+  for (const m of ['nope', '5', 'null', '{"to":1,"d":{"t":"s"}}', { to: [1], d: { t: 'go' } }, { to: [1], d: null }, { to: [1], d: { t: 's', x: 'y'.repeat(9000) } }]) A.say(m); assert.equal(B.got.length, 1, 'junk and lobby messages don’t go this way');
+  for (let i = 0; i < 300; i++) A.say({ to: [1], d: { t: 's', i } }); assert.ok(B.got.length < 80, 'floods are cut'); const B2 = lane(b); assert.equal(B.open, false, 'a second one takes over'); B.drop(); await H.sleep(1100); A.say({ to: [1], d: { t: 's', q: 9 } }); assert.equal(B2.got.length, 1, 'closing the old one doesn’t matter');
+  assert.ok(!JSON.stringify(play.pack(play.rooms.get(a.code))).includes('fast')); await post('leave', { code: b.code, token: b.token }); assert.equal(B2.open, false); lc.stop();
+});
+
+// three browsers' worth of the game, joined by messages that get lost, doubled and delayed
+async function friends(n, slow = 1) {
+  const S = await load('sim'), { Crew } = await load('crew'), all = Array.from({ length: n }, (_, seat) => ({ seat, crew: new Crew(seat), on: true, in: { ...still } })), here = () => all.filter(p => p.on).map(p => ({ seat: p.seat, name: 'P' + p.seat })), post = []; let tick = 0;
+  all[0].crew.begin({ hard: 1, seed: 4, mates: 0 }, here());
+  const go = secs => { for (let i = 0; i < secs * 30; i++) { tick++; for (const p of all) if (p.on) { p.crew.frame(1 / 30, p.in, here(), tick * 33); if (tick % (2 * slow) === p.seat % 2 && p.crew.W) { const m = JSON.stringify(p.crew.tell()); for (const o of all) if (o !== p && o.on && (tick * 7 + p.seat * 3) % 10 > 2) { post.push([tick + 2 * slow, o, p.seat, m]); if (tick % 5 === 0) post.push([tick + 3 * slow, o, p.seat, m]); } } } for (const m of post.splice(0)) if (m[0] > tick) post.push(m); else if (m[1].on) m[1].crew.hear(m[2], JSON.parse(m[3]), tick * 33); } };
+  return { S, all, go, W: i => all[i].crew.W, me: i => all[i].crew.W.crew.find(c => c.seat === i) };
+}
+for (const slow of [1, 4]) test(`friends see the same train, and what each does counts once (${slow === 1 ? 'fast' : 'slow'} line)`, async () => {
+  const { S, all, go, W, me } = await friends(3, slow); go(5); assert.equal(W(2).phase, 'run'); for (const p of all) p.crew.W.calm = 1e9; go(1); assert.equal(W(0).crew.length, 3);
+  W(0).press = 30; const b = me(1); b.x = S.STATIONS.boiler.x; b.y = 0; b.carry = 'coal'; all[1].in.act = true; go(.1); assert.equal(b.carry, null, 'your own hands don’t wait'); all[1].in.act = false; go(2); const p = W(0).press; assert.ok(p > 40 && p < 47, 'once: ' + p); assert.ok(Math.abs(W(1).press - p) < 2); assert.equal(W(2).crew[1].n.coal, 1);
+  me(2).x = 300; all[2].in.x = 1; go(1); assert.ok(me(2).x > 385); all[2].in.x = 0; go(1); for (const i of [0, 1]) assert.ok(Math.abs(W(i).crew[2].x - me(2).x) < 4, 'where ' + i + ' sees them');
+  const f = S.foe(W(0), 'jelly', 500, 200); f.hp = 100; go(.6); me(1).x = S.STATIONS.mid.x; me(1).y = S.ROOF; me(1).man = 'mid'; all[1].in = { ...still, act: true, aim: Math.PI / 2 }; f.tx = 490; f.ty = 180; go(3); assert.ok(W(0).foes.length === 0 || W(0).foes[0].hp < 80, 'a friend’s shots do harm');
+});
+test('the host leaves in the middle: the next one carries on, and a bot plays for whoever is gone', async () => {
+  const { all, go, W } = await friends(3); go(12); const d = W(0).dist; all[0].on = false; go(6); assert.equal(all[1].crew.boss, true); assert.equal(all[2].crew.boss, false); assert.ok(W(1).dist > d + 60 && W(2).dist > d + 60); assert.equal(W(1).crew[0].bot, true); assert.equal(W(1).phase, 'run');
+  const { Crew } = await load('crew'); all[0].crew = new Crew(0); all[0].on = true; const e = W(1).dist; go(4); assert.equal(all[0].crew.boss, false, 'back, but the one who has the world keeps it'); assert.equal(all[1].crew.boss, true); assert.ok(W(0).dist > e); assert.equal(W(1).crew[0].bot, false); all[0].in.x = 1; const x = W(0).crew[0].x; go(1); assert.ok(W(0).crew[0].x > x || x > 930, 'and in charge of themselves');
+});

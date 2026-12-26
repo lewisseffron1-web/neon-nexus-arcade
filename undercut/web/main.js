@@ -219,7 +219,7 @@ let tick0 = performance.now(); try { new Worker('ticker.js').onmessage = () => {
 // ------------------------------------------------------------------ start
 (async () => {
   try { await Promise.all([document.fonts.load('800 20px "Undercut Condensed"'), document.fonts.load('600 16px "Undercut Sans"')]); } catch (e) {} await Promise.all([loadCars(), loadScenery()]);
-  let seat = null; try { seat = JSON.parse(sessionStorage.getItem('undercut_seat')); } catch (e) {} const code = /^#([A-Z2-9]{5})$/i.exec(location.hash); menu('race'); if (seat && seat.code && (!code || code[1].toUpperCase() === seat.code)) { tab('friends'); net.attach(seat, { t: 'me', ...me() }); } else if (code) { tab('friends'); $('net-code-in').value = code[1].toUpperCase(); }
+  let seat = null; try { seat = JSON.parse(sessionStorage.getItem('undercut_seat')); } catch (e) {} const code = /^#([A-Z2-9]{5})$/i.exec(location.hash); menu('race'); if (seat && seat.code && (!code || code[1].toUpperCase() === seat.code)) { tab('friends'); net.me = { t: 'me', ...me() }; net.attach(seat); } else if (code) { tab('friends'); $('net-code-in').value = code[1].toUpperCase(); }
   requestAnimationFrame(frame); while (dress.busy) await paint(); shapes[0] = shape(0); await paint(); shapes[1] = shape(1); await paint(); shapes[2] = shape(2); if (mode === 'menu') setup();
 })().catch(e => { $('wait').classList.remove('off'); $('wait-t').textContent = 'The game didn’t load. Refresh the page to try again.'; throw e; });
 window.undercut = { get race() { return race; }, get mode() { return mode; }, get ghost() { return ghost; }, input, net, S }; // for the browser tests

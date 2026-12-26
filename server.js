@@ -994,7 +994,7 @@ module.exports = { handler, rooms, OSS_SHIM, OSS_CSP, AI_FILES, AI_HEADERS };
 if (host.platform === 'node') {
 const site = require('./src/build.js').build();
 for (const [url, raw] of Object.entries({ '/': site.page, '/index.html': site.page, '/ls-arcade.html': site.single })) SITE.set(url, { raw, type: 'text/html; charset=utf-8', cache: 'no-cache' });
-SITE.set('/room.js', { raw: fs.readFileSync(path.join(__dirname, 'src/js-room.js'), 'utf8'), type: 'text/javascript; charset=utf-8', cache: 'no-cache' }); // for Nimbus Nine and Undercut
+for (const f of ['room', 'peer']) SITE.set(`/${f}.js`, { raw: fs.readFileSync(path.join(__dirname, `src/js-${f}.js`), 'utf8'), type: 'text/javascript; charset=utf-8', cache: 'no-cache' }); // for the games that are pages of their own
 for (const [url, raw] of Object.entries(site.files)) SITE.set(url, { raw, type: url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', cache: 'public, max-age=31536000, immutable' });
 
 // the admin's settings first, then the rooms (a party game needs the blocked words); visitors wait until both are there
