@@ -8,7 +8,7 @@ const site = build();
 const named = JSON.parse(site.page.match(/SITE_FILES = (\{.*?\});/)[1]);
 
 test('every source file is in exactly one part', () => {
-  const all = ['', 'games/'].flatMap(d => fs.readdirSync(path.join(ROOT, 'src', d)).filter(f => f.endsWith('.js')).map(f => d + f)).filter(f => !f.startsWith('build'));
+  const all = ['', 'games/'].flatMap(d => fs.readdirSync(path.join(ROOT, 'src', d)).filter(f => f.endsWith('.js')).map(f => d + f)).filter(f => !f.startsWith('build') && f !== 'js-peer.js'); // only Undercut and Night Train load that one, as /peer.js
   assert.deepEqual([...SHELL, ...Object.values(PARTS).flat()].sort(), all.sort());
 });
 test('the page names every file, and every file it names is there', () => {
