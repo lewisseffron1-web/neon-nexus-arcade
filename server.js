@@ -21,6 +21,7 @@ const dns = require('node:dns');
 const zlib = require('node:zlib');
 const net = require('node:net');
 const host = require('./lib/host');
+const keep = require('./lib/keep');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
@@ -29,7 +30,9 @@ const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_LENGTH = 5;
 const BODY_LIMIT = 32 * 1024;
 const ROOM_IDLE_TTL_MS = 8 * 60 * 60 * 1000;
-const rooms = new Map();
+const rooms = new keep.Rooms('chess', ({ clients, spectators, tokens, ...room }) => room, d => ({
+  ...d, clients: new Map(), spectators: new Set(), tokens: new Map(['w', 'b'].filter(c => d.players[c]).map(c => [d.players[c].token, c]))
+}));
 
 const json = (res, status, body) => {
   const data = JSON.stringify(body);
@@ -379,7 +382,7 @@ function createRoom(name) {
     created: Date.now(),
     lastActive: Date.now()
   };
-  rooms.set(code, room);
+  rooms.set(code, room); rooms.touch(room);
   return { room, token };
 }
 
@@ -414,7 +417,7 @@ async function handleApi(req, res, pathname) {
     const token = makeToken();
     room.players.b = { name: cleanName(body.name), token };
     room.tokens.set(token, 'b');
-    room.lastActive = Date.now();
+    room.lastActive = Date.now(); rooms.touch(room);
     broadcast(room, 'presence', roomView(room));
     return json(res, 200, { ok: true, room: room.code, token, color: 'b', view: roomView(room) });
   }
@@ -444,7 +447,7 @@ async function handleApi(req, res, pathname) {
       const legal = legalMovesForPiece(room.game, fr, fc).find(move => move.to[0] === tr && move.to[1] === tc);
       if (!legal || room.game.board[fr][fc][0] !== color) return json(res, 400, { ok: false, error: 'That is not a legal move for your colour.' });
       applyGameMove(room.game, legal);
-      room.lastActive = Date.now();
+      room.lastActive = Date.now(); rooms.touch(room);
       const message = { move: legal, color, turn: room.game.turn, revision: room.game.revision, finished: room.game.finished };
       broadcast(room, 'move', message, token);
       return json(res, 200, { ok: true, turn: room.game.turn, revision: room.game.revision });
@@ -454,7 +457,7 @@ async function handleApi(req, res, pathname) {
       const revision = room.game.revision + 1;
       room.game = createInitialGame();
       room.game.revision = revision;
-      room.lastActive = Date.now();
+      room.lastActive = Date.now(); rooms.touch(room);
       broadcast(room, 'reset', roomView(room));
       return json(res, 200, { ok: true, revision });
     }
@@ -466,7 +469,7 @@ async function handleApi(req, res, pathname) {
       const item = { fromColor: color, name: player ? player.name : 'Player', text: message, at: Date.now() };
       room.chat.push(item);
       if (room.chat.length > 80) room.chat.splice(0, room.chat.length - 80);
-      room.lastActive = Date.now();
+      room.lastActive = Date.now(); rooms.touch(room);
       broadcast(room, 'chat', item);
       return json(res, 200, { ok: true });
     }
@@ -486,7 +489,7 @@ async function handleApi(req, res, pathname) {
         rooms.delete(room.code);
       } else {
         room.players.b = null;
-        room.lastActive = Date.now();
+        room.lastActive = Date.now(); rooms.touch(room);
         broadcast(room, 'presence', roomView(room));
       }
       return json(res, 200, { ok: true });
@@ -990,17 +993,17 @@ const site = require('./src/build.js').build();
 for (const [url, raw] of Object.entries({ '/': site.page, '/index.html': site.page, '/ls-arcade.html': site.single })) SITE.set(url, { raw, type: 'text/html; charset=utf-8', cache: 'no-cache' });
 for (const [url, raw] of Object.entries(site.files)) SITE.set(url, { raw, type: url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', cache: 'public, max-age=31536000, immutable' });
 
-const server = http.createServer(handler);
+// the admin's settings first, then the rooms (a party game needs the blocked words); visitors wait until both are there
+const ready = host.start().then(() => keep.folder(path.join(require('./lib/store').dir, 'rooms')));
+const server = http.createServer((req, res) => ready.then(() => handler(req, res)));
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
-server.listen(PORT, HOST, () => {
-  console.log(`LS Arcade server listening on http://${HOST}:${PORT}`);
-  host.start();
-});
+server.listen(PORT, HOST, () => console.log(`LS Arcade server listening on http://${HOST}:${PORT}`));
 
 process.on('SIGTERM', () => {
   console.log('Shutting down room server…');
+  keep.flush();
   for (const room of rooms.values()) {
     for (const response of room.clients.values()) {
       try { response.end(); } catch {}
