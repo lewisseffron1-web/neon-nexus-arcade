@@ -8,7 +8,7 @@ function table(n) {
   let now = 0, seq = 0; const timers = new Map();
   const ctx = {
     players: ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n).map(id => ({ id })), result: null,
-    after(ms, fn) { timers.set(++seq, { at: now + ms, fn }); return seq; }, cancel(t) { timers.delete(t); }, update() {},
+    now: () => now, after(ms, fn) { timers.set(++seq, { at: now + ms, fn }); return seq; }, cancel(t) { timers.delete(t); }, update() {},
     rand: k => Math.floor(Math.random() * k), shuffle(l) { const b = [...l]; for (let i = b.length - 1; i > 0; i--) { const j = ctx.rand(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; },
     end(groups) { ctx.result = groups; timers.clear(); },
     pass(ms) { const end = now + ms; for (;;) { const t = [...timers].filter(([, x]) => x.at <= end).sort((x, y) => x[1].at - y[1].at)[0]; if (!t) break; now = t[1].at; timers.delete(t[0]); t[1].fn(); } now = end; }

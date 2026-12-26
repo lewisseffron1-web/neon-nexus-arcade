@@ -9,7 +9,7 @@ function fake(n) {
   const t = { events: [], updates: 0, ended: null, tickFn: null, afters: [] };
   const ctx = {
     get players() { return players; }, set players(p) { players = p; },
-    after(ms, fn) { t.afters.push(fn); return fn; }, every(ms, fn) { t.tickFn = fn; return fn; }, cancel(fn) { if (t.tickFn === fn) t.tickFn = null; },
+    now: Date.now, after(ms, fn) { t.afters.push(fn); return fn; }, every(ms, fn) { t.tickFn = fn; return fn; }, cancel(fn) { if (t.tickFn === fn) t.tickFn = null; },
     update() { t.updates++; }, event(name, data, o = {}) { t.events.push({ name, data, only: o.only }); }, rand: () => 0, shuffle: a => [...a], end(groups) { t.ended = groups; }
   };
   const g = trails.start(ctx);

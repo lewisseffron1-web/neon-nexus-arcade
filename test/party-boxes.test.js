@@ -7,7 +7,7 @@ function fake(n) {
   const t = { ended: null, timer: null, ms: 0 };
   const ctx = {
     players: Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, avatar: '🦊', color: i })),
-    after(ms, fn) { t.ms = ms; t.timer = fn; return fn; }, cancel(fn) { if (t.timer === fn) t.timer = null; },
+    now: Date.now, after(ms, fn) { t.ms = ms; t.timer = fn; return fn; }, cancel(fn) { if (t.timer === fn) t.timer = null; },
     update() {}, rand: () => 0, shuffle: a => [...a], end(groups) { t.ended = groups; }
   };
   const g = boxes.start(ctx);

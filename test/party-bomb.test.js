@@ -39,7 +39,7 @@ test('good words pass the bomb on, bad ones say why, and nobody else can answer'
 
 test('a used word is refused, all 18 letters earn a heart, and the fuse is never sent', () => {
   const bomb = require('../lib/party/bomb'), events = [], timers = []; let n = 0;
-  const ctx = { players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Ben' }], after: (ms, fn) => { const t = { ms, fn }; timers.push(t); return t; }, cancel: t => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); }, update() {}, event: (n, d) => events.push(d), rand: k => n++ % k, clean: s => s, end() {} };
+  const ctx = { players: [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Ben' }], now: Date.now, after: (ms, fn) => { const t = { ms, fn }; timers.push(t); return t; }, cancel: t => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); }, update() {}, event: (n, d) => events.push(d), rand: k => n++ % k, clean: s => s, end() {} };
   const g = bomb.start(ctx); timers.shift().fn();
   assert.equal(g.turn, 'a'); g.letters.a = 'bcdefghilmnoprstu'; g.prompt = 'at'; bomb.act(ctx, g, 'a', { t: 'word', w: 'Cat' });
   assert.equal(g.hearts.a, 4); assert.equal(g.letters.a, ''); assert.equal(g.last.bonus, true);
