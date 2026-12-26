@@ -120,7 +120,7 @@ test('a room that is really gone says so', async t => {
   await a.is(() => !Four.net.code && !Party.code && !lanSession && !Duel.code); assert.deepEqual(a.errors, []);
 });
 
-for (const [game, seat] of [['nimbus', 'nimbus_seat'], ['undercut', 'undercut_seat']]) test(`${game}: nobody is thrown out, and the host stays the host`, async t => {
+for (const [game, seat] of [['nimbus', 'nimbus_seat'], ['undercut', 'undercut_seat'], ['nighttrain', 'nighttrain_seat']]) test(`${game}: nobody is thrown out, and the host stays the host`, async t => {
   const s = await behindADoor(t), make = await s.post('/api/play/create', { game, name: 'Ann' }), join = await s.post('/api/play/join', { game, code: make.code, name: 'Ben' });
   const [a, b] = await Promise.all([['Ann', make], ['Ben', join]].map(async ([name, j]) => {
     const v = await s.visit(name, 'healthz'); await v.page.setViewportSize({ width: 200, height: 120 });

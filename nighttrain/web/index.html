@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Train</title>
+<meta name="description" content="You are the crew of the last train out. Keep it ahead of the Dark until morning, alone or with up to three friends.">
+<link rel="stylesheet" href="nighttrain.css">
+</head>
+<body class="menu">
+<canvas id="c" tabindex="-1" aria-label="The train"></canvas>
+<p id="say" role="status"></p>
+<button id="b-pause" class="run" aria-label="Pause">Menu</button>
+<div id="touch" class="run"><div id="stick" aria-hidden="true"><i></i></div><button id="drop">Let go</button><button id="act"><span id="act-t"></span></button></div>
+
+<main id="menu">
+  <h1>Night <br>Train</h1>
+  <nav role="tablist"><button role="tab" data-tab="play">Play</button><button role="tab" data-tab="friends">Friends</button><button role="tab" data-tab="help">How to play</button><button role="tab" data-tab="settings">Settings</button></nav>
+  <div id="tab-play" role="tabpanel">
+    <p>You’re the crew of the last train out of Lastlight. Something follows it. Keep the boiler hot, the holes shut and the lamp burning until morning.</p>
+    <div class="picks" data-for="solo"></div>
+    <button id="b-go" class="go">Set off</button>
+    <p id="best"></p>
+  </div>
+  <div id="tab-friends" role="tabpanel" hidden>
+    <p id="net-msg" role="alert"></p>
+    <div id="net-out">
+      <label class="field">Your name <input data-set="name" maxlength="16" autocomplete="nickname"></label>
+      <button id="net-make" class="go">Start a train for friends</button>
+      <form id="net-join"><label class="field">Or join with a code <input id="net-code-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button>Join</button></form>
+      <h2>Waiting on your Wi-Fi</h2><ul id="near"></ul>
+    </div>
+    <div id="net-in" hidden>
+      <p>Friends on your Wi-Fi will see this train under Friends. Anyone else needs the code or the link.</p>
+      <div class="code"><b id="net-code"></b><button id="net-copy">Copy link</button></div>
+      <h2>Crew</h2><ul id="net-who"></ul>
+      <div class="picks" data-for="net"></div>
+      <button id="net-go" class="go">Set off</button><p id="net-wait"></p>
+      <button id="net-leave">Leave this train</button>
+    </div>
+  </div>
+  <div id="tab-help" role="tabpanel" hidden>
+    <h2>Stay ahead of the Dark</h2><p>It follows at a steady pace. A cold boiler, holes, fires and creatures slow the train down. When the Dark catches up it takes the last carriage. When only the tender and the engine are left, it takes everything. The plan at the top of the screen shows how close it is.</p>
+    <h2>What to do</h2><ul><li>Carry coal from the tender to the boiler. The needle belongs in the yellow. Past the red, the valve blows and it all has to build up again.</li><li>Take planks from the stores and mend holes.</li><li>Fill a bucket in the tender and throw it on fires. A shovel works too, slowly.</li><li>Aim the lamp for the guns. Most shots do little in the dark, and creatures in the light are slower.</li><li>Stand by the tea in the saloon to get your strength back. Help up anyone who is down.</li></ul>
+    <h2>Controls</h2>
+    <dl><dt>Walk</dt><dd><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dd><dt>Climb</dt><dd><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd>, near a ladder</dd><dt>Do it</dt><dd><kbd>Space</kbd> or a mouse click: take, put, mend, hit, fire. The words above your head say what it will do.</dd><dt>Aim</dt><dd>The mouse, or <kbd>A</kbd> <kbd>D</kbd> when you’re at a gun or the lamp</dd><dt>Let go</dt><dd><kbd>E</kbd> or <kbd>S</kbd></dd><dt>Pause</dt><dd><kbd>Esc</kbd></dd></dl>
+    <p>On a touch screen, your left thumb walks, climbs and aims, and the big button does the rest. Gamepads work too.</p>
+  </div>
+  <div id="tab-settings" role="tabpanel" hidden>
+    <label class="field">Your name <input data-set="name" maxlength="16" autocomplete="nickname"></label>
+    <label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label>
+    <label class="check"><input type="checkbox" data-set="music"> Music</label>
+    <label class="check"><input type="checkbox" data-set="hints"> Tips while you play</label>
+    <label class="field">Picture <select data-set="picture"><option value="auto">Automatic (keeps it smooth)</option><option value="best">Best</option><option value="fast">Fastest</option></select></label>
+    <p class="fine">Lettering: Poller One and Hammersmith One by Sorkin Type, SIL Open Font Licence.</p>
+  </div>
+</main>
+
+<section id="stop" class="over" role="dialog" aria-labelledby="stop-t" hidden><h2 id="stop-t"></h2><p><span id="stop-s"></span> <span id="stop-w"></span></p><div id="stop-b"></div></section>
+<section id="pause" class="over" role="dialog" aria-modal="true" aria-labelledby="pause-t" hidden><h2 id="pause-t">Paused</h2><button id="b-on" class="go">Carry on</button><label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label><label class="check"><input type="checkbox" data-set="music"> Music</label><button id="b-again">Start this run again</button><button id="b-quit">Leave the train</button></section>
+<section id="end" class="over" role="dialog" aria-labelledby="end-t" hidden><h2 id="end-t"></h2><p id="end-s"></p><table><thead><tr><th scope="col">Crew</th><th scope="col">Creatures</th><th scope="col">Coal</th><th scope="col">Holes</th><th scope="col">Fires</th><th scope="col">Helped up</th></tr></thead><tbody id="end-b"></tbody></table><button id="end-go" class="go">Go again</button><button id="end-menu"></button><p id="end-w"></p></section>
+<script src="/room.js"></script>
+<script src="/peer.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

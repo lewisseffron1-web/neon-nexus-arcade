@@ -854,6 +854,7 @@ const ARENA_FILES = { ...Object.fromEntries(
 ), 'index.html': 'text/html; charset=utf-8', 'arena.js': 'text/javascript; charset=utf-8', 'arena.css': 'text/css; charset=utf-8', 'arena.wasm': 'application/wasm', 'thumb.jpg': 'image/jpeg' };
 const NIMBUS_FILES = { 'index.html': 'text/html; charset=utf-8', 'draw.js': 'text/javascript; charset=utf-8', 'nimbus.js': 'text/javascript; charset=utf-8', 'nimbus.css': 'text/css; charset=utf-8', 'nimbus.wasm': 'application/wasm', 'kit.bin': 'application/octet-stream', 'thumb.jpg': 'image/jpeg' };
 const UNDERCUT_FILES = { 'index.html': 'text/html; charset=utf-8', 'undercut.css': 'text/css; charset=utf-8', 'thumb.jpg': 'image/jpeg', ...Object.fromEntries([...['main', 'three', 'track', 'sim', 'bots', 'race', 'net', 'world', 'light', 'scenery', 'cars', 'fx', 'hud', 'audio', 'ghost', 'ticker'].map(n => [n + '.js', 'text/javascript; charset=utf-8']), ...['formula', 'gt', 'scenery'].map(n => [`models/${n}.glb`, 'model/gltf-binary']), ...['condensed', 'sans'].map(n => [`fonts/${n}.woff2`, 'font/woff2'])]) };
+const NIGHTTRAIN_FILES = { 'index.html': 'text/html; charset=utf-8', 'nighttrain.css': 'text/css; charset=utf-8', 'thumb.jpg': 'image/jpeg', ...Object.fromEntries([...['main', 'sim', 'bots', 'crew', 'net', 'draw', 'art', 'land', 'audio'].map(n => [n + '.js', 'text/javascript; charset=utf-8']), ...['poller', 'hammersmith'].map(n => [`fonts/${n}.woff2`, 'font/woff2'])]) };
 const AI_FILES = { 'index.html': 'text/html; charset=utf-8', 'ai.js': 'text/javascript; charset=utf-8', 'chat.js': 'text/javascript; charset=utf-8', 'ai.css': 'text/css; charset=utf-8', 'wllama-4.1.0.js': 'text/javascript; charset=utf-8', 'wllama-4.1.0.wasm': 'application/wasm', 'wllama-licence.txt': 'text/plain; charset=utf-8' };
 // On Cloudflare the model comes from cf/ai-file.js. Here the browser is sent on to Hugging Face, which blocks workers.dev sites but not this server.
 const AI_MODEL = { path: require('./cf/ai-file.js').PATH, from: 'https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/66a399f68ddd113b06dff02fca9523e55465d11d/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf' };
@@ -927,14 +928,14 @@ async function handler(req, res) {
       });
     }
 
-    const own = (req.method === 'GET' || req.method === 'HEAD') && /^\/(arena|nimbus|undercut|ai)(\/|$)/.exec(pathname);
+    const own = (req.method === 'GET' || req.method === 'HEAD') && /^\/(arena|nimbus|undercut|nighttrain|ai)(\/|$)/.exec(pathname);
     if (own) {
-      // the games made for this site and the AI page (arena/web, nimbus/web, undercut/web, ai/web). Only these files are served.
+      // the games made for this site and the AI page (arena/web, nimbus/web, undercut/web, nighttrain/web, ai/web). Only these files are served.
       const game = own[1];
       if (pathname === '/' + game) { res.writeHead(301, { Location: `/${game}/` }); return res.end(); }
       const name = pathname.slice(game.length + 2) || 'index.html';
       if (pathname === AI_MODEL.path) { res.writeHead(302, { Location: AI_MODEL.from }); return res.end(); }
-      const files = { arena: ARENA_FILES, nimbus: NIMBUS_FILES, undercut: UNDERCUT_FILES, ai: AI_FILES }[game], type = Object.hasOwn(files, name) && files[name];
+      const files = { arena: ARENA_FILES, nimbus: NIMBUS_FILES, undercut: UNDERCUT_FILES, nighttrain: NIGHTTRAIN_FILES, ai: AI_FILES }[game], type = Object.hasOwn(files, name) && files[name];
       if (!type) return json(res, 404, { ok: false, error: 'Not found.' });
       return fs.readFile(path.join(__dirname, game, 'web', name), (err, data) => {
         if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
