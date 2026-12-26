@@ -1,6 +1,6 @@
 # LS Arcade
 
-A single-page hub: `index.html` (everything in one file) served by `server.js` (plain Node, no npm packages).
+A single-page hub, put together from `src/` and served by `server.js` (plain Node, no npm packages). It opens with only what every tab needs; each tab's code comes when the tab is opened.
 
 ## Run
 
@@ -34,7 +34,8 @@ Then open http://localhost:3000 (or the `PORT` you set).
 - **Profile pictures** (`lib/social.js`, `src/js-profile.js`): optional, picked at sign-up or later in Profile. The browser shrinks it to a small square JPEG first, which also drops hidden details such as where it was taken. Shown in parties.
 - **Search** (press `/`), daily quests, shelves on Home, likes and similar games.
 - **Themes**: Original (the default) and its five colour versions, eleven new looks, and make-your-own colours. Each new look is one file in `src/themes/`, listed in `src/js-themes.js`.
-- Sounds toggle and a **Download** button that saves a standalone copy.
+- Sounds toggle and a **Download** button that saves the whole site as one file.
+- After one visit the site also works without a connection (`sw.js`), except for what lives elsewhere, like radio and online rooms.
 
 ## Cloudflare proxy for outside games
 
@@ -61,7 +62,7 @@ Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups rel
 
 ## Building
 
-`index.html` is generated from `src/`. Edit the files in `src/`, then run `node src/build.js index.html`.
+`server.js` puts the page together from `src/` when it starts, and `node cf/build.js` does the same for Cloudflare. Edit the files in `src/`, restart the server and refresh. Before committing, run `node src/build.js index.html`: that updates the one-file version, which you can open straight from a disk. How the pieces fit together is in `src/README.md`.
 
 Tests: `node --test --test-force-exit test/*.test.js` (no packages needed).
 

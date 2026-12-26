@@ -1,7 +1,7 @@
 # Party games
 
 One game is two files: `lib/party/<id>.js` (rules, on the server) and `src/games/<id>.js` (what people see).
-`quickfire` is the example to copy. The server file must be listed in `lib/party/index.js`.
+`quickfire` is the example to copy. The server file must be listed in `lib/party/index.js`, and the browser file under `party` in `src/build.js`.
 
 ## Server: `module.exports = { id, name, min, max, start, view, act, leave, chat }`
 
