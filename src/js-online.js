@@ -41,7 +41,9 @@
     }
     function postLanAction(action) {
       if (!lanSession) return Promise.reject(new Error('You are not in a room.'));
-      const sent = lanApi('/api/rooms/action', { room: lanSession.room, token: lanSession.token, action });
+      const me = lanSession, body = { room: me.room, token: me.token, action };
+      const sent = action.type === 'leave' || action.type === 'ping' ? lanApi('/api/rooms/action', body)
+        : mustPost('/api/rooms/action', body, () => lanSession === me).then(r => { if (!r.ok) throw new Error(r.error || 'The connection was lost.'); return r; });
       if (action.type === 'move') sent.then(() => setTimeout(lanCheckOver, 0), () => {}); // after the board has made the move
       return sent;
     }
@@ -145,17 +147,13 @@
       const url = new URL('/events', window.location.href);
       url.searchParams.set('room', lanSession.room);
       url.searchParams.set('token', lanSession.token);
-      lanEventSource = new EventSource(url.toString());
-      lanEventSource.onopen = () => {
-        setLanBadge('Connecting…', 'warn');
-        postLanAction({ type: 'ping' }).catch(err => {
-          if (/Room not found|session is no longer valid/i.test(err.message)) {
-            showToast('This room is no longer available. Create or join a room again.');
-            endLanSession(false);
-            if (chessMode === 'lan') setChessMode('local');
-          }
-        });
-      };
+      lanEventSource = roomStream(url.toString(), es => { if (lanEventSource === es) connectLanEvents(); }, es => {
+        if (lanEventSource !== es) return;
+        showToast('This room is no longer available. Create or join a room again.');
+        endLanSession(false);
+        if (chessMode === 'lan') setChessMode('local');
+      });
+      lanEventSource.onopen = () => setLanBadge('Connecting…', 'warn');
       lanEventSource.onerror = () => { if (lanSession) setLanBadge('Reconnecting…', 'warn'); };
       lanEventSource.addEventListener('snapshot', e => { try { applyLanSnapshot(JSON.parse(e.data)); } catch (err) { showToast('Could not read the room state.'); } });
       lanEventSource.addEventListener('presence', e => { try { updateLanRoomSummary(JSON.parse(e.data)); } catch (err) {} });

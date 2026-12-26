@@ -161,7 +161,7 @@
   // shortcut: each browser counts its own strokes, so a cheat could lie. Move scoring to the server if it ever feeds a public leaderboard.
   const Net = {
     // rules: the course, then a choice from each of RULES. on: the ones the round was started with
-    rules: [0, 0, 0, 0, 0], on: [0, 0, 0, 0, 0], due: 0, seat: null, players: [], live: false, h: null, w: 0, scores: {}, timer: 0, es: null, sent: 0,
+    rules: [0, 0, 0, 0, 0], on: [0, 0, 0, 0, 0], due: 0, seat: null, players: [], live: false, h: null, w: 0, scores: {}, timer: 0, line: null, sent: 0,
     async post(path, body) { try { const r = await fetch('/api/play/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return await r.json(); } catch (e) { return { ok: false, error: 'Can’t reach the server. Check your connection and try again.' }; } },
     say(t) { $('net-msg').textContent = t; },
     async enter(path, code) { // create or join
@@ -172,23 +172,22 @@
     attach(seat) {
       this.seat = seat; this.rules = [0, 0, 0, 0, 0]; this.clear(); try { sessionStorage.setItem('nimbus_seat', JSON.stringify(seat)); } catch (e) {}
       history.replaceState(null, '', '#' + seat.code);
-      const es = this.es = new EventSource(`/api/play/events?code=${seat.code}&token=${seat.token}`), on = (n, f) => es.addEventListener(n, e => { if (this.es === es) f(JSON.parse(e.data)); });
-      on('room', r => { const was = this.players; this.players = r.players; for (const p of was) if (!r.players.some(q => q.seat === p.seat)) ex.other(p.seat, 0, 0, 0, 0); this.draw(); this.check(); });
-      on('init', d => { const live = this.live; this.clear(); for (const m of d.history) this.take(m.from, m.data, true); this.catchUp(live); });
-      on('msg', m => this.take(m.from, m.data));
-      on('out', () => this.end('You opened this round somewhere else.'));
-      // a refresh also cuts the connection: wait, so leaving the page doesn't look like the round closing
-      es.onerror = () => setTimeout(() => { if (this.es === es && es.readyState === 2) this.end('That round has closed.'); }, 500);
+      this.line = new RoomLine(seat, {
+        room: r => { const was = this.players; this.players = r.players; for (const p of was) if (!r.players.some(q => q.seat === p.seat)) ex.other(p.seat, 0, 0, 0, 0); this.draw(); this.check(); },
+        init: d => { const live = this.live; this.clear(); for (const m of d.history) this.take(m.from, m.data, true); this.catchUp(live); },
+        msg: m => this.take(m.from, m.data),
+        out: () => this.end('You opened this round somewhere else.'), closed: () => this.end('An admin closed this round.'), gone: () => this.end('That round has closed.')
+      }, true);
       this.draw();
     },
     clear() { this.live = false; this.h = null; this.scores = {}; clearTimeout(this.timer); this.timer = 0; },
-    end(why) { if (this.es) this.es.close(); this.es = null; this.seat = null; this.players = []; this.clear(); try { sessionStorage.removeItem('nimbus_seat'); } catch (e) {} history.replaceState(null, '', location.pathname); for (let i = 0; i < 8; i++) ex.other(i, 0, 0, 0, 0); if (mode === 'net') { phase = DONE; menu('friends'); } this.say(why); this.draw(); },
+    end(why) { if (this.line) this.line.close(); this.line = null; this.seat = null; this.players = []; this.clear(); try { sessionStorage.removeItem('nimbus_seat'); } catch (e) {} history.replaceState(null, '', location.pathname); for (let i = 0; i < 8; i++) ex.other(i, 0, 0, 0, 0); if (mode === 'net') { phase = DONE; menu('friends'); } this.say(why); this.draw(); },
     leave() { const s = this.seat; this.end(''); if (s) this.post('leave', s); },
     busy() { if (this.live) { this.say('You’re in a round with friends. Leave it first to play on your own.'); showTab('friends'); } return this.live; },
     here() { return this.players.filter(p => p.connected); },
     host() { return Math.min(...this.here().map(p => p.seat)); },
     isHost() { return !!this.seat && this.host() === this.seat.seat; },
-    async send(data) { if (this.seat) { const s = this.seat, r = await this.post('send', { code: s.code, token: s.token, data }); return r.ok; } },
+    async send(data) { return !!this.line && this.line.send(data); },
     tell(data) { this.take(this.seat.seat, data); return this.send(data); },
     // messages come from other people's browsers, so check every field
     take(from, d, old) {

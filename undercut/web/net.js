@@ -14,20 +14,20 @@ export class Net {
   }
   attach(seat, me) {
     this.reset(); this.seat = seat; this.me = me; try { sessionStorage.setItem('undercut_seat', JSON.stringify(seat)); } catch (e) {} history.replaceState(null, '', '#' + seat.code);
-    const es = this.es = new EventSource(`/api/play/events?code=${seat.code}&token=${seat.token}`), on = (n, f) => es.addEventListener(n, e => { if (this.es === es) f(JSON.parse(e.data)); });
-    on('room', r => { this.players = r.players; this.meet(); this.on.draw(); });
-    on('init', d => { const was = this.live && this.seed; this.live = this.done = false; let last = null; for (const m of d.history) if (this.take(m.from, m.data, true)) last = m.data; // the last start or finish
-      if (last && last.t === 'go' && was !== last.s) this.on.go(last.r, last.s, last.g, true); else if (last && last.t === 'end' && was) this.on.end(last.o); this.tell(this.me); this.on.draw(); });
-    on('msg', m => this.take(m.from, m.data)); on('out', () => this.end('You opened this race somewhere else.'));
-    // a refresh also cuts the connection: wait, so leaving the page doesn't look like the race closing
-    es.onerror = () => setTimeout(() => { if (this.es === es && es.readyState === 2) this.end('That race has closed.'); }, 500);
+    this.line = new RoomLine(seat, {
+      room: r => { this.players = r.players; this.meet(); this.on.draw(); },
+      init: d => { const was = this.live && this.seed; this.live = this.done = false; let last = null; for (const m of d.history) if (this.take(m.from, m.data, true)) last = m.data; // the last start or finish
+        if (last && last.t === 'go' && was !== last.s) this.on.go(last.r, last.s, last.g, true); else if (last && last.t === 'end' && was) this.on.end(last.o); this.tell(this.me); this.on.draw(); },
+      msg: m => this.take(m.from, m.data),
+      out: () => this.end('You opened this race somewhere else.'), closed: () => this.end('An admin closed this race.'), gone: () => this.end('That race has closed.')
+    }, true);
   }
-  end(why = '') { if (this.es) this.es.close(); this.es = null; for (const s in this.links) this.drop(s); this.seat = null; this.players = []; this.reset(); try { sessionStorage.removeItem('undercut_seat'); } catch (e) {} history.replaceState(null, '', location.pathname); this.on.out(why); }
+  end(why = '') { if (this.line) this.line.close(); this.line = null; for (const s in this.links) this.drop(s); this.seat = null; this.players = []; this.reset(); try { sessionStorage.removeItem('undercut_seat'); } catch (e) {} history.replaceState(null, '', location.pathname); this.on.out(why); }
   leave() { const s = this.seat; if (s) this.post('leave', s); this.end(); }
   here() { return this.players.filter(p => p.connected).map(p => p.seat); }
   host() { return Math.min(...this.here(), 8); }
   isHost() { return !!this.seat && this.host() === this.seat.seat; }
-  async send(data) { const s = this.seat; return !!s && (await this.post('send', { code: s.code, token: s.token, data })).ok; }
+  async send(data) { return !!this.line && this.line.send(data); }
   tell(data) { if (!this.seat) return; this.take(this.seat.seat, data); return this.send(data); }
   choose(me) { this.me = { t: 'me', ...me }; if (!this.seat) return; this.take(this.seat.seat, this.me); clearTimeout(this.later); this.later = setTimeout(() => this.send(this.me), 300); }
   setRules(r) { if (this.isHost() && !this.live) this.tell({ t: 'rules', r }); }

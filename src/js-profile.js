@@ -14,7 +14,7 @@
       const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.status === 401 && a && !path.startsWith('/api/account/')) { Auth.set(null); renderProfile(); }
-      if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Server error (' + r.status + ')');
+      if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.error) || 'Server error (' + r.status + ')'), { status: r.status });
       return j;
     }
 

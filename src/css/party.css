@@ -51,6 +51,8 @@
     .party-log p:first-child { margin-top: auto; } .party-log b { color: color-mix(in srgb, var(--c) 65%, var(--text)); } .party-log .sys { color: var(--muted); font-size: 12.5px; }
     .party-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }
     #party-stage { padding: 20px; min-height: 440px; }
+    .party-stand { position: relative; } #party-stage[inert] { opacity: .35; }
+    #party-hold { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); font-weight: 650; text-align: center; }
     .party-pill { position: fixed; left: calc(var(--rail-w) + 18px); bottom: 20px; z-index: 55; display: flex; align-items: center; gap: 10px; padding: 8px 15px 8px 10px; border-radius: 99px; background: rgb(var(--pop) / .96); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-weight: 700; }
     .pp-faces { display: flex; } .pp-faces i + i { margin-left: -9px; } .pp-n { min-width: 21px; padding: 0 6px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; line-height: 21px; }
     .party-ping { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 13px 16px; border-radius: var(--r-lg); background: rgb(var(--pop) / .97); border: 1px solid var(--accent-line); box-shadow: var(--shadow); max-width: calc(100vw - 24px); }

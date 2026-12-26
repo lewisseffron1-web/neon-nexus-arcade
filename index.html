@@ -1388,6 +1388,8 @@
     .party-log p:first-child { margin-top: auto; } .party-log b { color: color-mix(in srgb, var(--c) 65%, var(--text)); } .party-log .sys { color: var(--muted); font-size: 12.5px; }
     .party-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 34px; }
     #party-stage { padding: 20px; min-height: 440px; }
+    .party-stand { position: relative; } #party-stage[inert] { opacity: .35; }
+    #party-hold { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); font-weight: 650; text-align: center; }
     .party-pill { position: fixed; left: calc(var(--rail-w) + 18px); bottom: 20px; z-index: 55; display: flex; align-items: center; gap: 10px; padding: 8px 15px 8px 10px; border-radius: 99px; background: rgb(var(--pop) / .96); border: 1px solid var(--accent-line); box-shadow: var(--shadow); font-weight: 700; }
     .pp-faces { display: flex; } .pp-faces i + i { margin-left: -9px; } .pp-n { min-width: 21px; padding: 0 6px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; line-height: 21px; }
     .party-ping { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 13px 16px; border-radius: var(--r-lg); background: rgb(var(--pop) / .97); border: 1px solid var(--accent-line); box-shadow: var(--shadow); max-width: calc(100vw - 24px); }
@@ -5102,7 +5104,7 @@
       const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.status === 401 && a && !path.startsWith('/api/account/')) { Auth.set(null); renderProfile(); }
-      if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || 'Server error (' + r.status + ')');
+      if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.error) || 'Server error (' + r.status + ')'), { status: r.status });
       return j;
     }
 
@@ -5371,6 +5373,71 @@
       if (Auth.get() && serverAvailable) { setTimeout(() => syncNow(false), 2500); api('/api/account/me').then(j => { if (j.pic !== myPic()) setMyPic(j.pic); }).catch(() => {}); }
     }
 
+    /* =========================================================
+       ONLINE ROOMS: staying in one while the connection drops or the site is updated.
+       Part of every page of the site, and /room.js for Nimbus Nine and Undercut.
+    ========================================================= */
+    const waitFor = ms => new Promise(r => setTimeout(r, ms));
+    // A message that has to arrive: sent again while the server is away, until there is a real answer. still(): is it still wanted?
+    async function mustPost(path, body, still) {
+      for (let wait = 500; still(); wait = Math.min(8000, wait * 1.6)) {
+        try {
+          const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) });
+          if (r.status < 500 && r.status !== 429) return await r.json().catch(() => ({ ok: false }));
+        } catch (e) {}
+        await waitFor(wait);
+      }
+      return { ok: false };
+    }
+    // Does the server still have this seat? true, false, or null while it can't say.
+    async function seatThere(url) {
+      const c = new AbortController();
+      try { const r = await fetch(url + '&check=1', { cache: 'no-store', signal: c.signal }); return r.ok ? true : [401, 403, 404].includes(r.status) ? false : null; }
+      catch (e) { return null; } finally { c.abort(); }
+    }
+    // A stream of events. Short drops retry by themselves. When the browser gives up, the server is asked: only "no such seat" is
+    // the end of it. again(es): connect once more. gone(es): the room or the seat is no more.
+    // The first wait matters: leaving the page also closes the stream, and that must not throw the seat away.
+    function roomStream(url, again, gone) {
+      const es = new EventSource(url);
+      es.addEventListener('error', async () => {
+        if (es.readyState !== 2) return;
+        for (let wait = 1000, there = null; there === null; wait = Math.min(10000, wait * 1.4)) {
+          await waitFor(wait + Math.random() * 500); there = await seatThere(url);
+          if (there !== null) (there ? again : gone)(es);
+        }
+      });
+      return es;
+    }
+    // One seat in a room of lib/play.js. on: { room, init, msg, out, closed, gone(), lost() }
+    class RoomLine {
+      // steady: when the server comes back, people who were here count as connected for 8 seconds, so that nobody else becomes the host while they reconnect
+      constructor(seat, on, steady) { this.seat = seat; this.on = on; this.steady = steady; this.unsent = []; this.last = Promise.resolve(); this.here = []; this.open(); }
+      open() {
+        const es = this.es = roomStream(`/api/play/events?code=${this.seat.code}&token=${this.seat.token}`, () => { if (this.es === es) this.open(); }, () => { if (this.es === es) this.on.gone(); });
+        const on = (name, fn) => es.addEventListener(name, e => { if (this.es === es) fn(e.data ? JSON.parse(e.data) : null); });
+        const show = d => {
+          this.room = d; const r = this.settling ? { ...d, players: d.players.map(p => ({ ...p, connected: p.connected || this.here.includes(p.seat) })) } : d;
+          this.here = r.players.filter(p => p.connected).map(p => p.seat); this.on.room(r);
+        };
+        on('error', () => { if (this.on.lost) this.on.lost(); });
+        on('open', () => { this.settling = !!this.steady && this.here.length > 0; if (this.settling) setTimeout(() => { if (this.es === es) { this.settling = false; if (this.room) show(this.room); } }, 8000); });
+        on('room', show);
+        // what I said that the server hasn't got yet is part of the story too
+        on('init', d => { const got = new Set(d.history.map(m => m.id)); for (const m of this.unsent) if (!got.has(m.id)) d.history.push({ from: this.seat.seat, data: m.data }); if (this.on.init) this.on.init(d); });
+        for (const name of ['msg', 'out', 'closed']) on(name, d => { if (this.on[name]) this.on[name](d); });
+      }
+      close() { if (this.es) this.es.close(); this.es = null; }
+      // true once the server has it. Where something is right now can get lost, the rest arrives, once and in order.
+      async send(data) {
+        const { code, token } = this.seat, path = '/api/play/send';
+        if (['s', 'p', 'rtc'].includes(data.t)) { let tries = 1; return (await mustPost(path, { code, token, data }, () => tries-- > 0)).ok; }
+        const m = { id: Math.random().toString(36).slice(2, 12), data }; this.unsent.push(m);
+        const sent = this.last = this.last.then(() => mustPost(path, { code, token, data, id: m.id }, () => !!this.es));
+        const r = await sent; this.unsent = this.unsent.filter(x => x !== m); return r.ok;
+      }
+    }
+
 
     /* =========================================================
        8g. DUELS: live 1v1 for the Flag game and Off the Radar
@@ -5440,7 +5507,7 @@
           s => { if (this.es === s) { this.forget(); this.renderLobby(); showToast('That duel has ended.'); } });
         es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.forget(); this.renderLobby(); });
         es.addEventListener('out', () => { this.forget(); this.renderLobby(); showToast('You opened this duel in another tab.'); });
-        es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); if (!this.view) { this.game = v.game; this.open(); } this.view = v; if (v.round !== this.round) this.prepare(); this.render(); });
+        es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); if (!this.view) { this.game = v.game; this.open(); } this.view = v; if (v.round !== this.round) this.prepare(); else if (v.state === 'playing' && this.i > this.me().index) this.report(); this.render(); });
       },
       async leave() {
         const { code, token } = this;
@@ -5492,7 +5559,12 @@
         body.innerHTML = `<div id="duel-hdr">${this.header()}</div><div id="duel-play" class="duel-play"></div>`;
         this.view.game === 'flags' ? this.flagItem() : this.radarItem();
       },
-      async report() { try { await this.post('progress', { index: this.i, score: this.score, done: this.done }); } catch (e) {} },
+      // what I've got so far. If the server is away it's sent again, unless there's something newer to say.
+      async report() {
+        const k = this.round + ':' + this.i + this.code; if (this.saying === k) return; this.saying = k;
+        await mustPost('/api/duel/progress', { code: this.code, token: this.token, index: this.i, score: this.score, done: this.done }, () => this.saying === k && this.round + ':' + this.i + this.code === k);
+        if (this.saying === k) this.saying = '';
+      },
       next() { this.i++; if (this.i >= this.items.length) { this.done = true; this.report(); this.renderPlay(); } else { this.report(); this.view.game === 'flags' ? this.flagItem() : this.radarItem(); } },
       /* flags */
       flagItem() {
@@ -5675,20 +5747,12 @@
       get(kind) { try { return JSON.parse(sessionStorage.getItem('nx_seat_' + kind)); } catch (e) { return null; } },
       set(kind, s) { try { s ? sessionStorage.setItem('nx_seat_' + kind, JSON.stringify(s)) : sessionStorage.removeItem('nx_seat_' + kind); } catch (e) {} }
     };
-    // Short drops retry by themselves. When the browser gives up, try once more; if the server then says no, the room or seat is gone.
-    // The wait matters: leaving the page also closes the stream, and that must not throw the seat away.
-    function roomStream(url, again, gone) {
-      const es = new EventSource(url); let opened = false;
-      es.onopen = () => { opened = true; };
-      es.onerror = () => { if (es.readyState === 2) setTimeout(() => (opened ? again : gone)(es), 1000); };
-      return es;
-    }
     function restoreRooms() {
       for (const [kind, game] of [['four', () => Four], ['pong', () => Pong]]) { const s = RoomSeat.get(kind); if (s) need('arcade').then(() => { switchArcadeGame(kind); game().setMode('net'); game().ensureNet().attach(s); }, () => {}); }
       const d = RoomSeat.get('duel'); if (d) need(...Duel.needs).then(() => Duel.enter(d), () => {});
     }
     class NetRoom {
-      constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.es = null; this.room = null; this.queue = null; this.sending = false; }
+      constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.line = null; this.room = null; this.queue = null; this.sending = false; }
       name() { const a = Auth.get(); const lan = store.get('gm_lan_name', ''); return (a && a.name) || (lan && lan !== 'Player' ? lan : 'Guest ' + Auth.device().slice(0, 4).toUpperCase()); }
       async post(path, body) {
         const r = await fetch('/api/play/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -5701,28 +5765,29 @@
       attach(j) {
         this.code = j.code; this.token = j.token; this.seat = j.seat; this.room = j.room || null; this.left = '';
         RoomSeat.set(this.game, { code: j.code, token: j.token, seat: j.seat });
-        if (this.es) this.es.close();
-        this.es = roomStream(`/api/play/events?code=${this.code}&token=${this.token}`,
-          es => { if (this.es === es) this.attach(this); },
-          es => { if (this.es === es) { this.forget(); showToast('That online room has ended.'); this.h.room(null); } });
-        this.es.addEventListener('room', e => { const was = this.opponent(); this.room = JSON.parse(e.data); const op = this.opponent(); if (op) this.left = ''; else if (was) this.left = was.name; setWatched('play-' + this.game, this.room.watching > 0); this.h.room && this.h.room(this.room); });
-        this.es.addEventListener('closed', () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room && this.h.room(null)); });
-        this.es.addEventListener('init', e => { this.h.init && this.h.init(JSON.parse(e.data)); });
-        this.es.addEventListener('out', () => { this.forget(); showToast('You opened this game in another tab.'); this.h.room(null); });
-        this.es.addEventListener('msg', e => { const m = JSON.parse(e.data); this.h.msg && this.h.msg(m.data); });
+        if (this.line) this.line.close();
+        const end = why => { this.forget(); showToast(why); this.h.room(null); };
+        this.line = new RoomLine({ code: j.code, token: j.token, seat: j.seat }, {
+          room: r => { const was = this.opponent(); this.room = r; const op = this.opponent(); if (op) this.left = ''; else if (was) this.left = was.name; setWatched('play-' + this.game, r.watching > 0); this.h.room(r); },
+          init: d => { if (this.h.init) this.h.init(d); }, msg: m => { if (this.h.msg) this.h.msg(m.data); },
+          lost: () => { if (this.room) { this.room = null; this.h.room(null); } }, // the game waits until we're back
+          closed: () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room(null)); },
+          out: () => end('You opened this game in another tab.'), gone: () => end('That online room has ended.')
+        });
         this.h.room && this.h.room(this.room);
       }
       // send, dropping stale updates if the last one hasn't gone yet (keeps fast games smooth)
       send(data, latestOnly) {
         if (!this.code) return;
-        if (latestOnly && this.sending) { this.queue = data; return; }
+        if (!latestOnly) return void this.line.send(data);
+        if (this.sending) { this.queue = data; return; }
         this.sending = true;
         fetch('/api/play/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: this.code, token: this.token, data }) })
           .catch(() => {}).finally(() => { this.sending = false; if (this.queue) { const q = this.queue; this.queue = null; this.send(q, true); } });
       }
       connected() { return !!(this.room && this.room.players.length === 2 && this.room.players.every(p => p.connected)); }
       opponent() { return this.room && this.room.players.find(p => p.seat !== this.seat); }
-      forget() { setWatched('play-' + this.game, false); RoomSeat.set(this.game, null); if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
+      forget() { setWatched('play-' + this.game, false); RoomSeat.set(this.game, null); if (this.line) this.line.close(); this.line = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
       async leave() { const { code, token } = this; this.forget(); if (code) try { await this.post('leave', { code, token }); } catch (e) {} }
     }
     function netPanelHtml(prefix) {
@@ -6082,7 +6147,7 @@
       },
       connect() {
         if (this.es) this.es.close();
-        const es = this.es = new EventSource(`/api/party/events?code=${this.code}&token=${this.token}`);
+        const es = this.es = roomStream(`/api/party/events?code=${this.code}&token=${this.token}`, s => { if (this.es === s) this.connect(); }, s => { if (this.es === s) this.rejoin(this.code); });
         const on = (ev, fn) => es.addEventListener(ev, e => { if (this.es === es) fn(JSON.parse(e.data)); });
         on('party', d => this.onParty(d));
         on('chatlog', d => { this.chat = d; this.renderChat(); });
@@ -6090,14 +6155,22 @@
         on('game', d => this.onGame(d));
         on('fx', d => this.onFx(d));
         on('out', d => { this.reset(); if (d.reason) showToast(d.reason, 5000); });
-        es.onopen = () => { this.lost = false; this.renderPill(); };
-        // a dropped connection retries by itself; if the server no longer knows us, the party is over
-        es.onerror = () => { if (this.es !== es) return; this.lost = true; this.renderPill(); if (es.readyState === 2) this.rejoin(this.code); };
+        es.onopen = () => { this.lost = false; this.renderPill(); this.hold(); };
+        es.onerror = () => { if (this.es !== es) return; this.lost = true; this.renderPill(); this.hold(); };
       },
       async rejoin(code) {
-        try { this.attach(await this.post('join', { code, ...this.look() })); } catch (e) { if (this.code) showToast(e.message); this.reset(); }
+        for (let wait = 1000, was = this.code; ; wait = Math.min(10000, wait * 1.4)) {
+          try { return this.attach(await this.post('join', { code, ...this.look() })); }
+          catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) { if (this.code) showToast(e.message); return this.reset(); } }
+          await waitFor(wait); if (this.code !== was || !Auth.get()) return; // the server is away, not the party
+        }
       },
-      async act(t, body = {}) { if (!this.code) return; try { await this.post('act', { code: this.code, token: this.token, t, ...body }); } catch (e) { if (!/Slow down/.test(e.message)) showToast(e.message); } },
+      // the game stands still: we're cut off, or the site was updated and not everyone is back yet
+      hold() {
+        const g = this.game, el = $('party-hold'), why = !g ? '' : this.lost ? 'Reconnecting…' : g.paused ? 'The site was just updated. Carrying on in a moment…' : ''; if (!el) return;
+        if (el.textContent !== why) el.textContent = why; el.classList.toggle('hidden', !why); $('party-stage').inert = !!why;
+      },
+      async act(t, body = {}) { if (!this.code) return; try { await this.post('act', { code: this.code, token: this.token, t, ...body }); } catch (e) { if (!/Slow down/.test(e.message) && !(this.lost && t === 'g')) showToast(e.message); } },
       async leave(quiet) { const b = { code: this.code, token: this.token }; this.reset(); try { await this.post('leave', b); } catch (e) {} if (!quiet) showToast('You left the party'); },
       reset() {
         if (this.es) this.es.close();
@@ -6119,7 +6192,8 @@
         const fresh = !this.game || this.game.n !== d.n;
         this.game = d;
         if (fresh) { this.endStage(); this.game = d; if (currentTab !== 'party') { switchMainTab('party'); } playTone(660, 'square', 0.12); this.render(); }
-        if (this.stage && d.view) try { this.stage.update(d.view); } catch (e) { console.error(e); }
+        this.hold();
+        if (this.stage && d.view && !d.paused) try { this.stage.update(d.view); } catch (e) { console.error(e); }
       },
       onFx(d) {
         if (d.name === 'react' && !d.game) return this.floatEmoji(d.data, d.from);
@@ -6184,11 +6258,12 @@
         }
         if (this.game) {
           if (!$('party-stage')) {
-            root.innerHTML = `<div class="party-live"><div class="grow"><div class="party-bar"><div class="h2">${escapeHtml(this.gameName(this.game.id))}</div>${this.game.me ? '' : '<span class="badge">Watching</span>'}<span class="grow"></span>${this.isHost() ? `<button class="btn sm ghost" onclick="Party.confirmStop()">End game</button>` : ''}</div><div id="party-stage" class="panel pg-${this.game.id}"></div></div><aside class="party-side" id="party-side"></aside></div>`;
+            root.innerHTML = `<div class="party-live"><div class="grow"><div class="party-bar"><div class="h2">${escapeHtml(this.gameName(this.game.id))}</div>${this.game.me ? '' : '<span class="badge">Watching</span>'}<span class="grow"></span>${this.isHost() ? `<button class="btn sm ghost" onclick="Party.confirmStop()">End game</button>` : ''}</div><div class="party-stand"><div id="party-stage" class="panel pg-${this.game.id}"></div><div id="party-hold" class="hidden" role="status"></div></div></div><aside class="party-side" id="party-side"></aside></div>`;
             this.sideHtml();
             const g = PartyGames[this.game.id], self = this;
             if (g) this.stage = g.mount($('party-stage'), { act: d => self.act('g', { d }), get me() { return self.game && self.game.me; }, players: () => self.game ? self.game.players : [], player: id => self.game && self.game.players.find(p => p.id === id), chip: id => self.chip(id) });
-            if (this.stage && this.game.view) this.stage.update(this.game.view);
+            if (this.stage && this.game.view && !this.game.paused) this.stage.update(this.game.view);
+            this.hold();
           }
           return;
         }
@@ -6775,7 +6850,7 @@
         const S = specState = { kind: v.game === 'chess' ? 'chess' : v.game === 'four' || v.game === 'pong' ? 'play' : 'duel', history: [] };
         $('spec-title').textContent = Party.gameName(v.game); $('spec-body').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; $('spec-status').textContent = '';
         $('spec-modal').classList.remove('hidden');
-        const es = specEs = new EventSource(`/api/play/watch?party=${Party.code}&token=${Party.token}`);
+        const es = specEs = roomStream(`/api/play/watch?party=${Party.code}&token=${Party.token}`, () => { if (specState === S) this.watch(); }, () => { if (specState === S) $('spec-status').textContent = 'The game has ended.'; });
         const on = (ev, fn) => es.addEventListener(ev, e => { if (specState !== S) return; fn(JSON.parse(e.data)); renderSpec(); $('spec-status').textContent = 'You’re watching live.'; });
         on('init', d => { S.room = d.room; S.history = d.history; S.pongState = d.latest.state && d.latest.state.data; });
         on('room', d => { S.room = d; });
@@ -6783,7 +6858,7 @@
         on('state', d => { S.duel = d; });
         on('snapshot', d => { S.chess = d; }); on('presence', d => { S.chess = d; }); on('reset', d => { S.chess = d; });
         on('move', d => { if (S.chess) S.chess.moves.push(d.move); });
-        es.onerror = () => { if (specState === S && es.readyState === 2) $('spec-status').textContent = 'The game has ended.'; };
+        es.addEventListener('error', () => { if (specState === S) $('spec-status').textContent = 'Reconnecting…'; });
       },
 
       draw() {
@@ -8267,11 +8342,11 @@
         if (turn !== lanSession.color) { showToast("It is your opponent's turn."); return; }
         if (lanMovePending) return;
         lanMovePending = true;
-        const wireMove = { from: [...move.from], to: [...move.to] };
+        const wireMove = { from: [...move.from], to: [...move.to] }, room = lanSession, at = moveHistory.length;
         postLanAction({ type: 'move', move: wireMove })
-          .then(() => { lanMovePending = false; executeMove(move, true); })
+          .then(() => { lanMovePending = false; if (lanSession === room && moveHistory.length === at) executeMove(move, true); }) // unless we reconnected meanwhile, and it's on the board already
           .catch(err => {
-            lanMovePending = false;
+            lanMovePending = false; if (lanSession !== room) return;
             showToast('Move was not accepted: ' + err.message);
             selectedSq = null; legalMovesForSelected = [];
             renderChessBoard();
@@ -9078,7 +9153,9 @@
     }
     function postLanAction(action) {
       if (!lanSession) return Promise.reject(new Error('You are not in a room.'));
-      const sent = lanApi('/api/rooms/action', { room: lanSession.room, token: lanSession.token, action });
+      const me = lanSession, body = { room: me.room, token: me.token, action };
+      const sent = action.type === 'leave' || action.type === 'ping' ? lanApi('/api/rooms/action', body)
+        : mustPost('/api/rooms/action', body, () => lanSession === me).then(r => { if (!r.ok) throw new Error(r.error || 'The connection was lost.'); return r; });
       if (action.type === 'move') sent.then(() => setTimeout(lanCheckOver, 0), () => {}); // after the board has made the move
       return sent;
     }
@@ -9182,17 +9259,13 @@
       const url = new URL('/events', window.location.href);
       url.searchParams.set('room', lanSession.room);
       url.searchParams.set('token', lanSession.token);
-      lanEventSource = new EventSource(url.toString());
-      lanEventSource.onopen = () => {
-        setLanBadge('Connecting…', 'warn');
-        postLanAction({ type: 'ping' }).catch(err => {
-          if (/Room not found|session is no longer valid/i.test(err.message)) {
-            showToast('This room is no longer available. Create or join a room again.');
-            endLanSession(false);
-            if (chessMode === 'lan') setChessMode('local');
-          }
-        });
-      };
+      lanEventSource = roomStream(url.toString(), es => { if (lanEventSource === es) connectLanEvents(); }, es => {
+        if (lanEventSource !== es) return;
+        showToast('This room is no longer available. Create or join a room again.');
+        endLanSession(false);
+        if (chessMode === 'lan') setChessMode('local');
+      });
+      lanEventSource.onopen = () => setLanBadge('Connecting…', 'warn');
       lanEventSource.onerror = () => { if (lanSession) setLanBadge('Reconnecting…', 'warn'); };
       lanEventSource.addEventListener('snapshot', e => { try { applyLanSnapshot(JSON.parse(e.data)); } catch (err) { showToast('Could not read the room state.'); } });
       lanEventSource.addEventListener('presence', e => { try { updateLanRoomSummary(JSON.parse(e.data)); } catch (err) {} });
@@ -10228,14 +10301,15 @@
           room: () => { netShowRoom('pong', this.net); this.netOverlay(); },
           msg: m => {
             if (m.t === 'p') this.remoteY = m.y;                       // the other player's paddle
-            else if (m.t === 's' && this.isGuest()) { this.target = m; if (this.state === 'ready' && !m.over) this.join(m.sc); }     // the host's game state
+            else if (m.t === 's' && this.isGuest()) { this.target = m; if (this.state === 'ready' && !m.over) this.join(m.sc); else if (m.over && this.state !== 'over') { this.score = m.sc; this.finish(); } }     // the host's game state
             else if (m.t === 'start' && this.isGuest()) this.join(m.sc);
             else if (m.t === 'pause') { if (this.state === 'play') { this.state = 'paused'; cancelAnimationFrame(this.raf); this.netOverlay('Paused'); } }
           },
           // back after a refresh (or someone new joined): pick up the score
           init: d => {
             if (this.state === 'play') return;
-            const s = d.latest.state && d.latest.state.data;
+            const s = d.latest.state && d.latest.state.data, mine = this.score, over = this.state === 'over';
+            if (s && !this.isGuest() && mine[0] + mine[1] > s.sc[0] + s.sc[1]) { Object.assign(s, { sc: mine, over }); if (over) this.sendState(performance.now()); } // the host keeps the score: the server missed the last point
             this.reset(); this.target = null;
             if (s && Array.isArray(s.sc)) { this.score = s.sc.map(Number); if (s.over) this.finish(); else this.draw(); }
             this.netOverlay();
@@ -14563,6 +14637,7 @@
           pad.load(pic); v = n;
           if (!mine()) return;
           if (sent && sent.n <= v) sent = null;
+          if (sent && sent.n > v + 1) { pending.unshift(...sent.ops); sent = null; } // the server restarted a few strokes behind: number them again
           [...(sent ? sent.ops : []), ...pending].forEach(pad.apply);
         }
         const at = e => { const r = canvas.getBoundingClientRect(); return [Math.max(-50, Math.min(1050, Math.round((e.clientX - r.left) / r.width * 1000))), Math.max(-50, Math.min(800, Math.round((e.clientY - r.top) / r.height * 750)))]; };

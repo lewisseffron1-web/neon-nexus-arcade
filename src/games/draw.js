@@ -94,6 +94,7 @@
           pad.load(pic); v = n;
           if (!mine()) return;
           if (sent && sent.n <= v) sent = null;
+          if (sent && sent.n > v + 1) { pending.unshift(...sent.ops); sent = null; } // the server restarted a few strokes behind: number them again
           [...(sent ? sent.ops : []), ...pending].forEach(pad.apply);
         }
         const at = e => { const r = canvas.getBoundingClientRect(); return [Math.max(-50, Math.min(1050, Math.round((e.clientX - r.left) / r.width * 1000))), Math.max(-50, Math.min(800, Math.round((e.clientY - r.top) / r.height * 750)))]; };

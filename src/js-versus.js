@@ -128,7 +128,7 @@
         const S = specState = { kind: v.game === 'chess' ? 'chess' : v.game === 'four' || v.game === 'pong' ? 'play' : 'duel', history: [] };
         $('spec-title').textContent = Party.gameName(v.game); $('spec-body').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; $('spec-status').textContent = '';
         $('spec-modal').classList.remove('hidden');
-        const es = specEs = new EventSource(`/api/play/watch?party=${Party.code}&token=${Party.token}`);
+        const es = specEs = roomStream(`/api/play/watch?party=${Party.code}&token=${Party.token}`, () => { if (specState === S) this.watch(); }, () => { if (specState === S) $('spec-status').textContent = 'The game has ended.'; });
         const on = (ev, fn) => es.addEventListener(ev, e => { if (specState !== S) return; fn(JSON.parse(e.data)); renderSpec(); $('spec-status').textContent = 'You’re watching live.'; });
         on('init', d => { S.room = d.room; S.history = d.history; S.pongState = d.latest.state && d.latest.state.data; });
         on('room', d => { S.room = d; });
@@ -136,7 +136,7 @@
         on('state', d => { S.duel = d; });
         on('snapshot', d => { S.chess = d; }); on('presence', d => { S.chess = d; }); on('reset', d => { S.chess = d; });
         on('move', d => { if (S.chess) S.chess.moves.push(d.move); });
-        es.onerror = () => { if (specState === S && es.readyState === 2) $('spec-status').textContent = 'The game has ended.'; };
+        es.addEventListener('error', () => { if (specState === S) $('spec-status').textContent = 'Reconnecting…'; });
       },
 
       draw() {

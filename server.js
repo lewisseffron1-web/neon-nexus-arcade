@@ -432,6 +432,8 @@ async function handleApi(req, res, pathname) {
     }
 
     if (action.type === 'move') {
+      const last = room.game.moves.at(-1); // sent again because our answer got lost?
+      if (last && color !== room.game.turn && String([last.from, last.to]) === String([action.move && action.move.from, action.move && action.move.to])) return json(res, 200, { ok: true, turn: room.game.turn, revision: room.game.revision });
       if (room.game.finished) return json(res, 409, { ok: false, error: 'This game has ended. Start a new game.' });
       if (color !== room.game.turn) return json(res, 409, { ok: false, error: 'It is not your turn.' });
       const from = action.move && action.move.from;
@@ -508,6 +510,7 @@ function handleEvents(req, res, url) {
   if (!room) return json(res, 404, { ok: false, error: 'Room not found.' });
   const color = room.tokens.get(token);
   if (!color) return json(res, 401, { ok: false, error: 'Invalid room session.' });
+  if (url.searchParams.has('check')) return json(res, 200, { ok: true });
 
   const oldResponse = room.clients.get(token);
   if (oldResponse) {
@@ -991,6 +994,7 @@ module.exports = { handler, rooms, OSS_SHIM, OSS_CSP, AI_FILES, AI_HEADERS };
 if (host.platform === 'node') {
 const site = require('./src/build.js').build();
 for (const [url, raw] of Object.entries({ '/': site.page, '/index.html': site.page, '/ls-arcade.html': site.single })) SITE.set(url, { raw, type: 'text/html; charset=utf-8', cache: 'no-cache' });
+SITE.set('/room.js', { raw: fs.readFileSync(path.join(__dirname, 'src/js-room.js'), 'utf8'), type: 'text/javascript; charset=utf-8', cache: 'no-cache' }); // for Nimbus Nine and Undercut
 for (const [url, raw] of Object.entries(site.files)) SITE.set(url, { raw, type: url.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', cache: 'public, max-age=31536000, immutable' });
 
 // the admin's settings first, then the rooms (a party game needs the blocked words); visitors wait until both are there

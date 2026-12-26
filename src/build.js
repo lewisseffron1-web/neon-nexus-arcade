@@ -11,7 +11,7 @@ const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const dir = d => fs.readdirSync(path.join(__dirname, d)).filter(f => !f.startsWith('.')).sort().map(f => d + '/' + f);
 
 // Joined in this order. A name declared in a part can't be used by the shell until that part is in: test/names.js checks.
-const SHELL = ['js-core', 'js-parts', 'js-stations', 'js-games', 'js-panic', 'js-season', 'js-daily', 'js-profile', 'js-duel', 'js-extras', 'js-net', 'js-admin', 'js-gate', 'js-themes',
+const SHELL = ['js-core', 'js-parts', 'js-stations', 'js-games', 'js-panic', 'js-season', 'js-daily', 'js-profile', 'js-room', 'js-duel', 'js-extras', 'js-net', 'js-admin', 'js-gate', 'js-themes',
   'js-party', 'js-together', 'js-versus', 'js-find', 'js-whatsnew', 'js-quests', 'js-init'].map(f => f + '.js');
 const PARTS = {
   chess: ['js-engine.js', 'js-chess.js', 'js-review.js', 'js-online.js'],

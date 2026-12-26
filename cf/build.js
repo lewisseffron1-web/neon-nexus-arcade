@@ -32,6 +32,7 @@ function copyTree(from, to, transform) {
 }
 
 for (const [f, text] of Object.entries({ 'index.html': site.page, 'ls-arcade.html': site.single, ...site.files })) put(f, Buffer.from(text));
+put('room.js', fs.readFileSync(path.join(ROOT, 'src', 'js-room.js')));
 for (const f of ['sw.js', 'manifest.webmanifest']) put(f, fs.readFileSync(path.join(ROOT, f)));
 copyTree(path.join(ROOT, 'icons'), 'icons');
 copyTree(path.join(ROOT, 'flags'), 'flags');

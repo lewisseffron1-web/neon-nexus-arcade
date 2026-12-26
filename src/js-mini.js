@@ -286,14 +286,15 @@
           room: () => { netShowRoom('pong', this.net); this.netOverlay(); },
           msg: m => {
             if (m.t === 'p') this.remoteY = m.y;                       // the other player's paddle
-            else if (m.t === 's' && this.isGuest()) { this.target = m; if (this.state === 'ready' && !m.over) this.join(m.sc); }     // the host's game state
+            else if (m.t === 's' && this.isGuest()) { this.target = m; if (this.state === 'ready' && !m.over) this.join(m.sc); else if (m.over && this.state !== 'over') { this.score = m.sc; this.finish(); } }     // the host's game state
             else if (m.t === 'start' && this.isGuest()) this.join(m.sc);
             else if (m.t === 'pause') { if (this.state === 'play') { this.state = 'paused'; cancelAnimationFrame(this.raf); this.netOverlay('Paused'); } }
           },
           // back after a refresh (or someone new joined): pick up the score
           init: d => {
             if (this.state === 'play') return;
-            const s = d.latest.state && d.latest.state.data;
+            const s = d.latest.state && d.latest.state.data, mine = this.score, over = this.state === 'over';
+            if (s && !this.isGuest() && mine[0] + mine[1] > s.sc[0] + s.sc[1]) { Object.assign(s, { sc: mine, over }); if (over) this.sendState(performance.now()); } // the host keeps the score: the server missed the last point
             this.reset(); this.target = null;
             if (s && Array.isArray(s.sc)) { this.score = s.sc.map(Number); if (s.over) this.finish(); else this.draw(); }
             this.netOverlay();

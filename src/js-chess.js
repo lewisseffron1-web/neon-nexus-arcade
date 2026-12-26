@@ -381,11 +381,11 @@
         if (turn !== lanSession.color) { showToast("It is your opponent's turn."); return; }
         if (lanMovePending) return;
         lanMovePending = true;
-        const wireMove = { from: [...move.from], to: [...move.to] };
+        const wireMove = { from: [...move.from], to: [...move.to] }, room = lanSession, at = moveHistory.length;
         postLanAction({ type: 'move', move: wireMove })
-          .then(() => { lanMovePending = false; executeMove(move, true); })
+          .then(() => { lanMovePending = false; if (lanSession === room && moveHistory.length === at) executeMove(move, true); }) // unless we reconnected meanwhile, and it's on the board already
           .catch(err => {
-            lanMovePending = false;
+            lanMovePending = false; if (lanSession !== room) return;
             showToast('Move was not accepted: ' + err.message);
             selectedSq = null; legalMovesForSelected = [];
             renderChessBoard();

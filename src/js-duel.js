@@ -67,7 +67,7 @@
           s => { if (this.es === s) { this.forget(); this.renderLobby(); showToast('That duel has ended.'); } });
         es.addEventListener('closed', () => { showToast('An admin closed this duel.'); this.forget(); this.renderLobby(); });
         es.addEventListener('out', () => { this.forget(); this.renderLobby(); showToast('You opened this duel in another tab.'); });
-        es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); if (!this.view) { this.game = v.game; this.open(); } this.view = v; if (v.round !== this.round) this.prepare(); this.render(); });
+        es.addEventListener('state', e => { const v = JSON.parse(e.data); setWatched('duel', v.watching > 0); if (!this.view) { this.game = v.game; this.open(); } this.view = v; if (v.round !== this.round) this.prepare(); else if (v.state === 'playing' && this.i > this.me().index) this.report(); this.render(); });
       },
       async leave() {
         const { code, token } = this;
@@ -119,7 +119,12 @@
         body.innerHTML = `<div id="duel-hdr">${this.header()}</div><div id="duel-play" class="duel-play"></div>`;
         this.view.game === 'flags' ? this.flagItem() : this.radarItem();
       },
-      async report() { try { await this.post('progress', { index: this.i, score: this.score, done: this.done }); } catch (e) {} },
+      // what I've got so far. If the server is away it's sent again, unless there's something newer to say.
+      async report() {
+        const k = this.round + ':' + this.i + this.code; if (this.saying === k) return; this.saying = k;
+        await mustPost('/api/duel/progress', { code: this.code, token: this.token, index: this.i, score: this.score, done: this.done }, () => this.saying === k && this.round + ':' + this.i + this.code === k);
+        if (this.saying === k) this.saying = '';
+      },
       next() { this.i++; if (this.i >= this.items.length) { this.done = true; this.report(); this.renderPlay(); } else { this.report(); this.view.game === 'flags' ? this.flagItem() : this.radarItem(); } },
       /* flags */
       flagItem() {

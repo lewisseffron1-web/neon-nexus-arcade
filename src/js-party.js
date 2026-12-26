@@ -44,7 +44,7 @@
       },
       connect() {
         if (this.es) this.es.close();
-        const es = this.es = new EventSource(`/api/party/events?code=${this.code}&token=${this.token}`);
+        const es = this.es = roomStream(`/api/party/events?code=${this.code}&token=${this.token}`, s => { if (this.es === s) this.connect(); }, s => { if (this.es === s) this.rejoin(this.code); });
         const on = (ev, fn) => es.addEventListener(ev, e => { if (this.es === es) fn(JSON.parse(e.data)); });
         on('party', d => this.onParty(d));
         on('chatlog', d => { this.chat = d; this.renderChat(); });
@@ -52,14 +52,22 @@
         on('game', d => this.onGame(d));
         on('fx', d => this.onFx(d));
         on('out', d => { this.reset(); if (d.reason) showToast(d.reason, 5000); });
-        es.onopen = () => { this.lost = false; this.renderPill(); };
-        // a dropped connection retries by itself; if the server no longer knows us, the party is over
-        es.onerror = () => { if (this.es !== es) return; this.lost = true; this.renderPill(); if (es.readyState === 2) this.rejoin(this.code); };
+        es.onopen = () => { this.lost = false; this.renderPill(); this.hold(); };
+        es.onerror = () => { if (this.es !== es) return; this.lost = true; this.renderPill(); this.hold(); };
       },
       async rejoin(code) {
-        try { this.attach(await this.post('join', { code, ...this.look() })); } catch (e) { if (this.code) showToast(e.message); this.reset(); }
+        for (let wait = 1000, was = this.code; ; wait = Math.min(10000, wait * 1.4)) {
+          try { return this.attach(await this.post('join', { code, ...this.look() })); }
+          catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) { if (this.code) showToast(e.message); return this.reset(); } }
+          await waitFor(wait); if (this.code !== was || !Auth.get()) return; // the server is away, not the party
+        }
       },
-      async act(t, body = {}) { if (!this.code) return; try { await this.post('act', { code: this.code, token: this.token, t, ...body }); } catch (e) { if (!/Slow down/.test(e.message)) showToast(e.message); } },
+      // the game stands still: we're cut off, or the site was updated and not everyone is back yet
+      hold() {
+        const g = this.game, el = $('party-hold'), why = !g ? '' : this.lost ? 'Reconnecting…' : g.paused ? 'The site was just updated. Carrying on in a moment…' : ''; if (!el) return;
+        if (el.textContent !== why) el.textContent = why; el.classList.toggle('hidden', !why); $('party-stage').inert = !!why;
+      },
+      async act(t, body = {}) { if (!this.code) return; try { await this.post('act', { code: this.code, token: this.token, t, ...body }); } catch (e) { if (!/Slow down/.test(e.message) && !(this.lost && t === 'g')) showToast(e.message); } },
       async leave(quiet) { const b = { code: this.code, token: this.token }; this.reset(); try { await this.post('leave', b); } catch (e) {} if (!quiet) showToast('You left the party'); },
       reset() {
         if (this.es) this.es.close();
@@ -81,7 +89,8 @@
         const fresh = !this.game || this.game.n !== d.n;
         this.game = d;
         if (fresh) { this.endStage(); this.game = d; if (currentTab !== 'party') { switchMainTab('party'); } playTone(660, 'square', 0.12); this.render(); }
-        if (this.stage && d.view) try { this.stage.update(d.view); } catch (e) { console.error(e); }
+        this.hold();
+        if (this.stage && d.view && !d.paused) try { this.stage.update(d.view); } catch (e) { console.error(e); }
       },
       onFx(d) {
         if (d.name === 'react' && !d.game) return this.floatEmoji(d.data, d.from);
@@ -146,11 +155,12 @@
         }
         if (this.game) {
           if (!$('party-stage')) {
-            root.innerHTML = `<div class="party-live"><div class="grow"><div class="party-bar"><div class="h2">${escapeHtml(this.gameName(this.game.id))}</div>${this.game.me ? '' : '<span class="badge">Watching</span>'}<span class="grow"></span>${this.isHost() ? `<button class="btn sm ghost" onclick="Party.confirmStop()">End game</button>` : ''}</div><div id="party-stage" class="panel pg-${this.game.id}"></div></div><aside class="party-side" id="party-side"></aside></div>`;
+            root.innerHTML = `<div class="party-live"><div class="grow"><div class="party-bar"><div class="h2">${escapeHtml(this.gameName(this.game.id))}</div>${this.game.me ? '' : '<span class="badge">Watching</span>'}<span class="grow"></span>${this.isHost() ? `<button class="btn sm ghost" onclick="Party.confirmStop()">End game</button>` : ''}</div><div class="party-stand"><div id="party-stage" class="panel pg-${this.game.id}"></div><div id="party-hold" class="hidden" role="status"></div></div></div><aside class="party-side" id="party-side"></aside></div>`;
             this.sideHtml();
             const g = PartyGames[this.game.id], self = this;
             if (g) this.stage = g.mount($('party-stage'), { act: d => self.act('g', { d }), get me() { return self.game && self.game.me; }, players: () => self.game ? self.game.players : [], player: id => self.game && self.game.players.find(p => p.id === id), chip: id => self.chip(id) });
-            if (this.stage && this.game.view) this.stage.update(this.game.view);
+            if (this.stage && this.game.view && !this.game.paused) this.stage.update(this.game.view);
+            this.hold();
           }
           return;
         }

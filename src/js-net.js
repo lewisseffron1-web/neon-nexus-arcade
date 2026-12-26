@@ -7,20 +7,12 @@
       get(kind) { try { return JSON.parse(sessionStorage.getItem('nx_seat_' + kind)); } catch (e) { return null; } },
       set(kind, s) { try { s ? sessionStorage.setItem('nx_seat_' + kind, JSON.stringify(s)) : sessionStorage.removeItem('nx_seat_' + kind); } catch (e) {} }
     };
-    // Short drops retry by themselves. When the browser gives up, try once more; if the server then says no, the room or seat is gone.
-    // The wait matters: leaving the page also closes the stream, and that must not throw the seat away.
-    function roomStream(url, again, gone) {
-      const es = new EventSource(url); let opened = false;
-      es.onopen = () => { opened = true; };
-      es.onerror = () => { if (es.readyState === 2) setTimeout(() => (opened ? again : gone)(es), 1000); };
-      return es;
-    }
     function restoreRooms() {
       for (const [kind, game] of [['four', () => Four], ['pong', () => Pong]]) { const s = RoomSeat.get(kind); if (s) need('arcade').then(() => { switchArcadeGame(kind); game().setMode('net'); game().ensureNet().attach(s); }, () => {}); }
       const d = RoomSeat.get('duel'); if (d) need(...Duel.needs).then(() => Duel.enter(d), () => {});
     }
     class NetRoom {
-      constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.es = null; this.room = null; this.queue = null; this.sending = false; }
+      constructor(game, handlers) { this.game = game; this.h = handlers; this.code = ''; this.token = ''; this.seat = -1; this.line = null; this.room = null; this.queue = null; this.sending = false; }
       name() { const a = Auth.get(); const lan = store.get('gm_lan_name', ''); return (a && a.name) || (lan && lan !== 'Player' ? lan : 'Guest ' + Auth.device().slice(0, 4).toUpperCase()); }
       async post(path, body) {
         const r = await fetch('/api/play/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -33,28 +25,29 @@
       attach(j) {
         this.code = j.code; this.token = j.token; this.seat = j.seat; this.room = j.room || null; this.left = '';
         RoomSeat.set(this.game, { code: j.code, token: j.token, seat: j.seat });
-        if (this.es) this.es.close();
-        this.es = roomStream(`/api/play/events?code=${this.code}&token=${this.token}`,
-          es => { if (this.es === es) this.attach(this); },
-          es => { if (this.es === es) { this.forget(); showToast('That online room has ended.'); this.h.room(null); } });
-        this.es.addEventListener('room', e => { const was = this.opponent(); this.room = JSON.parse(e.data); const op = this.opponent(); if (op) this.left = ''; else if (was) this.left = was.name; setWatched('play-' + this.game, this.room.watching > 0); this.h.room && this.h.room(this.room); });
-        this.es.addEventListener('closed', () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room && this.h.room(null)); });
-        this.es.addEventListener('init', e => { this.h.init && this.h.init(JSON.parse(e.data)); });
-        this.es.addEventListener('out', () => { this.forget(); showToast('You opened this game in another tab.'); this.h.room(null); });
-        this.es.addEventListener('msg', e => { const m = JSON.parse(e.data); this.h.msg && this.h.msg(m.data); });
+        if (this.line) this.line.close();
+        const end = why => { this.forget(); showToast(why); this.h.room(null); };
+        this.line = new RoomLine({ code: j.code, token: j.token, seat: j.seat }, {
+          room: r => { const was = this.opponent(); this.room = r; const op = this.opponent(); if (op) this.left = ''; else if (was) this.left = was.name; setWatched('play-' + this.game, r.watching > 0); this.h.room(r); },
+          init: d => { if (this.h.init) this.h.init(d); }, msg: m => { if (this.h.msg) this.h.msg(m.data); },
+          lost: () => { if (this.room) { this.room = null; this.h.room(null); } }, // the game waits until we're back
+          closed: () => { showToast('An admin closed this game.'); this.leave().then(() => this.h.room(null)); },
+          out: () => end('You opened this game in another tab.'), gone: () => end('That online room has ended.')
+        });
         this.h.room && this.h.room(this.room);
       }
       // send, dropping stale updates if the last one hasn't gone yet (keeps fast games smooth)
       send(data, latestOnly) {
         if (!this.code) return;
-        if (latestOnly && this.sending) { this.queue = data; return; }
+        if (!latestOnly) return void this.line.send(data);
+        if (this.sending) { this.queue = data; return; }
         this.sending = true;
         fetch('/api/play/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: this.code, token: this.token, data }) })
           .catch(() => {}).finally(() => { this.sending = false; if (this.queue) { const q = this.queue; this.queue = null; this.send(q, true); } });
       }
       connected() { return !!(this.room && this.room.players.length === 2 && this.room.players.every(p => p.connected)); }
       opponent() { return this.room && this.room.players.find(p => p.seat !== this.seat); }
-      forget() { setWatched('play-' + this.game, false); RoomSeat.set(this.game, null); if (this.es) this.es.close(); this.es = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
+      forget() { setWatched('play-' + this.game, false); RoomSeat.set(this.game, null); if (this.line) this.line.close(); this.line = null; this.code = ''; this.token = ''; this.seat = -1; this.room = null; }
       async leave() { const { code, token } = this; this.forget(); if (code) try { await this.post('leave', { code, token }); } catch (e) {} }
     }
     function netPanelHtml(prefix) {
