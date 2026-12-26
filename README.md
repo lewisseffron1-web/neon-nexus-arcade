@@ -48,6 +48,7 @@ html5games.com games, and YouTube thumbnails and titles, load through a separate
 - **Sign-up protection**: new accounts need a password typed twice and the answer to a question the server checks. A hidden field catches bots, and each network can create 3 accounts a day (`SIGNUPS_PER_NETWORK_PER_DAY` in `lib/social.js`). Usernames can contain single spaces, for example `Lewis S`.
 - **Duels**: live 1v1 Flag or Off the Radar matches using a 5-letter code (Server-Sent Events).
 - **Online Pong, Four in a Row and Nimbus Nine**: play someone on another device with a room code (`lib/play.js`). The host runs Pong's physics and the other player receives the game state.
+- **Online games survive an update** (`lib/keep.js`, `src/js-room.js`): every room is saved as it changes, so chess, duels, parties, Pong, Four in a Row, golf, racing and Block Arena carry on after a restart. Browsers show "Reconnecting…" and get back in by themselves. A party game stands still until everyone is back, 12 seconds at most. At most the last few seconds are lost; if an update changed the rules of a party game, only that round is called off. On Cloudflare the copies sit in the Durable Object's storage. Rooms use at most 40,000 of the free plan's 100,000 writes a day; past that, games go on but aren't saved until midnight UTC. On Render's free plan a redeploy wipes them, like the accounts file, so there they only survive a crash or a restart.
 - **Who's online**: a live count in the top bar, with each person's username (or Guest name) and what they're doing. IP addresses are never shown.
 
 ### Keeping data between deploys (recommended)
@@ -64,7 +65,7 @@ Optional: `YT_API_KEY` (a YouTube Data API v3 key) makes "Full song" lookups rel
 
 `server.js` puts the page together from `src/` when it starts, and `node cf/build.js` does the same for Cloudflare. Edit the files in `src/`, restart the server and refresh. Before committing, run `node src/build.js index.html`: that updates the one-file version, which you can open straight from a disk. How the pieces fit together is in `src/README.md`.
 
-Tests: `node --test --test-force-exit test/*.test.js` (no packages needed).
+Tests: `node --test --test-force-exit test/*.test.js` (no packages needed). The browser tests (`test/page.test.js`, `test/reconnect.test.js`) skip themselves where Playwright isn't installed.
 
 Block Arena: the game's code is in `arena/rust/`, and the page around it is in `arena/web/`. After changing the Rust code, run `arena/build.sh`. It needs Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`). It rebuilds `arena/web/arena.wasm`, which is committed, so Render doesn't need Rust. To run the tests: `cd arena/rust && cargo test --release`.
 
