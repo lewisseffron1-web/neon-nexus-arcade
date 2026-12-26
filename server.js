@@ -528,7 +528,7 @@ function handleEvents(req, res, url) {
   broadcast(room, 'presence', roomView(room), token);
 
   const heartbeat = setInterval(() => {
-    if (!res.destroyed && !res.writableEnded) res.write(': keep-alive\n\n');
+    if (!res.destroyed && !res.writableEnded) { res.write(': keep-alive\n\n'); rooms.touch(room, 1800e3); } // still here: its copy mustn't look abandoned
   }, 20000);
   if (heartbeat.unref) heartbeat.unref();
 
