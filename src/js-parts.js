@@ -16,14 +16,16 @@
       for (const fn of partHooks[name] || []) try { fn(); } catch (e) { console.error(e); }
       isMuted = muted;
     }
+    // Why a file of the site couldn't be loaded. After an update the old files are gone, so a page that's still open from before has to be refreshed.
+    async function loadError(file) {
+      const updated = await fetch('/', { cache: 'no-store' }).then(r => r.text()).then(page => page.includes('SITE_FILES') && !page.includes(file), () => false);
+      return Object.assign(new Error(updated ? 'LS Arcade has been updated. Refresh the page to use this.' : 'That didn’t load. Check your connection and try again.'), { updated });
+    }
     // Loads parts, each one once. If one can't be loaded it says why, and it can be asked for again.
-    // After an update the old files are gone, so a page that's still open from before has to be refreshed.
-    const partGone = n => fetch('/', { cache: 'no-store' }).then(r => r.text()).then(page => page.includes('SITE_FILES') && !page.includes(SITE_FILES.parts[n]), () => false);
     function need(...names) {
       return Promise.all(names.map(n => partIn[n] || (partLoads[n] = partLoads[n] || loadScriptOnce(SITE_FILES.parts[n]).then(() => startPart(n), async () => {
         delete partLoads[n];
-        const updated = await partGone(n);
-        throw Object.assign(new Error(updated ? 'LS Arcade has been updated. Refresh the page to use this.' : 'That didn’t load. Check your connection and try again.'), { updated });
+        throw await loadError(SITE_FILES.parts[n]);
       }))));
     }
     // Runs fn now if the part is in, otherwise as soon as it is.

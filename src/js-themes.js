@@ -78,7 +78,7 @@
       if (coming) {
         coming.then(() => { if (themePick === t.id) changeTheme(id, quiet); }, () => {
           if (themePick !== t.id) return; // something else was picked since
-          if (!quiet) showToast('That theme didn’t load. Check your connection and try again.');
+          if (!quiet) loadError(SITE_FILES.themes[t.id]).then(e => showToast(e.message));
           if (!themeOn) changeTheme('aurora', true);
         });
         return;

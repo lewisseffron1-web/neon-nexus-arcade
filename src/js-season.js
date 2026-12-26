@@ -84,4 +84,16 @@
     function registerServiceWorker() {
       if (!serverAvailable || !('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (window.SITE_FILES && window.caches && !(navigator.connection || {}).saveData) setTimeout(() => keepSite().catch(() => {}), 3000); // once things are quiet
+    }
+    // Keeps every file of the site in the browser: tabs then open at once, and it all works without a connection (sw.js).
+    // The page goes in last and the old files go out after it, so the copy that's used is always a whole one.
+    async function keepSite() {
+      const { shell, base, parts, themes } = SITE_FILES, files = [shell, base, ...Object.values(parts), ...Object.values(themes)];
+      const kept = await caches.open('ls-app'), had = (await kept.keys()).map(r => new URL(r.url).pathname);
+      for (const f of files) if (!had.includes(f)) await kept.add(f);
+      const page = await fetch('/', { cache: 'no-cache' }); // only sent again if it changed
+      if (!(await page.clone().text()).includes(JSON.stringify(SITE_FILES))) return; // updated in the meantime: the next visit does it
+      await kept.put('/', page);
+      for (const f of had) if (f !== '/' && !files.includes(f)) await kept.delete(f);
     }

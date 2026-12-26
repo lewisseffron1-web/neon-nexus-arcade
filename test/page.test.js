@@ -1,16 +1,23 @@
 'use strict';
 // The site in a real browser. Home comes first and each tab's code comes when the tab is opened (src/js-parts.js), so these
 // check that every tab works that way and that nothing breaks before the code is there. Skipped where Playwright isn't installed.
-const { test, after } = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), { pathToFileURL } = require('node:url');
+const { test, describe, after } = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), http = require('node:http'), { pathToFileURL } = require('node:url');
 let chromium; try { ({ chromium } = require('playwright')); } catch {}
 const skip = !chromium && 'needs Playwright';
 process.env.ADMIN_PASSWORD = 'only-for-this-test';
 const { BASE, user, call, sleep, until } = require('./helper');
+const site = require('../src/build.js').build();
 const seen = fs.readFileSync(path.join(__dirname, '../src/js-whatsnew.js'), 'utf8').match(/WHATS_NEW = '(\w+)'/)[1];
 
 let browser;
-const open = () => browser = browser || chromium.launch();
+const open = () => browser = browser || chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] }); // nothing outside this computer
 after(async () => { if (browser) await (await browser).close(); });
+
+// Waits until fn is true in the page. It may look before a tab's code is in: if fn throws then, that only means "not yet".
+const is = (v, fn, arg) => v.page.waitForFunction(`(() => { try { return (${fn})(${JSON.stringify(arg)}); } catch (e) {} })()`, null, { timeout: 8000, polling: 50 }).catch(async () => {
+  const now = await v.page.evaluate(() => [currentTab, Object.keys(partIn), $('part-note').textContent, $('section-' + currentTab).innerText.slice(0, 300)]).catch(String);
+  assert.fail(`never happened on ${v.page.url()}: ${fn}\n${JSON.stringify(now)}\n${v.errors}`);
+});
 
 // Someone signed in, on a fresh browser. The files named in `held` (chess, theme-pier, …) don't arrive until let(name); those in `v.broken` can't be loaded.
 async function visit(where = '', { name = 'Ann', phone = false, local = {}, held = [] } = {}) {
@@ -18,10 +25,9 @@ async function visit(where = '', { name = 'Ann', phone = false, local = {}, held
   const v = { ctx, errors: [], asked: [], broken: new Set(), close: () => ctx.close() }, free = {}, wait = {};
   for (const part of held) wait[part] = new Promise(ok => { free[part] = ok; });
   v.let = part => free[part]();
-  await ctx.route(url => url.protocol.startsWith('http') && url.hostname !== '127.0.0.1', r => r.abort()); // nothing outside this computer
   await ctx.route('**/app/*', async r => {
-    const [, part, kind] = r.request().url().match(/app\/([\w-]+)-\w{8}\.(\w+)$/);
-    if (kind === 'js') v.asked.push(part);
+    const [, part] = r.request().url().match(/app\/([\w-]+)-\w{8}\.\w+$/);
+    if (r.request().resourceType() === 'script') v.asked.push(part); // not what's put away for later (keepSite)
     await wait[part];
     await (v.broken.has(part) ? r.abort() : r.continue()).catch(() => {}); // the page may be gone by now
   });
@@ -30,10 +36,7 @@ async function visit(where = '', { name = 'Ann', phone = false, local = {}, held
   v.page = await ctx.newPage();
   v.page.on('pageerror', e => v.errors.push(e.stack));
   v.page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) v.errors.push(m.text()); });
-  v.is = (fn, arg) => v.page.waitForFunction(fn, arg, { timeout: 8000, polling: 50 }).catch(async () => {
-    const now = await v.run(() => [currentTab, Object.keys(partIn), $('part-note').textContent, $('section-' + currentTab).innerText.slice(0, 300)]);
-    assert.fail(`never happened on ${where || 'Home'}: ${fn}\n${JSON.stringify(now)}\n${v.errors}`);
-  });
+  v.is = (fn, arg) => is(v, fn, arg);
   v.run = (fn, arg) => v.page.evaluate(fn, arg);
   v.click = sel => v.page.locator(sel).first().click({ timeout: 5000 });
   await v.page.goto(where.startsWith('file:') ? where : BASE + '/' + where);
@@ -204,7 +207,7 @@ test('the saved look is there before any of the site\'s code has run', { skip },
   await v.is(look => document.body.classList.contains(look), look.split(' ')[0]); await v.is(() => localStorage.getItem('ls_look'));
   await v.ctx.route('**/app/shell-*', () => {}); // never comes
   await v.page.goto(BASE, { waitUntil: 'commit' });
-  await v.page.waitForFunction(looks, [look, colour], { timeout: 5000 });
+  await v.is(looks, [look, colour]);
   assert.equal(await v.run(() => typeof changeTheme), 'undefined');
   assert.deepEqual(v.errors, []);
   await v.close();
@@ -222,10 +225,13 @@ test('the last theme picked wins, and none is ever shown without its styles', { 
   assert.deepEqual(await v.run(() => [...new Set(looks)]), ['space']);
   assert.equal(await v.run(() => store.get('gm_theme')), 'space');
   v.broken.add('theme-candy'); await v.run(() => changeTheme('candy'));
-  await v.is(() => /theme didn’t load/.test($('toast-wrap').textContent));
+  await v.is(() => /didn’t load/.test($('toast-wrap').textContent));
   assert.deepEqual(await v.run(() => [document.body.classList.contains('theme-space'), store.get('gm_theme')]), [true, 'space']);
   await v.run(() => changeTheme('sunset')); // one of the original six: nothing to load
   assert.deepEqual(await v.run(() => [document.body.classList.contains('theme-sunset'), looks.filter(l => l.includes('UNSTYLED'))]), [true, []]);
+  // updated while this page was open: the old file is gone for good
+  await v.ctx.route(BASE + '/', r => r.fulfill({ contentType: 'text/html', body: '<script>window.SITE_FILES = {}</script>' }), { times: 1 });
+  await v.run(() => changeTheme('candy')); await v.is(() => /has been updated/.test($('toast-wrap').textContent));
   // a saved theme that can't be loaded: the original look, and it's tried again next time
   await v.run(() => changeTheme('pier')); await v.is(() => document.body.classList.contains('theme-pier'));
   v.broken.add('theme-pier'); await v.page.reload();
@@ -237,8 +243,96 @@ test('the last theme picked wins, and none is ever shown without its styles', { 
 test('it says so when the site itself didn\'t load', { skip }, async () => {
   const v = await visit(); v.broken.add('shell');
   await v.page.reload();
-  await v.page.waitForFunction(() => /didn’t load/.test(document.getElementById('part-note').textContent) && document.querySelector('#part-note button'), null, { timeout: 5000 });
+  await v.is(() => /didn’t load/.test(document.getElementById('part-note').textContent) && document.querySelector('#part-note button'));
   v.broken.clear(); await v.click('#part-note button'); await helpers(v); await v.is(WORKS.home);
+  await v.close();
+});
+
+// The line between a browser and the site, for the tests about having no connection. `line.off` pulls the plug, and
+// line.change(from, to) is an update: the page names `to` instead of `from`. line.missing: files that can't be fetched.
+// line.sent: what really went over the line. line.badStorage: the browser can't get at what it has kept.
+async function connection() {
+  const line = { off: false, missing: new Set(), sent: [], edits: [], badStorage: false, change(from, to) { this.edits.push([from, to]); } };
+  const s = http.createServer(async (q, r) => {
+    if (line.off || line.missing.has(q.url)) return q.socket.destroy();
+    if (q.url.startsWith('/api/') || q.url.startsWith('/events')) { r.writeHead(404); return r.end(); }
+    let url = q.url; for (const [from, to] of line.edits) if (url === to) url = from;
+    const same = line.edits.length ? {} : { 'if-none-match': q.headers['if-none-match'] || '' };
+    const a = await fetch(BASE + url, { headers: same }); let body = Buffer.from(await a.arrayBuffer());
+    if (a.status !== 304) line.sent.push(q.url);
+    if (q.url === '/') body = line.edits.reduce((page, [from, to]) => page.replaceAll(from, to), body.toString());
+    if (q.url === '/sw.js' && line.badStorage) body = `const real = caches.open.bind(caches); caches.open = name => name === 'ls-app' ? Promise.reject(new Error('broken')) : real(name);\n${body}`;
+    const head = { 'Cache-Control': a.headers.get('cache-control') || 'no-store' };
+    for (const h of ['content-type', 'etag']) if (a.headers.get(h) && !(h === 'etag' && line.edits.length)) head[h] = a.headers.get(h);
+    r.writeHead(a.status, head); r.end(body);
+  });
+  await new Promise(ok => s.listen(0, '127.0.0.1', ok));
+  line.url = `http://127.0.0.1:${s.address().port}/`; line.close = () => { s.closeAllConnections(); s.close(); };
+  const ctx = await (await open()).newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  line.errors = [];
+  line.go = async () => {
+    if (line.page) await line.page.close();
+    const page = line.page = await ctx.newPage(); page.on('pageerror', e => line.errors.push(e.stack));
+    await page.goto(line.url); await helpers(line);
+  };
+  line.kept = () => line.page.evaluate(async () => (await (await caches.open('ls-app')).keys()).map(r => new URL(r.url).pathname).sort());
+  line.ctx = ctx;
+  return line;
+}
+const saved = async line => { for (let i = 0; i < 100; i++) { if ((await line.kept()).includes('/')) return; await sleep(100); } assert.fail('never kept: ' + await line.kept()); };
+
+describe('kept in the browser', { concurrency: true }, () => { // side by side: they mostly wait
+  test('after one visit the whole site works without a connection', { skip }, async () => {
+    const line = await connection(); await line.go(); await saved(line);
+    assert.deepEqual(await line.kept(), ['/', ...Object.keys(site.files)].sort());
+    const files = line.sent.filter(u => u === '/' || u.startsWith('/app/')); assert.deepEqual(files, [...new Set(files)], 'nothing is downloaded twice');
+    line.off = true; await line.go();
+    for (const tab of ['chess', 'arcade', 'radar', 'world', 'music', 'video', 'sounds']) {
+      await line.page.evaluate(t => switchMainTab(t), tab);
+      await is(line, WORKS[tab]); await is(line, ready, tab);
+    }
+    await line.page.evaluate(() => changeTheme('pier')); await is(line, () => document.body.classList.contains('theme-pier'));
+    assert.deepEqual(line.errors, []);
+    await line.ctx.close(); line.close();
+  });
+
+  test('an update that was only half saved leaves the older copy in use, and a whole one replaces it', { skip }, async () => {
+    const line = await connection(); await line.go(); await saved(line);
+    const old = await line.kept(), chess = old.find(f => f.includes('/chess-')), chess2 = '/app/chess-0000beef.js';
+    const works = async () => { await line.page.evaluate(() => switchMainTab('chess')); await is(line, WORKS.chess); };
+    line.change(chess, chess2); line.missing.add(chess2); await line.go();
+    assert.equal(await line.page.evaluate(() => SITE_FILES.parts.chess), chess2);
+    await sleep(4500); // long enough for the save to have been tried
+    assert.deepEqual(await line.kept(), old);
+    line.off = true; await line.go(); await works();
+    line.off = false; line.missing.clear(); await line.go();
+    for (let i = 0; i < 80 && (await line.kept()).includes(chess); i++) await sleep(100);
+    assert.deepEqual(await line.kept(), old.map(f => f === chess ? chess2 : f).sort());
+    line.off = true; await line.go(); await works();
+    assert.deepEqual(line.errors, []);
+    await line.ctx.close(); line.close();
+  });
+
+  test('a browser that can\'t get at what it has kept still opens the site', { skip }, async () => {
+    const line = await connection(); line.badStorage = true; await line.go();
+    await is(line, () => navigator.serviceWorker.controller); await line.go();
+    await is(line, WORKS.home); await line.page.evaluate(() => switchMainTab('chess')); await is(line, WORKS.chess);
+    await line.ctx.close(); line.close();
+  });
+
+  test('with data saver on, only what you open is downloaded', { skip }, async () => {
+    const line = await connection(); await line.ctx.addInitScript(() => Object.defineProperty(navigator.connection, 'saveData', { get: () => true }));
+    await line.go(); await sleep(4500);
+    assert.deepEqual([await line.kept(), line.sent.filter(u => u.startsWith('/app/')).length], [[], 2]);
+    await line.ctx.close(); line.close();
+  });
+});
+
+test('Download gives you the whole site in one file', { skip }, async () => {
+  const v = await visit(); await helpers(v); await v.is(WORKS.home);
+  const [file] = await Promise.all([v.page.waitForEvent('download', { timeout: 5000 }), v.run(() => downloadStandaloneApp())]);
+  assert.equal(file.suggestedFilename(), 'ls-arcade.html');
+  assert.ok(fs.readFileSync(await file.path(), 'utf8') === site.single);
   await v.close();
 });
 

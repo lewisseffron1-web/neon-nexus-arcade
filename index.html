@@ -4404,22 +4404,11 @@
     }
 
     function downloadStandaloneApp() {
-      try {
-        const clone = document.documentElement.cloneNode(true);
-        // Strip live, per-session state from the copy.
-        clone.querySelectorAll('#toast-wrap > *, #chess-board > *, #board-svg > *, #world-map-svg > *, #lib-body > *, #vqueue > *, #vhistory > *, #yt-frame, #np-yt, #gv-stage > *, #games-browse > *, #sfx-grid > *, iframe').forEach(n => n.remove());
-        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ls-arcade.html';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        playTone(660, 'triangle', 0.15);
-        showToast('Downloaded ls-arcade.html');
-      } catch (err) {
-        showToast('Download failed. Try saving the page from your browser menu.');
-      }
+      if (!window.SITE_FILES) { showToast('This is the downloaded copy already.'); return; }
+      const a = document.createElement('a'); a.href = '/ls-arcade.html'; a.download = 'ls-arcade.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      playTone(660, 'triangle', 0.15);
+      showToast('Downloading ls-arcade.html');
     }
 
     function tickClock() {
@@ -4470,14 +4459,16 @@
       for (const fn of partHooks[name] || []) try { fn(); } catch (e) { console.error(e); }
       isMuted = muted;
     }
+    // Why a file of the site couldn't be loaded. After an update the old files are gone, so a page that's still open from before has to be refreshed.
+    async function loadError(file) {
+      const updated = await fetch('/', { cache: 'no-store' }).then(r => r.text()).then(page => page.includes('SITE_FILES') && !page.includes(file), () => false);
+      return Object.assign(new Error(updated ? 'LS Arcade has been updated. Refresh the page to use this.' : 'That didn’t load. Check your connection and try again.'), { updated });
+    }
     // Loads parts, each one once. If one can't be loaded it says why, and it can be asked for again.
-    // After an update the old files are gone, so a page that's still open from before has to be refreshed.
-    const partGone = n => fetch('/', { cache: 'no-store' }).then(r => r.text()).then(page => page.includes('SITE_FILES') && !page.includes(SITE_FILES.parts[n]), () => false);
     function need(...names) {
       return Promise.all(names.map(n => partIn[n] || (partLoads[n] = partLoads[n] || loadScriptOnce(SITE_FILES.parts[n]).then(() => startPart(n), async () => {
         delete partLoads[n];
-        const updated = await partGone(n);
-        throw Object.assign(new Error(updated ? 'LS Arcade has been updated. Refresh the page to use this.' : 'That didn’t load. Check your connection and try again.'), { updated });
+        throw await loadError(SITE_FILES.parts[n]);
       }))));
     }
     // Runs fn now if the part is in, otherwise as soon as it is.
@@ -5019,6 +5010,18 @@
     function registerServiceWorker() {
       if (!serverAvailable || !('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (window.SITE_FILES && window.caches && !(navigator.connection || {}).saveData) setTimeout(() => keepSite().catch(() => {}), 3000); // once things are quiet
+    }
+    // Keeps every file of the site in the browser: tabs then open at once, and it all works without a connection (sw.js).
+    // The page goes in last and the old files go out after it, so the copy that's used is always a whole one.
+    async function keepSite() {
+      const { shell, base, parts, themes } = SITE_FILES, files = [shell, base, ...Object.values(parts), ...Object.values(themes)];
+      const kept = await caches.open('ls-app'), had = (await kept.keys()).map(r => new URL(r.url).pathname);
+      for (const f of files) if (!had.includes(f)) await kept.add(f);
+      const page = await fetch('/', { cache: 'no-cache' }); // only sent again if it changed
+      if (!(await page.clone().text()).includes(JSON.stringify(SITE_FILES))) return; // updated in the meantime: the next visit does it
+      await kept.put('/', page);
+      for (const f of had) if (f !== '/' && !files.includes(f)) await kept.delete(f);
     }
 
 
@@ -5996,7 +5999,7 @@
       if (coming) {
         coming.then(() => { if (themePick === t.id) changeTheme(id, quiet); }, () => {
           if (themePick !== t.id) return; // something else was picked since
-          if (!quiet) showToast('That theme didn’t load. Check your connection and try again.');
+          if (!quiet) loadError(SITE_FILES.themes[t.id]).then(e => showToast(e.message));
           if (!themeOn) changeTheme('aurora', true);
         });
         return;

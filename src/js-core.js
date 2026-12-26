@@ -301,22 +301,11 @@
     }
 
     function downloadStandaloneApp() {
-      try {
-        const clone = document.documentElement.cloneNode(true);
-        // Strip live, per-session state from the copy.
-        clone.querySelectorAll('#toast-wrap > *, #chess-board > *, #board-svg > *, #world-map-svg > *, #lib-body > *, #vqueue > *, #vhistory > *, #yt-frame, #np-yt, #gv-stage > *, #games-browse > *, #sfx-grid > *, iframe').forEach(n => n.remove());
-        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ls-arcade.html';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        playTone(660, 'triangle', 0.15);
-        showToast('Downloaded ls-arcade.html');
-      } catch (err) {
-        showToast('Download failed. Try saving the page from your browser menu.');
-      }
+      if (!window.SITE_FILES) { showToast('This is the downloaded copy already.'); return; }
+      const a = document.createElement('a'); a.href = '/ls-arcade.html'; a.download = 'ls-arcade.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      playTone(660, 'triangle', 0.15);
+      showToast('Downloading ls-arcade.html');
     }
 
     function tickClock() {
