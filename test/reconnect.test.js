@@ -131,8 +131,8 @@ for (const [game, seat] of [['nimbus', 'nimbus_seat'], ['undercut', 'undercut_se
   for (const v of [a, b]) await v.is(() => { const t = document.getElementById('net-who').textContent; return t.includes('Ann') && t.includes('Ben') && !t.includes('reconnecting'); });
   await b.run(() => { window.hosts = []; new MutationObserver(() => hosts.push(document.getElementById('net-who').textContent)).observe(document.getElementById('net-who'), { childList: true, subtree: true, characterData: true }); });
   await a.run(() => { const f = window.fetch; window.fetch = async (...x) => { if (String(x[0]).includes('check=1')) await new Promise(r => setTimeout(r, 3000)); return f(...x); }; }); // the host is the last one back
-  await sleep(SAVED); s.shut(); await sleep(OUT); await s.reopen(); await sleep(12000);
+  await sleep(SAVED); s.shut(); await sleep(OUT); await s.reopen(); await sleep(12000); await b.is(() => hosts.length); // a busy computer can take longer to hear from the site again
   for (const v of [a, b]) { assert.equal(await v.run(() => location.hash), '#' + make.code); assert.match(await v.run(who), /Ann.*Ben/); assert.doesNotMatch(await v.run(who), /reconnecting/); assert.deepEqual(v.errors, []); }
-  const seen = await b.run(() => hosts); assert.ok(seen.length); assert.deepEqual(seen.filter(x => /Ben[^A]*host/i.test(x)), [], 'Ben never became the host');
+  const seen = await b.run(() => hosts); assert.deepEqual(seen.filter(x => /Ben[^A]*host/i.test(x)), [], 'Ben never became the host');
 });
 });

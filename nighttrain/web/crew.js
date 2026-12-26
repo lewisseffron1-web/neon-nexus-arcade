@@ -27,9 +27,14 @@ export class Crew {
     if (e[0] === 'h' && last && last[1] === 'h' && last[2] === e[1] && last[3] + e[2] <= 60 && last[0] > (this.told || 0)) last[3] += e[2]; else if (this.todo.length < 200) this.todo.push([++this.n, ...e]);
   }
   tell() { const me = this.me, ev = this.todo.slice(0, 30); if (ev.length) this.told = ev.at(-1)[0]; return { t: 's', i: this.id, me: me ? say(me) : null, ...(ev.length ? { ev } : {}), ...(this.boss ? { q: ++this.q, k: this.got, w: pack(this.W) } : {}) }; }
+  // Two browsers can each think they run the world for a moment, say when a phone wakes up. The train that got further is the real one; level, the lower seat's.
+  better(from, a, now) {
+    if (!this.W || !this.boss && (from === this.last.from || now - this.last.at >= 2500)) return true; const W = this.W, d = Array.isArray(a) ? (a[3] - W.leg) * 1e6 + a[4] - W.dist : NaN;
+    return d > 20 || d >= -20 && from < (this.boss ? this.seat : this.last.from);
+  }
   hear(from, d, now) {
     if (!whole(from, 0, 3) || from === this.seat || !d || typeof d !== 'object') return;
-    if (d.w && (!this.boss || from < this.seat) && !(from === this.last.from && now - this.last.at < 2500 && d.q <= this.last.q)) {
+    if (d.w && this.better(from, d.w.a, now) && !(from === this.last.from && now - this.last.at < 2500 && d.q <= this.last.q)) {
       const W = this.W || newWorld({ seed: Math.random() * 1e9 | 0 }); if (!unpack(W, d.w, this.seat)) return; this.W = W; if (this.boss) { this.boss = false; this.todo = []; } this.last = { from, at: now, q: +d.q || 0 };
       this.got = {}; for (const s in d.k || {}) if (Array.isArray(d.k[s]) && d.k[s].every(Number.isFinite)) this.got[s] = d.k[s]; const mine = this.got[this.seat]; if (mine && mine[0] === this.id) this.todo = this.todo.filter(e => e[0] > mine[1]);
     }

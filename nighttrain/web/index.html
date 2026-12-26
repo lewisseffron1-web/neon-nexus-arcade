@@ -56,9 +56,9 @@
   </div>
 </main>
 
-<section id="stop" class="over" role="dialog" aria-labelledby="stop-t" hidden><h2 id="stop-t"></h2><p><span id="stop-s"></span> <span id="stop-w"></span></p><div id="stop-b"></div></section>
+<section id="stop" class="over" role="dialog" aria-labelledby="stop-t" tabindex="-1" hidden><h2 id="stop-t"></h2><p><span id="stop-s"></span> <span id="stop-w"></span></p><div id="stop-b"></div></section>
 <section id="pause" class="over" role="dialog" aria-modal="true" aria-labelledby="pause-t" hidden><h2 id="pause-t">Paused</h2><button id="b-on" class="go">Carry on</button><label class="field">Sound volume <input type="range" min="0" max="100" data-set="volume"></label><label class="check"><input type="checkbox" data-set="music"> Music</label><button id="b-again">Start this run again</button><button id="b-quit">Leave the train</button></section>
-<section id="end" class="over" role="dialog" aria-labelledby="end-t" hidden><h2 id="end-t"></h2><p id="end-s"></p><table><thead><tr><th scope="col">Crew</th><th scope="col">Creatures</th><th scope="col">Coal</th><th scope="col">Holes</th><th scope="col">Fires</th><th scope="col">Helped up</th></tr></thead><tbody id="end-b"></tbody></table><button id="end-go" class="go">Go again</button><button id="end-menu"></button><p id="end-w"></p></section>
+<section id="end" class="over" role="dialog" aria-labelledby="end-t" tabindex="-1" hidden><h2 id="end-t"></h2><p id="end-s"></p><table><thead><tr><th scope="col">Crew</th><th scope="col">Creatures</th><th scope="col">Coal</th><th scope="col">Holes</th><th scope="col">Fires</th><th scope="col">Helped up</th></tr></thead><tbody id="end-b"></tbody></table><button id="end-go" class="go">Go again</button><button id="end-menu"></button><p id="end-w"></p></section>
 <script src="/room.js"></script>
 <script src="/peer.js"></script>
 <script type="module" src="main.js"></script>

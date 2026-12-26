@@ -41,7 +41,8 @@
       groups: [{ Clicker: 'Arcade', '3D': 'Arcade', Adventure: 'Puzzle' }[g.cat] || g.cat, 'Open source', ...pickGroups(g.id)] }));
     // games made for this site (arena/ and nimbus/: Rust compiled to WebAssembly. undercut/ and nighttrain/: JavaScript. Served from /arena/, /nimbus/, /undercut/ and /nighttrain/)
     const OWN_GAMES = [
-      { id: 'night-train', title: 'Night Train', cat: 'Action', groups: ['Action', 'Made here'], url: '/nighttrain/', thumb: '/nighttrain/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
+      { id: 'night-train', title: 'Night Train', cat: 'Action', groups: ['Action', 'Made here'], url: '/nighttrain/', thumb: '/nighttrain/thumb.jpg', w: 16, h: 9, fill: true, // fill: the whole screen on a phone
+        tags: '', own: true, by: 'LS Arcade',
         desc: 'You’re the crew of the last train out, and the Dark is right behind it. Stoke the boiler, mend the holes, aim the lamp and fire the guns until morning. Alone with bot mates, or with up to 3 friends using a code.',
         how: 'A and D walk, W and S climb, Space or a click does whatever the words above your head say. Aim with the mouse. E lets go of a gun. Gamepads and phones work too.' },
       { id: 'undercut', title: 'Undercut', cat: 'Racing', groups: ['Racing', 'Made here'], url: '/undercut/', thumb: '/undercut/thumb.jpg', w: 16, h: 9, tags: '', own: true, by: 'LS Arcade',
@@ -150,11 +151,11 @@
       Games.current = g;
       const recent = gameIdList('nx_games_recent').filter(x => x.id !== g.id); recent.unshift({ id: g.id }); store.setJson('nx_games_recent', recent.slice(0, 24).map(x => ({ id: x.id })));
       $('games-browse-wrap').classList.add('hidden');
-      $('game-view').classList.remove('hidden');
+      $('game-view').classList.remove('hidden'); $('game-view').classList.toggle('fill', !!g.fill);
       $('gv-title').textContent = g.title;
       $('gv-cat').textContent = g.cat;
       $('gv-desc').innerHTML = g.own
-        ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made for this site. Written in Rust and running as WebAssembly in your browser.</span>`
+        ? `${escapeHtml(g.desc)}<br><span class="muted" style="font-size:12px">Made for this site. It runs in your browser.</span>`
         : g.external
         ? `${escapeHtml(g.desc)}<br><a href="${escapeHtml(g.url)}" target="_blank" rel="noopener noreferrer">Open original game page ↗</a>`
         : g.oss

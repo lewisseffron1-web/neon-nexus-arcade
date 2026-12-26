@@ -259,9 +259,10 @@ export function unpack(W, d, me = -1) {
   let ph, pick, beaten, gap = W.gap, lamp = W.lamp; [W.hard, ph, W.wait, W.leg, W.dist, W.v, W.gap, W.press, W.lamp, W.flash, W.bolt, W.calm, W.wave, W.hand, W.rock, pick, W.ids, beaten, W.took] = d.a; W.phase = PHASES[ph]; W.picked = pick; W.beaten = !!beaten;
   const mine = W.crew.find(c => c.seat === me); if (mine && mine.man === 'lamp') W.lamp = lamp; W.cars = [0, 1, 2, 3, 4].slice(5 - d.n); W.ups = d.u.map(i => UPS[i].id); W.cards = d.k.map(i => UPS[i].id); W.votes = Object.fromEntries(d.v);
   const same = (list, rows, make) => { const old = new Map(list.map(o => [o.id, o])); return rows.map(r => { const o = old.get(r[0]), n = make(r); if (!o) return { ox: 0, oy: 0, ow: 0, ...n }; const ox = o.ox + o.x - n.x, oy = o.oy + (o.y || 0) - (n.y || 0); return Object.assign(o, n, Math.hypot(ox, oy) < 160 ? { ox, oy } : { ox: 0, oy: 0 }); }); };
+  const hp = new Map(W.foes.map(f => [f.id, f.hp])), was = W.boss ? W.boss.hp : [];
   W.holes = same(W.holes, d.h, ([id, x, l]) => ({ id, x, l })); W.fires = same(W.fires, d.f, ([id, x, l, s, t]) => ({ id, x, l, s, t }));
-  W.foes = same(W.foes, d.e, ([id, k, x, y, hp, st, t, tx, ty]) => ({ id, k: KINDS[k], x, y, hp, st, t, tx, ty })); W.foes.forEach(state); W.shots = same(W.shots, d.s, ([id, k, x, y, vx, vy, g]) => ({ id, k, x, y, vx, vy, g }));
-  W.boss = d.b ? { ow: 0, ...W.boss, t: d.b[0], hp: d.b[1], cd: d.b[2], dead: d.b[3] } : null;
+  W.foes = same(W.foes, d.e, ([id, k, x, y, hp, st, t, tx, ty]) => ({ id, k: KINDS[k], x, y, hp, st, t, tx, ty })); for (const f of W.foes) { state(f); if (f.hp < hp.get(f.id) - 1) f.ow = .12; } W.shots = same(W.shots, d.s, ([id, k, x, y, vx, vy, g]) => ({ id, k, x, y, vx, vy, g }));
+  W.boss = d.b ? { ow: 0, ...W.boss, t: d.b[0], hp: d.b[1], cd: d.b[2], dead: d.b[3] } : null; if (W.boss && W.boss.hp.some((v, i) => v < was[i] - 1)) W.boss.ow = .1;
   W.crew = W.crew.filter(c => d.c.some(r => r[0] === c.seat));
   for (const [seat, name, bot, hp, down, n, own] of d.c) { const c = join(W, { seat, name, bot: !!bot }), first = !c.seen; c.seen = true; if (hp < c.hp - 3) c.ow = .3; c.hp = hp; c.down = down; Object.keys(c.n).forEach((k, i) => { c.n[k] = n[i]; }); if (seat !== me) { c.mine = false; if (first || bot || c.heard > 1) hear(W, seat, own); } else { c.mine = true; if (first) hear(W, seat, own); } if (c.down) { c.man = null; c.fire = false; } c.x = Math.max(c.x, rear(W) + 6); }
   return true;
