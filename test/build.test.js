@@ -57,7 +57,10 @@ test('Cloudflare gets the same page and pieces', () => {
   const out = f => fs.readFileSync(path.join(ROOT, 'cf/dist', f), 'utf8');
   assert.ok(out('index.html') === site.page && out('ls-arcade.html') === site.single);
   for (const f in site.files) assert.ok(out(f) === site.files[f], f);
-  assert.match(out('_headers'), /\n\/app\/\*\n  Cache-Control: public, max-age=31536000, immutable\n/);
+  // Kept for good by name, never by folder: Cloudflare puts a folder's headers on "not found" too, and a browser that asked during an update would keep that for a year.
+  const kept = out('_headers').split(/\n(?=\/)/).filter(rule => rule.includes('immutable')).map(rule => rule.split('\n')[0]);
+  assert.deepEqual(kept.sort(), Object.keys(site.files).sort());
+  assert.ok(out('_headers').split(/\n(?=\/)/).length <= 100, 'Cloudflare reads 100 rules');
 });
 
 // js-parts.js on a pretend page. The pretend arcade file declares what the real one does, over the stand-ins.

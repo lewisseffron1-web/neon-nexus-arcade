@@ -5986,7 +5986,7 @@
       return lum(inkOn(c.panel)) < .3;
     }
     // A theme's styles are a file of their own: nothing is returned when they're in. (A file that failed is listed too, but has no rules to read.)
-    const styled = file => [...document.styleSheets].some(s => { try { return s.href === location.origin + file && s.cssRules.length > 0; } catch (e) { return false; } });
+    const styled = file => [...document.styleSheets].some(s => { try { return String(s.href).startsWith(location.origin + file) && s.cssRules.length > 0; } catch (e) { return false; } });
     function themeStyles(id) {
       const file = window.SITE_FILES && SITE_FILES.themes[id];
       if (!file || styled(file)) return;

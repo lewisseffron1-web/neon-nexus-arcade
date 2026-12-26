@@ -26,7 +26,7 @@ async function visit(where = '', { name = 'Ann', phone = false, local = {}, held
   for (const part of held) wait[part] = new Promise(ok => { free[part] = ok; });
   v.let = part => free[part]();
   await ctx.route('**/app/*', async r => {
-    const [, part] = r.request().url().match(/app\/([\w-]+)-\w{8}\.\w+$/);
+    const [, part] = r.request().url().match(/app\/([\w-]+)-\w{8}\.\w+(\?again)?$/);
     if (r.request().resourceType() === 'script') v.asked.push(part); // not what's put away for later (keepSite)
     await wait[part];
     await (v.broken.has(part) ? r.abort() : r.continue()).catch(() => {}); // the page may be gone by now
@@ -237,6 +237,13 @@ test('the last theme picked wins, and none is ever shown without its styles', { 
   v.broken.add('theme-pier'); await v.page.reload();
   await v.is(() => document.body.className.includes('theme-aurora') && !document.body.classList.contains('light') && store.get('gm_theme') === 'pier');
   assert.deepEqual(v.errors, []);
+  await v.close();
+});
+
+test('styles that didn\'t arrive are asked for once more', { skip }, async () => {
+  const v = await visit(); await v.ctx.route('**/app/base-*', r => r.abort(), { times: 1 });
+  await v.page.reload();
+  await v.is(() => getComputedStyle(document.body).backgroundColor === 'rgb(5, 7, 15)' && getComputedStyle($('part-note')).height === '0px');
   await v.close();
 });
 

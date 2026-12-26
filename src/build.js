@@ -65,9 +65,10 @@ function build() {
   const body = r('body.html');
   return {
     files,
-    // written with the page, the saved theme's styles hold up the first drawing. Added any later, the wrong look would show first
+    // written with the page, the saved theme's styles hold up the first drawing: added any later, the wrong look would show first.
+    // Styles that don't arrive are asked for once more: without them the page is a mess
     page: `${HEAD}  <script>window.SITE_FILES = ${JSON.stringify(site)};
-    for (const f of [SITE_FILES.base, window.LOOK && SITE_FILES.themes[LOOK.id]]) if (f) document.write('<link rel="stylesheet" href="' + f + '">');
+    for (const f of [SITE_FILES.base, window.LOOK && SITE_FILES.themes[LOOK.id]]) if (f) document.write('<link rel="stylesheet" href="' + f + '" onerror="this.onerror=null;this.href+=\\'?again\\'">');
     function siteFailed() { document.getElementById('part-note').innerHTML = '<div class="panel pad-sm">LS Arcade didn’t load. Check your connection and try again. <button class="btn sm primary" onclick="location.reload()">Try again</button></div>'; }</script>
   <script src="${site.shell}" defer onerror="siteFailed()"></script>
 </head>

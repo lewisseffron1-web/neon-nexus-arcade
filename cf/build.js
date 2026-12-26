@@ -47,13 +47,13 @@ copyTree(path.join(ROOT, 'oss'), 'oss', (rel, buf) => {
   return Buffer.from(/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + OSS_SHIM) : OSS_SHIM + html);
 });
 
+// the site's own files are listed one by one: Cloudflare puts a folder's headers on "not found" as well, and a browser would remember that for a year
 const ARENA_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
 fs.writeFileSync(path.join(OUT, '_headers'), `/*
   X-Content-Type-Options: nosniff
 /sw.js
   Cache-Control: no-cache
-/app/*
-  Cache-Control: public, max-age=31536000, immutable
+${Object.keys(site.files).map(f => f + '\n  Cache-Control: public, max-age=31536000, immutable').join('\n')}
 /oss/*
   Access-Control-Allow-Origin: *
   Content-Security-Policy: ${OSS_CSP}
