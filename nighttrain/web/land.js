@@ -47,7 +47,7 @@ export function trackbed(g, v, leg, scroll, day) {
     box(g, '#c4cfc2', v.l, y + 1, w, 5); box(g, '#2b4559', v.l, y + 6, w, 4);
   } else {
     const [a, b] = { pines: ['#3a4a5a', '#101c36'], fen: ['#3f6070', '#0f2436'], snow: ['#dbe9e6', '#4f7f96'], burnt: ['#6a3a3e', '#160f26'], plain: [day > .5 ? '#a08a7a' : '#4a4a66', '#141c38'] }[land]; g.fillStyle = lin(g, 0, y, 0, y + 90, a, [.3, mix(a, b, .6)], [1, b]); g.fillRect(v.l, y, w, v.b - y);
-    for (let i = 0; i < 26; i++) { const d = i / 26, x = v.r - ((scroll * (1 + d) + i * .618 * (w + 160)) % (w + 160)) + 60, yy = y + 12 + d * d * 80; g.globalAlpha = .5; if (land === 'snow') shape(g, '#ffffff', [x, yy], [x + 30, yy - 5, x + 70, yy], [x + 30, yy + 3, x, yy]); else line(g, i % 2 ? b : a, 1.4 + d * 2, [x, yy], [x + 26 + d * 30, yy]); } g.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) { const d = i / 26, x = v.r - ((scroll * (1 + d) + i * i * .618 * (w + 160)) % (w + 160)) + 60, yy = y + 12 + d * d * 80; g.globalAlpha = .5; if (land === 'snow') shape(g, '#ffffff', [x, yy], [x + 30, yy - 5, x + 70, yy], [x + 30, yy + 3, x, yy]); else line(g, i % 2 ? b : a, 1.4 + d * 2, [x, yy], [x + 26 + d * 30, yy]); } g.globalAlpha = 1;
   }
   for (let x = Math.floor((v.l + scroll) / 17) * 17 - scroll; x < v.r; x += 17) box(g, land === 'snow' ? '#5a4a52' : '#2a1f30', x, y + .6, 10, 3.4); box(g, '#e9dcc0', v.l, y - 1, w, 1.4); box(g, '#6a7a88', v.l, y + .4, w, 1);
 }
