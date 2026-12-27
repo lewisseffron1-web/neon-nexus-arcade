@@ -1,5 +1,5 @@
 // Night Train: menus, controls, and the loop that ties the rules, the picture, the sound and friends together.
-import { STATIONS, LEGS, UPS, CARS, HARD, ROOF, FROM, offer, place } from './sim.js';
+import { STATIONS, LEGS, UPS, CARS, HARD, ROOF, FROM, offer, place, newWorld, pack, unpack } from './sim.js';
 import { Crew } from './crew.js';
 import { Scene, Watch } from './draw.js';
 import { CREW } from './art.js';
@@ -62,22 +62,26 @@ const sheet = () => !$('pause').hidden || !$('stop').hidden || !$('end').hidden,
 const people = () => net.seat ? net.players.filter(p => p.connected).map(p => ({ seat: p.seat, name: p.name })) : [{ seat: 0, name: S.name }], seedOf = () => Math.random() * 1e9 + 1 | 0;
 function begin(seat) { crew = new Crew(seat); watch = new Watch(); scene.reset(); said.until = 0; paused = false; since = performance.now(); over = 0; moved = 0; mode = 'run'; document.body.className = document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches ? 'touch' : ''; show(''); }
 function alone() { audio.start(); begin(0); crew.begin({ hard: S.hard, seed: seedOf(), mates: S.mates }, people()); }
+// alone, the run is kept in this browser at every station, and given up when it ends
+const waiting = () => { try { const W = newWorld({ seed: seedOf() }); return unpack(W, JSON.parse(localStorage.getItem('nighttrain_run')), 0) && W.phase === 'stop' ? W : null; } catch (e) { return null; } };
+function back() { const W = waiting(); if (!W) return alone(); audio.start(); begin(0); crew.W = W; crew.boss = true; }
 function menu(tab) { mode = 'menu'; crew = null; paused = false; show(''); document.body.classList.add('menu'); line(''); audio.quiet(); picks(); drawBest(); if (!demo) { demo = new Crew(-1); demo.begin({ hard: 0, seed: 7, mates: 4 }, []); } watch = new Watch(); scene.reset(); open(tab); }
 function pause(on) { if (mode !== 'run' || on && sheet()) return; paused = on; $('pause-t').textContent = net.seat ? 'The train keeps going' : 'Paused'; $('b-again').hidden = !!net.seat; show(on ? 'pause' : ''); if (on && !net.seat) audio.quiet(); }
 $('b-pause').onclick = () => pause(true); $('b-on').onclick = () => pause(false); $('b-again').onclick = alone; $('b-quit').onclick = $('end-menu').onclick = () => { if (net.seat) { if (mode === 'run' && over && net.isHost()) return net.lobby(); net.leave(); } else menu('play'); };
-$('b-go').onclick = () => net.seat ? open('friends') : alone(); $('end-go').onclick = () => net.seat ? depart() : alone();
+$('b-go').onclick = () => net.seat ? open('friends') : alone(); $('b-back').onclick = () => net.seat ? open('friends') : back(); $('end-go').onclick = () => net.seat ? depart() : alone();
 const vote = i => { const W = crew && crew.W, me = crew && crew.me; if (!W || !me || W.phase !== 'stop' || W.picked >= 0 || !W.cards[i]) return; audio.act.pick(); crew.does(['v', i]); W.votes[me.seat] = i; station(W); };
 function station(W) {
   const left = Math.max(0, Math.ceil(W.wait)), key = [W.leg, W.cards, W.picked, JSON.stringify(W.votes)].join(), many = W.crew.filter(c => !c.bot).length > 1; $('stop-w').textContent = W.picked >= 0 ? 'All aboard.' : `The train leaves in ${left}.`; if ($('stop').dataset.key === key && !$('stop').hidden) return; $('stop').dataset.key = key; const to = LEGS[W.leg + 1];
   $('stop-t').textContent = LEGS[W.leg].to; $('stop-s').textContent = W.picked >= 0 ? `Next stop: ${to.to}.` : `Everything is mended. ${many ? 'Vote for' : 'Choose'} one thing to take along.`; const was = document.activeElement && document.activeElement.dataset.i;
   $('stop-b').replaceChildren(...W.cards.map((id, i) => { const u = UPS.find(u => u.id === id), b = el('button', { onclick: () => vote(i), disabled: W.picked >= 0, className: W.picked === i ? 'won' : '' }, el('kbd', {}, String(i + 1)), el('b', {}, u.name), el('small', {}, u.text), el('span', {}, ...W.crew.filter(c => W.votes[c.seat] === i).map(c => el('i', { colour: CREW[c.seat], title: c.name })))); b.dataset.i = i; b.setAttribute('aria-pressed', !!crew.me && W.votes[crew.me.seat] === i); return b; }));
-  if ($('stop').hidden) { paused = false; show('stop'); } else if (was !== undefined) { const b = $('stop-b').children[was]; if (b && !b.disabled) b.focus({ preventScroll: true }); }
+  if ($('stop').hidden) { paused = false; show('stop'); if (!net.seat) keep('nighttrain_run', pack(W)); } else if (was !== undefined) { const b = $('stop-b').children[was]; if (b && !b.disabled) b.focus({ preventScroll: true }); }
 }
 const far = (W, won) => won ? 6 : W.leg, left = n => `${n} ${n === 1 ? 'carriage' : 'carriages'}`;
 function finish(W) {
   const won = W.phase === 'won', was = best[W.hard], mine = { far: far(W, won), cars: won ? W.cars.length : 0 }, record = !was || mine.far > was.far || mine.far === was.far && mine.cars > was.cars; if (record) { best[W.hard] = mine; keep('nighttrain_best', best); }
   $('end').classList.toggle('dawn', won); $('end-t').textContent = won ? 'Morning' : 'The Dark has you'; $('end-s').textContent = (won ? `You made it, with ${left(W.cars.length)} left.` : `It caught the train between ${W.leg ? LEGS[W.leg - 1].to : FROM} and ${LEGS[W.leg].to}.`) + (record && was ? ` That’s your best run on ${HARD[W.hard]}.` : '');
   const cols = ['foes', 'coal', 'holes', 'fires', 'helped'], top = cols.map(k => Math.max(1, ...W.crew.map(c => c.n[k]))); $('end-b').replaceChildren(...W.crew.map(c => { const r = el('tr', { colour: CREW[c.seat] }, el('th', { scope: 'row' }, c.name)); cols.forEach((k, i) => r.append(el('td', { className: W.crew.length > 1 && c.n[k] === top[i] ? 'top' : '' }, String(c.n[k])))); return r; }));
+  if (!net.seat && W.leg) try { localStorage.removeItem('nighttrain_run'); } catch (e) {} // before the first station, what's kept is from an earlier run
   if (net.seat && net.isHost()) net.tell({ t: 'end' }); after(); show('end');
 }
 const after = () => { const host = !net.seat || net.isHost(); $('end-go').hidden = !host; $('end-menu').textContent = !net.seat ? 'Back to the menu' : host ? 'Back to the lobby' : 'Leave this train'; $('end-w').textContent = host ? '' : 'The host picks what’s next.'; };
@@ -90,7 +94,8 @@ function picks() { // how hard, and how many bots: once for playing alone, once 
     const row = (k, name, list) => el('fieldset', { className: 'pick', disabled: off }, el('legend', {}, name), ...list.map((t, i) => el('label', {}, el('input', { type: 'radio', name: box.dataset.for + k, id: box.dataset.for + k + i, checked: at[k] === i, onchange: () => { S[k] = i; save(); if (lobby) net.choose({ ...net.set, [k]: i }); picks(); } }), t)));
     box.replaceChildren(row('hard', 'Difficulty', HARD), row('mates', 'Bot mates', ['None', '1', '2', '3'])); if (had && $(had)) $(had).focus(); }
 }
-function drawBest() { const b = best[S.hard] || best[1] || best[0] || best[2], h = Object.keys(best).find(k => best[k] === b); $('best').textContent = !b ? '' : `Your best run on ${HARD[h]}: ${b.far > 5 ? `all the way to Morning, with ${left(b.cars)}` : b.far ? `past ${LEGS[b.far - 1].to}` : `out of ${FROM}`}.`; }
+function drawBest() { const W = waiting(); $('b-back').hidden = !W; $('b-go').textContent = W ? 'New run' : 'Set off'; $('b-go').className = W ? '' : 'go'; if (W) { $('best').textContent = `Your train is waiting at ${LEGS[W.leg].to}, on ${HARD[W.hard]}, with ${left(W.cars.length)}.`; return; }
+  const b = best[S.hard] || best[1] || best[0] || best[2], h = Object.keys(best).find(k => best[k] === b); $('best').textContent = !b ? '' : `Your best run on ${HARD[h]}: ${b.far > 5 ? `all the way to Morning, with ${left(b.cars)}` : b.far ? `past ${LEGS[b.far - 1].to}` : `out of ${FROM}`}.`; }
 for (const i of document.querySelectorAll('[data-set]')) { const k = i.dataset.set, box = i.type === 'checkbox'; i[box ? 'checked' : 'value'] = S[k]; i.oninput = () => { S[k] = box ? i.checked : i.type === 'range' ? +i.value : i.value; if (k === 'name') S.name = i.value.trim().slice(0, 16) || 'Crew'; save(); for (const o of document.querySelectorAll(`[data-set=${k}]`)) if (o !== i) o[box ? 'checked' : 'value'] = S[k]; apply(); }; }
 function apply() { audio.volume((S.volume / 100) ** 1.5); audio.songs(S.music); scene.quality = S.picture === 'fast' ? .6 : 1; scene.resize(); }
 

@@ -58,7 +58,8 @@ export const leave = (W, seat) => { W.crew = W.crew.filter(c => c.seat !== seat)
 export const most = W => has(W, 'aid') ? 150 : 100;
 export const rear = W => W.cars[0] * PITCH, leg = W => LEGS[W.leg];
 // how much trouble comes: more for a bigger crew
-const heads = W => W.crew.reduce((n, c) => n + (c.bot ? .95 : 1), 0), crowd = W => .15 + .14 * heads(W) ** 2, harm = W => [.62, 1.08, 1.55][W.hard];
+const heads = W => W.crew.reduce((n, c) => n + (c.bot ? .95 : 1), 0), crowd = W => .15 + .15 * heads(W) ** 1.8, harm = W => [.62, 1.3, 1.7][W.hard],
+  alone = (W, by) => W.crew.length < 2 ? by[W.hard] : null; // even the smallest wave is a lot for one, so alone it's the time between them that makes it easier
 export function place(W, name) { // where a station is now, or null if its carriage is gone
   const s = STATIONS[name]; if (W.cars.includes(s.car)) return s.x; return name === 'planks' ? rear(W) + (W.cars[0] === 3 ? 98 : 60) : null;
 }
@@ -66,7 +67,7 @@ export function speed(W) {
   const drag = .045 * W.holes.length + W.fires.reduce((a, f) => a + .05 * f.s, 0) + W.foes.reduce((a, f) => a + (f.on ? .27 : 0), 0);
   return 34 * (has(W, 'grease') ? 1.08 : 1) * (.3 + .7 * Math.min(1, W.press / 62)) * (1 + .05 * (5 - W.cars.length)) * Math.max(.3, 1 - drag);
 }
-export const darkSpeed = W => 34 * (.67 + .034 * W.leg) * [.86, 1, 1.07][W.hard] * (W.crew.length < 2 ? .94 : 1);
+export const darkSpeed = W => 34 * (.67 + .034 * W.leg) * [.86, 1, 1.07][W.hard] * (alone(W, [.8, .9, .9]) ?? 1);
 export const beam = W => ({ half: (has(W, 'wide') ? 16 : 10) * deg, range: (leg(W).fog ? 340 : 500) * (has(W, 'wide') ? 1.2 : 1) });
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 export function inBeam(W, f) { if (!W.cars.includes(1)) return false; const s = STATIONS.lamp, b = beam(W), dx = f.x - s.gx, dy = f.y - s.gy, d = Math.hypot(dx, dy); return d < b.range + 20 && turn(Math.atan2(dy, dx), W.lamp) < b.half + Math.atan2(SIZE[f.k] || 12, d); }
@@ -221,8 +222,8 @@ function swallow(W) {
 function direct(W, dt) {
   const L = leg(W), part = W.dist / L.len; if (L.boss && !W.boss && !W.beaten && part > .16) { const s = [.7, 1, 1.25][W.hard] * (.35 + .65 * crowd(W)); W.boss = { t: 0, hp: [230 * s, 230 * s, 230 * s, 520 * s], cd: [1, 2.6, 4.2], dead: 0 }; }
   if ((W.calm -= dt) > 0) return; const power = harm(W) * crowd(W);
-  if (L.hand && (W.hand -= dt) <= 0) { W.hand = L.hand * between(W, .8, 1.2); foe(W, 'hand'); } if (L.rock && (W.rock -= dt) <= 0) { W.rock = L.rock * between(W, .8, 1.2); foe(W, 'rock'); }
-  if ((W.wave -= dt) > 0) return; W.wave = between(W, 13, 18) + (W.crew.length < 2 ? 7 : 0); if (part > .94) return;
+  if (L.hand && (W.hand -= dt) <= 0) { W.hand = L.hand * between(W, .8, 1.2) * (alone(W, [4, 2.5, 1.6]) ?? 1); foe(W, 'hand'); } if (L.rock && (W.rock -= dt) <= 0) { W.rock = L.rock * between(W, .8, 1.2) * (alone(W, [4, 2.5, 1.6]) ?? 1); foe(W, 'rock'); }
+  if ((W.wave -= dt) > 0) return; W.wave = between(W, 13, 18) + (alone(W, [24, 14, 9]) ?? 0); if (part > .94) return;
   let budget = (1.9 + .42 * W.leg + 1.1 * part) * power * (W.boss ? .5 : 1), side = rnd(W) < .5 ? -1 : 1; const bag = Object.entries(L.kinds).flatMap(([k, n]) => Array(n).fill(k));
   do { const k = bag[Math.floor(rnd(W) * bag.length)]; budget -= COST[k]; if (W.foes.length >= 24) return; for (let i = k === 'moth' ? 2 : 1; i--;) if (k === 'runner') foe(W, k, rear(W) - between(W, 330, 480), -16); else foe(W, k, side < 0 ? rear(W) - between(W, 140, 300) : FRONT + between(W, 60, 260), between(W, 250, 350)); if (k === 'moth') budget -= COST[k]; } while (budget > .3);
 }

@@ -95,6 +95,10 @@ test('four bot mates reach Morning on Easy, in about a quarter of an hour', asyn
   let won = 0; for (const seed of [1, 2, 3, 4]) { const W = await run(4, 0, seed); won += W.phase === 'won'; if (W.phase === 'won') assert.ok(W.t > 600 && W.t < 1100, 'seconds: ' + W.t); assert.ok(W.crew.every(c => c.n.coal + c.n.foes + c.n.holes + c.n.fires > 5), 'everyone does something'); } assert.ok(won >= 3, won + ' of 4');
 });
 test('one alone can do it on Easy', async () => { let won = 0; for (const seed of [1, 2, 3, 4, 5]) won += (await run(1, 0, seed)).phase === 'won'; assert.ok(won >= 3, won + ' of 5'); });
+test('the levels are what they say, for one as for four', async () => {
+  const won = async (n, hard, runs = n > 1 ? 16 : 30) => { let w = 0; for (let seed = 1; seed <= runs; seed++) w += (await run(n, hard, seed)).phase === 'won'; return w; }, one = [await won(1, 0), await won(1, 1), await won(1, 2)], four = [await won(4, 1), await won(4, 2)], got = JSON.stringify([one, four]);
+  assert.ok(one[0] >= 26 && one[0] > one[1] && one[1] > one[2] && one[2] >= 5, 'alone: ' + got); assert.ok(four[0] >= 10 && four[0] > four[1] && four[1] >= 3, 'four: ' + got);
+});
 test('a crew that does nothing loses within four minutes', async () => { const W = await run(2, 1, 3, true); assert.equal(W.phase, 'lost'); assert.ok(W.t < 240, 'seconds: ' + W.t); });
 test('whenever the button says “Hit it”, the hit counts', async () => {
   const { S, W, go } = await running(); const h = S.foe(W, 'hand'); go(5); let tried = 0;

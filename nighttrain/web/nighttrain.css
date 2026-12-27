@@ -32,9 +32,10 @@ kbd { font: inherit; font-size: .86em; background: var(--enamel); color: var(--i
 
 /* The main button has the nose of the engine. */
 .go { display: block; background: linear-gradient(180deg, #ee6247, var(--red) 45%, #9c2a28); color: #fff8e6; font: 400 25px/1 "Poller One", Georgia, serif; padding: 17px 58px 18px 22px; margin: 16px 0 12px; border-radius: 6px 74px 10px 6px / 6px 62px 8px 6px; border-bottom: 4px solid var(--enamel); }
+#set-off { display: flex; align-items: center; gap: 16px; } #set-off #b-go:not(.go) { margin: 0; background: rgb(19 33 63 / .85); }
 .go:hover { filter: brightness(1.1); } .go:active { transform: translateX(5px); } .go:disabled { filter: saturate(.25) brightness(.8); cursor: default; transform: none; }
-.over > button:not(.go), #net-leave, #net-copy, #net-join button, #near button { border: 2px solid rgb(243 230 200 / .5); border-radius: 6px; margin: 0 10px 10px 0; }
-.over > button:not(.go):hover, #net-leave:hover, #net-copy:hover, #net-join button:hover, #near button:hover { border-color: var(--enamel); background: rgb(243 230 200 / .12); }
+.over > button:not(.go), #b-go:not(.go), #net-leave, #net-copy, #net-join button, #near button { border: 2px solid rgb(243 230 200 / .5); border-radius: 6px; margin: 0 10px 10px 0; }
+.over > button:not(.go):hover, #b-go:not(.go):hover, #net-leave:hover, #net-copy:hover, #net-join button:hover, #near button:hover { border-color: var(--enamel); background: rgb(243 230 200 / .12); }
 
 .pick { border: 0; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 .pick legend { float: left; width: 100px; color: #a9bccb; } .pick label { position: relative; padding: 9px 13px; cursor: pointer; border-radius: 5px; }
